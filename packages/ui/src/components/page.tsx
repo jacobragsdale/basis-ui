@@ -69,7 +69,7 @@ function Page({
         className="flex shrink-0 flex-wrap items-start gap-x-4 gap-y-2 border-b px-4 py-3"
       >
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 id={titleId} className="text-lg font-semibold">
+          <h1 id={titleId} className="font-display text-lg font-(--font-weight-heading)">
             {title}
           </h1>
           {description === undefined ? null : (
