@@ -142,8 +142,9 @@ interface ControlSize {
 /** The control sizes: `xs` and `sm` set their text at `text-xs`, `md` and `lg` at `text-sm`. */
 type ControlSizeName = "xs" | "sm" | "md" | "lg";
 
-/** The type scale's steps, which the components and parallax's canvases read as `text-*` and `--text-*`. */
-type TypeStep = "2xs" | "xs" | "sm" | "base" | "lg" | "xl" | "2xl";
+/** The type scale's steps, which the components and parallax's canvases read as `text-*` and `--text-*`. The steps
+ * above `2xl` are the display sizes, for a hero title and a page that opens with its subject's name. */
+type TypeStep = "2xs" | "xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
 
 /** A step of the type scale: its font size and its line height, as CSS. */
 interface TypeSize {
@@ -172,8 +173,16 @@ interface ThemeInputs {
   readonly signed: { readonly gain: Shade; readonly loss: Shade };
   /** The chart palettes. */
   readonly charts: Charts;
-  /** Font stacks: text, code, and the face with tabular figures that a canvas draws numbers in. */
-  readonly fonts: { readonly sans: string; readonly mono: string; readonly num: string };
+  /** Font stacks: text, code, the face with tabular figures that a canvas draws numbers in, and the face headings and
+   * display titles take, `font-display`, which a theme sets to its sans unless its headings have a face of their own.
+   * `headingWeight` is the weight headings take, `font-heading`, as a CSS font weight. */
+  readonly fonts: {
+    readonly sans: string;
+    readonly mono: string;
+    readonly num: string;
+    readonly display: string;
+    readonly headingWeight: string;
+  };
   /** The type scale. */
   readonly type: Readonly<Record<TypeStep, TypeSize>>;
   /** The base corner radius, and each named radius as a multiple of it. */

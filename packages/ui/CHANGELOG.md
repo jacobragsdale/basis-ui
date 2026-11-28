@@ -9,6 +9,12 @@ anything of an app.
 
 ## Unreleased
 
+- Headings take the theme's display face and heading weight, `font-display` and `font-heading`, which every theme
+  shipped so far sets to its sans at 600, so nothing looks different. The type scale gains display sizes above
+  `text-2xl`: `text-3xl` to `text-6xl`. `TypographyDisplay` is a title larger than any heading, in an `<h1>`, for a page
+  that opens with its subject's name, and `TypographyEyebrow` the small, spaced label over a title. A theme's inputs
+  take `fonts.display` and `fonts.headingWeight`, and `type` its four display steps.
+
 - `AppShell` takes `badges`, what each page's sidebar item shows at its end by the page's path, such as a count of
   what needs doing there, and `sidebarSections`, what the sidebar holds below the pages, such as saved views.
   `AppSidebar` takes them as `badges` and `sections`. `InboxIcon`, `SunIcon` and `UsersIcon` join the icons.

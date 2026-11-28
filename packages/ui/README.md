@@ -1067,7 +1067,10 @@ function's result are refused, since no check can read them, so write them in th
 
 Text takes its look from the Typography components (`TypographyH1` to `TypographyH4`, `TypographyP`, `TypographyLead`,
 `TypographyMuted`, `TypographyInlineCode` and `TypographyList`), never from classes on a plain element. `render`
-changes a heading's level and keeps its look, as in `<TypographyH2 render={<h3>Risk</h3>} />`. In a `Table`, a column
+changes a heading's level and keeps its look, as in `<TypographyH2 render={<h3>Risk</h3>} />`. Headings take the
+theme's display face and heading weight, `font-display` and `font-heading`. A page that opens with its subject's name,
+such as an item over its picture, sets it in `TypographyDisplay`, a title larger than any heading, from `text-4xl` to
+`text-6xl` with the window, with `TypographyEyebrow`, the small label of its kind or dates, over it. In a `Table`, a column
 of numbers takes `variant="numeric"` on its `TableHead` and each `TableCell`, which aligns it right in tabular figures.
 
 ## Building a form

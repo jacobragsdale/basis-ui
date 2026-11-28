@@ -379,6 +379,19 @@ beside the spec. The maintainer approved `axe-core` for it on 2026-11-09. A rend
 page and alone, in Chromium and in a Node DOM, in both modes and densities, with no console error. `vp run shot` runs
 the same check on an app's pages, with Base UI's exceptions that hold in every app, each by its rule and a selector.
 
+## Pictures as well as data
+
+basis-ui began for the firm's data-led apps, whose content is numbers in grids and forms. The maintainer decided on
+2026-11-28 that it serves picture-led apps as well, apps whose content is images: a collection, a catalogue of
+products, a set of photographs or scans to browse. Such an app was built on the components as they stood and its
+lacks were listed; each is now the library's, so the next picture-led app starts with them and keeps every rule the
+data-led apps keep: no app CSS, looks from variants, the theme's tokens drawn whole.
+
+- **Type that can lead a page.** Headings read the theme's display face and heading weight (`font-display`,
+  `font-heading`), which a theme sets; the themes before this set them to their sans at 600, so nothing of theirs
+  changes. The type scale runs past `text-2xl` to display sizes, `TypographyDisplay` sets a page's opening title in
+  them, and `TypographyEyebrow` the small label over a title.
+
 ## The theme
 
 The library defines the themes, each in a light mode and a dark mode, and the user picks one as they pick a mode and a

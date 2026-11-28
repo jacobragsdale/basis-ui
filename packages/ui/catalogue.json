@@ -13415,6 +13415,44 @@
       ],
       "family": "typography",
       "module": "@basis/ui",
+      "name": "TypographyDisplay",
+      "props": [
+        {
+          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
+          "from": "@base-ui/react",
+          "name": "render",
+          "optional": true,
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+        }
+      ],
+      "purpose": "A display title, larger than any heading, in an `<h1>`: the name a page opens with, over its picture or its story, from `text-4xl` on a phone to `text-6xl` on a wide screen. A page has one, in place of TypographyH1.",
+      "variants": {}
+    },
+    {
+      "extends": [
+        "ComponentProps<\"p\">"
+      ],
+      "family": "typography",
+      "module": "@basis/ui",
+      "name": "TypographyEyebrow",
+      "props": [
+        {
+          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
+          "from": "@base-ui/react",
+          "name": "render",
+          "optional": true,
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+        }
+      ],
+      "purpose": "A short label over a title, such as its section, its dates or its kind, in small capitals' manner: small, spaced and muted, in a `<p>`.",
+      "variants": {}
+    },
+    {
+      "extends": [
+        "ComponentProps<\"h1\">"
+      ],
+      "family": "typography",
+      "module": "@basis/ui",
       "name": "TypographyH1",
       "props": [
         {
@@ -13422,7 +13460,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<useRende, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
         }
       ],
       "purpose": "A page's title, in an `<h1>`.",
@@ -13447,7 +13485,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<useRende, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
         }
       ],
       "purpose": "A section's title, in an `<h2>`, ruled off beneath.",
@@ -13466,7 +13504,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<useRende, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
         }
       ],
       "purpose": "A third-level heading, in the theme's type scale.",
@@ -13485,7 +13523,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<useRende, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
         }
       ],
       "purpose": "A fourth-level heading, in the theme's type scale.",
@@ -13504,7 +13542,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<useRende, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
         }
       ],
       "purpose": "Code within a sentence, such as an identifier or a command, in a `<code>`.",
@@ -13523,7 +13561,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<useRende, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
         }
       ],
       "purpose": "A larger, muted paragraph that introduces a page, under its title.",
@@ -13542,7 +13580,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<useRende, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
         }
       ],
       "purpose": "A bulleted list, in a `<ul>` of `<li>` items.",
@@ -13561,7 +13599,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<useRende, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
         }
       ],
       "purpose": "Secondary text, such as a note under a figure or when its data was last current.",
@@ -13580,7 +13618,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<useRende, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
         }
       ],
       "purpose": "Body text, in a `<p>`.",

@@ -1,6 +1,8 @@
 import "#styles.css";
 
 import {
+  TypographyDisplay,
+  TypographyEyebrow,
   TypographyH1,
   TypographyH2,
   TypographyH3,
@@ -94,6 +96,24 @@ describe("Typography", () => {
     expect(code.tagName).toBe("CODE");
     expect(getComputedStyle(code).fontFamily).toContain("JetBrains Mono");
     expect(getComputedStyle(code).backgroundColor).toBe(computedColour("var(--muted)"));
+  });
+
+  test("the display title is a level-one heading larger than any other, in the display face", async () => {
+    const screen = await render(
+      <>
+        <TypographyEyebrow>Desk notes</TypographyEyebrow>
+        <TypographyDisplay>The week ahead</TypographyDisplay>
+        <TypographyH1>Morning note</TypographyH1>
+      </>,
+    );
+    const display = screen.getByRole("heading", { level: 1, name: "The week ahead" }).element();
+    const h1 = screen.getByRole("heading", { level: 1, name: "Morning note" }).element();
+    expect(fontSize(display)).toBeGreaterThan(fontSize(h1));
+    expect(getComputedStyle(display).fontFamily).toBe(getComputedStyle(h1).fontFamily);
+    const eyebrow = screen.getByText("Desk notes").element();
+    expect(eyebrow.tagName).toBe("P");
+    expect(getComputedStyle(eyebrow).textTransform).toBe("uppercase");
+    expect(getComputedStyle(eyebrow).color).toBe(computedColour("var(--muted-foreground)"));
   });
 
   test("a list is a bulleted list of its items", async () => {

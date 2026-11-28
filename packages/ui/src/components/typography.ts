@@ -6,7 +6,11 @@
  * The sizes are a step or two below shadcn's, which suit a docs site, to fit the firm's dense dashboards: the page
  * title is `text-2xl`, and body text `text-sm`, as in a Card. They carry no margins either, unlike shadcn's prose
  * rhythm (`mt-6` between paragraphs), because a dashboard spaces its parts with a parent's `gap`; an app places them
- * with `className`, as it places any component. */
+ * with `className`, as it places any component.
+ *
+ * Headings take the theme's display face, `font-display`, at its heading weight, `font-heading`: the sans in most
+ * themes, a face of its own in a theme whose headings have one. `TypographyDisplay` is a title above the scale's
+ * headings, for a page that opens with its subject, and `TypographyEyebrow` the small label over a title. */
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
@@ -39,7 +43,10 @@ function TypographyH1({
     defaultTagName: "h1",
     props: mergeProps<"h1">(
       {
-        className: cn("scroll-m-20 text-2xl font-semibold tracking-tight text-balance", className),
+        className: cn(
+          "scroll-m-20 font-display text-2xl font-heading tracking-tight text-balance",
+          className,
+        ),
       },
       props,
     ),
@@ -58,7 +65,10 @@ function TypographyH2({
     defaultTagName: "h2",
     props: mergeProps<"h2">(
       {
-        className: cn("scroll-m-20 border-b pb-2 text-xl font-semibold tracking-tight", className),
+        className: cn(
+          "scroll-m-20 border-b pb-2 font-display text-xl font-heading tracking-tight",
+          className,
+        ),
       },
       props,
     ),
@@ -76,7 +86,7 @@ function TypographyH3({
   return useRender({
     defaultTagName: "h3",
     props: mergeProps<"h3">(
-      { className: cn("scroll-m-20 text-lg font-semibold tracking-tight", className) },
+      { className: cn("scroll-m-20 font-display text-lg font-heading tracking-tight", className) },
       props,
     ),
     render,
@@ -93,11 +103,59 @@ function TypographyH4({
   return useRender({
     defaultTagName: "h4",
     props: mergeProps<"h4">(
-      { className: cn("scroll-m-20 text-base font-semibold tracking-tight", className) },
+      {
+        className: cn("scroll-m-20 font-display text-base font-heading tracking-tight", className),
+      },
       props,
     ),
     render,
     state: { slot: "typography-h4" },
+  });
+}
+
+/** A display title, larger than any heading, in an `<h1>`: the name a page opens with, over its picture or its
+ * story, from `text-4xl` on a phone to `text-6xl` on a wide screen. A page has one, in place of TypographyH1. */
+function TypographyDisplay({
+  className,
+  render,
+  ...props
+}: useRender.ComponentProps<"h1">): ReactElement {
+  return useRender({
+    defaultTagName: "h1",
+    props: mergeProps<"h1">(
+      {
+        className: cn(
+          "scroll-m-20 font-display text-4xl font-heading tracking-tight text-balance md:text-5xl xl:text-6xl",
+          className,
+        ),
+      },
+      props,
+    ),
+    render,
+    state: { slot: "typography-display" },
+  });
+}
+
+/** A short label over a title, such as its section, its dates or its kind, in small capitals' manner: small, spaced
+ * and muted, in a `<p>`. */
+function TypographyEyebrow({
+  className,
+  render,
+  ...props
+}: useRender.ComponentProps<"p">): ReactElement {
+  return useRender({
+    defaultTagName: "p",
+    props: mergeProps<"p">(
+      {
+        className: cn(
+          "text-xs font-medium tracking-widest text-muted-foreground uppercase",
+          className,
+        ),
+      },
+      props,
+    ),
+    render,
+    state: { slot: "typography-eyebrow" },
   });
 }
 
@@ -179,6 +237,8 @@ function TypographyList({
 }
 
 export {
+  TypographyDisplay,
+  TypographyEyebrow,
   TypographyH1,
   TypographyH2,
   TypographyH3,

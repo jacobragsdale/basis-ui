@@ -129,11 +129,13 @@ const theme = defineTheme({
   /** Both faces are bundled with `@basis/ui`, so text renders alike on every desktop. `num` is the sans face with
    * tabular figures as its default, for text a canvas draws, such as parallax's grids and axes: a canvas's font cannot
    * ask for `tabular-nums`, so `--font-num` names a face that has them on. The DOM's numbers keep the sans stack and
-   * ask with `tabular-nums`. */
+   * ask with `tabular-nums`. `display`, the headings' face, is the sans: headings here take no face of their own. */
   fonts: {
     mono: '"JetBrains Mono Variable", ui-monospace, monospace',
     num: '"Inter Tabular", "Inter Variable", ui-sans-serif, system-ui, sans-serif',
     sans: '"Inter Variable", ui-sans-serif, system-ui, sans-serif',
+    display: '"Inter Variable", ui-sans-serif, system-ui, sans-serif',
+    headingWeight: "600",
   },
   hues: {
     /** Amber's solid is the colour of amber, in both modes, with dark text on it: the QA banner is amber, not brown.
@@ -227,6 +229,10 @@ const theme = defineTheme({
     lg: { lineHeight: "calc(1.75 / 1.125)", size: "1.125rem" },
     xl: { lineHeight: "calc(1.75 / 1.25)", size: "1.25rem" },
     "2xl": { lineHeight: "calc(2 / 1.5)", size: "1.5rem" },
+    "3xl": { lineHeight: "2.25rem", size: "1.875rem" },
+    "4xl": { lineHeight: "2.5rem", size: "2.25rem" },
+    "5xl": { lineHeight: "3.25rem", size: "3rem" },
+    "6xl": { lineHeight: "4rem", size: "3.75rem" },
   },
 });
 

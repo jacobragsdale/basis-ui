@@ -62,7 +62,19 @@ function shadowDeclarations(theme: ThemeInputs, inMode: Mode): string {
 }
 
 /** The type scale's steps, from the smallest. */
-const typeSteps: readonly TypeStep[] = ["2xs", "xs", "sm", "base", "lg", "xl", "2xl"];
+const typeSteps: readonly TypeStep[] = [
+  "2xs",
+  "xs",
+  "sm",
+  "base",
+  "lg",
+  "xl",
+  "2xl",
+  "3xl",
+  "4xl",
+  "5xl",
+  "6xl",
+];
 
 /** The named radii, from the smallest. */
 const radiusNames: readonly RadiusName[] = ["sm", "md", "lg", "xl"];
@@ -84,6 +96,8 @@ function scaleDeclarations(theme: ThemeInputs): string {
     ]),
     `  --font-sans: ${theme.fonts.sans};`,
     `  --font-mono: ${theme.fonts.mono};`,
+    `  --font-display: ${theme.fonts.display};`,
+    `  --font-weight-heading: ${theme.fonts.headingWeight};`,
     `  --default-transition-duration: ${theme.motion.control};`,
     `  --transition-duration-popup: ${theme.motion.popup};`,
     `  --transition-duration-panel: ${theme.motion.panel};`,

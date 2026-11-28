@@ -344,6 +344,8 @@ export {
 } from "./components/toast.tsx";
 export { createToastManager, toast, useToastManager } from "./components/toast-manager.ts";
 export {
+  TypographyDisplay,
+  TypographyEyebrow,
   TypographyH1,
   TypographyH2,
   TypographyH3,
@@ -1054,6 +1056,8 @@ export type {
   TooltipContentProps,
   TooltipProviderProps,
   TooltipTriggerProps,
+  TypographyDisplayProps,
+  TypographyEyebrowProps,
   TypographyH1Props,
   TypographyH2Props,
   TypographyH3Props,
