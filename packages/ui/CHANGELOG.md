@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- Twelve icons join the set, for picture-led apps: `HeartIcon` and `HeartFilledIcon`, lucide's heart outlined and
+  filled, for a favourite that is not and is chosen; `ThumbsDownIcon`, `Undo2Icon`, `ShuffleIcon`, `DicesIcon`,
+  `SparklesIcon` (and its older name `StarsIcon`), `ImageIcon`, `ImagesIcon`, `ExpandIcon`, `CompassIcon` and
+  `LandmarkIcon`.
+
 - Pictures, for apps whose content is images. `Picture` holds its box from the picture's width and height before it
   arrives, over a placeholder colour, shows a `lowSrc` until the full picture fades in, and fills a box by `fit`,
   `cover` about a focal `position` or `contain`. `PictureCard` is a picture edge to edge with its title, meta and a

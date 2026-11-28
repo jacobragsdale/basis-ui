@@ -2,6 +2,18 @@
  * from the component it sits in, and stands alone at 24 px. */
 
 import {
+  HeartIcon,
+  ShuffleIcon,
+  DicesIcon,
+  ImageIcon,
+  ImagesIcon,
+  ExpandIcon,
+  ThumbsDownIcon,
+  SparklesIcon,
+  CompassIcon,
+  LandmarkIcon,
+  Undo2Icon,
+  HeartFilledIcon,
   ArrowDownIcon,
   ArrowDownWideNarrowIcon,
   ArrowLeftIcon,
@@ -81,6 +93,18 @@ import { Section } from "./section.tsx";
 
 // Each icon by its current lucide name, which the shorthand keeps through minification.
 const icons = {
+  HeartIcon,
+  ShuffleIcon,
+  DicesIcon,
+  ImageIcon,
+  ImagesIcon,
+  ExpandIcon,
+  ThumbsDownIcon,
+  SparklesIcon,
+  CompassIcon,
+  LandmarkIcon,
+  Undo2Icon,
+  HeartFilledIcon,
   ArrowDownIcon,
   ArrowDownWideNarrowIcon,
   ArrowLeftIcon,

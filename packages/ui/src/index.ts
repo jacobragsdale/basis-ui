@@ -611,6 +611,18 @@ export {
 export { UploadIcon } from "./vendor/lucide/upload.tsx";
 export { UserIcon } from "./vendor/lucide/user.tsx";
 export { UsersIcon } from "./vendor/lucide/users.tsx";
+export { HeartIcon } from "./vendor/lucide/heart.tsx";
+export { ShuffleIcon } from "./vendor/lucide/shuffle.tsx";
+export { DicesIcon } from "./vendor/lucide/dices.tsx";
+export { ImageIcon } from "./vendor/lucide/image.tsx";
+export { ImagesIcon } from "./vendor/lucide/images.tsx";
+export { ExpandIcon } from "./vendor/lucide/expand.tsx";
+export { ThumbsDownIcon } from "./vendor/lucide/thumbs-down.tsx";
+export { SparklesIcon, SparklesIcon as StarsIcon } from "./vendor/lucide/sparkles.tsx";
+export { CompassIcon } from "./vendor/lucide/compass.tsx";
+export { LandmarkIcon } from "./vendor/lucide/landmark.tsx";
+export { Undo2Icon } from "./vendor/lucide/undo-2.tsx";
+export { HeartFilledIcon } from "./vendor/lucide/heart-filled.tsx";
 export { XIcon } from "./vendor/lucide/x.tsx";
 export type { IconProps } from "./vendor/lucide/icon.tsx";
 

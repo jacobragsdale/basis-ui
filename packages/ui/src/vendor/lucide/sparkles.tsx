@@ -1,0 +1,20 @@
+// lucide-react 1.70.0's `sparkles` icon (ISC; see LICENSE beside this file).
+
+import type { ReactElement } from "react";
+
+import { Icon } from "./icon.tsx";
+import type { IconProps } from "./icon.tsx";
+
+/** lucide's `sparkles`. */
+function SparklesIcon(props: IconProps): ReactElement {
+  return (
+    <Icon {...props}>
+      <path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" />
+      <path d="M20 2v4" />
+      <path d="M22 4h-4" />
+      <circle cx="4" cy="20" r="2" />
+    </Icon>
+  );
+}
+
+export { SparklesIcon };
