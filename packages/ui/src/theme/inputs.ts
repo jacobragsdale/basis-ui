@@ -175,7 +175,7 @@ interface ThemeInputs {
   readonly charts: Charts;
   /** Font stacks: text, code, the face with tabular figures that a canvas draws numbers in, and the face headings and
    * display titles take, `font-display`, which a theme sets to its sans unless its headings have a face of their own.
-   * `headingWeight` is the weight headings take, `font-heading`, as a CSS font weight. */
+   * `headingWeight` is the weight headings take, `font-(--font-weight-heading)`, as a CSS font weight. */
   readonly fonts: {
     readonly sans: string;
     readonly mono: string;

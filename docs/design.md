@@ -388,7 +388,7 @@ lacks were listed; each is now the library's, so the next picture-led app starts
 data-led apps keep: no app CSS, looks from variants, the theme's tokens drawn whole.
 
 - **Type that can lead a page.** Headings read the theme's display face and heading weight (`font-display`,
-  `font-heading`), which a theme sets; the themes before this set them to their sans at 600, so nothing of theirs
+  `font-(--font-weight-heading)`), which a theme sets; the themes before this set them to their sans at 600, so nothing of theirs
   changes. The type scale runs past `text-2xl` to display sizes, `TypographyDisplay` sets a page's opening title in
   them, and `TypographyEyebrow` the small label over a title.
 - **Pictures as components.** `Picture` holds its box from the picture's size before it arrives, over its own

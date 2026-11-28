@@ -13432,7 +13432,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "A display title, larger than any heading, in an `<h1>`: the name a page opens with, over its picture or its story, from `text-4xl` on a phone to `text-6xl` on a wide screen. A page has one, in place of TypographyH1.",
@@ -13451,7 +13451,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "A short label over a title, such as its section, its dates or its kind, in small capitals' manner: small, spaced and muted, in a `<p>`.",
@@ -13470,7 +13470,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "A page's title, in an `<h1>`.",
@@ -13495,7 +13495,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "A section's title, in an `<h2>`, ruled off beneath.",
@@ -13514,7 +13514,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "A third-level heading, in the theme's type scale.",
@@ -13533,7 +13533,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "A fourth-level heading, in the theme's type scale.",
@@ -13552,7 +13552,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "Code within a sentence, such as an identifier or a command, in a `<code>`.",
@@ -13571,7 +13571,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "A larger, muted paragraph that introduces a page, under its title.",
@@ -13590,7 +13590,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "A bulleted list, in a `<ul>` of `<li>` items.",
@@ -13609,7 +13609,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "Secondary text, such as a note under a figure or when its data was last current.",
@@ -13628,7 +13628,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<function, he> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<ading) tr, -l> | undefined"
         }
       ],
       "purpose": "Body text, in a `<p>`.",
@@ -16883,7 +16883,7 @@
           "type": "number"
         },
         {
-          "description": "A colour the box shows until the picture arrives, as CSS, such as the picture's own average colour; the muted surface unless set.",
+          "description": "A colour a cropped box (`cover`) shows until the picture arrives, and around a small picture that may not enlarge, as CSS, such as the picture's own average colour; the muted surface unless set. A picture shown whole (`contain`) sits on the page's own ground.",
           "name": "placeholder",
           "optional": true,
           "type": "string | undefined"
@@ -16954,7 +16954,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<on-panel, ra> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<n-transfo, sN> | undefined"
         },
         {
           "description": "The picture, edge to edge across the card's top, or across the whole card with `caption=\"over\"`.",
@@ -27257,7 +27257,7 @@
           "type": "number"
         },
         {
-          "description": "A colour the box shows until the picture arrives, as CSS, such as the picture's own average colour; the muted surface unless set.",
+          "description": "A colour a cropped box (`cover`) shows until the picture arrives, and around a small picture that may not enlarge, as CSS, such as the picture's own average colour; the muted surface unless set. A picture shown whole (`contain`) sits on the page's own ground.",
           "name": "placeholder",
           "optional": true,
           "type": "string | undefined"
@@ -27730,7 +27730,7 @@
           "type": "number"
         },
         {
-          "description": "A colour the box shows until the picture arrives, as CSS, such as the picture's own average colour; the muted surface unless set.",
+          "description": "A colour a cropped box (`cover`) shows until the picture arrives, and around a small picture that may not enlarge, as CSS, such as the picture's own average colour; the muted surface unless set. A picture shown whole (`contain`) sits on the page's own ground.",
           "name": "placeholder",
           "optional": true,
           "type": "string | undefined"
@@ -27791,7 +27791,7 @@
           "type": "number"
         },
         {
-          "description": "A colour the box shows until the picture arrives, as CSS, such as the picture's own average colour; the muted surface unless set.",
+          "description": "A colour a cropped box (`cover`) shows until the picture arrives, and around a small picture that may not enlarge, as CSS, such as the picture's own average colour; the muted surface unless set. A picture shown whole (`contain`) sits on the page's own ground.",
           "name": "placeholder",
           "optional": true,
           "type": "string | undefined"

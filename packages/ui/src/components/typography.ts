@@ -8,7 +8,8 @@
  * rhythm (`mt-6` between paragraphs), because a dashboard spaces its parts with a parent's `gap`; an app places them
  * with `className`, as it places any component.
  *
- * Headings take the theme's display face, `font-display`, at its heading weight, `font-heading`: the sans in most
+ * Headings take the theme's display face, `font-display`, at its heading weight, `font-(--font-weight-heading)`, written so because `cn` would read a
+ * `font-heading` as a second face and drop the first: the sans in most
  * themes, a face of its own in a theme whose headings have one. `TypographyDisplay` is a title above the scale's
  * headings, for a page that opens with its subject, and `TypographyEyebrow` the small label over a title. */
 
@@ -44,7 +45,7 @@ function TypographyH1({
     props: mergeProps<"h1">(
       {
         className: cn(
-          "scroll-m-20 font-display text-2xl font-heading tracking-tight text-balance",
+          "scroll-m-20 font-display text-2xl font-(--font-weight-heading) tracking-tight text-balance",
           className,
         ),
       },
@@ -66,7 +67,7 @@ function TypographyH2({
     props: mergeProps<"h2">(
       {
         className: cn(
-          "scroll-m-20 border-b pb-2 font-display text-xl font-heading tracking-tight",
+          "scroll-m-20 border-b pb-2 font-display text-xl font-(--font-weight-heading) tracking-tight",
           className,
         ),
       },
@@ -86,7 +87,12 @@ function TypographyH3({
   return useRender({
     defaultTagName: "h3",
     props: mergeProps<"h3">(
-      { className: cn("scroll-m-20 font-display text-lg font-heading tracking-tight", className) },
+      {
+        className: cn(
+          "scroll-m-20 font-display text-lg font-(--font-weight-heading) tracking-tight",
+          className,
+        ),
+      },
       props,
     ),
     render,
@@ -104,7 +110,10 @@ function TypographyH4({
     defaultTagName: "h4",
     props: mergeProps<"h4">(
       {
-        className: cn("scroll-m-20 font-display text-base font-heading tracking-tight", className),
+        className: cn(
+          "scroll-m-20 font-display text-base font-(--font-weight-heading) tracking-tight",
+          className,
+        ),
       },
       props,
     ),
@@ -125,7 +134,7 @@ function TypographyDisplay({
     props: mergeProps<"h1">(
       {
         className: cn(
-          "scroll-m-20 font-display text-4xl font-heading tracking-tight text-balance md:text-5xl xl:text-6xl",
+          "scroll-m-20 font-display text-4xl font-(--font-weight-heading) tracking-tight text-balance md:text-5xl xl:text-6xl",
           className,
         ),
       },

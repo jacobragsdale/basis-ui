@@ -116,6 +116,22 @@ describe("Typography", () => {
     expect(getComputedStyle(eyebrow).color).toBe(computedColour("var(--muted-foreground)"));
   });
 
+  test("in a theme whose headings have a face of their own, every heading and the display title take it", async () => {
+    const screen = await render(
+      <div data-theme="gallery">
+        <TypographyDisplay>The week ahead</TypographyDisplay>
+        <TypographyH2>Overnight</TypographyH2>
+        <TypographyP>Body</TypographyP>
+      </div>,
+    );
+    const display = screen.getByRole("heading", { level: 1, name: "The week ahead" }).element();
+    const h2 = screen.getByRole("heading", { level: 2, name: "Overnight" }).element();
+    expect(getComputedStyle(display).fontFamily).toContain("Source Serif 4");
+    expect(getComputedStyle(h2).fontFamily).toContain("Source Serif 4");
+    expect(getComputedStyle(screen.getByText("Body").element()).fontFamily).toContain("Inter");
+    expect(getComputedStyle(display).fontWeight).toBe("460");
+  });
+
   test("a list is a bulleted list of its items", async () => {
     const screen = await render(
       <TypographyList>

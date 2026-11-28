@@ -38,7 +38,7 @@ anything of an app.
   serif bundled with `@basis/ui` and downloaded only by a page that draws in it. The user menu offers it, and `vp run
   shot --theme gallery` pictures a page in it.
 
-- Headings take the theme's display face and heading weight, `font-display` and `font-heading`, which every theme
+- Headings take the theme's display face and heading weight, `font-display` and `font-(--font-weight-heading)`, which every theme
   shipped so far sets to its sans at 600, so nothing looks different. The type scale gains display sizes above
   `text-2xl`: `text-3xl` to `text-6xl`. `TypographyDisplay` is a title larger than any heading, in an `<h1>`, for a page
   that opens with its subject's name, and `TypographyEyebrow` the small, spaced label over a title. A theme's inputs

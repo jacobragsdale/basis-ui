@@ -22,8 +22,9 @@ interface PictureProps extends Omit<ComponentProps<"span">, "children"> {
   readonly width: number;
   /** The picture's height in pixels, or any number in proportion with its width. */
   readonly height: number;
-  /** A colour the box shows until the picture arrives, as CSS, such as the picture's own average colour; the muted
-   * surface unless set. */
+  /** A colour a cropped box (`cover`) shows until the picture arrives, and around a small picture that may not
+   * enlarge, as CSS, such as the picture's own average colour; the muted surface unless set. A picture shown whole
+   * (`contain`) sits on the page's own ground. */
   readonly placeholder?: string | undefined;
   /** A smaller source shown until the picture has arrived, such as the thumbnail a wall already loaded. */
   readonly lowSrc?: string | undefined;
@@ -180,7 +181,7 @@ function Picture({
       className={cn(
         "relative block overflow-hidden",
         fill ? "size-full" : "aspect-(--picture-ratio) w-full",
-        (fit === "cover" || !enlarge) && "bg-(--picture-colour)",
+        fit === "cover" && "bg-(--picture-colour)",
         className,
       )}
       style={{

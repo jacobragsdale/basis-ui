@@ -41,7 +41,8 @@ interface PictureCardProps extends Omit<useRender.ComponentProps<"a">, "children
   readonly level?: PictureCardLevel;
 }
 
-const titleClass = "font-display text-lg leading-tight font-heading tracking-tight text-balance";
+const titleClass =
+  "font-display text-lg leading-tight font-(--font-weight-heading) tracking-tight text-balance";
 
 function CardTitle({
   level,
