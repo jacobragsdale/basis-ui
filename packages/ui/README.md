@@ -1354,6 +1354,46 @@ The navigation and layout components keep shadcn's names, props and parts. Where
   buttons in the tab order, without arrow-key movement between them, as Base UI 1.9 follows the WAI-ARIA authoring
   practices.
 
+## Showing pictures
+
+An app whose content is images shows each through `Picture`, never a bare `<img>`: give it the picture's `width` and
+`height`, or any two numbers in its proportions, so its box is laid out before it arrives and nothing on the page
+moves, and its `placeholder` colour, such as the picture's average, which the box shows until then. A `lowSrc`, such as
+the thumbnail a wall already loaded, shows until the full picture has arrived and fades in over it. `fit="cover"`
+crops a picture to its box about its focal `position` (`"center"`, `"top"`, `"50% 20%"`), and `fit="contain"` shows
+it whole, as for a tall figure in a square card. `fill` fills the box its parent gives it rather than taking its own
+proportions.
+
+```tsx
+<Picture
+  src={full}
+  lowSrc={thumb}
+  alt="Harbour at dawn, A. Painter, 1890"
+  width={1600}
+  height={1200}
+  placeholder="#6b5a3c"
+/>
+```
+
+- **Cards.** `PictureCard` is a picture edge to edge with its `title`, in the display face, its `meta` and a line as
+  its children, under the picture or `caption="over"` its foot; the whole card is one link, through `render`, such as
+  the router's `<Link />`. Give every card of a grid one `ratio`.
+- **Walls.** `PictureWall` lays `items`, each an `id`, `src`, `alt`, `width`, `height` and `placeholder`, in justified
+  rows at their true proportions, `size` `sm`, `md` or `lg`, and draws only the rows near the screen, so a wall of
+  thousands scrolls as lightly as one of twenty. Each picture opens through `renderItem`, a link of its own, or
+  `onOpen`. `renderCaption` draws over a picture's foot while the pointer rests on it or it has focus, and
+  `renderAction` puts a control in its corner, such as a favourite's `Toggle` with `variant="overlay"`, shown at rest
+  too while `actionShownFor` says so.
+- **The viewer.** `Lightbox` shows one picture as large as the window allows, on the page's own background, with the
+  caller's content in a side panel that becomes a sheet under the picture on a phone. `onPrevious` and `onNext` put
+  controls over the picture's edges and answer the arrow keys; Escape and its close button call `onOpenChange(false)`.
+  Give the picture an address of its own, such as a search parameter, open the lightbox from it, and close it by going
+  back, so a link opens it and Back closes it.
+- **Colours.** `Swatch` shows a colour as itself, named by its `label`, as a chip or a `shape="bar"`, and becomes a
+  link through `render`, such as to the works of that colour.
+- **Controls on a picture.** Button and Toggle take `variant="overlay"`, drawn on the veil's colour, which reads on
+  any picture without a filter.
+
 ## Raising a toast
 
 `BasisApp` renders the toasts' `<Toaster />` around the app, so raise a toast from anywhere, inside React or out, with

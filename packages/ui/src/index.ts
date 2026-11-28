@@ -708,6 +708,23 @@ export {
 export { StatCard, type StatCardProps, type StatChange } from "./components/stat-card.tsx";
 export type { SparkValue } from "./components/sparkline-geometry.ts";
 
+// Pictures: for picture-led apps, an image that holds its place, a card, a wall and a full-window viewer of pictures,
+// and a colour shown as itself.
+export { Lightbox, type LightboxPicture, type LightboxProps } from "./components/lightbox.tsx";
+export { Picture, type FocalPosition, type PictureProps } from "./components/picture.tsx";
+export {
+  PictureCard,
+  type PictureCardPicture,
+  type PictureCardProps,
+} from "./components/picture-card.tsx";
+export {
+  PictureWall,
+  type PictureWallItem,
+  type PictureWallProps,
+  type PictureWallSize,
+} from "./components/picture-wall.tsx";
+export { Swatch, type SwatchProps } from "./components/swatch.ts";
+
 // The app shell: its providers, the sign-in adapter and its fake, telemetry, and how errors are shown.
 export { ErrorAlert, type ErrorAlertProps } from "./components/error-alert.tsx";
 export { BasisApp, type BasisAppProps } from "./shell/basis-app.tsx";

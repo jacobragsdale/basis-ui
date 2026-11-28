@@ -391,6 +391,13 @@ data-led apps keep: no app CSS, looks from variants, the theme's tokens drawn wh
   `font-heading`), which a theme sets; the themes before this set them to their sans at 600, so nothing of theirs
   changes. The type scale runs past `text-2xl` to display sizes, `TypographyDisplay` sets a page's opening title in
   them, and `TypographyEyebrow` the small label over a title.
+- **Pictures as components.** `Picture` holds its box from the picture's size before it arrives, over its own
+  colour, and fades the full image in over a low-resolution one; `PictureCard` is a picture edge to edge with its
+  caption, since Card's padding would frame it; `PictureWall` lays pictures in justified rows at their true
+  proportions and draws only the rows near the screen, so a wall of thousands scrolls lightly; `Lightbox` shows one
+  picture as large as the window allows on the page's own background, with the caller's story beside it; `Swatch`
+  shows a colour as itself, the one place a component sets a colour from data. A control over a picture takes
+  `variant="overlay"`, on the veil's colour, so it reads on any picture without a filter.
 - **An app's own first impression.** An app declares the mode, density and theme a first visit starts in, on its
   `index.html`'s root, `data-default-preferences`, which the head script applies before the first paint: a gallery
   of pictures can open dark and roomy without a flash of the library's light, compact default. The declaration is in

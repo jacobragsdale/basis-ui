@@ -64,7 +64,8 @@
             "secondary",
             "ghost",
             "destructive",
-            "link"
+            "link",
+            "overlay"
           ]
         },
         "size": {
@@ -202,7 +203,8 @@
             "secondary",
             "ghost",
             "destructive",
-            "link"
+            "link",
+            "overlay"
           ]
         },
         "size": {
@@ -1574,7 +1576,8 @@
             "secondary",
             "ghost",
             "destructive",
-            "link"
+            "link",
+            "overlay"
           ]
         },
         "size": {
@@ -2931,7 +2934,8 @@
           "default": "default",
           "options": [
             "default",
-            "outline"
+            "outline",
+            "overlay"
           ]
         },
         "size": {
@@ -3073,7 +3077,8 @@
             "secondary",
             "ghost",
             "destructive",
-            "link"
+            "link",
+            "overlay"
           ]
         },
         "size": {
@@ -3272,7 +3277,8 @@
           "default": "default",
           "options": [
             "default",
-            "outline"
+            "outline",
+            "overlay"
           ]
         },
         "size": {
@@ -3366,7 +3372,8 @@
           "default": "default",
           "options": [
             "default",
-            "outline"
+            "outline",
+            "overlay"
           ]
         },
         "size": {
@@ -3515,7 +3522,8 @@
             "secondary",
             "ghost",
             "destructive",
-            "link"
+            "link",
+            "overlay"
           ]
         },
         "size": {
@@ -3581,7 +3589,8 @@
             "secondary",
             "ghost",
             "destructive",
-            "link"
+            "link",
+            "overlay"
           ]
         },
         "size": {
@@ -11666,7 +11675,8 @@
             "secondary",
             "ghost",
             "destructive",
-            "link"
+            "link",
+            "overlay"
           ]
         },
         "size": {
@@ -16764,6 +16774,362 @@
       ],
       "variants": {},
       "example": "import { Money, StatCard } from \"@basis/ui\";\n\n<StatCard\n  label=\"NAV\"\n  value={<Money value={1_284_500_000} abbreviate=\"M\" />}\n  change={{ value: 0.021, label: \"vs yesterday\" }}\n  trend={[1240, 1251, 1248, 1262, 1270, 1284.5]}\n  trendLabel=\"NAV over the last six days, in millions\"\n  footnote=\"As of the 4:00 p.m. close\"\n/>;\n"
+    },
+    {
+      "extends": [],
+      "family": "lightbox",
+      "module": "@basis/ui",
+      "name": "Lightbox",
+      "props": [
+        {
+          "description": "Goes to the picture before this one, from the button over the picture's left edge and the left arrow key; none is shown when unset.",
+          "name": "onPrevious",
+          "optional": true,
+          "type": "(() => void) | undefined"
+        },
+        {
+          "description": "Goes to the picture after this one, from the button over the right edge and the right arrow key.",
+          "name": "onNext",
+          "optional": true,
+          "type": "(() => void) | undefined"
+        },
+        {
+          "default": "\"Previous picture\"",
+          "description": "The previous button's name for a screen reader.",
+          "name": "previousLabel",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "default": "\"Next picture\"",
+          "description": "The next button's name for a screen reader.",
+          "name": "nextLabel",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "description": "Whether the lightbox is open.",
+          "name": "open",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Called with `false` when the user closes it, with Escape or its close button; the app closes it, as by going back to the address that opened it.",
+          "name": "onOpenChange",
+          "optional": false,
+          "type": "(open: boolean) => void"
+        },
+        {
+          "description": "The picture, shown whole, as large as the window allows.",
+          "name": "picture",
+          "optional": false,
+          "type": "LightboxPicture"
+        },
+        {
+          "description": "The lightbox's name for a screen reader, such as the picture's title. The side panel shows its own heading.",
+          "name": "title",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The side panel: the picture's title, its facts and its story, which the caller writes.",
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode"
+        }
+      ],
+      "purpose": "A full-window viewer of one picture, on the page's background, with a side panel for its story and previous and next over its edges.",
+      "use": "For a picture opened large from a wall or a card, with what the app knows of it beside it. Give it an address of its own in the app, so a link opens it and Back closes it. For a short task over the page, use Dialog; for details beside the page with no picture, Sheet.",
+      "with": [
+        "Picture",
+        "PictureWall",
+        "Dialog",
+        "Sheet",
+        "Toggle"
+      ],
+      "variants": {},
+      "example": "import { Lightbox, TypographyH2, TypographyP } from \"@basis/ui\";\n\n<Lightbox\n  open\n  onOpenChange={() => undefined}\n  title=\"Harbour at dawn\"\n  picture={{\n    alt: \"Harbour at dawn, A. Painter, 1890\",\n    height: 1200,\n    lowSrc: \"/media/thumb/harbour.webp\",\n    src: \"/media/full/harbour.webp\",\n    width: 1600,\n  }}\n  onNext={() => undefined}\n  onPrevious={() => undefined}\n>\n  <TypographyH2>Harbour at dawn</TypographyH2>\n  <TypographyP>The first light on the masts, painted from the quay.</TypographyP>\n</Lightbox>;\n"
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"span\">, \"children\">"
+      ],
+      "family": "picture",
+      "module": "@basis/ui",
+      "name": "Picture",
+      "props": [
+        {
+          "description": "The picture's address.",
+          "name": "src",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "What the picture shows, for a screen reader and when it cannot load: its title, maker and date, or `\"\"` for a picture that only decorates.",
+          "name": "alt",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The picture's width in pixels, or any number in proportion with its height, so its box is laid out before it arrives.",
+          "name": "width",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "The picture's height in pixels, or any number in proportion with its width.",
+          "name": "height",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "A colour the box shows until the picture arrives, as CSS, such as the picture's own average colour; the muted surface unless set.",
+          "name": "placeholder",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "A smaller source shown until the picture has arrived, such as the thumbnail a wall already loaded.",
+          "name": "lowSrc",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "default": "\"cover\"",
+          "description": "How the picture fills a box of other proportions: `cover` crops it to fill the box, `contain` shows it whole inside the box. Its own box, without `fill`, has its proportions, where the two are alike.",
+          "name": "fit",
+          "optional": true,
+          "type": "\"cover\" | \"contain\""
+        },
+        {
+          "default": "\"center\"",
+          "description": "Where a cropped picture keeps its subject, as CSS's `object-position`: `center`, `top`, `50% 20%`.",
+          "name": "position",
+          "optional": true,
+          "type": "FocalPosition | undefined"
+        },
+        {
+          "description": "Whether the picture fills the box its parent gives it, rather than taking its own proportions at the parent's width.",
+          "name": "fill",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "default": "\"lazy\"",
+          "description": "Whether the browser waits until the picture nears the screen to load it: `lazy` for a picture down a page, `eager` for one in view as the page opens.",
+          "name": "loading",
+          "optional": true,
+          "type": "\"eager\" | \"lazy\""
+        }
+      ],
+      "purpose": "A picture in a box that holds its proportions before it arrives, over its placeholder colour, the full picture fading in over a low-resolution one when given.",
+      "use": "For any image that is content: a work, a product, a photograph, a cover. Give its width and height so the page does not move as it loads. A person's small round picture is an Avatar; a wall of many pictures is PictureWall, and one opened large is Lightbox.",
+      "with": [
+        "PictureCard",
+        "PictureWall",
+        "Lightbox",
+        "AspectRatio",
+        "Avatar"
+      ],
+      "variants": {},
+      "example": "import { Picture } from \"@basis/ui\";\n\n<Picture\n  src=\"/media/full/harbour-at-dawn.webp\"\n  lowSrc=\"/media/thumb/harbour-at-dawn.webp\"\n  alt=\"Harbour at dawn, A. Painter, 1890\"\n  width={1600}\n  height={1200}\n  placeholder=\"#6b5a3c\"\n/>;\n"
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"a\">, \"children\" | \"title\">"
+      ],
+      "family": "picture-card",
+      "module": "@basis/ui",
+      "name": "PictureCard",
+      "props": [
+        {
+          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
+          "from": "@base-ui/react",
+          "name": "render",
+          "optional": true,
+          "type": "React.ReactElement | ComponentRenderFn<on-panel, ra> | undefined"
+        },
+        {
+          "description": "The picture, edge to edge across the card's top, or across the whole card with `caption=\"over\"`.",
+          "name": "picture",
+          "optional": false,
+          "type": "PictureCardPicture"
+        },
+        {
+          "description": "The card's title, in the display face.",
+          "name": "title",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "description": "A line under the title, such as dates or a maker, muted.",
+          "name": "meta",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "A sentence or two under the meta, such as a summary; left out of an `over` caption.",
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "default": "\"4 / 3\"",
+          "description": "The picture's box, as CSS's `aspect-ratio`, the same for every card of a grid so its rows line up.",
+          "name": "ratio",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "default": "\"under\"",
+          "description": "Where the caption sits: `under` the picture, on the card, or `over` the picture's foot.",
+          "name": "caption",
+          "optional": true,
+          "type": "\"under\" | \"over\""
+        },
+        {
+          "default": "\"h3\"",
+          "description": "The title's heading: `h3` under a section's heading, `h2` under the page's own title.",
+          "name": "level",
+          "optional": true,
+          "type": "PictureCardLevel"
+        }
+      ],
+      "purpose": "A card that is a picture with its title, its meta and a line about it, the whole card one link through `render`.",
+      "use": "For a grid of things each shown by a picture: a collection's sections, a catalogue's items, people with their portraits. Give it the router's link through `render`. For pictures of mixed proportions shown as they are, use PictureWall; for a card of data with no picture, Card.",
+      "with": [
+        "Picture",
+        "PictureWall",
+        "Card",
+        "Item"
+      ],
+      "variants": {},
+      "example": "import { PictureCard } from \"@basis/ui\";\n\n<PictureCard\n  href=\"/sections/harbours\"\n  picture={{\n    alt: \"Harbour at dawn, A. Painter, 1890\",\n    height: 1200,\n    placeholder: \"#6b5a3c\",\n    src: \"/media/thumb/harbour.webp\",\n    width: 1600,\n  }}\n  title=\"Harbours\"\n  meta=\"1850–1910 · Northern coasts\"\n>\n  Painters who set up their easels on the quay.\n</PictureCard>;\n"
+    },
+    {
+      "extends": [],
+      "family": "picture-wall",
+      "module": "@basis/ui",
+      "name": "PictureWall",
+      "props": [
+        {
+          "description": "The element a picture renders as, such as the router's link to it, `<Link to=\"/works/$id\" params={...} />`; a button that calls `onOpen` unless set.",
+          "name": "renderItem",
+          "optional": true,
+          "type": "((item: Item, index: number) => ReactElement) | undefined"
+        },
+        {
+          "description": "What choosing a picture does, when `renderItem` gives no link of its own: open it in a Lightbox.",
+          "name": "onOpen",
+          "optional": true,
+          "type": "((item: Item, index: number) => void) | undefined"
+        },
+        {
+          "description": "What shows over the picture's foot while the pointer rests on it or it has focus, such as its title and maker. It is drawn for the eye: the picture's `alt` names it for a screen reader.",
+          "name": "renderCaption",
+          "optional": true,
+          "type": "((item: Item) => ReactNode) | undefined"
+        },
+        {
+          "description": "A control in the picture's corner, such as a favourite's toggle, on `variant=\"overlay\"`: shown while the pointer rests on the picture or the focus is within it, and always while `actionShownFor` says so.",
+          "name": "renderAction",
+          "optional": true,
+          "type": "((item: Item) => ReactNode) | undefined"
+        },
+        {
+          "description": "Whether the picture's action shows even at rest, as a favourite's does once it is chosen.",
+          "name": "actionShownFor",
+          "optional": true,
+          "type": "((item: Item) => boolean) | undefined"
+        },
+        {
+          "description": "The pictures, in the wall's order.",
+          "name": "items",
+          "optional": false,
+          "type": "readonly Item[]"
+        },
+        {
+          "description": "What the wall holds, for a screen reader, such as \"Works by A. Painter\".",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "default": "\"md\"",
+          "description": "How tall its rows run: `lg` for a few pictures to dwell on, `sm` for many to scan.",
+          "name": "size",
+          "optional": true,
+          "type": "PictureWallSize"
+        },
+        {
+          "description": "Classes that place the wall: margin, width, and flex or grid placement.",
+          "name": "className",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "purpose": "A wall of pictures in justified rows, each at its true proportions, drawn only near the screen.",
+      "use": "For many pictures to browse, of mixed proportions: a collection, search results, a person's favourites. Each opens through `renderItem`, a link of its own, or `onOpen`, such as into a Lightbox. For pictures of one shape in a grid with text under each, use PictureCard in a grid.",
+      "with": [
+        "Picture",
+        "PictureCard",
+        "Lightbox",
+        "Toggle"
+      ],
+      "variants": {},
+      "example": "import { PictureWall } from \"@basis/ui\";\n\nconst items = [\n  { alt: \"Harbour at dawn, A. Painter, 1890\", height: 1200, id: \"harbour\", src: \"/media/thumb/harbour.webp\", width: 1600 },\n  { alt: \"Portrait of a woman, A. Painter, 1894\", height: 2000, id: \"portrait\", src: \"/media/thumb/portrait.webp\", width: 1400 },\n];\n\n<PictureWall\n  items={items}\n  label=\"Works by A. Painter\"\n  renderCaption={(item) => item.alt}\n  onOpen={(item) => {\n    location.hash = item.id;\n  }}\n/>;\n"
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"span\">, \"children\" | \"color\">"
+      ],
+      "family": "swatch",
+      "module": "@basis/ui",
+      "name": "Swatch",
+      "props": [
+        {
+          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
+          "from": "@base-ui/react",
+          "name": "render",
+          "optional": true,
+          "type": "React.ReactElement | ComponentRenderFn<, > | undefined"
+        },
+        {
+          "description": "The colour, as CSS, such as `#6b5a3c` or `oklch(0.5 0.1 70)`.",
+          "name": "colour",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Its name for a screen reader, such as \"Raw umber, #5a4632\", or what choosing it does when it is a link, such as \"Works in raw umber\".",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "default": "\"md\"",
+          "description": "How large it is drawn.",
+          "name": "size",
+          "optional": true,
+          "type": "\"sm\" | \"md\" | \"lg\""
+        },
+        {
+          "default": "\"round\"",
+          "description": "A round chip, or a bar that fills its width.",
+          "name": "shape",
+          "optional": true,
+          "type": "\"round\" | \"bar\""
+        }
+      ],
+      "purpose": "A colour, drawn as itself in a chip or a bar, named for a screen reader; a link or a button through `render`.",
+      "use": "For a colour that is content: one of a picture's palette, a product's colours, a choice of colour to search by. A status takes its colour from a Badge's variant instead, and a chart's series from the chart.",
+      "with": [
+        "Picture",
+        "Badge",
+        "Button"
+      ],
+      "variants": {},
+      "example": "import { Swatch } from \"@basis/ui\";\n\n<div className=\"flex gap-2\">\n  <Swatch colour=\"#5a4632\" label=\"Raw umber\" />\n  <Swatch colour=\"#1f3f8f\" label=\"Ultramarine\" render={<a href=\"/colour/1f3f8f\" />} />\n</div>;\n"
     },
     {
       "extends": [],
@@ -26587,6 +26953,13 @@
       "purpose": "How a change is written to the address."
     },
     {
+      "definition": "string",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FocalPosition",
+      "purpose": "Where a picture that is cropped to its box keeps its subject: a CSS position, such as `center`, `top` or `50% 30%`."
+    },
+    {
       "fields": [
         {
           "description": "Digits after the decimal point. The default is a decimal's scale, 0 for integers, 1 when abbreviating, 2 for a percentage, and 2 for doubles.",
@@ -26836,6 +27209,50 @@
       "module": "@basis/ui",
       "name": "JsonObject",
       "purpose": ""
+    },
+    {
+      "fields": [
+        {
+          "description": "The picture's address.",
+          "name": "src",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "What the picture shows, for a screen reader and when it cannot load: its title, maker and date, or `\"\"` for a picture that only decorates.",
+          "name": "alt",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The picture's width in pixels, or any number in proportion with its height, so its box is laid out before it arrives.",
+          "name": "width",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "The picture's height in pixels, or any number in proportion with its width.",
+          "name": "height",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "A colour the box shows until the picture arrives, as CSS, such as the picture's own average colour; the muted surface unless set.",
+          "name": "placeholder",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "A smaller source shown until the picture has arrived, such as the thumbnail a wall already loaded.",
+          "name": "lowSrc",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "LightboxPicture",
+      "purpose": "The picture a lightbox shows: Picture's props, without the box's own."
     },
     {
       "definition": "\"system\" | \"light\" | \"dark\"",
@@ -27251,6 +27668,196 @@
       "name": "ParseViewState",
       "parameters": "<TState>",
       "purpose": "Reads a view's stored state: the state, or `undefined` for one the page no longer takes. A Zod schema's `(value) => schema.safeParse(value).data` is one."
+    },
+    {
+      "definition": "\"h2\" | \"h3\" | \"h4\"",
+      "exported": false,
+      "module": "@basis/ui",
+      "name": "PictureCardLevel",
+      "purpose": "A card's title's heading level."
+    },
+    {
+      "fields": [
+        {
+          "description": "The picture's address.",
+          "name": "src",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "What the picture shows, for a screen reader and when it cannot load: its title, maker and date, or `\"\"` for a picture that only decorates.",
+          "name": "alt",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The picture's width in pixels, or any number in proportion with its height, so its box is laid out before it arrives.",
+          "name": "width",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "The picture's height in pixels, or any number in proportion with its width.",
+          "name": "height",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "A colour the box shows until the picture arrives, as CSS, such as the picture's own average colour; the muted surface unless set.",
+          "name": "placeholder",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "A smaller source shown until the picture has arrived, such as the thumbnail a wall already loaded.",
+          "name": "lowSrc",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "default": "\"cover\"",
+          "description": "How the picture fills a box of other proportions: `cover` crops it to fill the box, `contain` shows it whole inside the box. Its own box, without `fill`, has its proportions, where the two are alike.",
+          "name": "fit",
+          "optional": true,
+          "type": "\"cover\" | \"contain\""
+        },
+        {
+          "default": "\"center\"",
+          "description": "Where a cropped picture keeps its subject, as CSS's `object-position`: `center`, `top`, `50% 20%`.",
+          "name": "position",
+          "optional": true,
+          "type": "FocalPosition | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "PictureCardPicture",
+      "purpose": "The picture a card shows: Picture's props, without the box's own."
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"span\">, \"children\">"
+      ],
+      "fields": [
+        {
+          "description": "The picture's address.",
+          "name": "src",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "What the picture shows, for a screen reader and when it cannot load: its title, maker and date, or `\"\"` for a picture that only decorates.",
+          "name": "alt",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The picture's width in pixels, or any number in proportion with its height, so its box is laid out before it arrives.",
+          "name": "width",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "The picture's height in pixels, or any number in proportion with its width.",
+          "name": "height",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "A colour the box shows until the picture arrives, as CSS, such as the picture's own average colour; the muted surface unless set.",
+          "name": "placeholder",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "A smaller source shown until the picture has arrived, such as the thumbnail a wall already loaded.",
+          "name": "lowSrc",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "default": "\"cover\"",
+          "description": "How the picture fills a box of other proportions: `cover` crops it to fill the box, `contain` shows it whole inside the box. Its own box, without `fill`, has its proportions, where the two are alike.",
+          "name": "fit",
+          "optional": true,
+          "type": "\"cover\" | \"contain\""
+        },
+        {
+          "default": "\"center\"",
+          "description": "Where a cropped picture keeps its subject, as CSS's `object-position`: `center`, `top`, `50% 20%`.",
+          "name": "position",
+          "optional": true,
+          "type": "FocalPosition | undefined"
+        },
+        {
+          "description": "Whether the picture fills the box its parent gives it, rather than taking its own proportions at the parent's width.",
+          "name": "fill",
+          "optional": true,
+          "type": "boolean"
+        },
+        {
+          "default": "\"lazy\"",
+          "description": "Whether the browser waits until the picture nears the screen to load it: `lazy` for a picture down a page, `eager` for one in view as the page opens.",
+          "name": "loading",
+          "optional": true,
+          "type": "\"eager\" | \"lazy\""
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "PictureProps",
+      "purpose": ""
+    },
+    {
+      "fields": [
+        {
+          "description": "What tells it from the wall's other pictures.",
+          "name": "id",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The picture's address: a small one, such as a 480-pixel thumbnail, since a wall shows many.",
+          "name": "src",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "What it shows, for a screen reader: its title, maker and date.",
+          "name": "alt",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Its width in pixels, or any number in proportion with its height.",
+          "name": "width",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "Its height in pixels, or any number in proportion with its width.",
+          "name": "height",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "The colour its place shows until it arrives, as CSS.",
+          "name": "placeholder",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "PictureWallItem",
+      "purpose": "A picture on a wall."
+    },
+    {
+      "definition": "\"sm\" | \"md\" | \"lg\"",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "PictureWallSize",
+      "purpose": ""
     },
     {
       "fields": [

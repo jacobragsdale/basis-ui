@@ -13,6 +13,7 @@ const toggleVariants = cva(
       variant: {
         default: "bg-transparent",
         outline: "border border-input bg-transparent hover:bg-muted",
+        overlay: "bg-overlay text-foreground hover:bg-popover aria-pressed:bg-overlay",
       },
       size: {
         default:

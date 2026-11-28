@@ -9,6 +9,16 @@ anything of an app.
 
 ## Unreleased
 
+- Pictures, for apps whose content is images. `Picture` holds its box from the picture's width and height before it
+  arrives, over a placeholder colour, shows a `lowSrc` until the full picture fades in, and fills a box by `fit`,
+  `cover` about a focal `position` or `contain`. `PictureCard` is a picture edge to edge with its title, meta and a
+  line under it or over its foot, one link through `render`. `PictureWall` lays pictures in justified rows at their
+  true proportions, draws only the rows near the screen, opens each through `renderItem` or `onOpen`, and takes a
+  `renderCaption` shown on hover and focus and a `renderAction` in each picture's corner. `Lightbox` is a full-window
+  viewer on the page's background with a side panel for the caller's content, a sheet under the picture on a phone,
+  previous and next over the picture's edges and on the arrow keys, and Escape to close. `Swatch` shows a colour as
+  itself. Button and Toggle take `variant="overlay"`, for a control that sits on a picture.
+
 - An app declares the preferences a first visit starts in on its `index.html`'s root element, in the cookie's form:
   `<html lang="en" data-default-preferences="dark.comfortable.full.gallery">`. The head script applies them before the
   first paint, and `readPreferences`, the user menu and `followPreferences` read them wherever no choice is stored, so
