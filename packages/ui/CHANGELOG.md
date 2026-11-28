@@ -9,6 +9,14 @@ anything of an app.
 
 ## Unreleased
 
+- An app declares the preferences a first visit starts in on its `index.html`'s root element, in the cookie's form:
+  `<html lang="en" data-default-preferences="dark.comfortable.full.gallery">`. The head script applies them before the
+  first paint, and `readPreferences`, the user menu and `followPreferences` read them wherever no choice is stored, so
+  the page never flashes the library's defaults; the user's own choice still wins. `declaredDefaults`,
+  `appDefaults` and `defaultPreferencesAttribute` are exported, and `parsePreferences` takes the defaults to fall back
+  on. What to do: nothing, unless the app wrote preferences from its own code on a first visit, which it can now
+  declare instead.
+
 - A fourth theme, `gallery`, for apps whose content is pictures: dark-first on a neutral near-black, a warm paper white
   in light mode, low-chroma chrome, 16-pixel body text and controls a step taller, and headings in Source Serif 4, a
   serif bundled with `@basis/ui` and downloaded only by a page that draws in it. The user menu offers it, and `vp run

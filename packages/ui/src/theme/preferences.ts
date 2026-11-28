@@ -4,6 +4,8 @@
 
 import {
   cookieDomain,
+  declaredDefaults,
+  defaultPreferencesAttribute,
   hostOnlyMark,
   hostOnlyRemoval,
   parsePreferences,
@@ -147,9 +149,15 @@ function applyPreferences(
   }
 }
 
-/** The preferences stored in this page's cookies. */
+/** The preferences a first visit to this page starts in: the app's, as its root's `data-default-preferences`
+ * declares them, or the library's. */
+function appDefaults(): Preferences {
+  return declaredDefaults(document.documentElement.getAttribute(defaultPreferencesAttribute));
+}
+
+/** The preferences stored in this page's cookies, or the app's defaults where none is stored. */
 function readPreferences(): Preferences {
-  return parsePreferences(document.cookie);
+  return parsePreferences(document.cookie, appDefaults());
 }
 
 /** Stores the preferences, on the shared domain when `options` names one and the page is on it, and applies them to
@@ -235,23 +243,29 @@ const headScript = `(() => {
         ? [part.slice(separator + 1).trim().split(".")]
         : [];
     });
-    const [stored, density, motion, theme] =
-      values.find((parts) => parts[4] === "${hostOnlyMark}") ?? values[0] ?? [];
-    const mode = stored === "light" || stored === "dark" ? stored : matchMedia("${darkQuery}").matches ? "dark" : "light";
     const root = document.documentElement;
+    const declared = (root.getAttribute("${defaultPreferencesAttribute}") ?? "").trim().split(".");
+    const cookie = values.find((parts) => parts[4] === "${hostOnlyMark}") ?? values[0] ?? [];
+    const part = (index, known) => [cookie[index], declared[index]].find((value) => known(value));
+    const stored = part(0, (value) => value === "system" || value === "light" || value === "dark");
+    const density = part(1, (value) => value === "comfortable" || value === "compact");
+    const motion = part(2, (value) => value === "full" || value === "reduced");
+    const theme = part(3, (value) => themes.includes(value));
+    const mode = stored === "light" || stored === "dark" ? stored : matchMedia("${darkQuery}").matches ? "dark" : "light";
     root.classList.toggle("dark", mode === "dark");
     root.style.colorScheme = mode;
     root.dataset.density = density === "comfortable" ? "comfortable" : "compact";
     if (motion === "reduced") {
       root.dataset.motion = "reduced";
     }
-    root.dataset.theme = themes.includes(theme) ? theme : themes[0];
+    root.dataset.theme = theme ?? themes[0];
   } catch {
     // Without cookies or matchMedia the page keeps the stylesheet's light, compact base, the default theme's.
   }
 })();`;
 
 export {
+  appDefaults,
   applyPreferences,
   followPreferences,
   headScript,
@@ -263,7 +277,9 @@ export {
 export type { PreferencesRoot, ResolvedMode };
 export {
   cookieDomain,
+  declaredDefaults,
   defaultPreferences,
+  defaultPreferencesAttribute,
   parsePreferences,
   preferencesCookie,
   serializePreferences,

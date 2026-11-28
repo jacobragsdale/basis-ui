@@ -391,6 +391,10 @@ data-led apps keep: no app CSS, looks from variants, the theme's tokens drawn wh
   `font-heading`), which a theme sets; the themes before this set them to their sans at 600, so nothing of theirs
   changes. The type scale runs past `text-2xl` to display sizes, `TypographyDisplay` sets a page's opening title in
   them, and `TypographyEyebrow` the small label over a title.
+- **An app's own first impression.** An app declares the mode, density and theme a first visit starts in, on its
+  `index.html`'s root, `data-default-preferences`, which the head script applies before the first paint: a gallery
+  of pictures can open dark and roomy without a flash of the library's light, compact default. The declaration is in
+  the HTML, not a prop, because only the HTML is read before the page draws; the user's choice, once made, wins.
 - **A theme for pictures.** `gallery`, as [The theme](#the-theme) describes, with Source Serif 4 vendored beside the
   stylesheet under its own licence, its Latin and Latin Extended files loaded only by a page that draws in it.
 

@@ -84,21 +84,42 @@ function cookieValues(cookies: string): string[][] {
   });
 }
 
+/** The preferences a value's parts name, as `["dark", "compact", "full", "default"]`, each part missing or unknown
+ * taken from `fallback`. */
+function preferencesOf(parts: readonly (string | undefined)[], fallback: Preferences): Preferences {
+  const [mode, density, motion, theme] = parts;
+  return {
+    density: isDensity(density) ? density : fallback.density,
+    mode: isMode(mode) ? mode : fallback.mode,
+    motion: isMotion(motion) ? motion : fallback.motion,
+    theme: isTheme(theme) ? theme : fallback.theme,
+  };
+}
+
+/** The attribute on the page's root element, written in the app's `index.html`, that names the preferences a first
+ * visit starts in, in the cookie's form: `<html data-default-preferences="dark.comfortable.full.gallery">`. A part
+ * left out or unknown is the library's default, so `"dark"` alone starts a visit dark. The user's own choice, once made,
+ * wins. It is in the page's HTML, rather than a prop, so that the head script reads it before the first paint. */
+const defaultPreferencesAttribute = "data-default-preferences";
+
+/** The preferences a first visit starts in: those `data-default-preferences` declares, read from its text, and the
+ * library's defaults for any part it leaves out. */
+function declaredDefaults(declared: string | null | undefined): Preferences {
+  return declared === null || declared === undefined || declared.trim() === ""
+    ? defaultPreferences
+    : preferencesOf(declared.trim().split("."), defaultPreferences);
+}
+
 /** Reads the preferences from a `document.cookie` string: the cookie the app keeps for itself when there is one, which
- * a choice made in this app wrote, and otherwise the first. Anything missing or unknown falls back to the default. */
-function parsePreferences(cookies: string): Preferences {
+ * a choice made in this app wrote, and otherwise the first. Anything missing or unknown falls back to `defaults`, the
+ * app's declared defaults or the library's. */
+function parsePreferences(
+  cookies: string,
+  defaults: Preferences = defaultPreferences,
+): Preferences {
   const values = cookieValues(cookies);
   const chosen = values.find((parts) => parts.at(markPart) === hostOnlyMark) ?? values[0];
-  if (chosen === undefined) {
-    return defaultPreferences;
-  }
-  const [mode, density, motion, theme] = chosen;
-  return {
-    density: isDensity(density) ? density : defaultPreferences.density,
-    mode: isMode(mode) ? mode : defaultPreferences.mode,
-    motion: isMotion(motion) ? motion : defaultPreferences.motion,
-    theme: isTheme(theme) ? theme : defaultPreferences.theme,
-  };
+  return chosen === undefined ? defaults : preferencesOf(chosen, defaults);
 }
 
 /** The `document.cookie` assignment that stores the preferences for a year: on `options.domain` when it names one, and
@@ -137,7 +158,9 @@ const hostOnlyRemoval = `${preferencesCookie}=; Path=/; Max-Age=0; SameSite=Lax`
 
 export {
   cookieDomain,
+  declaredDefaults,
   defaultPreferences,
+  defaultPreferencesAttribute,
   hostOnlyMark,
   hostOnlyRemoval,
   parsePreferences,

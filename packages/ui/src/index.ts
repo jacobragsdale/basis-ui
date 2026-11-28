@@ -639,8 +639,11 @@ export {
   type Suffixes,
 } from "./format/parse.ts";
 export {
+  appDefaults,
   applyPreferences,
+  declaredDefaults,
   defaultPreferences,
+  defaultPreferencesAttribute,
   followPreferences,
   headScript,
   parsePreferences,

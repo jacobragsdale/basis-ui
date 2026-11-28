@@ -268,7 +268,12 @@ the signed-in session, and the router. It keeps the page in the user's mode, den
 them (`followPreferences`), and gives `apiFetch` the adapter's token, so every request carries the user's JWT.
 
 - **Preferences.** The user's mode, density, motion and theme live in the `basis-ui-preferences` cookie, which the user
-  menu writes and the head script reads before the first paint. Without `preferencesDomain` the cookie is the app's
+  menu writes and the head script reads before the first paint. A first visit, before the user has chosen, starts in the app's
+  declared defaults where it declares them, on the root element of its `index.html`, in the cookie's form: `<html
+  lang="en" data-default-preferences="dark.comfortable.full.gallery">` starts dark, comfortable, with full motion, in
+  the gallery theme. A part left out, as in `"dark"`, is the library's default. They are in the HTML rather than a
+  prop of `BasisApp` so that the head script applies them before the first paint, with no flash and nothing written
+  from the app's code; the user's own choice, once made, wins. Without `preferencesDomain` the cookie is the app's
   alone. With it, as `<BasisApp preferencesDomain="apps.example.com" ...>`, the cookie sits on that domain, so a choice
   made in one app holds in every app under it, and a page left open in another app follows: at once through the cookie
   store's change event on a page served over HTTPS, and otherwise when the user comes back to the page. A choice the

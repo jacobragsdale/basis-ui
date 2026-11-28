@@ -17529,9 +17529,23 @@
     {
       "kind": "function",
       "module": "@basis/ui",
+      "name": "appDefaults",
+      "purpose": "The preferences a first visit to this page starts in: the app's, as its root's `data-default-preferences` declares them, or the library's.",
+      "signature": "appDefaults(): Preferences"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui",
       "name": "applyPreferences",
       "purpose": "Puts the preferences on the page's root element: the `dark` class, `color-scheme`, `data-density`, `data-motion` and `data-theme`. `data-density` and `data-theme` always name the density and the theme, so that whatever reads them, such as parallax's canvases, need not know the stylesheet's base; the default theme's rules sit at `:root` and hold whatever `data-theme` says, and every other theme's under its `[data-theme=\"NAME\"]`. A change to any of them holds every transition off until it is drawn, so the page changes in one frame, as its canvases do, where some sixty controls' colours would otherwise cross-fade and a density change lay the page out frame by frame, and then dispatches `themeChangeEvent` on the root element.",
       "signature": "applyPreferences(root: PreferencesRoot, preferences: Preferences, systemDark: boolean): void"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui",
+      "name": "declaredDefaults",
+      "purpose": "The preferences a first visit starts in: those `data-default-preferences` declares, read from its text, and the library's defaults for any part it leaves out.",
+      "signature": "declaredDefaults(declared: string | null | undefined): Preferences"
     },
     {
       "kind": "constant",
@@ -17539,6 +17553,13 @@
       "name": "defaultPreferences",
       "purpose": "Compact is the default density, the maintainer's choice on 2026-11-07. The stylesheet's base is compact too, and `data-density=\"comfortable\"` widens it, so a page shows the default before the head script or `followPreferences` has run, and without either, as in a test.",
       "signature": "const defaultPreferences: Preferences"
+    },
+    {
+      "kind": "constant",
+      "module": "@basis/ui",
+      "name": "defaultPreferencesAttribute",
+      "purpose": "The attribute on the page's root element, written in the app's `index.html`, that names the preferences a first visit starts in, in the cookie's form: `<html data-default-preferences=\"dark.comfortable.full.gallery\">`. A part left out or unknown is the library's default, so `\"dark\"` alone starts a visit dark. The user's own choice, once made, wins. It is in the page's HTML, rather than a prop, so that the head script reads it before the first paint.",
+      "signature": "const defaultPreferencesAttribute = \"data-default-preferences\""
     },
     {
       "kind": "function",
@@ -17558,8 +17579,8 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "parsePreferences",
-      "purpose": "Reads the preferences from a `document.cookie` string: the cookie the app keeps for itself when there is one, which a choice made in this app wrote, and otherwise the first. Anything missing or unknown falls back to the default.",
-      "signature": "parsePreferences(cookies: string): Preferences"
+      "purpose": "Reads the preferences from a `document.cookie` string: the cookie the app keeps for itself when there is one, which a choice made in this app wrote, and otherwise the first. Anything missing or unknown falls back to `defaults`, the app's declared defaults or the library's.",
+      "signature": "parsePreferences(cookies: string, defaults: Preferences = defaultPreferences): Preferences"
     },
     {
       "kind": "constant",
@@ -17572,7 +17593,7 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "readPreferences",
-      "purpose": "The preferences stored in this page's cookies.",
+      "purpose": "The preferences stored in this page's cookies, or the app's defaults where none is stored.",
       "signature": "readPreferences(): Preferences"
     },
     {
