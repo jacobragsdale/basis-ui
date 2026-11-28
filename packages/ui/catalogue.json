@@ -16954,7 +16954,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<n-transfo, sN> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<atio\": ra, > | undefined"
         },
         {
           "description": "The picture, edge to edge across the card's top, or across the whole card with `caption=\"over\"`.",

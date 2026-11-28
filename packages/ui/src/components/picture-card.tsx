@@ -82,7 +82,10 @@ function CardBody({
   return (
     <>
       <div
-        className="relative aspect-(--card-ratio) shrink-0 overflow-hidden"
+        className={cn(
+          "relative aspect-(--card-ratio) shrink-0 overflow-hidden",
+          caption === "over" && "grow",
+        )}
         style={{ "--card-ratio": ratio }}
       >
         <div className="size-full transition-transform duration-panel group-hover/picture-card:scale-105">

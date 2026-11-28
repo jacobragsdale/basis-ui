@@ -69,6 +69,18 @@ describe("PictureCard", () => {
   });
 });
 
+describe("PictureCard with its caption over the picture", () => {
+  test("fills its place, though it holds nothing of its own width", async () => {
+    const screen = await render(
+      <div className="flex w-96">
+        <PictureCard caption="over" href="#harbour" picture={harbour} title="Harbours" />
+      </div>,
+    );
+    const { width } = screen.getByRole("link").element().getBoundingClientRect();
+    expect(Math.round(width)).toBe(384);
+  });
+});
+
 describe("PictureWall", () => {
   test("lays every picture out, each a button named by its picture, that opens it", async () => {
     const opened = vi.fn<(item: unknown, index: number) => void>();
