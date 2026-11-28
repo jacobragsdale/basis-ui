@@ -20,7 +20,7 @@ import type { PictureProps } from "./picture.tsx";
 /** The picture a lightbox shows: Picture's props, without the box's own. */
 type LightboxPicture = Pick<
   PictureProps,
-  "alt" | "height" | "lowSrc" | "placeholder" | "src" | "width"
+  "alt" | "enlarge" | "height" | "lowSrc" | "placeholder" | "src" | "width"
 >;
 
 /** The controls over the picture's edges: what each does, and its name for a screen reader. */

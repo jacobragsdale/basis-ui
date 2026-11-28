@@ -16,7 +16,8 @@ anything of an app.
 
 - Pictures, for apps whose content is images. `Picture` holds its box from the picture's width and height before it
   arrives, over a placeholder colour, shows a `lowSrc` until the full picture fades in, and fills a box by `fit`,
-  `cover` about a focal `position` or `contain`. `PictureCard` is a picture edge to edge with its title, meta and a
+  `cover` about a focal `position` or `contain`. `enlarge={false}` keeps a picture to its real size, centred on its colour, so a small
+  file is never stretched into a blur; PictureWall's items and Lightbox's picture take it too. `PictureCard` is a picture edge to edge with its title, meta and a
   line under it or over its foot, one link through `render`. `PictureWall` lays pictures in justified rows at their
   true proportions, draws only the rows near the screen, opens each through `renderItem` or `onOpen`, and takes a
   `renderCaption` shown on hover and focus and a `renderAction` in each picture's corner. `Lightbox` is a full-window

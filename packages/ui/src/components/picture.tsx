@@ -41,6 +41,11 @@ interface PictureProps extends Omit<ComponentProps<"span">, "children"> {
    * `eager` for one in view as the page opens.
    * @default "lazy" */
   readonly loading?: "eager" | "lazy";
+  /** Whether the picture may be drawn larger than its `width` and `height`, which are then its real size in pixels: a
+   * small picture, such as a 300-pixel file, is shown at its own size, centred on its placeholder colour, rather than
+   * stretched into a blur. Cropping by `cover` keeps to the same limit.
+   * @default true */
+  readonly enlarge?: boolean;
 }
 
 /** The width over the height, as CSS's `aspect-ratio`, square for a picture whose size is missing. */
@@ -50,47 +55,79 @@ function ratioOf(width: number, height: number): string {
 
 type ImagesProps = Pick<
   PictureProps,
-  "alt" | "fit" | "height" | "loading" | "lowSrc" | "src" | "width"
+  "alt" | "enlarge" | "fit" | "height" | "loading" | "lowSrc" | "src" | "width"
 >;
 
-/** The low-resolution source, when given, and the full picture over it, faded in once it has arrived. */
-function Images({ alt, fit, height, loading, lowSrc, src, width }: ImagesProps): ReactElement {
-  const [arrived, setArrived] = useState<string | null>(null);
-  const imageClass = cn(
+/** The classes both images take: filling the box, by `fit`, and kept to their real size when they may not enlarge. */
+function imageClassOf(fit: ImagesProps["fit"], enlarge: ImagesProps["enlarge"]): string {
+  return cn(
     "absolute inset-0 size-full object-(--picture-position)",
     fit === "contain" ? "object-contain" : "object-cover",
+    enlarge === false && "m-auto max-h-(--picture-height) max-w-(--picture-width)",
   );
+}
+
+/** Whether the picture at `src` has arrived, and the handlers that say so: its load, and its ref, for a picture the
+ * browser held already, which loads before React listens. */
+function useArrival(src: string): {
+  readonly arrived: boolean;
+  readonly onLoad: () => void;
+  readonly ref: (image: HTMLImageElement | null) => void;
+} {
+  const [arrived, setArrived] = useState<string | null>(null);
+  return {
+    arrived: arrived === src,
+    onLoad: (): void => {
+      setArrived(src);
+    },
+    ref: (image): void => {
+      if (image?.complete === true && image.naturalWidth > 0) {
+        setArrived(src);
+      }
+    },
+  };
+}
+
+/** The low-resolution source, when given, and the full picture over it, faded in once it has arrived. */
+function Images({
+  alt,
+  enlarge,
+  fit,
+  height,
+  loading,
+  lowSrc,
+  src,
+  width,
+}: ImagesProps): ReactElement {
+  const { arrived, onLoad, ref } = useArrival(src);
+  const imageClass = imageClassOf(fit, enlarge);
+  const low =
+    lowSrc === undefined ? null : (
+      <img
+        alt=""
+        aria-hidden="true"
+        className={imageClass}
+        decoding="async"
+        loading={loading}
+        src={lowSrc}
+      />
+    );
   return (
     <>
-      {lowSrc === undefined ? null : (
-        <img
-          alt=""
-          aria-hidden="true"
-          className={imageClass}
-          decoding="async"
-          loading={loading}
-          src={lowSrc}
-        />
-      )}
+      {low}
       <img
         alt={alt}
         className={cn(
           imageClass,
           "opacity-0 transition-opacity duration-panel",
-          arrived === src && "opacity-100",
+          arrived && "opacity-100",
         )}
         decoding="async"
         height={height}
         key={src}
         loading={loading}
-        onLoad={() => {
-          setArrived(src);
-        }}
-        ref={(image) => {
-          if (image?.complete === true && image.naturalWidth > 0) {
-            setArrived(src);
-          }
-        }}
+        onLoad={onLoad}
+        ref={ref}
         src={src}
         width={width}
       />
@@ -123,6 +160,7 @@ function Images({ alt, fit, height, loading, lowSrc, src, width }: ImagesProps):
 function Picture({
   alt,
   className,
+  enlarge = true,
   fill = false,
   fit = "cover",
   height,
@@ -142,19 +180,22 @@ function Picture({
       className={cn(
         "relative block overflow-hidden",
         fill ? "size-full" : "aspect-(--picture-ratio) w-full",
-        fit === "cover" && "bg-(--picture-colour)",
+        (fit === "cover" || !enlarge) && "bg-(--picture-colour)",
         className,
       )}
       style={{
         ...style,
         "--picture-colour": placeholder ?? "var(--muted)",
         "--picture-position": position ?? "center",
+        "--picture-height": `${String(height)}px`,
         "--picture-ratio": ratioOf(width, height),
+        "--picture-width": `${String(width)}px`,
       }}
       {...props}
     >
       <Images
         alt={alt}
+        enlarge={enlarge}
         fit={fit}
         height={height}
         loading={loading}

@@ -1362,7 +1362,9 @@ moves, and its `placeholder` colour, such as the picture's average, which the bo
 the thumbnail a wall already loaded, shows until the full picture has arrived and fades in over it. `fit="cover"`
 crops a picture to its box about its focal `position` (`"center"`, `"top"`, `"50% 20%"`), and `fit="contain"` shows
 it whole, as for a tall figure in a square card. `fill` fills the box its parent gives it rather than taking its own
-proportions.
+proportions. With `enlarge={false}`, `width` and `height` are the picture's real size, and a box larger than
+that shows the picture at its own size on its colour rather than stretched into a blur, as for a 300-pixel file in
+a viewer.
 
 ```tsx
 <Picture

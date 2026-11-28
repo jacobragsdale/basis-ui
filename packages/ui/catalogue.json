@@ -16920,6 +16920,13 @@
           "name": "loading",
           "optional": true,
           "type": "\"eager\" | \"lazy\""
+        },
+        {
+          "default": "true",
+          "description": "Whether the picture may be drawn larger than its `width` and `height`, which are then its real size in pixels: a small picture, such as a 300-pixel file, is shown at its own size, centred on its placeholder colour, rather than stretched into a blur. Cropping by `cover` keeps to the same limit.",
+          "name": "enlarge",
+          "optional": true,
+          "type": "boolean"
         }
       ],
       "purpose": "A picture in a box that holds its proportions before it arrives, over its placeholder colour, the full picture fading in over a low-resolution one when given.",
@@ -27260,6 +27267,13 @@
           "name": "lowSrc",
           "optional": true,
           "type": "string | undefined"
+        },
+        {
+          "default": "true",
+          "description": "Whether the picture may be drawn larger than its `width` and `height`, which are then its real size in pixels: a small picture, such as a 300-pixel file, is shown at its own size, centred on its placeholder colour, rather than stretched into a blur. Cropping by `cover` keeps to the same limit.",
+          "name": "enlarge",
+          "optional": true,
+          "type": "boolean"
         }
       ],
       "exported": true,
@@ -27814,6 +27828,13 @@
           "name": "loading",
           "optional": true,
           "type": "\"eager\" | \"lazy\""
+        },
+        {
+          "default": "true",
+          "description": "Whether the picture may be drawn larger than its `width` and `height`, which are then its real size in pixels: a small picture, such as a 300-pixel file, is shown at its own size, centred on its placeholder colour, rather than stretched into a blur. Cropping by `cover` keeps to the same limit.",
+          "name": "enlarge",
+          "optional": true,
+          "type": "boolean"
         }
       ],
       "exported": true,
@@ -27858,6 +27879,12 @@
           "name": "placeholder",
           "optional": true,
           "type": "string | undefined"
+        },
+        {
+          "description": "Whether it may be drawn larger than `width` and `height`, which are then its real size: a small picture shows at its own size on its colour rather than stretched into a blur.",
+          "name": "enlarge",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "exported": true,

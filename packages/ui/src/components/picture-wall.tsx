@@ -28,6 +28,9 @@ interface PictureWallItem {
   readonly height: number;
   /** The colour its place shows until it arrives, as CSS. */
   readonly placeholder?: string | undefined;
+  /** Whether it may be drawn larger than `width` and `height`, which are then its real size: a small picture shows at
+   * its own size on its colour rather than stretched into a blur. */
+  readonly enlarge?: boolean | undefined;
 }
 
 type PictureWallSize = "sm" | "md" | "lg";
@@ -92,6 +95,7 @@ function Opener<Item extends PictureWallItem>({
       : {};
   const picture = {
     alt: item.alt,
+    enlarge: item.enlarge ?? true,
     height: item.height,
     placeholder: item.placeholder,
     src: item.src,

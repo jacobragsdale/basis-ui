@@ -42,6 +42,20 @@ describe("Picture", () => {
   });
 });
 
+describe("Picture that may not enlarge", () => {
+  test("is drawn at its real size, centred on its colour, in a box larger than it", async () => {
+    const small = { ...harbour, height: 150, width: 200 };
+    const screen = await render(
+      <div className="size-96">
+        <Picture {...small} enlarge={false} fill fit="contain" />
+      </div>,
+    );
+    const image = screen.getByRole("img", { name: harbour.alt }).element();
+    const { height, width } = image.getBoundingClientRect();
+    expect([Math.round(width), Math.round(height)]).toStrictEqual([200, 150]);
+  });
+});
+
 describe("PictureCard", () => {
   test("is one link, named by its title, with its heading", async () => {
     const screen = await render(
