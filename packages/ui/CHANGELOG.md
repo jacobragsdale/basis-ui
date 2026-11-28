@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- A fourth theme, `gallery`, for apps whose content is pictures: dark-first on a neutral near-black, a warm paper white
+  in light mode, low-chroma chrome, 16-pixel body text and controls a step taller, and headings in Source Serif 4, a
+  serif bundled with `@basis/ui` and downloaded only by a page that draws in it. The user menu offers it, and `vp run
+  shot --theme gallery` pictures a page in it.
+
 - Headings take the theme's display face and heading weight, `font-display` and `font-heading`, which every theme
   shipped so far sets to its sans at 600, so nothing looks different. The type scale gains display sizes above
   `text-2xl`: `text-3xl` to `text-6xl`. `TypographyDisplay` is a title larger than any heading, in an `<h1>`, for a page

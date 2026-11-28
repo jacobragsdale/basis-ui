@@ -391,6 +391,8 @@ data-led apps keep: no app CSS, looks from variants, the theme's tokens drawn wh
   `font-heading`), which a theme sets; the themes before this set them to their sans at 600, so nothing of theirs
   changes. The type scale runs past `text-2xl` to display sizes, `TypographyDisplay` sets a page's opening title in
   them, and `TypographyEyebrow` the small label over a title.
+- **A theme for pictures.** `gallery`, as [The theme](#the-theme) describes, with Source Serif 4 vendored beside the
+  stylesheet under its own licence, its Latin and Latin Extended files loaded only by a page that draws in it.
 
 ## The theme
 
@@ -401,13 +403,17 @@ theme and a user who needs it one of high contrast, while every app still looks 
 library's and not an app's. The default theme gets a look of its own, decided the same day, since the components read as
 shadcn's defaults: status colours with their own lightness, a neutral whose tint shows, elevation that reads, a dark
 primary that is not pastel, and a considered look for numbers. The firm's brand is ported onto the generator's inputs
-later, when the maintainer has its guidelines, and its values stay out of this public repo. Three themes ship (step
+later, when the maintainer has its guidelines, and its values stay out of this public repo. Four themes ship (step
 6.5.7, 2026-11-11). The default is a cool slate whose tint shows, its light page a step below white cards that an edge
 and a shadow in the slate lift, its brand a deep blue that in dark mode is vivid with dark text on it, and its amber
 the colour of amber where a banner fills with it. `desk` is dense and dark-first, for desks that live in the grid: a
 graphite near-black page, a teal brand, type a step smaller, tighter corners and shorter controls, and a dim grey
 light mode. `high-contrast` sets text near black on white and near white on black, edges and outlines dark enough to
-tell each surface by its line, and a wider focus ring set off its control. The choices of look await the maintainer's
+tell each surface by its line, and a wider focus ring set off its control. `gallery`, added on 2026-11-28 for picture-led apps, is
+dark-first on a near-black with the faintest warm bias, so it tints no picture on it, with a calm warm paper white for
+its light mode, a warm grey brand and quiet status hues, so no accent competes with the pictures, 16-pixel body text,
+and headings in Source Serif 4, whose optical sizes keep it refined at a 72-pixel title and sturdy at a 20-pixel
+heading; the theme's file says why it beat the other open serifs weighed. The choices of look await the maintainer's
 review.
 
 A theme is one file of values and no code: `packages/ui/src/theme/themes/NAME.ts` exports a typed `ThemeInputs`

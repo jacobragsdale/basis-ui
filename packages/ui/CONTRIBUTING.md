@@ -245,6 +245,12 @@ its version and its license.
 | `src/vendor/lucide`      | `lucide-react` 1.70.0, some of its icons                                   | ISC, and MIT for the icons lucide took from Feather | One `Icon` base without lucide-react's `size`, `color` and stroke props, its context, its `lucide` classes or its children |
 | `src/vendor/sum-precise` | The `Math.sumPrecise` polyfill in `tc39/proposal-math-sum`, commit 77d52dc | BSD-3-Clause                                        | Rewritten in strict TypeScript, giving the polyfill's results; without its RangeError at 2^53 carries                      |
 
+One font is vendored beside the stylesheet rather than under `src/vendor`, since a stylesheet names its files by a
+relative URL: `src/styles/fonts/source-serif-4/` holds Source Serif 4's Latin and Latin Extended files, upright and
+italic, from `@fontsource-variable/source-serif-4` 5.3.1, unchanged, with Adobe's notice and the SIL Open Font License
+in its `LICENSE`. The generator in `src/theme/css.ts` writes their `@font-face` rules. To move to a newer version, copy
+the four files from the newer package and update the `LICENSE`'s first lines.
+
 `tests/vendor.test.ts` holds clsx's and cva's behaviour, `tests/icons.test.tsx` the icons', and
 `tests/sum-precise.test.ts` and `tests/numbers-oracle.test.ts` the sum's. To move to a newer upstream version, copy its
 changes in, update the headers' versions, and run the tests.

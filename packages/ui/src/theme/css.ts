@@ -17,6 +17,34 @@ const tabularFace = {
   source: "@fontsource-variable/inter/files/inter-latin-wght-normal.woff2",
 } as const;
 
+/** The display serif's files beside the stylesheet: each style's Latin and Latin Extended subsets, as
+ * `@fontsource-variable/source-serif-4` splits them, with the ranges it gives each. */
+const serifRanges = {
+  latin: `U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD`,
+  "latin-ext": `U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF`,
+} as const;
+
+/** The display serif's faces, as the formatter writes them, since the stylesheet is formatted with the code. */
+const serifFaces = (["normal", "italic"] as const)
+  .flatMap((style) =>
+    (["latin-ext", "latin"] as const).map(
+      (subset) => `@font-face {
+  font-family: "Source Serif 4 Variable";
+  font-style: ${style};
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("./fonts/source-serif-4/source-serif-4-${subset}-opsz-${style}.woff2")
+    format("woff2-variations");
+  unicode-range:
+    ${serifRanges[subset]};
+}`,
+    ),
+  )
+  .join("\n\n");
+
 const fontsAndVariant = `@import "@fontsource-variable/inter";
 @import "@fontsource-variable/jetbrains-mono";
 
@@ -36,6 +64,13 @@ const fontsAndVariant = `@import "@fontsource-variable/inter";
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
+
+/* Source Serif 4, the display face a theme may name for its headings, as the gallery theme does: its Latin and Latin
+   Extended subsets, upright and italic, with their optical size axis, so a title at 60 pixels takes the display cut
+   and a heading at 20 the text cut. The files sit beside the stylesheet, under the font's own licence, and a browser
+   downloads one only when a page draws a character of its range in the face, so a theme that names another face
+   costs nothing. */
+${serifFaces}
 
 /* Tokens switch with the mode, so \`dark:\` variants have nothing to do. This keeps any that slip in on the user's
    chosen mode rather than the operating system's. */

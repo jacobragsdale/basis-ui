@@ -21,6 +21,61 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Source Serif 4, the display face a theme may name for its headings, as the gallery theme does: its Latin and Latin
+   Extended subsets, upright and italic, with their optical size axis, so a title at 60 pixels takes the display cut
+   and a heading at 20 the text cut. The files sit beside the stylesheet, under the font's own licence, and a browser
+   downloads one only when a page draws a character of its range in the face, so a theme that names another face
+   costs nothing. */
+@font-face {
+  font-family: "Source Serif 4 Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("./fonts/source-serif-4/source-serif-4-latin-ext-opsz-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Source Serif 4 Variable";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("./fonts/source-serif-4/source-serif-4-latin-opsz-normal.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Source Serif 4 Variable";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("./fonts/source-serif-4/source-serif-4-latin-ext-opsz-italic.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Source Serif 4 Variable";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 200 900;
+  src: url("./fonts/source-serif-4/source-serif-4-latin-opsz-italic.woff2")
+    format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Tokens switch with the mode, so `dark:` variants have nothing to do. This keeps any that slip in on the user's
    chosen mode rather than the operating system's. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -876,6 +931,297 @@
   --control-lg-inset: 0.625rem;
   --control-lg-inset-icon: 0.5rem;
   --control-lg-indent: 1.875rem;
+}
+
+/* The gallery theme, under data-theme="gallery" on the root or on a wrapper. */
+[data-theme="gallery"] {
+  color-scheme: light;
+  --radius: 0.25rem;
+  --font-num: "Inter Tabular", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --focus-width: 2px;
+  --focus-offset: 2px;
+  --shadow-raised: 0 1px 2px 0 oklch(0.3 0.02 70 / 0.1);
+  --shadow-floating: 0 12px 32px -8px oklch(0.3 0.02 70 / 0.2), 0 2px 8px -2px oklch(0 0 0 / 0.1);
+  --opacity-disabled: 45%;
+  --spacing: 0.1875rem;
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1rem;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 1rem;
+  --text-sm--line-height: 1.625rem;
+  --text-base: 1.125rem;
+  --text-base--line-height: 1.75rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.875rem;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 2rem;
+  --text-2xl: 1.875rem;
+  --text-2xl--line-height: 2.375rem;
+  --text-3xl: 2.25rem;
+  --text-3xl--line-height: 2.75rem;
+  --text-4xl: 2.75rem;
+  --text-4xl--line-height: 3.25rem;
+  --text-5xl: 3.5rem;
+  --text-5xl--line-height: 3.75rem;
+  --text-6xl: 4.5rem;
+  --text-6xl--line-height: 4.75rem;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+  --font-display: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
+  --font-weight-heading: 460;
+  --default-transition-duration: 140ms;
+  --transition-duration-popup: 140ms;
+  --transition-duration-panel: 200ms;
+  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) * 1.5);
+  --radius-xl: calc(var(--radius) * 2);
+  --control-xs-gap: 0.25rem;
+  --control-xs-height: 1.5rem;
+  --control-xs-icon: 0.875rem;
+  --control-xs-inset: 0.375rem;
+  --control-xs-inset-icon: 0.25rem;
+  --control-xs-indent: 1.375rem;
+  --control-sm-gap: 0.25rem;
+  --control-sm-height: 1.75rem;
+  --control-sm-icon: 0.875rem;
+  --control-sm-inset: 0.625rem;
+  --control-sm-inset-icon: 0.375rem;
+  --control-sm-indent: 1.5rem;
+  --control-md-gap: 0.375rem;
+  --control-md-height: 2rem;
+  --control-md-icon: 0.875rem;
+  --control-md-inset: 0.625rem;
+  --control-md-inset-icon: 0.5rem;
+  --control-md-indent: 1.75rem;
+  --control-lg-gap: 0.375rem;
+  --control-lg-height: 2.25rem;
+  --control-lg-icon: 1rem;
+  --control-lg-inset: 0.75rem;
+  --control-lg-inset-icon: 0.625rem;
+  --control-lg-indent: 2rem;
+  --background: oklch(0.982 0.0024 75);
+  --foreground: oklch(0.2 0.0028 75);
+  --card: oklch(0.962 0.0032 75);
+  --card-foreground: oklch(0.2 0.0028 75);
+  --popover: oklch(0.982 0.0024 75);
+  --popover-foreground: oklch(0.2 0.0028 75);
+  --muted: oklch(0.94 0.0036 75);
+  --muted-foreground: oklch(0.46 0.004 75);
+  --secondary: oklch(0.916 0.004 75);
+  --secondary-hover: oklch(0.892 0.0044 75);
+  --secondary-active: oklch(0.856 0.0048 75);
+  --secondary-foreground: oklch(0.2 0.0028 75);
+  --accent: oklch(0.916 0.004 75);
+  --accent-foreground: oklch(0.2 0.0028 75);
+  --primary: oklch(0.32 0.022 70);
+  --primary-hover: oklch(0.27 0.022 70);
+  --primary-active: oklch(0.22 0.022 70);
+  --primary-foreground: oklch(1 0 0);
+  --border: oklch(0.856 0.0048 75);
+  --edge: oklch(0.892 0.0044 75);
+  --input: oklch(0.61 0.0048 75);
+  --ring: oklch(0.6 0.0167 70);
+  --control-off: oklch(0.61 0.0048 75);
+  --disabled: oklch(0.784 0.0048 75);
+  --overlay: oklch(0.982 0.0024 75 / 0.8);
+  --sidebar: oklch(0.982 0.0024 75);
+  --sidebar-foreground: oklch(0.2 0.0028 75);
+  --sidebar-primary: oklch(0.32 0.022 70);
+  --sidebar-primary-foreground: oklch(1 0 0);
+  --sidebar-accent: oklch(0.916 0.004 75);
+  --sidebar-accent-foreground: oklch(0.2 0.0028 75);
+  --sidebar-border: oklch(0.856 0.0048 75);
+  --sidebar-ring: oklch(0.6 0.0167 70);
+  --destructive: oklch(0.47 0.153 27);
+  --destructive-foreground: oklch(1 0 0);
+  --destructive-subtle: oklch(0.945 0.0275 27);
+  --destructive-subtle-hover: oklch(0.97 0.0147 27);
+  --destructive-edge: oklch(0.79 0.0952 27);
+  --success: oklch(0.45 0.108 152);
+  --success-foreground: oklch(1 0 0);
+  --success-subtle: oklch(0.945 0.024 152);
+  --success-subtle-hover: oklch(0.97 0.012 152);
+  --success-edge: oklch(0.79 0.0672 152);
+  --warning: oklch(0.46 0.0996 70);
+  --warning-foreground: oklch(1 0 0);
+  --warning-subtle: oklch(0.945 0.028 70);
+  --warning-subtle-hover: oklch(0.97 0.014 70);
+  --warning-edge: oklch(0.79 0.0784 70);
+  --info: oklch(0.46 0.108 245);
+  --info-foreground: oklch(1 0 0);
+  --info-subtle: oklch(0.945 0.024 245);
+  --info-subtle-hover: oklch(0.97 0.012 245);
+  --info-edge: oklch(0.79 0.0672 245);
+  --gain: oklch(0.44 0.1158 152);
+  --loss: oklch(0.335 0.1365 27);
+  --selection: oklch(0.922 0.0062 70);
+  --highlight: oklch(0.922 0.0392 70);
+  --env-dev: oklch(0.5 0.12 152);
+  --env-dev-foreground: oklch(1 0 0);
+  --env-qa: oklch(0.81 0.14 70);
+  --env-qa-foreground: oklch(0.2 0.0028 75);
+  --env-prod: oklch(0.5 0.17 27);
+  --env-prod-foreground: oklch(1 0 0);
+  --chart-1: #2a78d6;
+  --chart-2: #e65b49;
+  --chart-3: #0b9b6a;
+  --chart-4: #bd7a00;
+  --chart-5: #017500;
+  --chart-6: #bd6797;
+  --chart-7: #5d44d4;
+  --chart-8: #d13f41;
+  --seq-1: oklch(0.93 0.0361 245);
+  --seq-2: oklch(0.86 0.0741 245);
+  --seq-3: oklch(0.79 0.1141 245);
+  --seq-4: oklch(0.72 0.12 245);
+  --seq-5: oklch(0.65 0.12 245);
+  --seq-6: oklch(0.58 0.12 245);
+  --seq-7: oklch(0.51 0.12 245);
+  --seq-8: oklch(0.44 0.1107 245);
+  --seq-9: oklch(0.37 0.0931 245);
+  --div-1: oklch(0.42 0.1057 245);
+  --div-2: oklch(0.52 0.12 245);
+  --div-3: oklch(0.62 0.12 245);
+  --div-4: oklch(0.72 0.12 245);
+  --div-5: oklch(0.82 0.0967 245);
+  --div-6: oklch(0.916 0.004 75);
+  --div-7: oklch(0.82 0.101 27);
+  --div-8: oklch(0.72 0.17 27);
+  --div-9: oklch(0.62 0.17 27);
+  --div-10: oklch(0.52 0.17 27);
+  --div-11: oklch(0.42 0.17 27);
+}
+
+[data-theme="gallery"].dark,
+.dark [data-theme="gallery"],
+:where([data-theme="gallery"]) .dark {
+  color-scheme: dark;
+  --shadow-raised: 0 1px 2px 0 oklch(0 0 0 / 0.5);
+  --shadow-floating: 0 12px 32px -8px oklch(0 0 0 / 0.7), 0 2px 8px -2px oklch(0 0 0 / 0.5);
+  --background: oklch(0.15 0.0024 75);
+  --foreground: oklch(0.94 0.0028 75);
+  --card: oklch(0.178 0.0032 75);
+  --card-foreground: oklch(0.94 0.0028 75);
+  --popover: oklch(0.212 0.0036 75);
+  --popover-foreground: oklch(0.94 0.0028 75);
+  --muted: oklch(0.245 0.004 75);
+  --muted-foreground: oklch(0.78 0.004 75);
+  --secondary: oklch(0.275 0.0044 75);
+  --secondary-hover: oklch(0.318 0.0048 75);
+  --secondary-active: oklch(0.395 0.0048 75);
+  --secondary-foreground: oklch(0.94 0.0028 75);
+  --accent: oklch(0.275 0.0044 75);
+  --accent-foreground: oklch(0.94 0.0028 75);
+  --primary: oklch(0.86 0.022 70);
+  --primary-hover: oklch(0.9 0.022 70);
+  --primary-active: oklch(0.94 0.022 70);
+  --primary-foreground: oklch(0.15 0.0024 75);
+  --border: oklch(0.318 0.0048 75);
+  --edge: oklch(0.275 0.0044 75);
+  --input: oklch(0.56 0.0048 75);
+  --ring: oklch(0.6 0.0167 70);
+  --control-off: oklch(0.56 0.0048 75);
+  --disabled: oklch(0.395 0.0048 75);
+  --overlay: oklch(0.15 0.0024 75 / 0.8);
+  --sidebar: oklch(0.15 0.0024 75);
+  --sidebar-foreground: oklch(0.94 0.0028 75);
+  --sidebar-primary: oklch(0.86 0.022 70);
+  --sidebar-primary-foreground: oklch(0.15 0.0024 75);
+  --sidebar-accent: oklch(0.245 0.004 75);
+  --sidebar-accent-foreground: oklch(0.94 0.0028 75);
+  --sidebar-border: oklch(0.318 0.0048 75);
+  --sidebar-ring: oklch(0.6 0.0167 70);
+  --destructive: oklch(0.8 0.1145 27);
+  --destructive-foreground: oklch(0.15 0.0024 75);
+  --destructive-subtle: oklch(0.24 0.034 27);
+  --destructive-subtle-hover: oklch(0.19 0.017 27);
+  --destructive-edge: oklch(0.43 0.0952 27);
+  --success: oklch(0.8 0.108 152);
+  --success-foreground: oklch(0.15 0.0024 75);
+  --success-subtle: oklch(0.24 0.024 152);
+  --success-subtle-hover: oklch(0.19 0.012 152);
+  --success-edge: oklch(0.43 0.0672 152);
+  --warning: oklch(0.81 0.126 70);
+  --warning-foreground: oklch(0.15 0.0024 75);
+  --warning-subtle: oklch(0.24 0.028 70);
+  --warning-subtle-hover: oklch(0.19 0.014 70);
+  --warning-edge: oklch(0.43 0.0784 70);
+  --info: oklch(0.8 0.108 245);
+  --info-foreground: oklch(0.15 0.0024 75);
+  --info-subtle: oklch(0.24 0.024 245);
+  --info-subtle-hover: oklch(0.19 0.012 245);
+  --info-edge: oklch(0.43 0.0672 245);
+  --gain: oklch(0.86 0.12 152);
+  --loss: oklch(0.75 0.1507 27);
+  --selection: oklch(0.275 0.0062 70);
+  --highlight: oklch(0.275 0.0392 70);
+  --env-dev: oklch(0.7 0.12 152);
+  --env-dev-foreground: oklch(0.15 0.0024 75);
+  --env-qa: oklch(0.8 0.14 70);
+  --env-qa-foreground: oklch(0.15 0.0024 75);
+  --env-prod: oklch(0.7 0.17 27);
+  --env-prod-foreground: oklch(0.15 0.0024 75);
+  --chart-1: #3c7dde;
+  --chart-2: #d54f00;
+  --chart-3: #2fa172;
+  --chart-4: #c68610;
+  --chart-5: #008300;
+  --chart-6: #d04782;
+  --chart-7: #9188eb;
+  --chart-8: #e96865;
+  --seq-1: oklch(0.27 0.0679 245);
+  --seq-2: oklch(0.34 0.0856 245);
+  --seq-3: oklch(0.41 0.1032 245);
+  --seq-4: oklch(0.48 0.12 245);
+  --seq-5: oklch(0.55 0.12 245);
+  --seq-6: oklch(0.62 0.12 245);
+  --seq-7: oklch(0.69 0.12 245);
+  --seq-8: oklch(0.76 0.12 245);
+  --seq-9: oklch(0.83 0.091 245);
+  --div-1: oklch(0.82 0.0967 245);
+  --div-2: oklch(0.72 0.12 245);
+  --div-3: oklch(0.62 0.12 245);
+  --div-4: oklch(0.52 0.12 245);
+  --div-5: oklch(0.42 0.1057 245);
+  --div-6: oklch(0.318 0.0048 75);
+  --div-7: oklch(0.42 0.17 27);
+  --div-8: oklch(0.52 0.17 27);
+  --div-9: oklch(0.62 0.17 27);
+  --div-10: oklch(0.72 0.17 27);
+  --div-11: oklch(0.82 0.101 27);
+}
+
+/* The comfortable density widens the spacing unit, and every spacing utility with it, and sets its own control
+   lengths. */
+[data-theme="gallery"][data-density="comfortable"],
+[data-density="comfortable"] [data-theme="gallery"] {
+  --spacing: 0.25rem;
+  --control-xs-gap: 0.25rem;
+  --control-xs-height: 1.625rem;
+  --control-xs-icon: 0.875rem;
+  --control-xs-inset: 0.5rem;
+  --control-xs-inset-icon: 0.375rem;
+  --control-xs-indent: 1.5rem;
+  --control-sm-gap: 0.375rem;
+  --control-sm-height: 2rem;
+  --control-sm-icon: 0.875rem;
+  --control-sm-inset: 0.75rem;
+  --control-sm-inset-icon: 0.5rem;
+  --control-sm-indent: 1.75rem;
+  --control-md-gap: 0.5rem;
+  --control-md-height: 2.375rem;
+  --control-md-icon: 1rem;
+  --control-md-inset: 0.875rem;
+  --control-md-inset-icon: 0.625rem;
+  --control-md-indent: 2.125rem;
+  --control-lg-gap: 0.5rem;
+  --control-lg-height: 2.75rem;
+  --control-lg-icon: 1rem;
+  --control-lg-inset: 1.125rem;
+  --control-lg-inset-icon: 0.875rem;
+  --control-lg-indent: 2.375rem;
 }
 
 /* Only the theme's own values exist: Tailwind's palette, its blur utilities and most of its shadows are removed, so a

@@ -231,6 +231,7 @@ const baselines: readonly Omit<View, "density" | "section">[] = [
   { id: "tokens", mode: "light", theme: themeIds[0] },
   { id: "data", mode: "dark", theme: "desk" },
   { id: "forms-and-inputs", mode: "light", theme: "high-contrast" },
+  { id: "feedback-and-display", mode: "dark", theme: "gallery" },
 ];
 
 for (const view of baselines) {
