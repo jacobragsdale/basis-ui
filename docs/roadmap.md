@@ -865,3 +865,29 @@ dlx @basis/create NAME`.
     at 16.6 ms a frame, no console error); CI passed every job on Linux and the template's on Windows. Not yet, and
     the maintainer's at the firm: a desktop with no admin rights, the internal feed, the real token endpoint, and
     step 6.10.
+
+## Phase 8: design refresh
+
+Lane A. The maintainer found the components plain, "basic", and asked on 2026-11-28 for research into the design
+languages people praise and for every change it proposed. The research, kept outside this public repo, read what
+Hacker News and X say of Linear, Raycast, Stripe, Vercel and others, the published systems of Linear, Vercel's Geist,
+Radix, Carbon, Primer and Cloudscape, and the craft writing of Rauno Freiberg, Emil Kowalski, Josh Comeau and Vercel's
+interface guidelines. It found basis-ui's machinery sound and its values left at shadcn's and Tailwind's defaults.
+Its steps were built at once in three worktrees and merged into the first.
+
+1. **8.1 The theme.** A calmer grey, an ink-blue brand, a page a clear step below its cards, a sidebar that recedes,
+   shadows in layers, whole-pixel radii that nest, Inter's tracking on every type step and its optical sizes bundled,
+   table row heights per density and the destructive solid's hover and press. Built on 2026-11-28, with the checker's
+   nearest values taken for four of the default's light chart colours on the darker page.
+2. **8.2 The components the research named.** Card's `flat` and `inset` variants and a banded header, Page's 24-pixel
+   title with an eyebrow, meta and tabs, Badge as tall as its text with a dot, Table and DataTable with a filled head,
+   a `density` and stripes in a frame, Button's `destructive-solid`, Alert's `quiet` appearance, the environment as a
+   stripe and a badge outside production, the sidebar's brand mark, StatCard's comparison, Tooltip's shortcut and
+   DescriptionList's grid. Built on 2026-11-28.
+3. **8.3 Six components for a dense page.** SectionHeader, MetricStrip, MasterDetail, StatusDot, CopyButton and
+   Timeline, a Workbench family with its gallery page. Built on 2026-11-28. Not yet: MasterDetail's phone layout, one
+   pane at a time; Escape to clear its selection; and CopyButton inside a tooltip's trigger.
+4. **8.4 The showcase on them.** The overview's sections under headers, its chart cards banded and its alerts quiet
+   but the critical; a bond's figures in a strip, its identifiers to copy and its coupons on a timeline. Built on
+   2026-11-28, with the gallery's baselines recorded again. Not yet: parallax's chart and grid screenshots, whose
+   neutral and four light series moved, are recorded again with `charts-e2e` and `grid-e2e` in Docker.

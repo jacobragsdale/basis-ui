@@ -73,9 +73,12 @@ function Figures({ bond }: { readonly bond: Bond }): ReactElement {
 const shownCoupons = 6;
 
 function couponEvents(rows: readonly CouponRow[]): readonly TimelineEvent[] {
-  const next = rows.findIndex((row) => row.payment_date > businessDate);
-  const start = Math.max(0, (next === -1 ? rows.length : next) - shownCoupons / 2);
-  return rows.slice(start, start + shownCoupons).map((row) => {
+  const byDate = rows.toSorted((left, right) =>
+    left.payment_date.localeCompare(right.payment_date),
+  );
+  const next = byDate.findIndex((row) => row.payment_date > businessDate);
+  const start = Math.max(0, (next === -1 ? byDate.length : next) - shownCoupons / 2);
+  return byDate.slice(start, start + shownCoupons).map((row) => {
     const paid = row.payment_date <= businessDate;
     return {
       detail: (
