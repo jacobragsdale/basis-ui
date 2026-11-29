@@ -10,6 +10,7 @@ const pageIds = [
   "numbers-and-dates",
   "data",
   "small-charts-and-states",
+  "workbench",
   "app-shell",
   "app-in-shell",
   "icons",

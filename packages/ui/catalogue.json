@@ -17139,6 +17139,385 @@
       "example": "import { Swatch } from \"@basis/ui\";\n\n<div className=\"flex gap-2\">\n  <Swatch colour=\"#5a4632\" label=\"Raw umber\" />\n  <Swatch colour=\"#1f3f8f\" label=\"Ultramarine\" render={<a href=\"/colour/1f3f8f\" />} />\n</div>;\n"
     },
     {
+      "extends": [
+        "Omit<ComponentProps<\"button\">, \"children\" | \"value\" | \"aria-label\" | \"onCopy\">"
+      ],
+      "family": "copy-button",
+      "module": "@basis/ui",
+      "name": "CopyButton",
+      "props": [
+        {
+          "default": "true",
+          "description": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `false` if the rendered element is not a button (for example, `<div>`).",
+          "from": "@base-ui/react",
+          "name": "nativeButton",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Classes that place it: margin, width, and flex or grid placement. Its look comes from its props, never from classes.",
+          "from": "@base-ui/react",
+          "name": "className",
+          "optional": true,
+          "type": "string | ((state: ButtonState) => string | undefined) | undefined"
+        },
+        {
+          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
+          "from": "@base-ui/react",
+          "name": "render",
+          "optional": true,
+          "type": "React.ReactElement | ComponentRenderFn<, ButtonState> | undefined"
+        },
+        {
+          "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
+          "from": "@base-ui/react",
+          "name": "style",
+          "optional": true,
+          "type": "React.CSSProperties | ((state: ButtonState) => React.CSSProperties | undefined) | undefined"
+        },
+        {
+          "default": "false",
+          "description": "Whether the button should be focusable when disabled.",
+          "from": "@base-ui/react",
+          "name": "focusableWhenDisabled",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "The text it copies, such as a CUSIP.",
+          "name": "value",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Its name, which a screen reader reads, such as \"Copy CUSIP\".",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Called with the value once it is on the clipboard.",
+          "name": "onCopied",
+          "optional": true,
+          "type": "((value: string) => void) | undefined"
+        }
+      ],
+      "purpose": "An icon button that copies `value` to the clipboard, its icon a check for a second after.",
+      "use": "For an identifier the user pastes elsewhere, such as a CUSIP, an ISIN or a trade's id, beside it in a table, a DescriptionList or a detail's header. For a table's selected rows, DataTable's own copy; for an action with a word, Button.",
+      "with": [
+        "Button",
+        "DescriptionList",
+        "DataTable",
+        "Tooltip"
+      ],
+      "variants": {
+        "variant": {
+          "default": "default",
+          "options": [
+            "default",
+            "outline",
+            "secondary",
+            "ghost",
+            "destructive",
+            "link",
+            "overlay"
+          ]
+        },
+        "size": {
+          "default": "default",
+          "options": [
+            "default",
+            "xs",
+            "sm",
+            "lg",
+            "icon",
+            "icon-xs",
+            "icon-sm",
+            "icon-lg"
+          ]
+        }
+      },
+      "example": "import { CopyButton } from \"@basis/ui\";\n\n<p className=\"flex items-center gap-1\">\n  912828XG0\n  <CopyButton value=\"912828XG0\" label=\"Copy CUSIP\" />\n</p>;\n"
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"div\">, \"children\">"
+      ],
+      "family": "master-detail",
+      "module": "@basis/ui",
+      "name": "MasterDetail",
+      "props": [
+        {
+          "description": "The records to select from, such as a MasterDetailList, a DataTable or a Grid.",
+          "name": "list",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "description": "The selected record, such as its DescriptionList and Timeline; `empty` shows while it is null or left out.",
+          "name": "detail",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "What the detail shows while nothing is selected; a line saying to select one unless set.",
+          "name": "empty",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "The list's name, as its region's, such as \"Trades\".",
+          "name": "listLabel",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The detail's name, as its region's, such as \"Trade details\".",
+          "name": "detailLabel",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The handle's name; \"Resize\" and the list's name unless set.",
+          "name": "handleLabel",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The list's starting width, in percent; 40 unless set.",
+          "name": "listSize",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "The list's narrowest, in percent; 20 unless set.",
+          "name": "listMinSize",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "The list's widest, in percent; 70 unless set. The detail keeps at least 30 whatever it is.",
+          "name": "listMaxSize",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "The sizes to start from, as `onLayoutChanged` gave them, by the panes' ids: `id` followed by `-list` and `-detail`. Read once, on mount.",
+          "name": "defaultLayout",
+          "optional": true,
+          "type": "ResizableLayout | undefined"
+        },
+        {
+          "description": "Called with the new layout when the user resizes the panes: the time to store it.",
+          "name": "onLayoutChanged",
+          "optional": true,
+          "type": "((layout: ResizableLayout) => void) | undefined"
+        },
+        {
+          "description": "`release` resizes the panes once, when a drag lets go, for a pane that holds a Grid or a Chart; `drag`, the default, as the pointer moves.",
+          "name": "resizeOn",
+          "optional": true,
+          "type": "ResizeOn | undefined"
+        }
+      ],
+      "purpose": "A list of records beside the one selected, split by a handle the user drags or moves with the arrow keys.",
+      "use": "For a page where the user goes through records one at a time beside the list, such as a blotter beside a trade's ticket; hold the selection with useMasterDetailSelection, so it is a link. For a record that needs the whole page, link to its own route; for a quick look over the page, Sheet.",
+      "with": [
+        "useMasterDetailSelection",
+        "ResizablePanelGroup",
+        "DataTable",
+        "DescriptionList",
+        "Timeline",
+        "Empty"
+      ],
+      "variants": {},
+      "example": "import { MasterDetail, MasterDetailItem, MasterDetailList, useMasterDetailSelection } from \"@basis/ui\";\n\nconst trades = [\n  { id: \"T-1001\", issuer: \"US Treasury\" },\n  { id: \"T-1002\", issuer: \"Fannie Mae\" },\n];\n\nfunction Blotter() {\n  const { selected, select } = useMasterDetailSelection();\n  const trade = trades.find((each) => each.id === selected);\n  return (\n    <MasterDetail\n      listLabel=\"Trades\"\n      detailLabel=\"Trade details\"\n      list={\n        <MasterDetailList>\n          {trades.map((each) => (\n            <MasterDetailItem key={each.id} selected={each.id === selected} onClick={() => select(each.id)}>\n              {each.issuer}\n            </MasterDetailItem>\n          ))}\n        </MasterDetailList>\n      }\n      detail={trade === undefined ? null : <p>{trade.id}</p>}\n    />\n  );\n}\n\n<Blotter />;\n"
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"button\">, \"type\">"
+      ],
+      "family": "master-detail",
+      "module": "@basis/ui",
+      "name": "MasterDetailItem",
+      "props": [
+        {
+          "description": "Marks it as the record the detail shows, with `aria-current` and the selection's colour.",
+          "name": "selected",
+          "optional": true,
+          "type": "boolean | undefined"
+        }
+      ],
+      "purpose": "One record of a MasterDetailList: a button that selects it, with its lines as children, such as its name above its figures.",
+      "variants": {}
+    },
+    {
+      "extends": [
+        "ComponentProps<\"ul\">"
+      ],
+      "family": "master-detail",
+      "module": "@basis/ui",
+      "name": "MasterDetailList",
+      "props": [],
+      "purpose": "A list of records to select from, each a MasterDetailItem; the up and down arrows, Home and End move the focus between them.",
+      "variants": {}
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"dl\">, \"children\">"
+      ],
+      "family": "metric-strip",
+      "module": "@basis/ui",
+      "name": "MetricStrip",
+      "props": [
+        {
+          "description": "The figures, in order.",
+          "name": "metrics",
+          "optional": false,
+          "type": "readonly Metric[]"
+        }
+      ],
+      "purpose": "A row of figures, each a label over its value with an optional change, split by vertical rules.",
+      "use": "For several figures seen at once, such as a portfolio's market value, DV01, yield and duration over its positions, or a trade's figures in its detail. For one headline figure with a trend, use StatCard; for a record's facts that are not figures, DescriptionList.",
+      "with": [
+        "StatCard",
+        "DescriptionList",
+        "SectionHeader",
+        "Money",
+        "Num",
+        "Pct"
+      ],
+      "variants": {
+        "size": {
+          "default": "default",
+          "options": [
+            "default",
+            "sm"
+          ]
+        }
+      },
+      "example": "import { MetricStrip, Money, Num, Pct } from \"@basis/ui\";\n\n<MetricStrip\n  metrics={[\n    { label: \"Market value\", value: <Money value={412_800_000} abbreviate=\"M\" /> },\n    { label: \"DV01\", value: <Money value={182_400} />, change: { value: 0.012, label: \"vs yesterday\" } },\n    { label: \"Yield\", value: <Pct value={0.04312} decimals={2} /> },\n    { label: \"Duration\", value: <Num value={6.42} decimals={2} /> },\n  ]}\n/>;\n"
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"div\">, \"title\">"
+      ],
+      "family": "section-header",
+      "module": "@basis/ui",
+      "name": "SectionHeader",
+      "props": [
+        {
+          "description": "The section's title, such as \"Open orders\".",
+          "name": "title",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "description": "A line under the title, such as what the section holds or the time it is as of.",
+          "name": "description",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "How many things the section holds, shown beside the title in tabular figures, such as an `<Num>` or a number.",
+          "name": "count",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "The section's actions, at the header's end, such as a Button or a ButtonGroup.",
+          "name": "actions",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "The heading's level: `h2`, the default, under the page's title, or `h3` for a section within a section.",
+          "name": "level",
+          "optional": true,
+          "type": "\"h2\" | \"h3\" | undefined"
+        }
+      ],
+      "purpose": "The heading of a group of cards or panels within a page, with an optional count, description and actions.",
+      "use": "For the title over a row of cards or a panel within a Page, such as \"Positions\" over the positions' cards. For the page's own title, Page's; for a card's, CardTitle.",
+      "with": [
+        "Page",
+        "Card",
+        "MetricStrip",
+        "Button"
+      ],
+      "variants": {},
+      "example": "import { Button, SectionHeader } from \"@basis/ui\";\n\n<SectionHeader\n  title=\"Open orders\"\n  count={12}\n  description=\"Working on the desk, as of 2:15 p.m.\"\n  actions={\n    <Button variant=\"outline\" size=\"sm\">\n      New order\n    </Button>\n  }\n/>;\n"
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"span\">, \"children\" | \"aria-label\">"
+      ],
+      "family": "status-dot",
+      "module": "@basis/ui",
+      "name": "StatusDot",
+      "props": [
+        {
+          "description": "The status's label, shown beside the dot, such as \"Settled\".",
+          "name": "children",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "The status's name, read by a screen reader, such as \"Settled\", where no label is shown.",
+          "name": "aria-label",
+          "optional": true,
+          "type": "string"
+        }
+      ],
+      "purpose": "A status shown as a small dot in its colour, with its label beside it or an `aria-label` that names it.",
+      "use": "For a row's state where a Badge is too wide, such as a trade's status in a dense table, a list or a Timeline. For a status that should stand out, use Badge; for a message, Alert.",
+      "with": [
+        "Badge",
+        "Timeline",
+        "Table",
+        "DataTable"
+      ],
+      "variants": {
+        "variant": {
+          "default": "neutral",
+          "options": [
+            "neutral",
+            "success",
+            "warning",
+            "info",
+            "destructive"
+          ]
+        }
+      },
+      "example": "import { StatusDot } from \"@basis/ui\";\n\n<>\n  <StatusDot variant=\"success\">Settled</StatusDot>\n  <StatusDot variant=\"warning\" aria-label=\"Pending allocation\" />\n</>;\n"
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"ol\">, \"children\">"
+      ],
+      "family": "timeline",
+      "module": "@basis/ui",
+      "name": "Timeline",
+      "props": [
+        {
+          "description": "The events, in the order they are shown: oldest first for a lifecycle, newest first for a feed.",
+          "name": "events",
+          "optional": false,
+          "type": "readonly TimelineEvent[]"
+        }
+      ],
+      "purpose": "A vertical list of events, each with its time, actor, what happened and a status dot, on a line that joins them.",
+      "use": "For what happened to one record, such as a trade's booking, allocation, confirmation and settlement, or a record's audit history, in a detail panel or a card. For many records' events to sort and filter, use DataTable; for a passing notice, Toast.",
+      "with": [
+        "StatusDot",
+        "DateTime",
+        "Card",
+        "MasterDetail"
+      ],
+      "variants": {},
+      "example": "import { DateTime, Timeline } from \"@basis/ui\";\n\n<Timeline\n  aria-label=\"Trade history\"\n  events={[\n    {\n      key: \"booked\",\n      time: <DateTime value=\"2026-11-06T14:30:00Z\" />,\n      actor: \"A. Trader\",\n      event: \"Booked\",\n      status: { variant: \"info\", label: \"Booked\" },\n    },\n    {\n      key: \"settled\",\n      time: <DateTime value=\"2026-11-09T15:02:00Z\" />,\n      actor: \"Settlement service\",\n      event: \"Settled at DTC\",\n      status: { variant: \"success\", label: \"Settled\" },\n    },\n  ]}\n/>;\n"
+    },
+    {
       "extends": [],
       "family": "error-alert",
       "module": "@basis/ui",
@@ -18142,6 +18521,33 @@
       "name": "validationProblemSchema",
       "purpose": "A 422's problem details, naming each field at fault.",
       "signature": "const validationProblemSchema = problemSchema.extend({ errors: z.array(fieldErrorSchema), })"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui",
+      "name": "masterDetailSearchSchema",
+      "purpose": "The Zod schema of a MasterDetail's selection in its route's search parameters: one optional parameter of text, any other value read as none, so a stale link opens with nothing selected rather than failing the page. Give it to the route's `validateSearch`, or `.extend` another schema with its shape, such as a FilterBar's. Name the parameter the page's `useMasterDetailSelection` reads, `\"selected\"` unless it names another.",
+      "signature": "masterDetailSearchSchema<const TParameter extends string>(parameter: TParameter): z.ZodObject<Record<TParameter, z.ZodCatch<z.ZodOptional<z.ZodString>>>>",
+      "use": "For the route of a page with a MasterDetail, with the same parameter as its `useMasterDetailSelection`.",
+      "with": [
+        "MasterDetail",
+        "useMasterDetailSelection",
+        "filterSearchSchema"
+      ]
+    },
+    {
+      "kind": "hook",
+      "module": "@basis/ui",
+      "name": "useMasterDetailSelection",
+      "purpose": "The selected record of a page's MasterDetail, read from its address's search parameter and written back to it. Its route's `validateSearch` takes `masterDetailSearchSchema` with the same parameter.",
+      "signature": "useMasterDetailSelection(parameter: string = defaultParameter): MasterDetailSelection",
+      "use": "For a page with a MasterDetail: call it once, mark the list's selected item from `selected`, call `select` when an item is chosen, and show the record `selected` names in the detail. Back and Forward restore the selection, and a link to the page opens it.",
+      "with": [
+        "MasterDetail",
+        "MasterDetailItem",
+        "masterDetailSearchSchema",
+        "useFilters"
+      ]
     },
     {
       "kind": "function",
@@ -27282,6 +27688,64 @@
       "purpose": "The picture a lightbox shows: Picture's props, without the box's own."
     },
     {
+      "fields": [
+        {
+          "description": "The selected record's id, or `undefined` when none is.",
+          "name": "selected",
+          "optional": false,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Selects the record with this id, or none for `undefined`.",
+          "name": "select",
+          "optional": false,
+          "type": "(id?: string, write?: SelectionWrite) => void"
+        },
+        {
+          "description": "Selects none.",
+          "name": "clear",
+          "optional": false,
+          "type": "() => void"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "MasterDetailSelection",
+      "purpose": "The selected record's id as the address holds it, and how to change it."
+    },
+    {
+      "fields": [
+        {
+          "description": "What the figure is, such as \"DV01\".",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The figure, as one of the number components, such as `<Money value={dv01} />`.",
+          "name": "value",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "description": "Its change, with an arrow and a sign beside its colour, as StatCard's.",
+          "name": "change",
+          "optional": true,
+          "type": "StatChange | undefined"
+        },
+        {
+          "description": "A stable key, where two figures share a label; the label unless set.",
+          "name": "key",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "Metric",
+      "purpose": "One figure of the strip."
+    },
+    {
       "definition": "\"system\" | \"light\" | \"dark\"",
       "exported": true,
       "module": "@basis/ui",
@@ -28249,6 +28713,20 @@
     {
       "fields": [
         {
+          "description": "Replace the current history entry rather than adding one, so Back skips this change; false unless set.",
+          "name": "replace",
+          "optional": true,
+          "type": "boolean | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SelectionWrite",
+      "purpose": "How a selection is written to the address."
+    },
+    {
+      "fields": [
+        {
           "description": "The signed-in user, or `null` for an anonymous one.",
           "name": "user",
           "optional": false,
@@ -28752,6 +29230,64 @@
       "module": "@basis/ui",
       "name": "ThemeName",
       "purpose": "A theme `@basis/ui` ships, by its name: `default`, until more ship."
+    },
+    {
+      "fields": [
+        {
+          "description": "A stable key, such as the event's id.",
+          "name": "key",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "When it happened, as a DateTime, such as `<DateTime value={event.at} />`.",
+          "name": "time",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "description": "What happened, such as \"Allocated to three accounts\".",
+          "name": "event",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "description": "Who or what did it, such as a person's name or \"Settlement service\".",
+          "name": "actor",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "More about it, under the event, such as a comment or the fields it changed.",
+          "name": "detail",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "Its status, shown as a StatusDot on the line; a neutral dot, unnamed, unless set.",
+          "name": "status",
+          "optional": true,
+          "type": "TimelineStatus | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "TimelineEvent",
+      "purpose": "One event of the timeline."
+    },
+    {
+      "fields": [
+        {
+          "description": "The status's name, such as \"Settled\", read where the dot is.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "TimelineStatus",
+      "purpose": "An event's status: its dot's colour, and the name a screen reader reads for it."
     },
     {
       "definition": "\"seconds\" | \"milliseconds\" | \"microseconds\"",

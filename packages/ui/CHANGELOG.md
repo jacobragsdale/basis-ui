@@ -20,6 +20,19 @@ anything of an app.
   What to do: re-record any screenshot baselines an app keeps. A theme of an app's own, made with `vp run
   @basis/ui#theme new NAME`, adds `letterSpacing` to each step of its `type`, as CSS such as `"-0.011em"`.
 
+- Six components for a dense page of records, in a new Workbench family. `SectionHeader` heads a group of cards or
+  panels within a page, with an optional `count`, `description` and `actions`. `MetricStrip` shows a row of figures,
+  each a label over its value in tabular figures with an optional change written as StatCard's, split by rules, at
+  `size` `default` or `sm`. `MasterDetail` lays a `list` beside the selected record's `detail` on a Resizable handle,
+  each pane a named region, with `empty` shown while nothing is selected; `useMasterDetailSelection` keeps the
+  selection in the address's `selected` parameter, so it is a link and Back steps through it, and the route's
+  `validateSearch` takes `masterDetailSearchSchema("selected")`; `MasterDetailList` and `MasterDetailItem` are a plain
+  list to select from, its items buttons marked `aria-current`, moved between with the arrow keys, Home and End.
+  `StatusDot` shows a status as a dot in its colour, with its label as children or an `aria-label`, which the type
+  requires. `CopyButton` copies its `value`, named by its `label`, its icon a check in the success colour for a
+  second after, with no motion, and says "Copied" to a screen reader. `Timeline` lists a record's events in order,
+  each with its time, actor, event, detail and status dot.
+
 - Twelve icons join the set, for picture-led apps: `HeartIcon` and `HeartFilledIcon`, lucide's heart outlined and
   filled, for a favourite that is not and is chosen; `ThumbsDownIcon`, `Undo2Icon`, `ShuffleIcon`, `DicesIcon`,
   `SparklesIcon` (and its older name `StarsIcon`), `ImageIcon`, `ImagesIcon`, `ExpandIcon`, `CompassIcon` and
