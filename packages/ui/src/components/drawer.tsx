@@ -190,7 +190,8 @@ function DrawerFooter({ className, ...props }: ComponentProps<"div">): ReactElem
   return (
     <div
       data-slot="drawer-footer"
-      className={cn("mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0", className)}
+      // A drawer from the foot of a phone keeps its last control clear of the home indicator.
+      className={cn("mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0 pb-safe-4", className)}
       {...props}
     />
   );

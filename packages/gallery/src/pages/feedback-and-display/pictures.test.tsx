@@ -115,6 +115,45 @@ describe("Swatch", () => {
   });
 });
 
+/** A lightbox's stage, the picture's box, which takes the swipes. */
+function stageOf(dialog: Element): HTMLElement {
+  const stage = dialog.querySelector<HTMLElement>('[data-slot="lightbox-stage"]');
+  if (stage === null) {
+    throw new Error("the lightbox has no stage");
+  }
+  return stage;
+}
+
+/** A finger's swipe on an element, from one point to another, in a few moves. */
+function swipe(
+  element: HTMLElement,
+  from: { readonly x: number; readonly y: number },
+  to: { readonly x: number; readonly y: number },
+): void {
+  const touchAt = (x: number, y: number): Touch =>
+    new Touch({ clientX: x, clientY: y, identifier: 1, target: element });
+  const send = (type: string, touches: readonly Touch[], changed: readonly Touch[]): void => {
+    element.dispatchEvent(
+      new TouchEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        changedTouches: [...changed],
+        touches: [...touches],
+      }),
+    );
+  };
+  send("touchstart", [touchAt(from.x, from.y)], [touchAt(from.x, from.y)]);
+  const steps = 6;
+  for (let step = 1; step <= steps; step += 1) {
+    const at = touchAt(
+      from.x + ((to.x - from.x) * step) / steps,
+      from.y + ((to.y - from.y) * step) / steps,
+    );
+    send("touchmove", [at], [at]);
+  }
+  send("touchend", [], [touchAt(to.x, to.y)]);
+}
+
 describe("Lightbox", () => {
   test("shows the picture with its panel and steps with the arrow keys and its buttons", async () => {
     const previous = vi.fn<() => void>();
@@ -150,5 +189,22 @@ describe("Lightbox", () => {
     await expect.element(screen.getByRole("dialog", { name: "Harbour at dawn" })).toBeVisible();
     await userEvent.keyboard("{Escape}");
     expect(changed.mock.calls.at(-1)?.[0]).toBe(false);
+  });
+
+  test("steps with a swipe across the picture and closes with a swipe down, as a phone takes them", async () => {
+    const next = vi.fn<() => void>();
+    const changed = vi.fn<(open: boolean) => void>();
+    const screen = await render(
+      <Lightbox onNext={next} onOpenChange={changed} open picture={harbour} title="Harbour, swiped">
+        <p>The story.</p>
+      </Lightbox>,
+    );
+    const dialog = screen.getByRole("dialog", { name: "Harbour, swiped" });
+    await expect.element(dialog).toBeVisible();
+    const stage = stageOf(dialog.element());
+    swipe(stage, { x: 300, y: 200 }, { x: 60, y: 210 });
+    await expect.poll(() => next.mock.calls.length).toBe(1);
+    swipe(stage, { x: 200, y: 100 }, { x: 205, y: 420 });
+    await expect.poll(() => changed.mock.calls.at(-1)?.[0]).toBe(false);
   });
 });

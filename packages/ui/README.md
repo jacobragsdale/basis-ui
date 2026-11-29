@@ -1261,15 +1261,53 @@ const positions = createRoute({
 
 `AppShell` takes:
 
-| Prop            | What it is                                                                                                                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appName`       | The app's name, at the top of the sidebar.                                                                                                                                                                          |
-| `environment`   | `dev`, `qa` or `prod`, which a banner names; none unless set.                                                                                                                                                       |
-| `commands`      | The palette's commands beside the pages: each `{ id, label, run }`, with `keywords`, `group`, `icon` and `shortcut`.                                                                                                |
-| `header`        | What the header holds after the breadcrumbs, such as the data's as-of date.                                                                                                                                         |
-| `sidebarHeader` | What the sidebar's header holds under the app's name, such as a choice of desk.                                                                                                                                     |
-| `sidebarFooter` | The sidebar's footer in place of the user menu; put `<UserMenu />` in it to keep the menu.                                                                                                                          |
-| `collapsible`   | `offcanvas` (the default) slides the sidebar away; `icon` folds it to a rail of icons, each named by a tooltip, and wants a `sidebarFooter` of `SidebarMenuButton`s, since the user menu needs the sidebar's width. |
+| Prop            | What it is                                                                                                                                                                                                                   |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appName`       | The app's name, at the top of the sidebar.                                                                                                                                                                                   |
+| `environment`   | `dev`, `qa` or `prod`, which a banner names; none unless set.                                                                                                                                                                |
+| `commands`      | The palette's commands beside the pages: each `{ id, label, run }`, with `keywords`, `group`, `icon` and `shortcut`.                                                                                                         |
+| `header`        | What the header holds after the breadcrumbs, such as the data's as-of date.                                                                                                                                                  |
+| `sidebarHeader` | What the sidebar's header holds under the app's name, such as a choice of desk.                                                                                                                                              |
+| `sidebarFooter` | The sidebar's footer in place of the user menu; put `<UserMenu />` in it to keep the menu.                                                                                                                                   |
+| `collapsible`   | `offcanvas` (the default) slides the sidebar away; `icon` folds it to a rail of icons, each named by a tooltip, and wants a `sidebarFooter` of `SidebarMenuButton`s, since the user menu needs the sidebar's width.          |
+| `phoneTabs`     | A phone's layout, for an app people open on their phones: three to five tabs, each `{ to, label, icon }`, with `holds` for the other paths that light it. Below `md` they take the sidebar's place; see "On a phone", below. |
+
+### On a phone
+
+An app that people open on their phones gives `AppShell` its `phoneTabs`, and below the `md` breakpoint, 768 pixels,
+the shell is laid out as a phone's app; without them a phone gets the desktop's layout, its sidebar a sheet behind the
+header's button. The tabs sit across the foot of the screen, each an icon over a one-word name, the current one lit and
+a `badges` count on its page's tab; pressing the lit tab scrolls its page to the top. On every page that is not a tab's
+own, a back bar takes the header's place: back to the page the user came from, named by its route's title, or, with no
+page to go back to, up to the page one step up, or the tab the page sits under. It slides away as the page scrolls down
+and comes back as it scrolls up. The document scrolls, rather than the shell's column, so the browser's own bars shrink
+as the page scrolls and a tap on the status bar goes back to the top; a `Page` that scrolls grows with its content, and
+one with `layout="fill"` takes the window's height.
+
+```tsx
+const phoneTabs: readonly PhoneTab[] = [
+  { icon: SparklesIcon, label: "Discover", to: "/" },
+  { holds: ["/artists", "/movements"], icon: CompassIcon, label: "Browse", to: "/browse" },
+  { icon: SearchIcon, label: "Search", to: "/search" },
+  { icon: HeartIcon, label: "Kept", to: "/kept" },
+];
+
+<AppShell appName="Pictures" phoneTabs={phoneTabs} badges={{ "/kept": kept.length }} />;
+```
+
+- **The notch and the home indicator.** Give `index.html`'s viewport `viewport-fit=cover`, as
+  `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />`: the page then runs
+  under the status bar and the home indicator, and the tab bar, the back bar, the Lightbox and a Drawer's footer keep
+  clear of them. `pt-safe`, `pb-safe`, `pb-safe-1`, `pb-safe-4` and `top-safe-3` do the same for a part of the app's
+  own fixed to an edge.
+- **Sticking under the back bar.** A part of a page that sticks to its top, such as a row of jump links, takes
+  `top-(--sticky-top)`: 0 on a wide screen, and on a phone under the back bar while it shows, else under the status
+  bar.
+- **Edge to edge.** The shell's column and a `Page` set `--gutter` to the side padding they set their content in, and
+  a picture that runs to the screen's edges on a phone, as a wall or a strip of pictures does in a phone's photo app,
+  steps out of it with `max-md:-mx-(--gutter)`.
+- **Touch.** On a touch screen a tap lights nothing grey and waits for no second tap to zoom, and a link or a button
+  holding a `Picture` dims while pressed. Give a control a phone's thumb presses 44 pixels, `h-11`.
 
 Each route's content is a `Page`: its `title`, the page's one level-1 heading, a `description` under it and its
 `actions` at the header's end, and below them its content. `layout="scroll"`, the default, scrolls the content under
@@ -1389,8 +1427,14 @@ a viewer.
 - **The viewer.** `Lightbox` shows one picture as large as the window allows, on the page's own background, with the
   caller's content in a side panel that becomes a sheet under the picture on a phone. `onPrevious` and `onNext` put
   controls over the picture's edges and answer the arrow keys; Escape and its close button call `onOpenChange(false)`.
-  Give the picture an address of its own, such as a search parameter, open the lightbox from it, and close it by going
+  On a touch screen a swipe across the picture calls `onNext` or `onPrevious`, the picture following the finger, and
+  a swipe down from the top calls `onOpenChange(false)`; the controls over the edges are left out there. Give the
+  picture an address of its own, such as a search parameter, open the lightbox from it, and close it by going
   back, so a link opens it and Back closes it.
+- **Swipes of the app's own.** `useSwipe(element, { left, right, down }, { showing })` takes the same swipes on any
+  element, such as a feed's picture, given as a callback ref sets it in state; `showing`, such as the picture's
+  address, slides the next one in from the side the finger came from. Give each move a control too: a swipe is only
+  the shortcut.
 - **Colours.** `Swatch` shows a colour as itself, named by its `label`, as a chip or a `shape="bar"`, and becomes a
   link through `render`, such as to the works of that colour.
 - **Controls on a picture.** Button and Toggle take `variant="overlay"`, drawn on the veil's colour, which reads on

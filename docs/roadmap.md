@@ -894,3 +894,6 @@ Its steps were built at once in three worktrees and merged into the first.
    neutral and four light series moved, recorded again in Docker. Angular parity, the comparison of parallax's
    canvases with the Angular layer's recorded screenshots, was retired at the maintainer's word on 2026-11-28, and its
    specs and reference pictures deleted.
+5. **8.5 The phone.** `AppShell`'s `phoneTabs`, a tab bar and a back bar below `md` with the document scrolling,
+   `Lightbox`'s swipes, `useSwipe`, the safe-area utilities, `--gutter` and `--sticky-top`, and a touch screen's
+   pressed pictures, for the picture-led app the maintainer's friends open on their iPhones. Built on 2026-11-29.

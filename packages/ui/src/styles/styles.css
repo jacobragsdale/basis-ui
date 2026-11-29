@@ -19,6 +19,26 @@
   body {
     @apply bg-background text-foreground tabular-nums;
   }
+
+  /* A phone keeps the text at the size the app set when it turns sideways. */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* On a touch screen a tap lights nothing grey and waits for no second tap to zoom: each control answers with its
+     own pressed state, and a picture that is a link or a button dims under the finger, at once. */
+  @media (pointer: coarse) {
+    html {
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    :where(a, button):has([data-slot="picture"]):active {
+      opacity: 0.72;
+      transition: none;
+    }
+  }
 }
 
 /* A card on a long board or list, laid out only when it is in view: a column of hundreds costs a CPU-drawn desktop
@@ -26,4 +46,36 @@
 @utility content-auto {
   content-visibility: auto;
   contain-intrinsic-size: auto 4rem;
+}
+
+/* A phone's notch, status bar and home indicator, which a bar fixed to an edge of the screen keeps clear of. They are
+   0 but where the app's viewport is `viewport-fit=cover`, as a phone's app's is. */
+@utility pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility pb-safe-1 {
+  padding-bottom: max(env(safe-area-inset-bottom), --spacing(1));
+}
+
+@utility pb-safe-4 {
+  padding-bottom: max(env(safe-area-inset-bottom), --spacing(4));
+}
+
+@utility top-safe-3 {
+  top: calc(--spacing(3) + env(safe-area-inset-top));
+}
+
+/* A bar slid up off the screen, all but the strip under the status bar, which it keeps covered. */
+@utility translate-y-away {
+  translate: 0 calc(env(safe-area-inset-top) - 100%);
+}
+
+/* The room a phone's tab bar takes at the foot of the page: its height, its rule and the home indicator below it. */
+@utility pb-tab-bar {
+  padding-bottom: calc(--spacing(13) + 1px + max(env(safe-area-inset-bottom), --spacing(1)));
 }

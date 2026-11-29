@@ -361,6 +361,16 @@ The firm's own components cover what shadcn does not:
   users, and a thin stripe with a badge beside the app's name in development and QA, where a full bar was the most
   saturated thing on every page (step 8.2). A page's header takes an eyebrow, meta beside its title and tabs flush to
   its rule; a section within it is a `SectionHeader`.
+- **A phone's layout.** The firm's apps are desktop apps, but an app that people open on their phones, as a
+  picture-led one is, gives `AppShell` its `phoneTabs`, by the maintainer's decision of 2026-11-29 (step 8.5): below
+  the `md` breakpoint a tab bar of three to five pages takes the sidebar's place, a back bar the header's, and the
+  document scrolls rather than the shell's column, so the browser's bars shrink as the page scrolls and a tap on the
+  status bar goes to the top, as research into the iPhone's apps and Safari found people expect; a hamburger menu
+  hides the navigation, and a column that scrolls inside a fixed shell keeps Safari's bars at their full height. The
+  bars keep clear of the notch and the home indicator through `env(safe-area-inset-*)`, in named utilities, since an
+  app writes no value off the theme. `Lightbox` and `useSwipe` take a phone's swipes, each also a control for a mouse
+  and the keys. An app without `phoneTabs` keeps the desktop's layout on every screen, so no existing app changes. Not
+  yet: MasterDetail's phone layout, and Safari's own check, which needs a Temporal polyfill the app loads.
 - **States.** One component shows a query's loading skeleton, its empty state, its error, read from problem details, and
   its staleness, as the time its data was current.
 - **Small charts.** `Sparkline` and an in-cell bar, drawn as SVG, for KPI cards and table cells, which are too small to

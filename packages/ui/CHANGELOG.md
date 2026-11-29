@@ -9,6 +9,19 @@ anything of an app.
 
 ## Unreleased
 
+- A phone's layout, for an app people open on their phones. `AppShell` takes `phoneTabs`, three to five
+  `{ to, label, icon, holds? }`, and below 768 pixels they take the sidebar's place as a tab bar across the foot of the
+  screen, a back bar takes the header's on every other page, and the document scrolls rather than the shell's column,
+  so the browser's bars shrink as the page scrolls. `Lightbox` takes swipes on a touch screen, across the picture to
+  step and down to close, and leaves out its edge buttons there; `useSwipe` takes the same swipes on an element of the
+  app's own. The shell and a `Page` set `--gutter` and `--sticky-top` for a picture that runs edge to edge and a part
+  that sticks under the back bar, and `pt-safe`, `pb-safe`, `pb-safe-1`, `pb-safe-4` and `top-safe-3` keep a fixed
+  part clear of the notch and the home indicator. A touch screen's taps light nothing grey, and a picture that is a
+  link or a button dims while pressed. A `PictureCard`'s caption is a little tighter below 768 pixels, and a
+  `DrawerFooter` keeps clear of the home indicator. An app without `phoneTabs` keeps its layout.
+  What to do: an app that people open on their phones gives `AppShell` its `phoneTabs`, and its `index.html`'s
+  viewport `viewport-fit=cover`; README's "On a phone" says the rest.
+
 - The default theme's look is refreshed. Its grey is calmer, a faint cool tint rather than a slate, and its light page
   sits a clear step below the white cards on it. The brand is an ink blue, less saturated than before. The sidebar
   recedes: the page's grey in light mode, below the cards in dark. Both shadows are layered, tinted with the neutral in

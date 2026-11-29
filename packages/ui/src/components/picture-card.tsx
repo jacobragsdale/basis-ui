@@ -41,8 +41,10 @@ interface PictureCardProps extends Omit<useRender.ComponentProps<"a">, "children
   readonly level?: PictureCardLevel;
 }
 
+/** A card's title; a little smaller on a phone, where cards stand two to a row, so a name such as "Vincent van Gogh"
+ * takes two lines rather than three. */
 const titleClass =
-  "font-display text-lg leading-tight font-(--font-weight-heading) tracking-tight text-balance";
+  "font-display text-base leading-tight font-(--font-weight-heading) tracking-tight text-balance md:text-lg";
 
 function CardTitle({
   level,
@@ -93,11 +95,11 @@ function CardBody({
         </div>
       </div>
       {caption === "over" ? (
-        <div className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-overlay px-4 py-3">
+        <div className="absolute inset-x-0 bottom-0 flex flex-col gap-0.5 bg-overlay px-3 py-2.5 md:px-4 md:py-3">
           {words}
         </div>
       ) : (
-        <div className="flex flex-col gap-1 p-4">
+        <div className="flex flex-col gap-0.5 px-3 pt-2.5 pb-3 md:gap-1 md:p-4">
           {words}
           {children === undefined ? null : <p className="text-sm leading-relaxed">{children}</p>}
         </div>

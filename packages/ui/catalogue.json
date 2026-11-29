@@ -14987,6 +14987,12 @@
           "type": "ReactNode"
         },
         {
+          "description": "The tabs of a phone's layout, three to five, each a page a visit starts from with its icon and one-word name: below the `md` breakpoint they take the sidebar's place across the foot of the screen, a back bar takes the header's on every other page, and the document scrolls, as a phone's app does. A phone gets the desktop's layout unless set. The app's `index.html` gives its viewport `viewport-fit=cover`, so the bars keep clear of the notch and the home indicator.",
+          "name": "phoneTabs",
+          "optional": true,
+          "type": "readonly PhoneTab[] | undefined"
+        },
+        {
           "description": "The page; the matched route's, through `<Outlet />`, unless set.",
           "name": "children",
           "optional": true,
@@ -17088,7 +17094,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<atio\": ra, > | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<iv, > | undefined"
         },
         {
           "description": "The picture, edge to edge across the card's top, or across the whole card with `caption=\"over\"`.",
@@ -18656,6 +18662,19 @@
       "name": "validationProblemSchema",
       "purpose": "A 422's problem details, naming each field at fault.",
       "signature": "const validationProblemSchema = problemSchema.extend({ errors: z.array(fieldErrorSchema), })"
+    },
+    {
+      "kind": "hook",
+      "module": "@basis/ui",
+      "name": "useSwipe",
+      "purpose": "Takes swipes on an element: to the left, to the right and down, each a move the caller names, the element following the finger and springing back short of a swipe. Give it the element as a callback ref sets it in state; `null`, before it is drawn, takes none.",
+      "signature": "useSwipe(element: HTMLElement | null, moves: SwipeMoves, options: SwipeOptions = {}): void",
+      "use": "For a picture a phone steps through or sends away with a finger, as a viewer's or a feed's. Give each move a control too, for a mouse and the keys; a swipe is only the shortcut. Lightbox takes swipes already.",
+      "with": [
+        "Lightbox",
+        "Picture"
+      ],
+      "example": "import { Picture, useSwipe } from \"@basis/ui\";\nimport { useState } from \"react\";\n\nfunction Feed({ next }: { readonly next: () => void }) {\n  const [stage, setStage] = useState<HTMLDivElement | null>(null);\n  useSwipe(stage, { left: next }, { showing: \"harbour\" });\n  return (\n    <div ref={setStage} className=\"aspect-video\">\n      <Picture src=\"/media/harbour.webp\" alt=\"Harbour at dawn\" width={1600} height={900} fill />\n    </div>\n  );\n}\n"
     },
     {
       "kind": "function",
@@ -28303,6 +28322,38 @@
       "purpose": "Reads a view's stored state: the state, or `undefined` for one the page no longer takes. A Zod schema's `(value) => schema.safeParse(value).data` is one."
     },
     {
+      "fields": [
+        {
+          "description": "The page it opens, such as `/` or `/favourites`.",
+          "name": "to",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Its one-word name, under its icon.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Its icon, one of `@basis/ui`'s.",
+          "name": "icon",
+          "optional": false,
+          "type": "ComponentType<SVGProps<SVGSVGElement>>"
+        },
+        {
+          "description": "The other paths it stays lit on, with every page under each, such as `[\"/artists\", \"/movements\"]` for a Browse tab; the pages under `to` itself light it unless `to` is `/`.",
+          "name": "holds",
+          "optional": true,
+          "type": "readonly string[]"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "PhoneTab",
+      "purpose": "One of a phone's tabs: a place a visit starts from."
+    },
+    {
       "definition": "\"h2\" | \"h3\" | \"h4\"",
       "exported": false,
       "module": "@basis/ui",
@@ -29350,6 +29401,52 @@
       "module": "@basis/ui",
       "name": "SuffixStyle",
       "purpose": "How an abbreviation is written: `amount`'s K, M and B, or `par`'s M, MM and BN, as bond markets write par amounts and `parSuffixes` reads them back."
+    },
+    {
+      "fields": [
+        {
+          "description": "A swipe to the left: on to the next.",
+          "name": "left",
+          "optional": true,
+          "type": "(() => void) | undefined"
+        },
+        {
+          "description": "A swipe to the right: back to the one before.",
+          "name": "right",
+          "optional": true,
+          "type": "(() => void) | undefined"
+        },
+        {
+          "description": "A swipe down, from the top of the scroller: away, as closing a viewer.",
+          "name": "down",
+          "optional": true,
+          "type": "(() => void) | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SwipeMoves",
+      "purpose": ""
+    },
+    {
+      "fields": [
+        {
+          "description": "The element whose scroll a swipe down must start at the top of; the window's unless given.",
+          "name": "scroller",
+          "optional": true,
+          "type": "HTMLElement | null | undefined"
+        },
+        {
+          "description": "What the element shows, such as the picture's address: when it changes after a sideways swipe, the new one slides in from the side the finger came from.",
+          "name": "showing",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SwipeOptions",
+      "purpose": ""
     },
     {
       "fields": [

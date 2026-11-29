@@ -137,5 +137,5 @@ function useSidebarState({
   return value;
 }
 
-export { SidebarContext, sidebarCookie, useSidebar, useSidebarState };
+export { SidebarContext, sidebarCookie, useIsMobile, useSidebar, useSidebarState };
 export type { SidebarContextProps, SidebarState };
