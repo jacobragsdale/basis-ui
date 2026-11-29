@@ -24,7 +24,7 @@ afterEach(async () => {
 });
 
 describe("the app shell's parts", () => {
-  test("AppShell runs in its frame: the sidebar's pages, the breadcrumbs and the QA banner", async () => {
+  test("AppShell runs in its frame: the sidebar's pages, the breadcrumbs and the QA badge", async () => {
     const screen = await render(<AppShellSection />);
     const app = screen.getByRole("region", { name: "An app on the shell" });
     await expect.element(app.getByRole("heading", { level: 1, name: "Positions" })).toBeVisible();
@@ -94,11 +94,40 @@ describe("the app shell's parts", () => {
     await expect.element(page.getByRole("group", { name: "Theme" })).toBeVisible();
   });
 
+  test("for QA, the shell draws a stripe named for assistive technology, and the sidebar's header a badge", async () => {
+    const screen = await render(<AppShellSection />);
+    const app = screen.getByRole("region", { name: "An app on the shell" });
+    const stripe = app.getByRole("status", { name: "QA environment" });
+    await expect.element(stripe).toHaveAttribute("data-variant", "stripe");
+    await expect.element(stripe).toHaveTextContent("");
+    const brand = app.element().querySelector('[data-slot="app-sidebar-brand"]');
+    expect(brand?.querySelector('[data-slot="environment-banner"]')?.textContent).toBe("QA");
+    expect(brand?.querySelector('[data-slot="app-sidebar-mark"]')?.textContent).not.toBe("");
+  });
+
+  test("a stripe is a thin rule in the environment's colour, and a badge its name", async () => {
+    const screen = await render(<EnvironmentBannerSection />);
+    const stripes = [...screen.container.querySelectorAll<HTMLElement>('[data-variant="stripe"]')];
+    expect(
+      stripes.map((stripe) => [stripe.textContent, stripe.getBoundingClientRect().height < 6]),
+    ).toStrictEqual([
+      ["", true],
+      ["", true],
+    ]);
+    expect(stripes[1]?.title).toBe("QA: positions-api, QA cluster");
+    const badges = [...screen.container.querySelectorAll<HTMLElement>('[data-variant="badge"]')];
+    expect(badges.map((badge) => badge.textContent)).toStrictEqual([
+      "Development",
+      "QA",
+      "Production",
+    ]);
+  });
+
   test("the banner names each environment", async () => {
     const screen = await render(<EnvironmentBannerSection />);
     await expect
       .element(screen.getByText("Development: positions-api on this desktop"))
       .toBeVisible();
-    await expect.element(screen.getByText("Production")).toBeVisible();
+    await expect.element(screen.getByText("Production").first()).toBeVisible();
   });
 });

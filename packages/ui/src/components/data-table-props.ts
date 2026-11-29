@@ -52,6 +52,15 @@ interface DataTableProps<
   readonly onRetry?: (() => void) | undefined;
   /** What the table says when it has no rows; "No rows to show." unless set. */
   readonly empty?: ReactNode;
+  /** Sets the table in a frame of its own, a card's surface and edge round its toolbar, rows and pages; yes unless
+   * set. Give a table inside a Card `false`. */
+  readonly framed?: boolean | undefined;
+  /** The rows' height: `condensed` for a long list read at a glance, `default`, or `relaxed` for rows that hold
+   * controls.
+   * @default "default" */
+  readonly density?: "condensed" | "default" | "relaxed" | undefined;
+  /** Sets every other row on the page's background, so a wide row reads across; no unless set. */
+  readonly striped?: boolean | undefined;
   /** Places the table, as with `mt-4`. Given a height, as with `h-96` or in a Page that fills the window, its rows
    * scroll under a header that stays in view; its look is fixed. */
   readonly className?: string | undefined;

@@ -1,5 +1,6 @@
 /* StatCard: a dashboard's figure. A label, the value in large tabular figures, its change with an arrow and a sign as
- * well as a colour, and a sparkline of its recent values, on a small card. The value is the app's number component,
+ * well as a colour, a comparison with a prior figure or a target, and a sparkline of its recent values, on a small
+ * card, or a smaller one for a row of many. The value is the app's number component,
  * so it is formatted as anywhere else; the change is formatted here, as a percentage, basis points or a number. */
 
 import { cn } from "cn";
@@ -29,6 +30,23 @@ interface StatChange {
   readonly rising?: "gain" | "loss" | undefined;
 }
 
+/** A figure the value is set beside, such as last month's or the target, and how far the value is from it. */
+interface StatComparison {
+  /** What the figure is, such as "Target" or "Prior month". */
+  readonly label: string;
+  /** The figure, as one of the number components, such as `<Money value={target} abbreviate="M" />`. */
+  readonly value: ReactNode;
+  /** The value's distance from the figure, as the API sends it, signed and coloured as a change is, without an
+   * arrow; none unless set. */
+  readonly difference?: NumericValue | undefined;
+  /** How the difference is written: a percentage, the default, basis points, or a number like the value's. */
+  readonly as?: "pct" | "bps" | "num" | undefined;
+  /** Digits after the point of the difference; the format's default unless set. */
+  readonly decimals?: number | undefined;
+  /** Which colour a value above the figure takes: the gain colour, or the loss colour. */
+  readonly rising?: "gain" | "loss" | undefined;
+}
+
 interface StatCardProps extends Omit<ComponentProps<"div">, "children"> {
   /** What the figure is, such as "NAV". */
   readonly label: string;
@@ -36,6 +54,12 @@ interface StatCardProps extends Omit<ComponentProps<"div">, "children"> {
   readonly value: ReactNode;
   /** The figure's change, with an arrow and a sign beside its colour. */
   readonly change?: StatChange | undefined;
+  /** A figure the value is set beside, such as the target or the prior period's, with the value's signed distance
+   * from it. */
+  readonly comparison?: StatComparison | undefined;
+  /** `default`, or `sm`, a smaller value and tighter spacing, for a row of many figures.
+   * @default "default" */
+  readonly size?: "default" | "sm" | undefined;
   /** Its recent values, oldest first, drawn as a sparkline under it, coloured by its trend as the change is. */
   readonly trend?: readonly SparkValue[] | undefined;
   /** What the sparkline shows, for a screen reader, such as "NAV over the last 30 days"; the label unless set. */
@@ -88,6 +112,33 @@ function Change({ change }: { readonly change: StatChange }): ReactElement {
   );
 }
 
+/** The comparison: what the figure is, the figure, and the value's signed distance from it in the colour that
+ * direction means here. */
+function Comparison({ comparison }: { readonly comparison: StatComparison }): ReactElement {
+  const { label, value, difference, rising = "gain" } = comparison;
+  const shown =
+    difference === undefined
+      ? undefined
+      : changeText({ as: comparison.as, decimals: comparison.decimals, value: difference });
+  return (
+    <p
+      data-slot="stat-card-comparison"
+      className="flex flex-wrap items-baseline gap-x-1 text-xs text-muted-foreground"
+    >
+      <span>{label}</span>
+      <span className="font-medium text-foreground tabular-nums">{value}</span>
+      {shown === undefined ? null : (
+        <span
+          data-direction={shown.direction}
+          className={cn("font-medium tabular-nums", toneOf(shown, rising))}
+        >
+          {signedText(shown.text, shown.direction)}
+        </span>
+      )}
+    </p>
+  );
+}
+
 /** The figure's parts while it loads. */
 function Loading({ trend }: { readonly trend: boolean }): ReactElement {
   return (
@@ -99,11 +150,42 @@ function Loading({ trend }: { readonly trend: boolean }): ReactElement {
   );
 }
 
+/** What goes under the value: its change, its comparison, its sparkline and its footnote, or their skeleton. */
+function Details({
+  label,
+  change,
+  comparison,
+  size,
+  trend,
+  trendLabel,
+  footnote,
+  loading,
+}: Omit<StatCardProps, "value" | "className">): ReactElement {
+  return (
+    <div className={cn("flex flex-col", size === "sm" ? "gap-1" : "gap-2")}>
+      {loading === true ? <Loading trend={trend !== undefined} /> : null}
+      {loading !== true && change !== undefined ? <Change change={change} /> : null}
+      {loading !== true && comparison !== undefined ? <Comparison comparison={comparison} /> : null}
+      {loading !== true && trend !== undefined ? (
+        <Sparkline
+          values={trend}
+          rising={change?.rising ?? "gain"}
+          label={trendLabel ?? label}
+          trend
+          area
+          className={size === "sm" ? "h-6 w-full" : "h-8 w-full"}
+        />
+      ) : null}
+      {footnote === undefined ? null : <p className="text-xs text-muted-foreground">{footnote}</p>}
+    </div>
+  );
+}
+
 /**
  * A dashboard's figure on a small card: its label, its value in large tabular figures, its change with an arrow, a
  * sign and a colour, and a sparkline of its recent values.
  *
- * @use For a KPI at the top of a dashboard or a page. For a figure inside a table, use the number components; for a
+ * @use For a KPI at the top of a dashboard or a page; `size="sm"` for a row of many. For a figure inside a table, use the number components; for a
  * chart with axes, parallax's Chart.
  * @see Card, Sparkline, Money, Pct, Num
  *
@@ -115,6 +197,7 @@ function Loading({ trend }: { readonly trend: boolean }): ReactElement {
  *   label="NAV"
  *   value={<Money value={1_284_500_000} abbreviate="M" />}
  *   change={{ value: 0.021, label: "vs yesterday" }}
+ *   comparison={{ label: "Target", value: <Money value={1_300_000_000} abbreviate="M" />, difference: -0.012 }}
  *   trend={[1240, 1251, 1248, 1262, 1270, 1284.5]}
  *   trendLabel="NAV over the last six days, in millions"
  *   footnote="As of the 4:00 p.m. close"
@@ -125,6 +208,8 @@ function StatCard({
   label,
   value,
   change,
+  comparison,
+  size = "default",
   trend,
   trendLabel,
   footnote,
@@ -133,37 +218,39 @@ function StatCard({
   ...props
 }: StatCardProps): ReactElement {
   return (
-    <Card data-slot="stat-card" size="sm" className={cn("min-w-48", className)} {...props}>
+    <Card
+      data-slot="stat-card"
+      data-stat-size={size}
+      size="sm"
+      className={cn(size === "sm" ? "min-w-36" : "min-w-48", className)}
+      {...props}
+    >
       <CardHeader>
         <CardDescription>{label}</CardDescription>
         {loading ? null : (
-          <p data-slot="stat-card-value" className="text-2xl font-semibold">
+          <p
+            data-slot="stat-card-value"
+            className={cn("font-semibold tabular-nums", size === "sm" ? "text-lg" : "text-2xl")}
+          >
             {value}
           </p>
         )}
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col gap-2">
-          {loading ? <Loading trend={trend !== undefined} /> : null}
-          {!loading && change !== undefined ? <Change change={change} /> : null}
-          {!loading && trend !== undefined ? (
-            <Sparkline
-              values={trend}
-              rising={change?.rising ?? "gain"}
-              label={trendLabel ?? label}
-              trend
-              area
-              className="h-8 w-full"
-            />
-          ) : null}
-          {footnote === undefined ? null : (
-            <p className="text-xs text-muted-foreground">{footnote}</p>
-          )}
-        </div>
+        <Details
+          label={label}
+          change={change}
+          comparison={comparison}
+          size={size}
+          trend={trend}
+          trendLabel={trendLabel}
+          footnote={footnote}
+          loading={loading}
+        />
       </CardContent>
     </Card>
   );
 }
 
 export { StatCard };
-export type { StatCardProps, StatChange };
+export type { StatCardProps, StatChange, StatComparison };

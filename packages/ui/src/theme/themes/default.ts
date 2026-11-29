@@ -228,6 +228,11 @@ const theme = defineTheme({
       sidebarAccent: 4,
     },
   },
+  /** Each density's table row heights: a table's `density` picks one. */
+  tableRows: {
+    comfortable: { condensed: 28, default: 36, relaxed: 44 },
+    compact: { condensed: 24, default: 32, relaxed: 40 },
+  },
   /** Tailwind's own steps, and `2xs` below them for axes and dense labels. Each step's tracking is Inter's own, from
    * its dynamic metrics, a + b·e^(c·size) em with a = -0.0223, b = 0.185 and c = -0.1745: open at the smallest sizes,
    * tighter as the size grows. */

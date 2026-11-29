@@ -8,7 +8,15 @@ import { render } from "vitest-browser-react";
 import { FormsAndInputs } from "./forms-and-inputs.tsx";
 import { inCompactDensity, lookOf } from "./forms-and-inputs/test-helpers.ts";
 
-const variants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
+const variants = [
+  "default",
+  "secondary",
+  "outline",
+  "ghost",
+  "destructive",
+  "destructive-solid",
+  "link",
+] as const;
 
 // Each size's height on the comfortable density's 4 px spacing unit. The icon sizes are squares of the same side.
 const textSizes = [
@@ -66,7 +74,9 @@ describe("Button", () => {
       </>,
     );
     const looks = variants.map((variant) => {
-      const style = getComputedStyle(screen.getByRole("button", { name: variant }).element());
+      const style = getComputedStyle(
+        screen.getByRole("button", { exact: true, name: variant }).element(),
+      );
       return [style.backgroundColor, style.color, style.borderColor].join(" ");
     });
     expect(new Set(looks).size).toBe(variants.length);

@@ -355,7 +355,12 @@ The firm's own components cover what shadcn does not:
   saves, updates, renames, deletes and makes default a named view of any JSON state, a grid's, pivot's or chart's
   layout or a table's with its filter bar's values, over a store in the browser's storage or over the app's API, each
   reading a view back through the page's own parse so that an old view the page no longer takes is dropped (step
-  6.6.3, 2026-11-11). Not yet: split panes for master and detail (step 6.7).
+  6.6.3, 2026-11-11). Master and detail are `MasterDetail`, a list beside the selected record on a Resizable handle,
+  its selection in the address so that it is a link and Back steps through it (step 8.1, 2026-11-28); not yet: a
+  phone's layout, one pane at a time. The environment banner is a labelled bar in production, where loudness protects
+  users, and a thin stripe with a badge beside the app's name in development and QA, where a full bar was the most
+  saturated thing on every page (step 8.1). A page's header takes an eyebrow, meta beside its title and tabs flush to
+  its rule; a section within it is a `SectionHeader`.
 - **States.** One component shows a query's loading skeleton, its empty state, its error, read from problem details, and
   its staleness, as the time its data was current.
 - **Small charts.** `Sparkline` and an in-cell bar, drawn as SVG, for KPI cards and table cells, which are too small to
@@ -437,7 +442,7 @@ produce. The inputs are each hue's angle, chroma and curve (each step's lightnes
 chroma, so a bright hue need not sit at a dark one's lightness), the neutral's tint, the step each surface takes in each
 mode (the elevation steps), the pressed primary, the veil's alpha, `gain` and `loss`, the chart palettes (categorical,
 sequential and diverging), the fonts for text, code and numbers, the type scale with each step's tracking, the radius and its multiples, the
-spacing unit and the control lengths of each density, the two shadows in each mode, the focus ring and the durations.
+spacing unit, the control lengths and the table row heights of each density, the two shadows in each mode, the focus ring and the durations.
 Which ramp step each token takes, the step's job, is the library's, the same in every theme; so are WCAG 2.2's target
 size, the stacking order, the pill's radius, the bundled faces, and reduced motion, which stops every transition in
 every theme. The default theme sits at `:root`, with `.dark` for its dark mode and `:root[data-density="comfortable"]`
@@ -495,7 +500,9 @@ theme.
    `sm` and default all 24 pixels tall. So each density has control lengths of its own, in whole pixels, for four
    sizes, `xs` to `lg`: a height, a horizontal padding, a smaller padding on an icon's side, an icon and a gap, from
    which an item's indent past an icon follows (step 6.5.2, 2026-11-09). The heights are 24, 26, 28 and 30 pixels
-   compact and 24, 28, 32 and 36 comfortable; an icon is 12 pixels beside `text-xs` and 14 or 16 beside `text-sm`. The
+   compact and 24, 28, 32 and 36 comfortable; a table's rows take heights of their own, which its `density` picks
+   rather than the page's, 24, 32 and 40 pixels compact and 28, 36 and 44 comfortable (step 8.1, 2026-11-28), since
+   compact suits the rows of data more than the cards and forms around them; an icon is 12 pixels beside `text-xs` and 14 or 16 beside `text-sm`. The
    rule for an icon or a check is that its glyph reaches the capitals beside it: lucide draws in 20 of its 24 units
    and Inter's capitals are 0.727 em, so the box is at least 0.873 em; its stroke is 1.75 units, where lucide's 2 reads
    heavier than the text (step 6.5.7). The heights are the default's: `desk`'s are 24, 25, 26 and 28 compact and 24,
@@ -505,7 +512,7 @@ theme.
    densities for whole pixels and the rule. The stylesheet's base is the compact density, the default, and
    `data-density="comfortable"` widens it, so a page shows the default before the head script runs, or without it.
    One spacing value stays fixed, `--spacing-target` at 24 pixels, WCAG 2.2's minimum target size: no control's
-   height is less, and `min-h-target` and `min-w-target` hold it on a control that could be shorter, such as Button's
+   height is less (a badge is not a control, and is as tall as its text, 18 pixels), and `min-h-target` and `min-w-target` hold it on a control that could be shorter, such as Button's
    `xs`, and on a control drawn smaller, such as Checkbox's box. Type runs down to `text-2xs`, for axes and dense labels, and number components use
    tabular figures, as does the body, so that any number above another lines up by place (step 6.5.7). There are two shadows, both subtle and each in layers, `shadow-sm` for a card or a control raised off its surface and
    `shadow-md` for a popup, each a variable (`--shadow-raised`, `--shadow-floating`) rather than a value written into

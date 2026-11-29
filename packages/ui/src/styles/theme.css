@@ -134,6 +134,9 @@
   --control-lg-inset: 0.625rem;
   --control-lg-inset-icon: 0.5rem;
   --control-lg-indent: 1.875rem;
+  --table-row-condensed-height: 1.5rem;
+  --table-row-default-height: 2rem;
+  --table-row-relaxed-height: 2.5rem;
   --background: oklch(0.962 0.0048 250);
   --foreground: oklch(0.215 0.0072 250);
   --card: oklch(1 0 250);
@@ -172,6 +175,8 @@
   --destructive-subtle: oklch(0.957 0.0212 25);
   --destructive-subtle-hover: oklch(0.979 0.0102 25);
   --destructive-edge: oklch(0.79 0.1176 25);
+  --destructive-hover: oklch(0.42 0.1703 25);
+  --destructive-active: oklch(0.38 0.154 25);
   --success: oklch(0.45 0.1184 152);
   --success-foreground: oklch(1 0 0);
   --success-subtle: oklch(0.957 0.032 152);
@@ -271,6 +276,8 @@
   --destructive-subtle: oklch(0.26 0.042 25);
   --destructive-subtle-hover: oklch(0.213 0.021 25);
   --destructive-edge: oklch(0.43 0.1176 25);
+  --destructive-hover: oklch(0.85 0.0816 25);
+  --destructive-active: oklch(0.89 0.0576 25);
   --success: oklch(0.8 0.144 152);
   --success-foreground: oklch(0.172 0.004 250);
   --success-subtle: oklch(0.26 0.032 152);
@@ -354,6 +361,9 @@
   --control-lg-inset: 0.625rem;
   --control-lg-inset-icon: 0.5rem;
   --control-lg-indent: 1.875rem;
+  --table-row-condensed-height: 1.75rem;
+  --table-row-default-height: 2.25rem;
+  --table-row-relaxed-height: 2.75rem;
 }
 
 /* The desk theme, under data-theme="desk" on the root or on a wrapper. */
@@ -435,6 +445,9 @@
   --control-lg-inset: 0.5rem;
   --control-lg-inset-icon: 0.375rem;
   --control-lg-indent: 1.625rem;
+  --table-row-condensed-height: 1.5rem;
+  --table-row-default-height: 1.75rem;
+  --table-row-relaxed-height: 2.25rem;
   --background: oklch(0.945 0.0072 250);
   --foreground: oklch(0.2 0.0072 250);
   --card: oklch(0.975 0.0054 250);
@@ -473,6 +486,8 @@
   --destructive-subtle: oklch(0.94 0.03 22);
   --destructive-subtle-hover: oklch(0.965 0.0171 22);
   --destructive-edge: oklch(0.79 0.112 22);
+  --destructive-hover: oklch(0.4 0.1611 22);
+  --destructive-active: oklch(0.36 0.145 22);
   --success: oklch(0.43 0.1245 148);
   --success-foreground: oklch(1 0 0);
   --success-subtle: oklch(0.94 0.0352 148);
@@ -572,6 +587,8 @@
   --destructive-subtle: oklch(0.24 0.044 22);
   --destructive-subtle-hover: oklch(0.19 0.02 22);
   --destructive-edge: oklch(0.43 0.112 22);
+  --destructive-hover: oklch(0.85 0.0816 22);
+  --destructive-active: oklch(0.89 0.0576 22);
   --success: oklch(0.8 0.144 148);
   --success-foreground: oklch(0.145 0.0054 250);
   --success-subtle: oklch(0.24 0.0352 148);
@@ -656,6 +673,9 @@
   --control-lg-inset: 0.625rem;
   --control-lg-inset-icon: 0.5rem;
   --control-lg-indent: 1.75rem;
+  --table-row-condensed-height: 1.75rem;
+  --table-row-default-height: 2rem;
+  --table-row-relaxed-height: 2.5rem;
 }
 
 /* The high-contrast theme, under data-theme="high-contrast" on the root or on a wrapper. */
@@ -737,6 +757,9 @@
   --control-lg-inset: 0.625rem;
   --control-lg-inset-icon: 0.5rem;
   --control-lg-indent: 1.875rem;
+  --table-row-condensed-height: 1.5rem;
+  --table-row-default-height: 2rem;
+  --table-row-relaxed-height: 2.5rem;
   --background: oklch(1 0 255);
   --foreground: oklch(0.12 0.008 255);
   --card: oklch(1 0 255);
@@ -775,6 +798,8 @@
   --destructive-subtle: oklch(0.955 0.0222 25);
   --destructive-subtle-hover: oklch(0.979 0.0102 25);
   --destructive-edge: oklch(0.5 0.126 25);
+  --destructive-hover: oklch(0.33 0.1338 25);
+  --destructive-active: oklch(0.29 0.1176 25);
   --success: oklch(0.38 0.0999 152);
   --success-foreground: oklch(1 0 0);
   --success-subtle: oklch(0.955 0.0352 152);
@@ -874,6 +899,8 @@
   --destructive-subtle: oklch(0.22 0.0462 25);
   --destructive-subtle-hover: oklch(0.17 0.021 25);
   --destructive-edge: oklch(0.62 0.126 25);
+  --destructive-hover: oklch(0.91 0.0463 25);
+  --destructive-active: oklch(0.95 0.0248 25);
   --success: oklch(0.86 0.144 152);
   --success-foreground: oklch(0.13 0.002 255);
   --success-subtle: oklch(0.22 0.0352 152);
@@ -958,6 +985,9 @@
   --control-lg-inset: 0.625rem;
   --control-lg-inset-icon: 0.5rem;
   --control-lg-indent: 1.875rem;
+  --table-row-condensed-height: 1.75rem;
+  --table-row-default-height: 2.25rem;
+  --table-row-relaxed-height: 2.75rem;
 }
 
 /* The gallery theme, under data-theme="gallery" on the root or on a wrapper. */
@@ -1039,6 +1069,9 @@
   --control-lg-inset: 0.75rem;
   --control-lg-inset-icon: 0.625rem;
   --control-lg-indent: 2rem;
+  --table-row-condensed-height: 1.5rem;
+  --table-row-default-height: 2rem;
+  --table-row-relaxed-height: 2.5rem;
   --background: oklch(0.982 0.0024 75);
   --foreground: oklch(0.2 0.0028 75);
   --card: oklch(0.962 0.0032 75);
@@ -1077,6 +1110,8 @@
   --destructive-subtle: oklch(0.945 0.0275 27);
   --destructive-subtle-hover: oklch(0.97 0.0147 27);
   --destructive-edge: oklch(0.79 0.0952 27);
+  --destructive-hover: oklch(0.42 0.17 27);
+  --destructive-active: oklch(0.38 0.1549 27);
   --success: oklch(0.45 0.108 152);
   --success-foreground: oklch(1 0 0);
   --success-subtle: oklch(0.945 0.024 152);
@@ -1176,6 +1211,8 @@
   --destructive-subtle: oklch(0.24 0.034 27);
   --destructive-subtle-hover: oklch(0.19 0.017 27);
   --destructive-edge: oklch(0.43 0.0952 27);
+  --destructive-hover: oklch(0.85 0.0817 27);
+  --destructive-active: oklch(0.89 0.0577 27);
   --success: oklch(0.8 0.108 152);
   --success-foreground: oklch(0.15 0.0024 75);
   --success-subtle: oklch(0.24 0.024 152);
@@ -1260,6 +1297,9 @@
   --control-lg-inset: 1.125rem;
   --control-lg-inset-icon: 0.875rem;
   --control-lg-indent: 2.375rem;
+  --table-row-condensed-height: 1.75rem;
+  --table-row-default-height: 2.25rem;
+  --table-row-relaxed-height: 2.75rem;
 }
 
 /* Only the theme's own values exist: Tailwind's palette, its blur utilities and most of its shadows are removed, so a
@@ -1374,6 +1414,8 @@
   --color-destructive-subtle: var(--destructive-subtle);
   --color-destructive-subtle-hover: var(--destructive-subtle-hover);
   --color-destructive-edge: var(--destructive-edge);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-destructive-active: var(--destructive-active);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
   --color-success-subtle: var(--success-subtle);

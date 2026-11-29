@@ -1,6 +1,16 @@
 import "#styles.css";
 
-import { AppShell, BasisApp, Button, Page, fakeSignIn } from "@basis/ui";
+import {
+  AppShell,
+  Badge,
+  BasisApp,
+  Button,
+  Page,
+  Tabs,
+  TabsList,
+  TabsTrigger,
+  fakeSignIn,
+} from "@basis/ui";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -39,9 +49,19 @@ function BondPage(): ReactElement {
 function TradesPage(): ReactElement {
   return (
     <Page
+      eyebrow="Rates desk"
       title="Trades"
+      meta={<Badge variant="success">Live</Badge>}
       description="The desk's trades today."
       actions={<Button variant="outline">Export</Button>}
+      tabs={
+        <Tabs defaultValue="today">
+          <TabsList variant="line">
+            <TabsTrigger value="today">Today</TabsTrigger>
+            <TabsTrigger value="week">This week</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      }
     >
       {manyRows.map((row) => (
         <p key={row}>{row}</p>
@@ -120,6 +140,33 @@ describe(Page, () => {
     const header = page.elementLocator(slot(screen.container, "page-header"));
     await expect.element(header.getByText("The desk's trades today.")).toBeVisible();
     await expect.element(header.getByRole("button", { name: "Export" })).toBeVisible();
+  });
+
+  test("its title is 24 px, its eyebrow over it and its meta beside it", async () => {
+    const screen = await render(<App path="/trades" />);
+    const title = screen.getByRole("heading", { level: 1, name: "Trades" }).element();
+    expect(getComputedStyle(title).fontSize).toBe("24px");
+    const eyebrow = screen.getByText("Rates desk").element().getBoundingClientRect();
+    const meta = screen.getByText("Live").element().getBoundingClientRect();
+    const box = title.getBoundingClientRect();
+    expect(eyebrow.bottom).toBeLessThanOrEqual(box.top);
+    expect(meta.left).toBeGreaterThanOrEqual(box.right);
+    expect(meta.top).toBeLessThan(box.bottom);
+  });
+
+  test("its tabs sit along the header's foot, below its title", async () => {
+    const screen = await render(<App path="/trades" />);
+    const header = slot(screen.container, "page-header");
+    const list = screen.getByRole("tablist").element().getBoundingClientRect();
+    const title = screen.getByRole("heading", { level: 1, name: "Trades" }).element();
+    const border = Number(getComputedStyle(header).borderBottomWidth.replace(/px$/u, ""));
+    expect(list.top).toBeGreaterThan(title.getBoundingClientRect().bottom);
+    expect(Math.round(list.bottom)).toBe(
+      Math.round(header.getBoundingClientRect().bottom - border),
+    );
+    await expect
+      .element(screen.getByRole("tab", { name: "Today" }))
+      .toHaveAttribute("aria-selected", "true");
   });
 
   test("a scrolling page scrolls its content under its header, and the shell does not scroll", async () => {

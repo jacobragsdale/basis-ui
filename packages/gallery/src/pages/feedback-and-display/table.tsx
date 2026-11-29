@@ -1,5 +1,6 @@
 /* Table on the feedback and display page: a desk's top positions, its numbers right-aligned in tabular figures, a
- * signed day's P&L in the gain and loss colours, one row selected, and a totals footer. */
+ * signed day's P&L in the gain and loss colours, one row selected, and a totals footer; then the same rows at each
+ * density, the relaxed one striped. */
 
 import {
   Table,
@@ -11,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@basis/ui";
-import type { ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 
 import { Section } from "#pages/section.tsx";
 
@@ -56,11 +57,48 @@ const positions: readonly Position[] = [
   },
 ];
 
+/** The positions without a footer, at a density, for the row of densities. */
+function Densities(): ReactElement {
+  const densities: readonly {
+    readonly density: NonNullable<ComponentProps<typeof Table>["density"]>;
+    readonly striped: boolean;
+  }[] = [
+    { density: "condensed", striped: false },
+    { density: "default", striped: false },
+    { density: "relaxed", striped: true },
+  ];
+  return (
+    <div className="grid gap-4 xl:grid-cols-3">
+      {densities.map(({ density, striped }) => (
+        <Table key={density} density={density} striped={striped}>
+          <TableCaption>{`density=${density}${striped ? ", striped" : ""}`}</TableCaption>
+          <TableHeader>
+            <TableRow>
+              <TableHead>CUSIP</TableHead>
+              <TableHead variant="numeric">Par</TableHead>
+              <TableHead variant="numeric">Yield</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {positions.map((position) => (
+              <TableRow key={position.cusip}>
+                <TableCell>{position.cusip}</TableCell>
+                <TableCell variant="numeric">{position.par}</TableCell>
+                <TableCell variant="numeric">{position.yieldPct}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ))}
+    </div>
+  );
+}
+
 function TableSection(): ReactElement {
   return (
     <Section
       title="Table"
-      description="A small table for a few rows. Numeric columns align right in tabular figures, so digits line up by place."
+      description="A small table for a few rows, its heading row on a muted band. Numeric columns align right in tabular figures, so digits line up by place. density sets the rows' height, and striped bands them."
     >
       <Table>
         <TableCaption>Top positions by par, in thousands, as of the 4:00 p.m. close.</TableCaption>
@@ -99,6 +137,7 @@ function TableSection(): ReactElement {
           </TableRow>
         </TableFooter>
       </Table>
+      <Densities />
     </Section>
   );
 }

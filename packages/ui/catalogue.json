@@ -64,6 +64,7 @@
             "secondary",
             "ghost",
             "destructive",
+            "destructive-solid",
             "link",
             "overlay"
           ]
@@ -203,6 +204,7 @@
             "secondary",
             "ghost",
             "destructive",
+            "destructive-solid",
             "link",
             "overlay"
           ]
@@ -1576,6 +1578,7 @@
             "secondary",
             "ghost",
             "destructive",
+            "destructive-solid",
             "link",
             "overlay"
           ]
@@ -3077,6 +3080,7 @@
             "secondary",
             "ghost",
             "destructive",
+            "destructive-solid",
             "link",
             "overlay"
           ]
@@ -3522,6 +3526,7 @@
             "secondary",
             "ghost",
             "destructive",
+            "destructive-solid",
             "link",
             "overlay"
           ]
@@ -3589,6 +3594,7 @@
             "secondary",
             "ghost",
             "destructive",
+            "destructive-solid",
             "link",
             "overlay"
           ]
@@ -9609,14 +9615,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "TooltipHandle<de=righ> | undefined"
+          "type": "TooltipHandle<n-popup> | undefined"
         },
         {
           "description": "The content of the tooltip. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<de=righ>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<n-popup>"
         },
         {
           "description": "ID of the trigger that the tooltip is associated with. This is useful in conjunction with the `open` prop to create a controlled tooltip. There's no need to specify this prop when the tooltip is uncontrolled (that is, when the `open` prop is not set).",
@@ -9634,7 +9640,7 @@
         }
       ],
       "purpose": "A tooltip: a short label for its trigger, shown while the pointer rests on it or it has keyboard focus. It names nothing for assistive technology, so an icon-only trigger still takes an `aria-label`.",
-      "use": "For a short label of its trigger, such as an icon-only button's name and its shortcut. Touch and screen reader users never see it, so nothing may depend on it; for more than a label, use HoverCard or Popover.",
+      "use": "For a short label of its trigger, such as an icon-only button's name and, through TooltipContent's `shortcut`, its keys. Touch and screen reader users never see it, so nothing may depend on it; for more than a label, use HoverCard or Popover.",
       "with": [
         "Button",
         "Kbd",
@@ -9642,7 +9648,7 @@
         "Popover"
       ],
       "variants": {},
-      "example": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@basis/ui\";\n\n<Tooltip>\n  <TooltipTrigger render={<Button variant=\"ghost\" size=\"sm\" />}>DV01</TooltipTrigger>\n  <TooltipContent>Dollar value of a basis point</TooltipContent>\n</Tooltip>;\n"
+      "example": "import { Button, Tooltip, TooltipContent, TooltipTrigger } from \"@basis/ui\";\n\n<Tooltip>\n  <TooltipTrigger render={<Button variant=\"ghost\" size=\"sm\" />}>DV01</TooltipTrigger>\n  <TooltipContent shortcut=\"mod+shift+d\">Dollar value of a basis point</TooltipContent>\n</Tooltip>;\n"
     },
     {
       "extends": [
@@ -9704,9 +9710,15 @@
           "name": "side",
           "optional": true,
           "type": "Side | undefined"
+        },
+        {
+          "description": "The trigger's keys, in useShortcut's form, such as `\"mod+k\"`, shown after the label as Kbd in the platform's names, such as Ctrl+K on Windows.",
+          "name": "shortcut",
+          "optional": true,
+          "type": "string | undefined"
         }
       ],
-      "purpose": "The label, in a portal, on the trigger's `side` (`top` by default), with an arrow pointing at the trigger.",
+      "purpose": "The label, in a portal, on the trigger's `side` (`top` by default), with an arrow pointing at the trigger, and the trigger's keys after it when `shortcut` names them.",
       "variants": {}
     },
     {
@@ -9782,14 +9794,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "TooltipHandle<* <To> | undefined"
+          "type": "TooltipHandle<depend> | undefined"
         },
         {
           "description": "A payload to pass to the tooltip when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "* <To | undefined"
+          "type": "depend | undefined"
         },
         {
           "default": "600",
@@ -10202,16 +10214,9 @@
       "family": "card",
       "module": "@basis/ui",
       "name": "Card",
-      "props": [
-        {
-          "description": "How much space the card leaves round and between its parts; the small one tightens it.",
-          "name": "size",
-          "optional": true,
-          "type": "\"default\" | \"sm\""
-        }
-      ],
-      "purpose": "A card: a raised panel on the `card` surface. `size=\"sm\"` tightens its spacing.",
-      "use": "For a panel that holds one subject on a page, such as a KPI or a form. For a row in a list, use Item; for a message, Alert.",
+      "props": [],
+      "purpose": "A card: a raised panel on the `card` surface. `variant=\"flat\"` drops its shadow, for a card inside a card or a panel, and `variant=\"inset\"` makes it a muted well; `size=\"sm\"` tightens its spacing.",
+      "use": "For a panel that holds one subject on a page, such as a KPI or a form. Inside another card or a panel, use `variant=\"flat\"`; for a well that holds a list inside a panel, `variant=\"inset\"`. For a row in a list, use Item; for a message, Alert.",
       "with": [
         "Item",
         "Alert",
@@ -10219,7 +10224,23 @@
         "Num",
         "Button"
       ],
-      "variants": {},
+      "variants": {
+        "variant": {
+          "default": "default",
+          "options": [
+            "default",
+            "flat",
+            "inset"
+          ]
+        },
+        "size": {
+          "default": "default",
+          "options": [
+            "default",
+            "sm"
+          ]
+        }
+      },
       "example": "import { Card, CardContent, CardDescription, CardHeader, CardTitle, Money } from \"@basis/ui\";\n\n<Card>\n  <CardHeader>\n    <CardTitle>Market value</CardTitle>\n    <CardDescription>At yesterday's close</CardDescription>\n  </CardHeader>\n  <CardContent>\n    <Money value={1_234_567.89} />\n  </CardContent>\n</Card>;\n"
     },
     {
@@ -10274,8 +10295,16 @@
       "module": "@basis/ui",
       "name": "CardHeader",
       "props": [],
-      "purpose": "The card's title, description and action. With an action, the action takes a column of its own at the end.",
-      "variants": {}
+      "purpose": "The card's title, description and action. With an action, the action takes a column of its own at the end. `variant=\"band\"` sets them on a muted strip across the card's top, ruled off from the body, for a card that holds a chart or a grid.",
+      "variants": {
+        "variant": {
+          "default": "default",
+          "options": [
+            "default",
+            "band"
+          ]
+        }
+      }
     },
     {
       "extends": [
@@ -10285,7 +10314,7 @@
       "module": "@basis/ui",
       "name": "CardTitle",
       "props": [],
-      "purpose": "The card's title.",
+      "purpose": "The card's title, in the body's size at the heading's weight, so weight rather than size sets it off.",
       "variants": {}
     },
     {
@@ -11572,7 +11601,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<efaultOpe, te> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<da, ue> | undefined"
         }
       ],
       "purpose": "The page beside the sidebar, its `<main>` or the element `render` names; with the inset variant, a raised panel.",
@@ -11675,6 +11704,7 @@
             "secondary",
             "ghost",
             "destructive",
+            "destructive-solid",
             "link",
             "overlay"
           ]
@@ -12260,8 +12290,8 @@
       "module": "@basis/ui",
       "name": "Alert",
       "props": [],
-      "purpose": "A callout: an optional icon first, then an AlertTitle, an AlertDescription and an AlertAction. A status variant pairs its colour with an icon, such as `CircleCheckIcon` for `success`.",
-      "use": "For a message that stays on the page, such as a warning about late data. For an API's error, use ErrorAlert; for a passing message, a toast; for a confirmation, AlertDialog.",
+      "purpose": "A callout: an optional icon first, then an AlertTitle, an AlertDescription and an AlertAction. A status variant pairs its colour with an icon, such as `CircleCheckIcon` for `success`. `appearance=\"quiet\"` sets it on the card's surface, with only its icon, title and a rule along its start in the status's colour.",
+      "use": "For a message that stays on the page, such as a warning about late data. Give a notice beside others, or one that does not block the work, `appearance=\"quiet\"`; keep the tinted default for an error that stops it. For an API's error, use ErrorAlert; for a passing message, a toast; for a confirmation, AlertDialog.",
       "with": [
         "ErrorAlert",
         "toast",
@@ -12277,6 +12307,13 @@
             "warning",
             "info",
             "destructive"
+          ]
+        },
+        "appearance": {
+          "default": "tinted",
+          "options": [
+            "tinted",
+            "quiet"
           ]
         }
       },
@@ -12496,9 +12533,15 @@
           "name": "render",
           "optional": true,
           "type": "React.ReactElement | ComponentRenderFn<, > | undefined"
+        },
+        {
+          "description": "Puts a small circle in the badge's text colour before its label, a shape beside the colour for a status. The label is the badge's children, also with `render`.",
+          "name": "dot",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
-      "purpose": "A badge: a `<span>`, or the element `render` names, with `data-slot=\"badge\"` and its variant as `data-variant`.",
+      "purpose": "A badge: a `<span>`, or the element `render` names, with `data-slot=\"badge\"` and its variant as `data-variant`. `dot` puts a small circle in its status colour before the label.",
       "use": "For a short status or count beside text, such as a trade's state in a table. For something the user turns on, use Toggle; for a message, Alert.",
       "with": [
         "Table",
@@ -12521,7 +12564,7 @@
           ]
         }
       },
-      "example": "import { Badge } from \"@basis/ui\";\n\n<Badge variant=\"secondary\">Settled</Badge>;\n"
+      "example": "import { Badge } from \"@basis/ui\";\n\n<Badge variant=\"success\" dot>\n  Settled\n</Badge>;\n"
     },
     {
       "extends": [
@@ -12924,7 +12967,7 @@
       "module": "@basis/ui",
       "name": "Table",
       "props": [],
-      "purpose": "A table in a container that scrolls sideways when the table is wider than its place.",
+      "purpose": "A table in a container that scrolls sideways when the table is wider than its place. `density` sets its rows' height, and `striped` sets every other row on the page's background.",
       "use": "For a table drawn by hand, of a few rows with no sorting or selection. For sorting, selection and export, use DataTable; for thousands of rows or a pivot, parallax's Grid.",
       "with": [
         "DataTable",
@@ -12933,7 +12976,23 @@
         "Money",
         "CellBar"
       ],
-      "variants": {},
+      "variants": {
+        "density": {
+          "default": "default",
+          "options": [
+            "condensed",
+            "default",
+            "relaxed"
+          ]
+        },
+        "striped": {
+          "default": null,
+          "options": [
+            "false",
+            "true"
+          ]
+        }
+      },
       "example": "import { Money, Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from \"@basis/ui\";\n\n<Table>\n  <TableCaption>Largest positions</TableCaption>\n  <TableHeader>\n    <TableRow>\n      <TableHead>CUSIP</TableHead>\n      <TableHead>Market value</TableHead>\n    </TableRow>\n  </TableHeader>\n  <TableBody>\n    <TableRow>\n      <TableCell>91282CRF0</TableCell>\n      <TableCell>\n        <Money value={4_975_000} />\n      </TableCell>\n    </TableRow>\n  </TableBody>\n</Table>;\n"
     },
     {
@@ -13015,7 +13074,7 @@
       "module": "@basis/ui",
       "name": "TableHeader",
       "props": [],
-      "purpose": "The table's header row group, holding its `TableHead` cells.",
+      "purpose": "The table's header row group, holding its `TableHead` cells, on a muted band ruled off from the rows.",
       "variants": {}
     },
     {
@@ -13026,7 +13085,7 @@
       "module": "@basis/ui",
       "name": "TableRow",
       "props": [],
-      "purpose": "A row. `data-state=\"selected\"` marks it selected, in the theme's `selection` colour. Its hover shows at once, with no fade, since the pointer crosses many rows and each fade is frames a Citrix desktop draws and sends.",
+      "purpose": "A row. `data-state=\"selected\"` marks it selected, in the theme's `selection` colour. Its hover shows at once, with no fade, since the pointer crosses many rows and each fade is frames a Citrix desktop draws and sends; in a striped table every other row of the body sits on the page's background.",
       "variants": {}
     },
     {
@@ -14873,7 +14932,13 @@
           "type": "string"
         },
         {
-          "description": "The environment the app runs in, which a banner names; none unless set.",
+          "description": "The app's mark before its name at the top of the sidebar, such as an icon; the name's first letter unless set.",
+          "name": "logo",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "The environment the app runs in; none unless set. Production takes the labelled bar across the top, which protects the user by its loudness; development and QA take a thin stripe in their colour, with a badge naming them beside the app's name.",
           "name": "environment",
           "optional": true,
           "type": "\"dev\" | \"qa\" | \"prod\" | undefined"
@@ -14954,6 +15019,18 @@
           "name": "appName",
           "optional": false,
           "type": "string"
+        },
+        {
+          "description": "The app's mark before its name, such as an icon, on a small tile in the brand's colour; the name's first letter unless set.",
+          "name": "logo",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "The environment the app runs in, named to the eye by a badge beside the app's name, for a layout whose stripe names it to assistive technology; none unless set. AppShell sets it for development and QA, which it marks with a stripe rather than a labelled bar.",
+          "name": "environment",
+          "optional": true,
+          "type": "\"dev\" | \"qa\" | \"prod\" | undefined"
         },
         {
           "description": "What the sidebar's header holds under the app's name, such as a choice of desk.",
@@ -15039,14 +15116,21 @@
           "type": "keyof typeof environmentClasses"
         },
         {
-          "description": "What it says after the environment's name, such as the API it calls.",
+          "description": "What it says after the environment's name, such as the API it calls; a stripe shows it only in its tooltip on hover.",
           "name": "detail",
           "optional": true,
           "type": "string | undefined"
+        },
+        {
+          "default": "\"bar\"",
+          "description": "`bar`, a labelled bar across the page; `stripe`, a thin rule across it in the environment's colour, with no text; or `badge`, the environment's name in a small pill, for a header beside a stripe.",
+          "name": "variant",
+          "optional": true,
+          "type": "keyof typeof variantClasses | undefined"
         }
       ],
-      "purpose": "A thin bar across the top of the page naming the environment, in its own colour: development, QA or production.",
-      "use": "AppShell shows one; use it alone only in a layout of the app's own, so no one takes QA for production.",
+      "purpose": "A thin bar across the top of the page naming the environment, in its own colour: development, QA or production. `variant=\"stripe\"` draws it as a rule with no text, and `variant=\"badge\"` as a pill with the name.",
+      "use": "AppShell shows one: a stripe, with a badge in the sidebar's header, for development and QA, and the labelled bar for production. Use it alone only in a layout of the app's own, so no one takes QA for production.",
       "with": [
         "AppShell"
       ],
@@ -15066,8 +15150,26 @@
           "type": "string"
         },
         {
+          "description": "A small label over the title, such as the desk or the kind of record the page shows: \"Desk · Rates\".",
+          "name": "eyebrow",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "Facts beside the title, such as a Badge of the record's state or the data's as-of date.",
+          "name": "meta",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
           "description": "A line under the title on what the page shows.",
           "name": "description",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "A TabsList with `variant=\"line\"`, in its Tabs, set along the header's bottom rule, for a page of several views; the panels go in the page's content.",
+          "name": "tabs",
           "optional": true,
           "type": "ReactNode"
         },
@@ -15097,8 +15199,8 @@
           "type": "ReactNode"
         }
       ],
-      "purpose": "A page of the app in AppShell: a header with its title, description and actions, and its content, which scrolls or fills the window. Its `breadcrumb` titles the last breadcrumb from its data.",
-      "use": "For every page an app's route shows inside AppShell: the shell keeps the sidebar and breadcrumbs, the page its header and content. Give a grid's, pivot's or chart's page `layout=\"fill\"`. For a heading inside a page, use TypographyH2 or a Card's title.",
+      "purpose": "A page of the app in AppShell: a header with its title, description and actions, and optionally an eyebrow over the title, facts beside it and line tabs along its foot, and its content, which scrolls or fills the window. Its `breadcrumb` titles the last breadcrumb from its data.",
+      "use": "For every page an app's route shows inside AppShell: the shell keeps the sidebar and breadcrumbs, the page its header and content. Give a grid's, pivot's or chart's page `layout=\"fill\"`, and a page of several views `tabs`. For a heading inside a page, use TypographyH2 or a Card's title.",
       "with": [
         "AppShell",
         "RouteBreadcrumbs",
@@ -15106,7 +15208,7 @@
         "Button"
       ],
       "variants": {},
-      "example": "import { Button, Card, CardContent, Page } from \"@basis/ui\";\n\n// A page that fills the window: its one child takes the height with flex-1, as a grid would.\n<Page\n  title=\"Trades\"\n  description=\"The desk's trades today, newest first.\"\n  actions={<Button variant=\"outline\">Export</Button>}\n  layout=\"fill\"\n>\n  <Card className=\"flex-1\">\n    <CardContent>The trades</CardContent>\n  </Card>\n</Page>;\n"
+      "example": "import { Badge, Button, Card, CardContent, Page } from \"@basis/ui\";\n\n// A page that fills the window: its one child takes the height with flex-1, as a grid would.\n<Page\n  eyebrow=\"Rates desk\"\n  title=\"Trades\"\n  meta={\n    <Badge variant=\"success\" dot>\n      Live\n    </Badge>\n  }\n  description=\"The desk's trades today, newest first.\"\n  actions={<Button variant=\"outline\">Export</Button>}\n  layout=\"fill\"\n>\n  <Card className=\"flex-1\">\n    <CardContent>The trades</CardContent>\n  </Card>\n</Page>;\n"
     },
     {
       "extends": [],
@@ -15493,14 +15595,33 @@
           "type": "ReactNode"
         },
         {
+          "description": "Sets the table in a frame of its own, a card's surface and edge round its toolbar, rows and pages; yes unless set. Give a table inside a Card `false`.",
+          "name": "framed",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "default": "\"default\"",
+          "description": "The rows' height: `condensed` for a long list read at a glance, `default`, or `relaxed` for rows that hold controls.",
+          "name": "density",
+          "optional": true,
+          "type": "\"condensed\" | \"default\" | \"relaxed\" | undefined"
+        },
+        {
+          "description": "Sets every other row on the page's background, so a wide row reads across; no unless set.",
+          "name": "striped",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
           "description": "Places the table, as with `mt-4`. Given a height, as with `h-96` or in a Page that fills the window, its rows scroll under a header that stays in view; its look is fixed.",
           "name": "className",
           "optional": true,
           "type": "string | undefined"
         }
       ],
-      "purpose": "A table of a few hundred rows, or up to its row cap, whose cells may hold links and buttons.",
-      "use": "With sorting, filtering, selection, pages, copying and export, each of whose state the app may hold. Under a FilterBar, pass its values as `filterBy`. Past its row cap, or to group or pivot, use parallax's Grid.",
+      "purpose": "A table of a few hundred rows, or up to its row cap, whose cells may hold links and buttons, in a frame of its own.",
+      "use": "With sorting, filtering, selection, pages, copying and export, each of whose state the app may hold. Inside a Card, give it `framed={false}`. Under a FilterBar, pass its values as `filterBy`. Past its row cap, or to group or pivot, use parallax's Grid.",
       "with": [
         "Table",
         "Grid",
@@ -16694,14 +16815,14 @@
           "type": "keyof typeof columnClasses | undefined"
         },
         {
-          "description": "Each term beside its value, the default, or above it, for long values or a narrow panel.",
+          "description": "Each term beside its value, the default, with the value at the row's end; above it, for long values or a narrow panel; or `grid`, a dense property grid with the terms in one column and the values aligned in the next, starting at one edge, for a record's many fields.",
           "name": "layout",
           "optional": true,
-          "type": "\"beside\" | \"above\" | undefined"
+          "type": "Layout | undefined"
         }
       ],
-      "purpose": "A list of facts, each a term and its value.",
-      "use": "For a detail page's facts, such as a bond's coupon, maturity and issuer, or an order's fields once placed. For rows of like things, use Table or DataTable; for a figure with its change, StatCard.",
+      "purpose": "A list of facts, each a term and its value. `layout=\"grid\"` sets them as a dense property grid.",
+      "use": "For a detail page's facts, such as a bond's coupon, maturity and issuer, or an order's fields once placed; `layout=\"grid\"` for a record of many fields in a side panel. For rows of like things, use Table or DataTable; for a figure with its change, StatCard.",
       "with": [
         "Table",
         "StatCard",
@@ -16739,6 +16860,19 @@
           "type": "StatChange | undefined"
         },
         {
+          "description": "A figure the value is set beside, such as the target or the prior period's, with the value's signed distance from it.",
+          "name": "comparison",
+          "optional": true,
+          "type": "StatComparison | undefined"
+        },
+        {
+          "default": "\"default\"",
+          "description": "`default`, or `sm`, a smaller value and tighter spacing, for a row of many figures.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"sm\" | undefined"
+        },
+        {
           "description": "Its recent values, oldest first, drawn as a sparkline under it, coloured by its trend as the change is.",
           "name": "trend",
           "optional": true,
@@ -16764,7 +16898,7 @@
         }
       ],
       "purpose": "A dashboard's figure on a small card: its label, its value in large tabular figures, its change with an arrow, a sign and a colour, and a sparkline of its recent values.",
-      "use": "For a KPI at the top of a dashboard or a page. For a figure inside a table, use the number components; for a chart with axes, parallax's Chart.",
+      "use": "For a KPI at the top of a dashboard or a page; `size=\"sm\"` for a row of many. For a figure inside a table, use the number components; for a chart with axes, parallax's Chart.",
       "with": [
         "Card",
         "Sparkline",
@@ -16773,7 +16907,7 @@
         "Num"
       ],
       "variants": {},
-      "example": "import { Money, StatCard } from \"@basis/ui\";\n\n<StatCard\n  label=\"NAV\"\n  value={<Money value={1_284_500_000} abbreviate=\"M\" />}\n  change={{ value: 0.021, label: \"vs yesterday\" }}\n  trend={[1240, 1251, 1248, 1262, 1270, 1284.5]}\n  trendLabel=\"NAV over the last six days, in millions\"\n  footnote=\"As of the 4:00 p.m. close\"\n/>;\n"
+      "example": "import { Money, StatCard } from \"@basis/ui\";\n\n<StatCard\n  label=\"NAV\"\n  value={<Money value={1_284_500_000} abbreviate=\"M\" />}\n  change={{ value: 0.021, label: \"vs yesterday\" }}\n  comparison={{ label: \"Target\", value: <Money value={1_300_000_000} abbreviate=\"M\" />, difference: -0.012 }}\n  trend={[1240, 1251, 1248, 1262, 1270, 1284.5]}\n  trendLabel=\"NAV over the last six days, in millions\"\n  footnote=\"As of the 4:00 p.m. close\"\n/>;\n"
     },
     {
       "extends": [],
@@ -17219,6 +17353,7 @@
             "secondary",
             "ghost",
             "destructive",
+            "destructive-solid",
             "link",
             "overlay"
           ]
@@ -27637,6 +27772,13 @@
       "purpose": ""
     },
     {
+      "definition": "\"beside\" | \"above\" | \"grid\"",
+      "exported": false,
+      "module": "@basis/ui",
+      "name": "Layout",
+      "purpose": ""
+    },
+    {
       "fields": [
         {
           "description": "The picture's address.",
@@ -29122,6 +29264,50 @@
       "module": "@basis/ui",
       "name": "StatChange",
       "purpose": "A value's change, and how to show it."
+    },
+    {
+      "fields": [
+        {
+          "description": "What the figure is, such as \"Target\" or \"Prior month\".",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The figure, as one of the number components, such as `<Money value={target} abbreviate=\"M\" />`.",
+          "name": "value",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "description": "The value's distance from the figure, as the API sends it, signed and coloured as a change is, without an arrow; none unless set.",
+          "name": "difference",
+          "optional": true,
+          "type": "NumericValue | undefined"
+        },
+        {
+          "description": "How the difference is written: a percentage, the default, basis points, or a number like the value's.",
+          "name": "as",
+          "optional": true,
+          "type": "\"pct\" | \"bps\" | \"num\" | undefined"
+        },
+        {
+          "description": "Digits after the point of the difference; the format's default unless set.",
+          "name": "decimals",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Which colour a value above the figure takes: the gain colour, or the loss colour.",
+          "name": "rising",
+          "optional": true,
+          "type": "\"gain\" | \"loss\" | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "StatComparison",
+      "purpose": "A figure the value is set beside, such as last month's or the target, and how far the value is from it."
     },
     {
       "definition": "string | { readonly fields: Record<string, readonly string[]> }",

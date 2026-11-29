@@ -1,16 +1,23 @@
 /* Table and its parts, from shadcn's Base UI source (its base-nova style): a small DOM table for a few rows, such as a
  * card's top positions. Large, sortable or live data goes in parallax's grid, and rows with links and buttons in
- * DataTable. Two changes: TableHead and TableCell take `variant="numeric"`, right-aligned in tabular figures, and a
- * selected row takes the theme's `selection` colour rather than `muted`. */
+ * DataTable. The changes: TableHead and TableCell take `variant="numeric"`, right-aligned in tabular figures; a selected
+ * row takes the theme's `selection` colour rather than `muted`; the heading row sits on a muted band ruled off in the
+ * border's colour; and the table takes a `density`, which sets its rows' height, and `striped`. */
 
 import { cn } from "cn";
 import type { ComponentProps, ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
 
-import { tableCellVariants, tableHeadVariants } from "./table-variants.ts";
+import {
+  tableCellVariants,
+  tableHeadVariants,
+  tableRowClasses,
+  tableVariants,
+} from "./table-variants.ts";
 
-/** A table in a container that scrolls sideways when the table is wider than its place.
+/** A table in a container that scrolls sideways when the table is wider than its place. `density` sets its rows'
+ * height, and `striped` sets every other row on the page's background.
  *
  * @use For a table drawn by hand, of a few rows with no sorting or selection. For sorting, selection and export, use
  * DataTable; for thousands of rows or a pivot, parallax's Grid.
@@ -39,21 +46,34 @@ import { tableCellVariants, tableHeadVariants } from "./table-variants.ts";
  * </Table>;
  * ```
  */
-function Table({ className, ...props }: ComponentProps<"table">): ReactElement {
+function Table({
+  className,
+  density = "default",
+  striped = false,
+  ...props
+}: ComponentProps<"table"> & VariantProps<typeof tableVariants>): ReactElement {
   return (
     <div data-slot="table-container" className="relative w-full overflow-x-auto">
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-sm", className)}
+        data-density={density ?? "default"}
+        data-striped={striped === true ? "true" : undefined}
+        className={cn(tableVariants({ density, striped }), className)}
         {...props}
       />
     </div>
   );
 }
 
-/** The table's header row group, holding its `TableHead` cells. */
+/** The table's header row group, holding its `TableHead` cells, on a muted band ruled off from the rows. */
 function TableHeader({ className, ...props }: ComponentProps<"thead">): ReactElement {
-  return <thead data-slot="table-header" className={cn("[&_tr]:border-b", className)} {...props} />;
+  return (
+    <thead
+      data-slot="table-header"
+      className={cn("bg-muted [&_tr]:border-b [&_tr]:border-border", className)}
+      {...props}
+    />
+  );
 }
 
 /** The table's rows. */
@@ -82,15 +102,13 @@ function TableFooter({ className, ...props }: ComponentProps<"tfoot">): ReactEle
 }
 
 /** A row. `data-state="selected"` marks it selected, in the theme's `selection` colour. Its hover shows at once, with
- * no fade, since the pointer crosses many rows and each fade is frames a Citrix desktop draws and sends. */
+ * no fade, since the pointer crosses many rows and each fade is frames a Citrix desktop draws and sends; in a striped
+ * table every other row of the body sits on the page's background. */
 function TableRow({ className, ...props }: ComponentProps<"tr">): ReactElement {
   return (
     <tr
       data-slot="table-row"
-      className={cn(
-        "border-b border-edge hover:bg-muted has-aria-expanded:bg-muted data-[state=selected]:bg-selection",
-        className,
-      )}
+      className={cn(tableRowClasses, "has-aria-expanded:bg-muted", className)}
       {...props}
     />
   );

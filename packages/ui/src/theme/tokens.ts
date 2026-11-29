@@ -147,6 +147,28 @@ function status(name: string, hue: HueName): readonly Entry[] {
   ];
 }
 
+/** How far the destructive solid moves from its rest, in lightness, hovered and then pressed: darker in light mode and
+ * lighter in dark, as the primary's steps do. */
+const destructiveShift = { hover: 0.05, pressed: 0.09 } as const;
+
+/** The red ramp's step that `destructive` takes. */
+const destructiveStep = 11;
+
+/** The destructive solid, hovered and pressed, for a button that confirms what cannot be undone. Its rest is the red
+ * ramp's text step, the one `destructive` takes. */
+function destructiveStates(theme: ThemeInputs): readonly Entry[] {
+  const rest = theme.hues.red.curve.find(({ step }) => step === destructiveStep);
+  if (rest === undefined) {
+    return [];
+  }
+  const at = (shift: number): Token =>
+    shade({ dark: rest.dark + shift, hue: "red", light: rest.light - shift });
+  return [
+    ["destructive-hover", at(destructiveShift.hover)],
+    ["destructive-active", at(destructiveShift.pressed)],
+  ];
+}
+
 /** An environment banner's fill, its hue's solid, and the text on it, the hue's ink. */
 function banner(theme: ThemeInputs, name: string, hue: HueName): readonly Entry[] {
   return [
@@ -228,6 +250,7 @@ function tokensOf(theme: ThemeInputs): Readonly<Record<string, Token>> {
     ...sidebar(theme),
     // Status, always with an icon or a label as well as the colour.
     ...status("destructive", "red"),
+    ...destructiveStates(theme),
     ...status("success", "green"),
     ...status("warning", "amber"),
     ...status("info", "blue"),

@@ -1,14 +1,19 @@
-/* Card and its parts, from shadcn's Base UI source. shadcn spaces a card through a `--card-spacing` property set by
- * an arbitrary class; here each part takes the spacing scale's step for the card's size, 4 by default and 3 when
- * small, so no class leaves the theme's scales. */
+/* Card and its parts, from shadcn's Base UI source, with its looks as variants (card-variants.ts): raised, flat or an
+ * inset well, and a header that can be a muted band. */
 
 import { cn } from "cn";
 import type { ComponentProps, ReactElement } from "react";
 
-/** A card: a raised panel on the `card` surface. `size="sm"` tightens its spacing.
+import type { VariantProps } from "#vendor/cva/cva.ts";
+
+import { cardHeaderVariants, cardVariants } from "./card-variants.ts";
+
+/** A card: a raised panel on the `card` surface. `variant="flat"` drops its shadow, for a card inside a card or a
+ * panel, and `variant="inset"` makes it a muted well; `size="sm"` tightens its spacing.
  *
- * @use For a panel that holds one subject on a page, such as a KPI or a form. For a row in a list, use Item; for a
- * message, Alert.
+ * @use For a panel that holds one subject on a page, such as a KPI or a form. Inside another card or a panel, use
+ * `variant="flat"`; for a well that holds a list inside a panel, `variant="inset"`. For a row in a list, use Item; for
+ * a message, Alert.
  * @see Item, Alert, Sparkline, Num, Button
  *
  * @example
@@ -28,48 +33,45 @@ import type { ComponentProps, ReactElement } from "react";
  */
 function Card({
   className,
+  variant = "default",
   size = "default",
   ...props
-}: ComponentProps<"div"> & {
-  /** How much space the card leaves round and between its parts; the small one tightens it. */
-  readonly size?: "default" | "sm";
-}): ReactElement {
+}: ComponentProps<"div"> & VariantProps<typeof cardVariants>): ReactElement {
   return (
     <div
       data-slot="card"
+      data-variant={variant}
       data-size={size}
-      className={cn(
-        "group/card flex flex-col gap-4 overflow-hidden rounded-xl bg-card py-4 text-sm text-card-foreground ring-1 ring-edge has-data-[slot=card-footer]:pb-0 has-[>img:first-child]:pt-0 data-[size=sm]:gap-3 data-[size=sm]:py-3 data-[size=sm]:has-data-[slot=card-footer]:pb-0 *:[img:first-child]:rounded-t-xl *:[img:last-child]:rounded-b-xl",
-        className,
-      )}
+      className={cn(cardVariants({ size, variant }), className)}
       {...props}
     />
   );
 }
 
-/** The card's title, description and action. With an action, the action takes a column of its own at the end. */
-function CardHeader({ className, ...props }: ComponentProps<"div">): ReactElement {
+/** The card's title, description and action. With an action, the action takes a column of its own at the end.
+ * `variant="band"` sets them on a muted strip across the card's top, ruled off from the body, for a card that holds
+ * a chart or a grid. */
+function CardHeader({
+  className,
+  variant = "default",
+  ...props
+}: ComponentProps<"div"> & VariantProps<typeof cardHeaderVariants>): ReactElement {
   return (
     <div
       data-slot="card-header"
-      className={cn(
-        "group/card-header @container/card-header grid auto-rows-min grid-cols-1 items-start gap-1 rounded-t-xl px-4 group-data-[size=sm]/card:px-3 [.border-b]:pb-4 group-data-[size=sm]/card:[.border-b]:pb-3",
-        className,
-      )}
+      data-variant={variant}
+      className={cn(cardHeaderVariants({ variant }), className)}
       {...props}
     />
   );
 }
 
-/** The card's title. */
+/** The card's title, in the body's size at the heading's weight, so weight rather than size sets it off. */
 function CardTitle({ className, ...props }: ComponentProps<"div">): ReactElement {
   return (
     <div
       data-slot="card-title"
-      className={cn(
-        "text-base leading-snug font-medium group-data-[size=sm]/card:text-sm",
-        className,
-      )}
+      className={cn("text-sm leading-snug font-semibold", className)}
       {...props}
     />
   );
@@ -102,7 +104,7 @@ function CardContent({ className, ...props }: ComponentProps<"div">): ReactEleme
   return (
     <div
       data-slot="card-content"
-      className={cn("px-4 group-data-[size=sm]/card:px-3", className)}
+      className={cn("px-5 group-data-[size=sm]/card:px-3", className)}
       {...props}
     />
   );
@@ -114,7 +116,7 @@ function CardFooter({ className, ...props }: ComponentProps<"div">): ReactElemen
     <div
       data-slot="card-footer"
       className={cn(
-        "flex items-center rounded-b-xl border-t bg-muted p-4 group-data-[size=sm]/card:p-3",
+        "flex items-center rounded-b-xl border-t bg-muted p-5 group-data-[size=sm]/card:p-3",
         className,
       )}
       {...props}

@@ -199,7 +199,8 @@ function FilterInput({
   );
 }
 
-/** The toolbar over a DataTable. */
+/** The toolbar over a DataTable, or nothing when it would hold nothing, so an empty strip takes no room in the
+ * table's frame. */
 function DataTableToolbar({
   label,
   filter,
@@ -210,8 +211,11 @@ function DataTableToolbar({
   columns,
   onColumnVisibilityChange,
   onExport,
-}: DataTableToolbarProps): ReactElement {
+}: DataTableToolbarProps): ReactElement | null {
   const hideable = columns.some((column) => column.enabled);
+  if (filter === undefined && selected === undefined && !hideable && onExport === undefined) {
+    return null;
+  }
   return (
     <div data-slot="data-table-toolbar" className="flex flex-wrap items-center gap-2">
       {filter === undefined ? null : (

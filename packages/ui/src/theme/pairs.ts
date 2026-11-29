@@ -35,6 +35,8 @@ const ownPairs: readonly (readonly [text: string, fill: string])[] = [
   ["primary-foreground", "primary"],
   ["primary-foreground", "primary-hover"],
   ["primary-foreground", "primary-active"],
+  ["destructive-foreground", "destructive-hover"],
+  ["destructive-foreground", "destructive-active"],
   ["sidebar-primary-foreground", "sidebar-primary"],
   // A key in a tooltip, which is drawn in `foreground` with `background` text.
   ["background", "muted-foreground"],

@@ -158,7 +158,18 @@ describe("the shell's slots", () => {
     const screen = await renderApp({ sidebarHeader: <span>Rates desk</span> });
     await expect.element(screen.getByText("Rates desk")).toBeVisible();
     const header = screen.getByText("Rates desk").element().closest('[data-slot="sidebar-header"]');
-    expect(header?.textContent).toBe("RatesRates desk");
+    // The app's mark, its name's first letter without a logo, then its name, then the slot.
+    expect(header?.textContent).toBe("RRatesRates desk");
+  });
+
+  test("the sidebar's header shows the app's logo in its mark, before its name", async () => {
+    const screen = await renderApp({ logo: <ChartLineIcon data-testid="logo" /> });
+    await expect.element(screen.getByTestId("logo")).toBeVisible();
+    const mark = screen.getByTestId("logo").element().closest('[data-slot="app-sidebar-mark"]');
+    expect([
+      mark?.getAttribute("aria-hidden"),
+      mark?.nextElementSibling?.textContent,
+    ]).toStrictEqual(["true", "Rates"]);
   });
 
   test("the sidebar's footer slot takes the user menu's place", async () => {

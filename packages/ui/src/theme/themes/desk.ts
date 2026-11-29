@@ -218,6 +218,11 @@ const theme = defineTheme({
       sidebarAccent: 4,
     },
   },
+  /** Each density's table row heights: a table's `density` picks one. */
+  tableRows: {
+    comfortable: { condensed: 28, default: 32, relaxed: 40 },
+    compact: { condensed: 24, default: 28, relaxed: 36 },
+  },
   /** A step smaller than the default's, in whole pixels: 13-pixel text in controls and cells, 11 in dense labels. */
   type: {
     "2xs": { letterSpacing: "0.01em", lineHeight: "0.875rem", size: "0.625rem" },

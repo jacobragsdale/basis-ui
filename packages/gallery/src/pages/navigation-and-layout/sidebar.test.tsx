@@ -18,6 +18,16 @@ import {
   sizeOf,
 } from "./test-helpers.ts";
 
+/** A colour as the browser computes it, such as `var(--foreground)`, so it compares with a computed style. */
+function colourOf(value: string): string {
+  const probe = document.createElement("div");
+  probe.style.color = value;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
 /** The sidebar's state, `expanded` or `collapsed`, as its `data-state` says. */
 function stateOf(root: ParentNode): string | undefined {
   return only(root, '[data-slot="sidebar"]').dataset["state"];
@@ -170,6 +180,23 @@ describe("Sidebar, its parts", () => {
       const shell = await render(<SidebarShell />);
       expect(isTarget(only(shell.container, '[data-slot="sidebar-trigger"]'))).toBe(true);
     });
+  });
+
+  test("the current page's item is the foreground colour at medium weight, the others muted", async () => {
+    const screen = await render(<SidebarShell />);
+    // The pointer an earlier test left over an item would hover it, so it moves to the page.
+    await screen.getByRole("button", { name: "Toggle Sidebar" }).first().hover();
+    const [current, other] = ["Positions", "Reports"].map((name) =>
+      getComputedStyle(screen.getByRole("link", { name }).element()),
+    );
+    expect([current?.color, current?.fontWeight]).toStrictEqual([
+      colourOf("var(--foreground)"),
+      "500",
+    ]);
+    expect([other?.color, other?.fontWeight]).toStrictEqual([
+      colourOf("var(--muted-foreground)"),
+      "400",
+    ]);
   });
 
   test("on the icon rail, each page's button is a square of size-8", async () => {

@@ -105,6 +105,42 @@ describe("Alert", () => {
     },
   );
 
+  test.each(statuses)(
+    "quiet, the %s variant sits on the card with the border, its icon, title and start rule in its status",
+    async (status) => {
+      const screen = await render(
+        <SettledAlert variant={status} appearance="quiet" data-testid="alert" />,
+      );
+      const element = screen.getByTestId("alert").element();
+      const alert = getComputedStyle(element);
+      const colours = [
+        element.querySelector("svg") ?? element,
+        screen.getByText("Settlement confirmed").element(),
+        screen.getByText("All 42 trades for today settled with the custodian.").element(),
+      ].map((part) => getComputedStyle(part).color);
+      expect([
+        alert.backgroundColor,
+        alert.borderTopColor,
+        alert.borderInlineStartColor,
+        alert.borderInlineStartWidth,
+        ...colours,
+      ]).toStrictEqual([
+        computedColour("var(--card)"),
+        computedColour("var(--border)"),
+        computedColour(`var(--${status}-edge)`),
+        "2px",
+        computedColour(`var(--${status})`),
+        computedColour(`var(--${status})`),
+        computedColour("var(--muted-foreground)"),
+      ]);
+    },
+  );
+
+  test("quiet keeps the variant's role", async () => {
+    const screen = await render(<SettledAlert variant="warning" appearance="quiet" />);
+    await expect.element(screen.getByRole("alert", { name: "Settlement confirmed" })).toBeVisible();
+  });
+
   test("an icon takes a column of its width, with the title and description beside it", async () => {
     await render(<AlertsWithAndWithoutIcon />);
     const icon = boxOf("icon");

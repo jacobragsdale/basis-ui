@@ -62,11 +62,43 @@ const states: readonly { readonly name: string; readonly query: QueryLike<readon
   },
 ];
 
+/** StatCards at the small size, set beside a target and a prior figure. */
+function SmallStatCards(): ReactElement {
+  return (
+    <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
+      <StatCard
+        size="sm"
+        label="AUM"
+        value={<Money value={4_120_000_000} currency="USD" abbreviate="B" />}
+        comparison={{
+          difference: 0.03,
+          label: "Target",
+          value: <Money value={4_000_000_000} currency="USD" abbreviate="B" />,
+        }}
+      />
+      <StatCard
+        size="sm"
+        label="Duration"
+        value="6.4"
+        comparison={{
+          as: "num",
+          decimals: 1,
+          difference: 0.3,
+          label: "Prior month",
+          rising: "loss",
+          value: "6.1",
+        }}
+      />
+      <StatCard size="sm" label="Breaks" value="3" change={{ as: "num", decimals: 0, value: -2 }} />
+    </div>
+  );
+}
+
 function StatCardSection(): ReactElement {
   return (
     <Section
       title="StatCard"
-      description="A dashboard's figure: its value in large tabular figures, its change with an arrow, a sign and a colour, and its recent values; a rising spread takes the loss colour, and a card loads as a skeleton."
+      description="A dashboard's figure: its value in large tabular figures, its change with an arrow, a sign and a colour, and its recent values; a rising spread takes the loss colour, and a card loads as a skeleton. size=sm is a row of many, and comparison sets the value beside a target or a prior figure."
     >
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -93,6 +125,7 @@ function StatCardSection(): ReactElement {
         />
         <StatCard label="Open orders" value="—" trend={navDays} loading />
       </div>
+      <SmallStatCards />
     </Section>
   );
 }

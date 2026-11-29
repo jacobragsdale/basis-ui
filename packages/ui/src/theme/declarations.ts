@@ -4,6 +4,7 @@
 import type {
   ControlSize,
   ControlSizeName,
+  TableRowName,
   Mode,
   RadiusName,
   ThemeInputs,
@@ -13,6 +14,9 @@ import type { Density } from "./preferences.ts";
 
 /** The pixels in a rem, at the browser's default font size. */
 const pixelsPerRem = 16;
+
+/** A table's row heights, from the shortest. */
+const tableRowNames: readonly TableRowName[] = ["condensed", "default", "relaxed"];
 
 /** The control sizes, from the smallest. */
 const controlSizes: readonly ControlSizeName[] = ["xs", "sm", "md", "lg"];
@@ -45,13 +49,16 @@ function lengthsOf(lengths: ControlSize): readonly (readonly [string, number])[]
  * variables, not named utilities, so that `cn` merges an app's `h-9` or `size-6` over them, where it would keep both of
  * two named ones. */
 function controlDeclarations(theme: ThemeInputs, density: Density): string {
-  return controlSizes
-    .flatMap((size) =>
+  return [
+    ...controlSizes.flatMap((size) =>
       lengthsOf(theme.controls[density][size]).map(
         ([name, pixels]) => `  --control-${size}-${name}: ${rem(pixels)};`,
       ),
-    )
-    .join("\n");
+    ),
+    ...tableRowNames.map(
+      (name) => `  --table-row-${name}-height: ${rem(theme.tableRows[density][name])};`,
+    ),
+  ].join("\n");
 }
 
 /** The stylesheet's line width, which the formatter wraps a declaration at. */

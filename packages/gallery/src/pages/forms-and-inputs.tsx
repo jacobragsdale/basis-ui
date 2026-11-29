@@ -24,7 +24,15 @@ import { ToggleGroupSection, ToggleSection } from "./forms-and-inputs/toggles.ts
 import { Section } from "./section.tsx";
 import { focused, hovered, pressed } from "./shot.ts";
 
-const variants = ["default", "secondary", "outline", "ghost", "destructive", "link"] as const;
+const variants = [
+  "default",
+  "secondary",
+  "outline",
+  "ghost",
+  "destructive",
+  "destructive-solid",
+  "link",
+] as const;
 const textSizes = ["xs", "sm", "default", "lg"] as const;
 const iconSizes = ["icon-xs", "icon-sm", "icon", "icon-lg"] as const;
 

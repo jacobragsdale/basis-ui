@@ -1,5 +1,5 @@
 /* Alert on the feedback and display page: every variant with its icon, title and description, then one without an
- * icon and one with an action. */
+ * icon and one with an action, then every status in the quiet appearance, as notices stacked down a page. */
 
 import {
   Alert,
@@ -53,7 +53,7 @@ function AlertSection(): ReactElement {
   return (
     <Section
       title="Alert"
-      description="A callout for a status the page is in. Destructive and warning alerts interrupt a screen reader; the rest wait their turn."
+      description="A callout for a status the page is in. Destructive and warning alerts interrupt a screen reader; the rest wait their turn. appearance=quiet sets a notice on the card's surface, its status in its icon, title and start rule."
     >
       <div className="grid gap-3 md:grid-cols-2">
         {examples.map(({ variant, Icon, title, description }) => (
@@ -79,6 +79,15 @@ function AlertSection(): ReactElement {
             </Button>
           </AlertAction>
         </Alert>
+      </div>
+      <div className="flex flex-col gap-2">
+        {examples.map(({ variant, Icon, title, description }) => (
+          <Alert key={variant} variant={variant} appearance="quiet">
+            <Icon />
+            <AlertTitle>{title}</AlertTitle>
+            <AlertDescription>{description}</AlertDescription>
+          </Alert>
+        ))}
       </div>
     </Section>
   );

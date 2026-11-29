@@ -23,10 +23,8 @@ import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { PanelLeftIcon } from "#vendor/lucide/panel-left.tsx";
 
 import { Button } from "./button.tsx";
-import { Kbd, KbdGroup } from "./kbd.tsx";
 import { Sheet } from "./sheet.tsx";
 import { sheetContentVariants, sheetOverlayVariants } from "./sheet-variants.ts";
-import { keyLabels } from "./shortcuts-context.ts";
 import { SidebarContext, useSidebar, useSidebarState } from "./sidebar-context.ts";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip.tsx";
 
@@ -240,13 +238,8 @@ function SidebarTrigger({ onClick, ...props }: ComponentProps<typeof Button>): R
         <PanelLeftIcon />
         <span className="sr-only">Toggle Sidebar</span>
       </TooltipTrigger>
-      <TooltipContent side="bottom">
+      <TooltipContent side="bottom" shortcut="mod+b">
         Toggle sidebar
-        <KbdGroup>
-          {keyLabels("mod+b").map((label) => (
-            <Kbd key={label}>{label}</Kbd>
-          ))}
-        </KbdGroup>
       </TooltipContent>
     </Tooltip>
   );

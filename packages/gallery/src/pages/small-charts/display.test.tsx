@@ -98,4 +98,28 @@ describe("DescriptionList", () => {
     ).toStrictEqual(["Coupon", "Maturity"]);
     expect(list.element().querySelector("dd")?.textContent).toBe("4.125%");
   });
+
+  test("in the grid layout, values line up in a column after the terms, in tabular figures", async () => {
+    const screen = await render(
+      <DescriptionList
+        aria-label="Terms"
+        layout="grid"
+        className="w-96"
+        items={[
+          { description: "4.125%", term: "Coupon" },
+          { description: "2036-05-15", term: "Day count convention" },
+        ]}
+      />,
+    );
+    const values = [...screen.getByLabelText("Terms").element().querySelectorAll("dd")];
+    const terms = [...screen.getByLabelText("Terms").element().querySelectorAll("dt")];
+    const [first, second] = values.map((value) => value.getBoundingClientRect().left);
+    expect(first).toBe(second);
+    expect(first).toBeGreaterThan(terms[0]?.getBoundingClientRect().right ?? Infinity);
+    expect(values.map((value) => getComputedStyle(value).textAlign)).toStrictEqual([
+      "start",
+      "start",
+    ]);
+    expect(getComputedStyle(values[0] ?? document.body).fontVariantNumeric).toBe("tabular-nums");
+  });
 });

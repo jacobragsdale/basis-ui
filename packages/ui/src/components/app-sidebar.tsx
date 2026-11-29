@@ -1,11 +1,13 @@
 /* The app's sidebar, built from its route tree: one item for each titled page, under its group's heading, the current
  * one marked, and the user menu in its footer. A page added to the routes appears here with no change to the sidebar.
  * A page that has no item, such as a bond's at `/bonds/$security`, marks the item it lies under, `/bonds`. Each item
- * names itself in a tooltip on the folded icon rail. */
+ * names itself in a tooltip on the folded icon rail. The header holds the app's mark, its name, and a badge of the
+ * environment when AppShell draws the environment as a stripe; the mark stays on the folded rail. */
 
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { ReactElement, ReactNode } from "react";
 
+import { EnvironmentBanner } from "./environment-banner.tsx";
 import { currentEntry, groupEntries, useRouteEntries } from "./route-entries.ts";
 import { useSidebar } from "./sidebar-context.ts";
 import type { RouteEntry } from "./route-entries.ts";
@@ -72,6 +74,13 @@ function PageGroup({
 interface AppSidebarProps {
   /** The app's name, at the top of the sidebar. */
   readonly appName: string;
+  /** The app's mark before its name, such as an icon, on a small tile in the brand's colour; the name's first letter
+   * unless set. */
+  readonly logo?: ReactNode;
+  /** The environment the app runs in, named to the eye by a badge beside the app's name, for a layout whose stripe
+   * names it to assistive technology; none unless set. AppShell sets it for development and QA, which it marks with
+   * a stripe rather than a labelled bar. */
+  readonly environment?: "dev" | "qa" | "prod" | undefined;
   /** What the sidebar's header holds under the app's name, such as a choice of desk. */
   readonly header?: ReactNode;
   /** The sidebar's footer, the user menu unless set: an app that sets it and keeps the user menu puts `<UserMenu />`
@@ -86,6 +95,40 @@ interface AppSidebarProps {
   readonly badges?: Readonly<Record<string, ReactNode>> | undefined;
   /** What the sidebar holds below the pages, such as a list of saved views. */
   readonly sections?: ReactNode;
+}
+
+/** The app's mark and name, and the environment's badge, in the sidebar's top row. */
+function Brand({
+  appName,
+  logo,
+  environment,
+}: Pick<AppSidebarProps, "appName" | "logo" | "environment">): ReactElement {
+  return (
+    <div
+      data-slot="app-sidebar-brand"
+      className="flex h-(--control-lg-height) min-w-0 items-center gap-2 px-2 group-data-[collapsible=icon]:px-0"
+    >
+      <span
+        aria-hidden="true"
+        data-slot="app-sidebar-mark"
+        className="flex size-(--control-sm-height) shrink-0 items-center justify-center rounded-md bg-primary text-xs font-semibold text-primary-foreground [&_svg]:size-(--control-md-icon)"
+      >
+        {logo ?? appName.slice(0, 1).toUpperCase()}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold group-data-[collapsible=icon]:hidden">
+        {appName}
+      </span>
+      {environment === undefined ? null : (
+        <EnvironmentBanner
+          environment={environment}
+          variant="badge"
+          // AppShell's stripe names the environment for assistive technology; the badge repeats it for the eye.
+          aria-hidden="true"
+          className="group-data-[collapsible=icon]:hidden"
+        />
+      )}
+    </div>
+  );
 }
 
 /** The sidebar of an app's pages, from the titles and groups its routes set in `staticData`. `AppShell` holds one.
@@ -106,6 +149,8 @@ interface AppSidebarProps {
  */
 function AppSidebar({
   appName,
+  logo,
+  environment,
   header,
   footer,
   collapsible = "offcanvas",
@@ -120,7 +165,7 @@ function AppSidebar({
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Sidebar renders shadcn's fixed container, a div; an aside round it would sit outside the fixed panel.
     <Sidebar collapsible={collapsible} role="complementary" aria-label={appName}>
       <SidebarHeader>
-        <span className="truncate px-2 text-sm font-semibold">{appName}</span>
+        <Brand appName={appName} logo={logo} environment={environment} />
         {header}
       </SidebarHeader>
       <SidebarContent>

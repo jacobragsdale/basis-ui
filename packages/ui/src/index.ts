@@ -301,7 +301,7 @@ export {
   AvatarGroupCount,
   AvatarImage,
 } from "./components/avatar.tsx";
-export { Badge } from "./components/badge.ts";
+export { Badge } from "./components/badge.tsx";
 export {
   Empty,
   EmptyContent,
@@ -717,7 +717,12 @@ export {
   type DescriptionItem,
   type DescriptionListProps,
 } from "./components/description-list.tsx";
-export { StatCard, type StatCardProps, type StatChange } from "./components/stat-card.tsx";
+export {
+  StatCard,
+  type StatCardProps,
+  type StatChange,
+  type StatComparison,
+} from "./components/stat-card.tsx";
 export type { SparkValue } from "./components/sparkline-geometry.ts";
 
 // Pictures: for picture-led apps, an image that holds its place, a card, a wall and a full-window viewer of pictures,

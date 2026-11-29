@@ -31,9 +31,11 @@ const TitleIdContext = createContext<Dispatch<SetStateAction<string | undefined>
 );
 
 /** A callout: an optional icon first, then an AlertTitle, an AlertDescription and an AlertAction. A status variant
- * pairs its colour with an icon, such as `CircleCheckIcon` for `success`.
+ * pairs its colour with an icon, such as `CircleCheckIcon` for `success`. `appearance="quiet"` sets it on the card's
+ * surface, with only its icon, title and a rule along its start in the status's colour.
  *
- * @use For a message that stays on the page, such as a warning about late data. For an API's error, use ErrorAlert; for
+ * @use For a message that stays on the page, such as a warning about late data. Give a notice beside others, or one
+ * that does not block the work, `appearance="quiet"`; keep the tinted default for an error that stops it. For an API's error, use ErrorAlert; for
  * a passing message, a toast; for a confirmation, AlertDialog.
  * @see ErrorAlert, toast, AlertDialog, CircleCheckIcon
  *
@@ -50,6 +52,7 @@ const TitleIdContext = createContext<Dispatch<SetStateAction<string | undefined>
 function Alert({
   className,
   variant = "default",
+  appearance = "tinted",
   ...props
 }: ComponentProps<"div"> & VariantProps<typeof alertVariants>): ReactElement {
   const [titleId, setTitleId] = useState<string>();
@@ -58,9 +61,10 @@ function Alert({
       <div
         data-slot="alert"
         data-variant={variant}
+        data-appearance={appearance}
         role={roles[variant ?? "default"]}
         aria-labelledby={titleId}
-        className={cn(alertVariants({ variant }), className)}
+        className={cn(alertVariants({ appearance, variant }), className)}
         {...props}
       />
     </TitleIdContext>

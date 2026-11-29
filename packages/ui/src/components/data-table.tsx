@@ -4,7 +4,9 @@
  * 50 rows a page unless told otherwise; and copies the selection as TSV and exports the rows as CSV, through
  * `@basis/ui/utils`' writers, which keep a cell from running as a formula. The sort, the filter, the columns hidden,
  * the page and the selection are the table's own, or the app's when it passes them, each with its change; a
- * FilterBar's values narrow the rows through `filterBy`.
+ * FilterBar's values narrow the rows through `filterBy`. It sits in a frame of its own, a card's surface with an edge,
+ * holding its toolbar, its rows under a heading row that stays in view, and its pages, unless `framed` is false, for a
+ * table already inside a card; `density` sets its rows' height and `striped` bands them.
  *
  * It is for small data. Past its row cap, 2,000 rows unless the table sets its own, it draws nothing and shows one
  * error that sends the data to parallax's `<Grid>`, which draws only the rows on screen. At the cap, a page, a key in
@@ -40,6 +42,17 @@ import type { FilterDefinitions } from "./filter-definitions.ts";
 
 const noRows: readonly never[] = [];
 
+/** The rows take the height the frame leaves them, and scroll under their heading row. */
+const rowsFill =
+  "flex min-h-0 flex-1 flex-col *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:flex-1";
+
+/** The frame: a card's surface and edge round the toolbar, ruled off above the rows, and the pages, ruled off below
+ * them. */
+const framedClasses = `${rowsFill} overflow-hidden rounded-xl bg-card ring-1 ring-border *:data-[slot=data-table-pagination]:border-t *:data-[slot=data-table-pagination]:px-2 *:data-[slot=data-table-pagination]:py-1 *:data-[slot=data-table-toolbar]:border-b *:data-[slot=data-table-toolbar]:p-2`;
+
+/** No frame: the toolbar, the rows and the pages apart, for a table inside a card. */
+const plainClasses = `${rowsFill} gap-3`;
+
 /** A DataTable within its row cap. */
 function DataTableView<TRow extends RowData, TFilters extends FilterDefinitions>({
   className,
@@ -53,31 +66,30 @@ function DataTableView<TRow extends RowData, TFilters extends FilterDefinitions>
   const { table, shared, onPageChange, rowMenu } = view;
   const { onCloseMenu } = rowMenu;
   return (
-    <div
-      data-slot="data-table"
-      className={cn(
-        "flex min-h-0 min-w-0 flex-col gap-3 *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:flex-1",
-        className,
-      )}
-    >
+    <div data-slot="data-table" className={cn("flex min-h-0 min-w-0 flex-col gap-3", className)}>
       <ErrorAlert error={error} onRetry={onRetry} />
-      <ToolbarFor table={table} props={props} columns={shared.columns} />
-      <TableFor
-        table={table}
-        props={props}
-        rows={view.rows}
-        shared={shared}
-        menuOpenFor={rowMenu.menu?.open === true ? rowMenu.menu.id : undefined}
-      />
-      {!view.paged || props.loading === true ? null : (
-        <PaginationFor
-          label={props.label}
-          page={view.page}
-          pageSize={view.pageSize}
-          rows={table.getRowModel().rows.length}
-          onPageChange={onPageChange}
+      <div
+        data-slot="data-table-frame"
+        className={props.framed === false ? plainClasses : framedClasses}
+      >
+        <ToolbarFor table={table} props={props} columns={shared.columns} />
+        <TableFor
+          table={table}
+          props={props}
+          rows={view.rows}
+          shared={shared}
+          menuOpenFor={rowMenu.menu?.open === true ? rowMenu.menu.id : undefined}
         />
-      )}
+        {!view.paged || props.loading === true ? null : (
+          <PaginationFor
+            label={props.label}
+            page={view.page}
+            pageSize={view.pageSize}
+            rows={table.getRowModel().rows.length}
+            onPageChange={onPageChange}
+          />
+        )}
+      </div>
       {/* Made once a row's menu opens, since Base UI's menu costs a first draw even while it is closed. */}
       {rowActions === undefined || rowMenu.menu === undefined ? null : (
         <RowActionsMenu
@@ -92,9 +104,9 @@ function DataTableView<TRow extends RowData, TFilters extends FilterDefinitions>
   );
 }
 
-/** A table of a few hundred rows, or up to its row cap, whose cells may hold links and buttons.
- * @use With sorting, filtering, selection, pages, copying and export, each of whose state the app may hold. Under a
- * FilterBar, pass its values as `filterBy`. Past its row cap, or to group or pivot, use parallax's Grid.
+/** A table of a few hundred rows, or up to its row cap, whose cells may hold links and buttons, in a frame of its own.
+ * @use With sorting, filtering, selection, pages, copying and export, each of whose state the app may hold. Inside a
+ * Card, give it `framed={false}`. Under a FilterBar, pass its values as `filterBy`. Past its row cap, or to group or pivot, use parallax's Grid.
  * @see Table, Grid, FilterBar, Num, Money, CellBar, ErrorAlert
  * @example
  * ```tsx

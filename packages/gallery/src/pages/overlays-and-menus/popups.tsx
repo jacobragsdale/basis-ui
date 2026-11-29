@@ -76,23 +76,24 @@ function HoverCardExample(): ReactElement {
 }
 
 const tools = [
-  ["Refresh", RefreshCwIcon],
-  ["Export", DownloadIcon],
-  ["Settings", SettingsIcon],
+  ["Refresh", RefreshCwIcon, "mod+shift+r"],
+  ["Export", DownloadIcon, undefined],
+  ["Settings", SettingsIcon, undefined],
 ] as const;
 
-/** A toolbar of icon buttons, each named by its `aria-label` and labelled on sight by its tooltip. */
+/** A toolbar of icon buttons, each named by its `aria-label` and labelled on sight by its tooltip, Refresh's with its
+ * shortcut. */
 function TooltipExample(): ReactElement {
   const pictured = usePictured();
   return (
     <TooltipProvider>
       <div className="flex gap-1">
-        {tools.map(([name, Icon]) => (
+        {tools.map(([name, Icon, shortcut]) => (
           <Tooltip key={name} defaultOpen={pictured && name === "Refresh"}>
             <TooltipTrigger render={<Button variant="ghost" size="icon" aria-label={name} />}>
               <Icon />
             </TooltipTrigger>
-            <TooltipContent>{name}</TooltipContent>
+            <TooltipContent shortcut={shortcut}>{name}</TooltipContent>
           </Tooltip>
         ))}
       </div>

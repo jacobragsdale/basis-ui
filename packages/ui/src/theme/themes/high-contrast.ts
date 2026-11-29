@@ -204,6 +204,11 @@ const theme = defineTheme({
       sidebarAccent: 3,
     },
   },
+  /** Each density's table row heights: a table's `density` picks one. */
+  tableRows: {
+    comfortable: { condensed: 28, default: 36, relaxed: 44 },
+    compact: { condensed: 24, default: 32, relaxed: 40 },
+  },
   /** Tailwind's own steps, and `2xs` below them for axes and dense labels. */
   type: {
     "2xs": { letterSpacing: "0.01em", lineHeight: "0.875rem", size: "0.625rem" },

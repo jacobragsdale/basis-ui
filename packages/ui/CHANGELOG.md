@@ -33,6 +33,34 @@ anything of an app.
   second after, with no motion, and says "Copied" to a screen reader. `Timeline` lists a record's events in order,
   each with its time, actor, event, detail and status dot.
 
+- A firmer, quieter look for the components an app already uses. `Card` is raised by an edge and the theme's raised
+  shadow, with more room inside (20 pixels comfortable, 15 compact) and a 14-pixel semibold title; `variant="flat"`
+  drops the shadow, for a card inside a card or a panel, `variant="inset"` makes a muted well, and
+  `CardHeader variant="band"` sets the title on a muted strip across the card's top. `Page`'s title is 24 pixels, its
+  content padded a step more, and it takes an `eyebrow` over the title, `meta` beside it, such as a Badge or the
+  as-of date, and `tabs`, a line TabsList set along the header's foot. `Table`'s heading row sits on a muted band, and
+  `Table` and `DataTable` take `density` (`condensed`, `default` or `relaxed`, for 24, 32 and 40-pixel rows in the
+  compact density) and `striped`. `DataTable` sits in a frame of its own, its toolbar, rows and pages on the card's
+  surface, with `framed={false}` for a table inside a card; its toolbar takes no room when it holds nothing. What to
+  do: give a Card inside a Card, or a card in a panel, `variant="flat"`, and a DataTable inside a Card
+  `framed={false}`.
+
+- `Badge` is its text's height, 18 pixels in both densities, where its descenders clipped in the compact one, and
+  takes `dot`, a small circle in its status colour before its word. `Button`'s `default` and `outline` are raised by
+  the theme's shadow, `outline` on the card's surface, and `variant="destructive-solid"` is the full red, for the
+  confirmation of what cannot be undone; `destructive` stays the quiet red for a row's action. `Alert` takes
+  `appearance="quiet"`: the card's surface with only its icon, title and a rule along its start in the status's
+  colour, for notices beside others. `TooltipContent` takes `shortcut`, keys in `useShortcut`'s form, shown as Kbd.
+  `StatCard` takes `comparison`, a target or prior figure and the value's signed distance from it, and `size="sm"`,
+  for a row of many, and sets its value in tabular figures. `DescriptionList` takes `layout="grid"`, a dense property
+  grid of aligned columns.
+
+- The shell recedes behind the page. A sidebar item at rest is muted and the current page's is the foreground colour
+  at medium weight. The sidebar's header holds the app's mark before its name, the name's first letter on the brand's
+  colour unless `AppShell` or `AppSidebar` takes a `logo`. In development and QA, `AppShell` draws the environment as
+  a thin stripe across the top, with a badge naming it beside the app's name, and keeps the labelled bar for
+  production; `EnvironmentBanner` takes `variant="stripe"` and `variant="badge"`, and `AppSidebar` an `environment`.
+
 - Twelve icons join the set, for picture-led apps: `HeartIcon` and `HeartFilledIcon`, lucide's heart outlined and
   filled, for a favourite that is not and is chosen; `ThumbsDownIcon`, `Undo2Icon`, `ShuffleIcon`, `DicesIcon`,
   `SparklesIcon` (and its older name `StarsIcon`), `ImageIcon`, `ImagesIcon`, `ExpandIcon`, `CompassIcon` and

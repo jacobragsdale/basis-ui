@@ -152,12 +152,17 @@ function TableFor<TRow extends RowData>({
     body = <PageRows rows={rows} shared={shared} menuOpenFor={menuOpenFor} />;
   }
   return (
-    <Table aria-label={props.label} aria-busy={props.loading === true ? true : undefined}>
+    <Table
+      aria-label={props.label}
+      aria-busy={props.loading === true ? true : undefined}
+      density={props.density ?? "default"}
+      striped={props.striped ?? false}
+    >
       <DataTableColumns columns={columns} selectable={selectable} actions={actions} />
       {/* TableHeader's own classes, and its place at the top of the scrolling rows. */}
       <thead
         data-slot="table-header"
-        className="sticky top-0 z-raised bg-background [&_tr]:border-b"
+        className="sticky top-0 z-raised bg-muted [&_tr]:border-b [&_tr]:border-border"
       >
         <DataTableHeadRow
           table={table}

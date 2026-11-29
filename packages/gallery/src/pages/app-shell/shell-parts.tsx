@@ -144,12 +144,21 @@ function EnvironmentBannerSection(): ReactElement {
   return (
     <Section
       title="Environment banner"
-      description="A thin bar across the top of the page naming the environment, in its own colour, so no one mistakes a test system for production. AppShell shows it when given an environment."
+      description="A thin bar across the top of the page naming the environment, in its own colour, so no one mistakes a test system for production. variant=stripe is a rule with no text, and variant=badge the name in a pill: AppShell shows the bar for production, and a stripe with a badge in the sidebar for development and QA."
     >
       <div className="flex flex-col gap-2">
         <EnvironmentBanner environment="dev" detail="positions-api on this desktop" />
         <EnvironmentBanner environment="qa" detail="positions-api, QA cluster" />
         <EnvironmentBanner environment="prod" />
+      </div>
+      <div className="flex flex-col gap-2">
+        <EnvironmentBanner environment="dev" variant="stripe" />
+        <EnvironmentBanner environment="qa" variant="stripe" detail="positions-api, QA cluster" />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <EnvironmentBanner environment="dev" variant="badge" />
+        <EnvironmentBanner environment="qa" variant="badge" />
+        <EnvironmentBanner environment="prod" variant="badge" />
       </div>
     </Section>
   );

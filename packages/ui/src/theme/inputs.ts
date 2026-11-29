@@ -139,6 +139,10 @@ interface ControlSize {
   readonly gap: number;
 }
 
+/** A table's row heights, which its `density` picks: `condensed` for a page that must show many rows, `default`, and
+ * `relaxed` for a few rows read at length. */
+type TableRowName = "condensed" | "default" | "relaxed";
+
 /** The control sizes: `xs` and `sm` set their text at `text-xs`, `md` and `lg` at `text-sm`. */
 type ControlSizeName = "xs" | "sm" | "md" | "lg";
 
@@ -193,6 +197,8 @@ interface ThemeInputs {
   readonly spacing: Readonly<Record<Density, string>>;
   /** Each density's control lengths, in whole pixels. Every height is at least WCAG 2.2's 24-pixel target. */
   readonly controls: Readonly<Record<Density, Readonly<Record<ControlSizeName, ControlSize>>>>;
+  /** Each density's table row heights, in whole pixels. A row holds a checkbox's 24-pixel target, so none is less. */
+  readonly tableRows: Readonly<Record<Density, Readonly<Record<TableRowName, number>>>>;
   /** The two shadows in each mode: a control raised off its surface, such as an active tab, and a popup floating over
    * the page. */
   readonly shadows: Readonly<Record<Mode, { readonly raised: string; readonly floating: string }>>;
@@ -235,6 +241,7 @@ export type {
   Charts,
   ControlSize,
   ControlSizeName,
+  TableRowName,
   DivergingArmName,
   Hue,
   HueName,
