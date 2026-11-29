@@ -102,7 +102,10 @@ The task runs `tests/e2e/grid/in-image.sh`, which writes the data, builds the
 harness, serves it on port 8793 and runs `playwright test` in the image, passing
 its arguments on; with `PARALLAX_PREBUILT=1` it takes the data and the harness
 as built. Its performance
-spec measures scrolling as the Angular layer's did, and runs only when asked. Look
+spec scrolls the trades and the pivot 240 frames, 3 rows a frame and then 40,
+with the GPU off and the CPU throttled four times, writes each frame's interval
+and the main thread's time to `test-results/grid-performance.json`, and runs
+only when asked. Look
 at new screenshots before committing them.
 
 What gets a screenshot: the maintainer decided on 2026-11-11 that screenshots cost too much to take one of

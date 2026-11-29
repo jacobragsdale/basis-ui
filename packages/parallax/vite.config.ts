@@ -96,7 +96,7 @@ export default defineConfig({
        * the whole environment, such as PARALLAX_PREBUILT and CARGO_TARGET_DIR. */
       "grid-e2e": { cache: false, command: "bash tests/e2e/grid/in-image.sh", dependsOn: ["wasm"] },
       /* The pivot's end-to-end specs, the same way against a harness of its own: its settings, menus, filters, the
-       * rows behind a value, links, screenshots, and its canvas against the Angular pivot's. */
+       * rows behind a value, links and screenshots. */
       "pivot-e2e": {
         cache: false,
         command: "bash tests/e2e/pivot/in-image.sh",

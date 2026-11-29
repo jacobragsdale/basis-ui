@@ -1,6 +1,6 @@
 /* `vp run @basis/parallax#charts-e2e`: the React charts' end-to-end specs, in the Docker image of the pinned Playwright
  * version, against the built harness, which this script serves from the host. Fonts and text rendering differ between
- * machines, so the screenshots are compared only there, at threshold 0, as the Angular layer's are.
+ * machines, so the screenshots are compared only there, at threshold 0.
  *
  * It writes the datasets with `parallax-datagen` if they are missing, the same rows as the Angular demo's, builds the
  * harness, serves it, and runs `playwright test` in the image; arguments go to Playwright, such as spec names or

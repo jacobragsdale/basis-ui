@@ -1,7 +1,6 @@
 /* The end-to-end harness: the React chart's pages, which the Playwright specs beside it drive. `?page=` picks the
  * page (`charts`, `technical`, `breakdowns` or `fixed-income`), `?theme=` the mode (`light` or `dark`), `?ui=` one of
- * @basis/ui's other themes, and `?look=angular` draws in parallax's standard theme with the Angular layer's chart
- * colours, for the pixel comparison with its screenshots. */
+ * @basis/ui's other themes. The charts draw in parallax's basis theme, the one every app has. */
 
 import { themeNames } from "@basis/ui";
 import "./styles.css";
@@ -9,9 +8,8 @@ import "./styles.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
-import { ParallaxProvider } from "#index.ts";
+import { basisTheme, ParallaxProvider } from "#index.ts";
 
-import { lookOf } from "./looks.ts";
 import { Page } from "./page.tsx";
 
 /** Starts the engine's real worker, from the package's source. */
@@ -36,7 +34,7 @@ if (root === null) {
 }
 createRoot(root).render(
   <StrictMode>
-    <ParallaxProvider worker={startParallax} prewarm theme={lookOf(search)} scheme={scheme}>
+    <ParallaxProvider worker={startParallax} prewarm theme={basisTheme} scheme={scheme}>
       <Page name={search.get("page")} />
     </ParallaxProvider>
   </StrictMode>,

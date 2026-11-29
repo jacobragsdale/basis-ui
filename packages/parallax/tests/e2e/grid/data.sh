@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Generates the end-to-end harness's datasets with parallax-datagen, as Arrow IPC streams in tests/e2e/grid/harness/public/data,
 # which the harness's build serves beside the page. They are the Angular demo's: the same seed and options give the
-# same rows, so the grid's canvas can be compared with the demo's screenshots. Positions and trades are at the
+# same rows, so the screenshots draw the same rows each run. Positions and trades are at the
 # browser's row limit; every file must also be within its byte limit, maxArrowBytes in src/engine/limits.ts.
 set -euo pipefail
 package="$(cd "$(dirname "$0")/../../.." && pwd)"

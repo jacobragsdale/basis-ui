@@ -1,6 +1,6 @@
 /* Every chart of the harness, its breakdowns, its fixed-income charts and its technical page, in both modes, compared pixel for pixel with the
  * screenshots in `screenshots/`, and a few charts again at 1.25 and 1.5, the ratios of a desktop scaled to 125 % and
- * 150 %, as web/e2e/screenshots.spec.ts compares the Angular demo's. Text renders differently
+ * 150 %. Text renders differently
  * from one machine to the next, so these run only in the pinned Playwright image: run them with `node
  * tests/e2e/charts/run.ts screenshots`, and take new ones with `--update-snapshots`. */
 

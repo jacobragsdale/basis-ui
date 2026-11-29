@@ -1,8 +1,7 @@
 /* The end-to-end harness: the Angular demo's grid pages, rebuilt on `<Grid>`. The address bar picks the page
  * (`preset`: pivot, trades or small), the scheme (`theme`), the canvas's theme (`look`: standard, airy or basis), the
  * density, @basis/ui's theme (`ui`, one of its `themeNames`), and the drawing counters (`performance=on`).
- * Standard is parallax's own look, the demo's, so a canvas here can be compared with the demo's screenshots; basis is
- * the look an app on `@basis/ui` gets. */
+ * Standard is parallax's own look, airy its roomier one, and basis the look an app on `@basis/ui` gets. */
 
 import { NativeSelect, NativeSelectOption, themeNames } from "@basis/ui";
 import { useEffect, useLayoutEffect, useState } from "react";
@@ -31,8 +30,6 @@ interface Search {
   readonly performance: boolean;
   /** Whether the book draws rich cells: bars, heat, badges, a link and a rule. */
   readonly cells: boolean;
-  /** Whether the small tables' headers are their columns' names, as the Angular grid drew them. */
-  readonly raw: boolean;
 }
 
 /** One of `allowed`, from the address bar, or `otherwise`. */
@@ -48,7 +45,6 @@ function pick<TValue extends string>(
 function readSearch(): Search {
   return {
     cells: pick("cells", ["1", "0"], "0") === "1",
-    raw: pick("raw", ["1", "0"], "0") === "1",
     density: pick("density", ["compact", "comfortable"], "compact"),
     look: pick("look", ["standard", "airy", "basis"], "standard"),
     performance: pick("performance", ["on", "off"], "off") === "on",
@@ -126,7 +122,7 @@ function Harness(): ReactNode {
   return (
     <ParallaxProvider worker={startWorker} theme={looks[search.look]} scheme={scheme}>
       {search.preset === "small" ? (
-        <SmallTables performance={search.performance} cells={search.cells} raw={search.raw}>
+        <SmallTables performance={search.performance} cells={search.cells}>
           <Choice label="Scheme" value={scheme} options={["light", "dark"]} onChange={setScheme} />
           <Choice
             label="Row height"

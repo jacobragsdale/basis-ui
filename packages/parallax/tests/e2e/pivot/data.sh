@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Generates the pivot harness's dataset with parallax-datagen, as an Arrow IPC stream in
 # tests/e2e/pivot/harness/public/data, which the harness's build serves beside the page: the Angular demo's positions,
-# at the browser's row limit, with the same seed, so the pivot's canvas can be compared with the Angular demo's. The
+# at the browser's row limit, with the same seed, so the screenshots draw the same rows each run. The
 # file must be within the browser's byte limit, maxArrowBytes in src/engine/limits.ts.
 set -euo pipefail
 package="$(cd "$(dirname "$0")/../../.." && pwd)"

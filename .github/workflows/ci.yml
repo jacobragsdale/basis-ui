@@ -338,8 +338,8 @@ jobs:
           name: parallax-charts-e2e-results
           path: packages/parallax/test-results/charts-e2e
 
-  # The React grid's end-to-end specs, its screenshots and its canvas against the Angular demo's recorded screenshots, in
-  # the same Playwright image, against its own harness, built here from the package's source and the demo's datasets.
+  # The React grid's end-to-end specs and its screenshots, in the same Playwright image, against its own harness, built
+  # here from the package's source and the demo's datasets.
   parallax-grid-e2e:
     name: parallax / Grid end to end (React harness, Playwright image)
     needs: changes
@@ -373,8 +373,8 @@ jobs:
           name: parallax-grid-e2e-results
           path: packages/parallax/test-results/grid-e2e
 
-  # The React pivot's end-to-end specs, its screenshots and its canvas against the Angular pivot's recorded canvas, in the
-  # same Playwright image, against its own harness, built here from the package's source and the demo's positions.
+  # The React pivot's end-to-end specs and its screenshots, in the same Playwright image, against its own harness, built
+  # here from the package's source and the demo's positions.
   parallax-pivot-e2e:
     name: parallax / Pivot end to end (React harness, Playwright image)
     needs: changes
