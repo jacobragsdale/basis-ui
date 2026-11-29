@@ -46,21 +46,21 @@ function curveWith(
   });
 }
 
-/** The neutral's own steps: surfaces, borders and text. Its tint shows on the surfaces, a cool slate rather than a
- * grey, and its page sits a clear step below the cards on it in light mode, where dark mode lifts each surface by
- * lightness. */
+/** The neutral's own steps: surfaces, borders and text. Its tint is faint, a grey that leans cool rather than a slate,
+ * and its page sits a clear step below the white cards on it in light mode, so a card reads as a panel and not only
+ * as an outline; dark mode lifts each surface by lightness. */
 const neutral: readonly StepTone[] = [
   { chromaShare: 0.25, dark: 0.172, light: 1, step: 1 },
-  { chromaShare: 0.3, dark: 0.198, light: 0.971, step: 2 },
-  { chromaShare: 0.34, dark: 0.232, light: 0.95, step: 3 },
-  { chromaShare: 0.38, dark: 0.264, light: 0.928, step: 4 },
-  { chromaShare: 0.42, dark: 0.294, light: 0.904, step: 5 },
+  { chromaShare: 0.3, dark: 0.198, light: 0.962, step: 2 },
+  { chromaShare: 0.34, dark: 0.232, light: 0.94, step: 3 },
+  { chromaShare: 0.38, dark: 0.264, light: 0.918, step: 4 },
+  { chromaShare: 0.42, dark: 0.294, light: 0.894, step: 5 },
   { chromaShare: 0.46, dark: 0.336, light: 0.868, step: 6 },
   { chromaShare: 0.5, dark: 0.41, light: 0.795, step: 7 },
   { chromaShare: 0.55, dark: 0.565, light: 0.615, step: 8 },
   { chromaShare: 0.6, dark: 0.68, light: 0.5, step: 9 },
   { chromaShare: 0.6, dark: 0.74, light: 0.45, step: 10 },
-  { chromaShare: 0.6, dark: 0.79, light: 0.47, step: 11 },
+  { chromaShare: 0.6, dark: 0.79, light: 0.463, step: 11 },
   { chromaShare: 0.45, dark: 0.955, light: 0.215, step: 12 },
 ];
 
@@ -74,10 +74,10 @@ const theme = defineTheme({
     categorical: [
       { dark: "#3c7dde", light: "#2a78d6" },
       { dark: "#d54f00", light: "#ea5e4c" },
-      { dark: "#2fa172", light: "#18a06e" },
-      { dark: "#c68610", light: "#c57f00" },
-      { dark: "#008300", light: "#018000" },
-      { dark: "#d04782", light: "#c870a0" },
+      { dark: "#2fa172", light: "#179f6d" },
+      { dark: "#c68610", light: "#c37d00" },
+      { dark: "#008300", light: "#017c00" },
+      { dark: "#d04782", light: "#c66f9f" },
       { dark: "#9188eb", light: "#5d44d4" },
       { dark: "#e96865", light: "#d54344" },
     ],
@@ -145,27 +145,28 @@ const theme = defineTheme({
       curve: curveWith({
         9: { dark: 0.8, light: 0.81 },
         10: { dark: 0.84, light: 0.77 },
-        11: { dark: 0.81, light: 0.47 },
+        11: { dark: 0.81, light: 0.469 },
       }),
       hue: 68,
       ink: { light: "dark" },
     },
     blue: { chroma: 0.16, curve: curveWith({ 11: { light: 0.46 } }), hue: 245 },
-    /** The firm's brand: the main action, focus rings and selections. A deep, saturated blue until the firm's own
-     * replaces it; in dark mode a vivid one with dark text on it, rather than a pastel. */
+    /** The firm's brand: the main action, focus rings and selections. An ink blue, deep and less saturated than a
+     * stock royal blue, until the firm's own replaces it; in dark mode a vivid one with dark text on it, rather than a
+     * pastel. */
     brand: {
-      chroma: 0.2,
+      chroma: 0.16,
       curve: curveWith({
         8: { dark: 0.6, light: 0.605 },
-        9: { dark: 0.72, light: 0.475 },
+        9: { dark: 0.72, light: 0.467 },
         10: { dark: 0.77, light: 0.43 },
         11: { dark: 0.78, light: 0.47 },
       }),
-      hue: 262,
+      hue: 255,
     },
     green: { chroma: 0.16, curve: curveWith({ 11: { light: 0.45 } }), hue: 152 },
-    /** Surfaces, borders and text: a cool slate whose tint shows. */
-    neutral: { chroma: 0.028, curve: neutral, hue: 255 },
+    /** Surfaces, borders and text: a grey with a faint cool tint, calmer than Tailwind's slate. */
+    neutral: { chroma: 0.016, curve: neutral, hue: 250 },
     red: { chroma: 0.21, curve, hue: 25 },
   },
   motion: { control: "120ms", panel: "150ms", popup: "100ms" },
@@ -173,17 +174,23 @@ const theme = defineTheme({
   overlay: 0.7,
   /** Past step 10 in light mode and dark, where the ramp has no step left for a fill. */
   pressed: { dark: 0.82, hue: "brand", light: 0.385 },
-  radius: { base: "0.375rem", scale: { lg: 1, md: 0.8, sm: 0.6, xl: 1.4 } },
-  /** Shadows in the neutral's own slate in light mode, and black in dark mode, where a shadow must be deep to show at
-   * all. A popup's is two layers: a wide one that lifts it, and a tight one that seats it. */
+  /** Whole pixels at every step, 4, 5, 6 and 8, so a menu's 8-pixel corner less its 3-pixel padding is its items'
+   * 5-pixel corner: nested corners stay concentric. */
+  radius: { base: "0.375rem", scale: { lg: 1, md: 0.833, sm: 0.667, xl: 1.333 } },
+  /** Shadows in layers, tinted with the neutral's hue in light mode and black in dark mode, where a shadow must be
+   * deep to show at all. The light falls from straight above, so cards tiled in a grid stay square. A raised surface,
+   * a card or a button, takes a contact layer and a soft one; a popup takes three, from tight to wide. In dark mode
+   * each also takes a one-pixel highlight along its top edge, which reads as the surface catching the light. */
   shadows: {
     dark: {
-      floating: "0 8px 24px -6px oklch(0 0 0 / 0.6), 0 2px 6px -2px oklch(0 0 0 / 0.45)",
-      raised: "0 1px 2px 0 oklch(0 0 0 / 0.45)",
+      floating:
+        "inset 0 1px 0 0 oklch(1 0 0 / 0.06), 0 4px 8px -2px oklch(0 0 0 / 0.4), 0 16px 32px -8px oklch(0 0 0 / 0.55)",
+      raised: "inset 0 1px 0 0 oklch(1 0 0 / 0.05), 0 1px 2px 0 oklch(0 0 0 / 0.4)",
     },
     light: {
-      floating: "0 8px 24px -6px oklch(0.3 0.03 255 / 0.2), 0 2px 6px -2px oklch(0 0 0 / 0.1)",
-      raised: "0 1px 2px 0 oklch(0.3 0.03 255 / 0.1)",
+      floating:
+        "0 1px 2px 0 oklch(0.3 0.02 255 / 0.06), 0 4px 8px -2px oklch(0.3 0.02 255 / 0.08), 0 12px 24px -6px oklch(0.3 0.02 255 / 0.14)",
+      raised: "0 1px 1px 0 oklch(0.3 0.02 255 / 0.05), 0 2px 4px -1px oklch(0.3 0.02 255 / 0.07)",
     },
   },
   signed: {
@@ -193,7 +200,8 @@ const theme = defineTheme({
   /** The compact density shrinks the layout's gaps and paddings by a quarter; a control's own lengths are `controls`. */
   spacing: { comfortable: "0.25rem", compact: "0.1875rem" },
   /** Light mode lifts cards above a faintly grey page; dark mode lifts them by lightness, since shadows barely show on
-   * dark surfaces. Dark mode's popover is step 3, so its muted fill is step 4 and its secondary and accent fills 5. */
+   * dark surfaces. Dark mode's popover is step 3, so its muted fill is step 4 and its secondary and accent fills 5. The
+   * sidebar recedes in both modes: the page's grey in light mode, below the cards in dark, so the content comes first. */
   surfaces: {
     dark: {
       accent: 5,
@@ -204,7 +212,7 @@ const theme = defineTheme({
       secondary: 5,
       secondaryActive: 7,
       secondaryHover: 6,
-      sidebar: 2,
+      sidebar: 1,
       sidebarAccent: 4,
     },
     light: {
@@ -216,23 +224,25 @@ const theme = defineTheme({
       secondary: 4,
       secondaryActive: 6,
       secondaryHover: 5,
-      sidebar: 1,
+      sidebar: 2,
       sidebarAccent: 4,
     },
   },
-  /** Tailwind's own steps, and `2xs` below them for axes and dense labels. */
+  /** Tailwind's own steps, and `2xs` below them for axes and dense labels. Each step's tracking is Inter's own, from
+   * its dynamic metrics, a + b·e^(c·size) em with a = -0.0223, b = 0.185 and c = -0.1745: open at the smallest sizes,
+   * tighter as the size grows. */
   type: {
-    "2xs": { lineHeight: "0.875rem", size: "0.625rem" },
-    xs: { lineHeight: "calc(1 / 0.75)", size: "0.75rem" },
-    sm: { lineHeight: "calc(1.25 / 0.875)", size: "0.875rem" },
-    base: { lineHeight: "calc(1.5 / 1)", size: "1rem" },
-    lg: { lineHeight: "calc(1.75 / 1.125)", size: "1.125rem" },
-    xl: { lineHeight: "calc(1.75 / 1.25)", size: "1.25rem" },
-    "2xl": { lineHeight: "calc(2 / 1.5)", size: "1.5rem" },
-    "3xl": { lineHeight: "2.25rem", size: "1.875rem" },
-    "4xl": { lineHeight: "2.5rem", size: "2.25rem" },
-    "5xl": { lineHeight: "3.25rem", size: "3rem" },
-    "6xl": { lineHeight: "4rem", size: "3.75rem" },
+    "2xs": { letterSpacing: "0.01em", lineHeight: "0.875rem", size: "0.625rem" },
+    xs: { letterSpacing: "0em", lineHeight: "calc(1 / 0.75)", size: "0.75rem" },
+    sm: { letterSpacing: "-0.006em", lineHeight: "calc(1.25 / 0.875)", size: "0.875rem" },
+    base: { letterSpacing: "-0.011em", lineHeight: "calc(1.5 / 1)", size: "1rem" },
+    lg: { letterSpacing: "-0.014em", lineHeight: "1.625rem", size: "1.125rem" },
+    xl: { letterSpacing: "-0.017em", lineHeight: "calc(1.75 / 1.25)", size: "1.25rem" },
+    "2xl": { letterSpacing: "-0.02em", lineHeight: "2rem", size: "1.5rem" },
+    "3xl": { letterSpacing: "-0.021em", lineHeight: "2.25rem", size: "1.875rem" },
+    "4xl": { letterSpacing: "-0.022em", lineHeight: "2.5rem", size: "2.25rem" },
+    "5xl": { letterSpacing: "-0.022em", lineHeight: "3.25rem", size: "3rem" },
+    "6xl": { letterSpacing: "-0.022em", lineHeight: "4rem", size: "3.75rem" },
   },
 });
 

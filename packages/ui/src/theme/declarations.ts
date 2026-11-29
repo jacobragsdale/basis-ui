@@ -54,11 +54,40 @@ function controlDeclarations(theme: ThemeInputs, density: Density): string {
     .join("\n");
 }
 
+/** The stylesheet's line width, which the formatter wraps a declaration at. */
+const lineWidth = 100;
+
+/** Pieces on indented lines, as many to a line as fit in the line width. */
+function wrapped(pieces: readonly string[]): readonly string[] {
+  const lines: string[] = [];
+  let line = "";
+  for (const piece of pieces) {
+    if (line !== "" && line.length + 1 + piece.length > lineWidth) {
+      lines.push(line);
+      line = "";
+    }
+    line = line === "" ? `    ${piece}` : `${line} ${piece}`;
+  }
+  lines.push(line);
+  return lines;
+}
+
+/** A shadow's declaration as the formatter writes it: on one line when it fits, and otherwise with its layers on the
+ * lines after the name, as many to a line as fit, since the stylesheet is formatted with the code. */
+function shadowDeclaration(name: string, shadow: string): string {
+  const oneLine = `  --shadow-${name}: ${shadow};`;
+  if (oneLine.length <= lineWidth) {
+    return oneLine;
+  }
+  const layers = shadow.split(/,\s*(?![^(]*\))/u);
+  const pieces = layers.map((layer, index) => `${layer}${index === layers.length - 1 ? ";" : ","}`);
+  return [`  --shadow-${name}:`, ...wrapped(pieces)].join("\n");
+}
+
 /** A theme's two shadows in a mode, as declarations. */
 function shadowDeclarations(theme: ThemeInputs, inMode: Mode): string {
   const { floating, raised } = theme.shadows[inMode];
-  return `  --shadow-raised: ${raised};
-  --shadow-floating: ${floating};`;
+  return [shadowDeclaration("raised", raised), shadowDeclaration("floating", floating)].join("\n");
 }
 
 /** The type scale's steps, from the smallest. */
@@ -93,6 +122,7 @@ function scaleDeclarations(theme: ThemeInputs): string {
     ...typeSteps.flatMap((step) => [
       `  --text-${step}: ${theme.type[step].size};`,
       `  --text-${step}--line-height: ${theme.type[step].lineHeight};`,
+      `  --text-${step}--letter-spacing: ${theme.type[step].letterSpacing};`,
     ]),
     `  --font-sans: ${theme.fonts.sans};`,
     `  --font-mono: ${theme.fonts.mono};`,

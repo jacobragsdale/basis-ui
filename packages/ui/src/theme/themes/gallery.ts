@@ -224,17 +224,17 @@ const theme = defineTheme({
   /** A step roomier than the default's: 16-pixel body text, `text-sm`, 14 in dense labels, and display sizes that run
    * to 72 pixels for a title over a picture. */
   type: {
-    "2xs": { lineHeight: "1rem", size: "0.75rem" },
-    xs: { lineHeight: "1.25rem", size: "0.875rem" },
-    sm: { lineHeight: "1.625rem", size: "1rem" },
-    base: { lineHeight: "1.75rem", size: "1.125rem" },
-    lg: { lineHeight: "1.875rem", size: "1.25rem" },
-    xl: { lineHeight: "2rem", size: "1.5rem" },
-    "2xl": { lineHeight: "2.375rem", size: "1.875rem" },
-    "3xl": { lineHeight: "2.75rem", size: "2.25rem" },
-    "4xl": { lineHeight: "3.25rem", size: "2.75rem" },
-    "5xl": { lineHeight: "3.75rem", size: "3.5rem" },
-    "6xl": { lineHeight: "4.75rem", size: "4.5rem" },
+    "2xs": { letterSpacing: "0em", lineHeight: "1rem", size: "0.75rem" },
+    xs: { letterSpacing: "-0.006em", lineHeight: "1.25rem", size: "0.875rem" },
+    sm: { letterSpacing: "-0.011em", lineHeight: "1.625rem", size: "1rem" },
+    base: { letterSpacing: "-0.014em", lineHeight: "1.75rem", size: "1.125rem" },
+    lg: { letterSpacing: "-0.017em", lineHeight: "1.875rem", size: "1.25rem" },
+    xl: { letterSpacing: "-0.019em", lineHeight: "2rem", size: "1.5rem" },
+    "2xl": { letterSpacing: "-0.021em", lineHeight: "2.375rem", size: "1.875rem" },
+    "3xl": { letterSpacing: "-0.022em", lineHeight: "2.75rem", size: "2.25rem" },
+    "4xl": { letterSpacing: "-0.022em", lineHeight: "3.25rem", size: "2.75rem" },
+    "5xl": { letterSpacing: "-0.022em", lineHeight: "3.75rem", size: "3.5rem" },
+    "6xl": { letterSpacing: "-0.022em", lineHeight: "4.75rem", size: "4.5rem" },
   },
 });
 

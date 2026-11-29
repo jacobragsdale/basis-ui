@@ -86,7 +86,7 @@ describe("checkTheme", () => {
       "ERROR the default theme's dark loss on muted is 5.27:1, under the 5.5:1 text needs: set signed.loss.dark to 0.711 (5.52:1).",
       "ERROR the default theme's dark loss on accent is 4.78:1, under the 5.5:1 text needs: set signed.loss.dark to 0.734 (5.50:1).",
       "ERROR the default theme's dark loss on secondary is 4.78:1, under the 5.5:1 text needs: set signed.loss.dark to 0.734 (5.50:1).",
-      "ERROR the default theme's dark loss on selection is 4.86:1, under the 5.5:1 text needs: set signed.loss.dark to 0.73 (5.51:1).",
+      "ERROR the default theme's dark loss on selection is 4.84:1, under the 5.5:1 text needs: set signed.loss.dark to 0.731 (5.51:1).",
       "ERROR the default theme's dark loss on highlight is 4.89:1, under the 5.5:1 text needs: set signed.loss.dark to 0.729 (5.51:1).",
       "ERROR the default theme's dark loss on sidebar-accent is 5.27:1, under the 5.5:1 text needs: set signed.loss.dark to 0.711 (5.52:1).",
     ]);
@@ -97,8 +97,7 @@ describe("checkTheme", () => {
       hues: { ...hues, brand: { ...hues.brand, curve: curveWith(hues.brand, 8, 0.56) } },
     }));
     expect(messagesOf(theme)).toStrictEqual([
-      "ERROR the default theme's dark ring on accent is 2.93:1, under the 3:1 a focus ring needs: set hues.brand's step 8 dark to 0.566 (3.00:1).",
-      "ERROR the default theme's dark ring on selection is 2.98:1, under the 3:1 a focus ring needs: set hues.brand's step 8 dark to 0.562 (3.01:1).",
+      "ERROR the default theme's dark ring on accent is 2.98:1, under the 3:1 a focus ring needs: set hues.brand's step 8 dark to 0.562 (3.00:1).",
     ]);
   });
 
@@ -110,7 +109,7 @@ describe("checkTheme", () => {
       },
     }));
     expect(messagesOf(theme)).toStrictEqual([
-      "ERROR the default theme's light chart-4 on background is 1.99:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #c08200 (3.00:1).",
+      "ERROR the default theme's light chart-4 on background is 1.93:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #bd8000 (3.00:1).",
       "ERROR the default theme's light chart-4 on card is 2.16:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #c88800 (3.00:1).",
       "ERROR the default theme's light chart-4 on popover is 2.16:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #c88800 (3.00:1).",
     ]);
@@ -154,10 +153,7 @@ describe("checkTheme", () => {
     }));
     expect(
       checkTheme(theme).map(({ mode, theme: name, tokens }) => ({ mode, name, tokens })),
-    ).toStrictEqual([
-      { mode: "dark", name: "default", tokens: ["ring", "accent"] },
-      { mode: "dark", name: "default", tokens: ["ring", "selection"] },
-    ]);
+    ).toStrictEqual([{ mode: "dark", name: "default", tokens: ["ring", "accent"] }]);
   });
 });
 

@@ -9,6 +9,17 @@ anything of an app.
 
 ## Unreleased
 
+- The default theme's look is refreshed. Its grey is calmer, a faint cool tint rather than a slate, and its light page
+  sits a clear step below the white cards on it. The brand is an ink blue, less saturated than before. The sidebar
+  recedes: the page's grey in light mode, below the cards in dark. Both shadows are layered, tinted with the neutral in
+  light mode and lit along their top edge in dark. The radii are whole pixels, 4, 5, 6 and 8, and a menu's corner is
+  its items' plus its padding, so the two stay concentric. Every step of the type scale takes Inter's own tracking,
+  and Inter is bundled with its optical size axis, so a heading at 24 pixels and up takes Inter's display cut. Four of
+  the default's light chart colours moved by a shade to keep 3:1 on the darker page. The other themes keep their
+  colours and take the tracking.
+  What to do: re-record any screenshot baselines an app keeps. A theme of an app's own, made with `vp run
+  @basis/ui#theme new NAME`, adds `letterSpacing` to each step of its `type`, as CSS such as `"-0.011em"`.
+
 - Twelve icons join the set, for picture-led apps: `HeartIcon` and `HeartFilledIcon`, lucide's heart outlined and
   filled, for a favourite that is not and is chosen; `ThumbsDownIcon`, `Undo2Icon`, `ShuffleIcon`, `DicesIcon`,
   `SparklesIcon` (and its older name `StarsIcon`), `ImageIcon`, `ImagesIcon`, `ExpandIcon`, `CompassIcon` and

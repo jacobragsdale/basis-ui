@@ -415,9 +415,12 @@ library's and not an app's. The default theme gets a look of its own, decided th
 shadcn's defaults: status colours with their own lightness, a neutral whose tint shows, elevation that reads, a dark
 primary that is not pastel, and a considered look for numbers. The firm's brand is ported onto the generator's inputs
 later, when the maintainer has its guidelines, and its values stay out of this public repo. Four themes ship (step
-6.5.7, 2026-11-11). The default is a cool slate whose tint shows, its light page a step below white cards that an edge
-and a shadow in the slate lift, its brand a deep blue that in dark mode is vivid with dark text on it, and its amber
-the colour of amber where a banner fills with it. `desk` is dense and dark-first, for desks that live in the grid: a
+6.5.7, 2026-11-11). The default is a grey with a faint cool tint, its light page a clear step below white cards that
+an edge and a layered shadow lift, its sidebar on the page's grey so the content comes first, its brand an ink blue
+that in dark mode is vivid with dark text on it, and its amber the colour of amber where a banner fills with it. The
+maintainer took that look on 2026-11-28 (step 8.1), from research into the design languages people praise, Linear's,
+Vercel's Geist, Radix's and Carbon's among them: calmer greys than Tailwind's slate, a brand less saturated than a
+stock royal blue, a firmer type hierarchy, tracking by size, shadows in layers, and corners that nest. `desk` is dense and dark-first, for desks that live in the grid: a
 graphite near-black page, a teal brand, type a step smaller, tighter corners and shorter controls, and a dim grey
 light mode. `high-contrast` sets text near black on white and near white on black, edges and outlines dark enough to
 tell each surface by its line, and a wider focus ring set off its control. `gallery`, added on 2026-11-28 for picture-led apps, is
@@ -433,7 +436,7 @@ every shipped theme into the one stylesheet, `theme.css`, whose committed copy a
 produce. The inputs are each hue's angle, chroma and curve (each step's lightness in both modes and its share of the
 chroma, so a bright hue need not sit at a dark one's lightness), the neutral's tint, the step each surface takes in each
 mode (the elevation steps), the pressed primary, the veil's alpha, `gain` and `loss`, the chart palettes (categorical,
-sequential and diverging), the fonts for text, code and numbers, the type scale, the radius and its multiples, the
+sequential and diverging), the fonts for text, code and numbers, the type scale with each step's tracking, the radius and its multiples, the
 spacing unit and the control lengths of each density, the two shadows in each mode, the focus ring and the durations.
 Which ramp step each token takes, the step's job, is the library's, the same in every theme; so are WCAG 2.2's target
 size, the stacking order, the pill's radius, the bundled faces, and reduced motion, which stops every transition in
@@ -504,7 +507,7 @@ theme.
    One spacing value stays fixed, `--spacing-target` at 24 pixels, WCAG 2.2's minimum target size: no control's
    height is less, and `min-h-target` and `min-w-target` hold it on a control that could be shorter, such as Button's
    `xs`, and on a control drawn smaller, such as Checkbox's box. Type runs down to `text-2xs`, for axes and dense labels, and number components use
-   tabular figures, as does the body, so that any number above another lines up by place (step 6.5.7). There are two shadows, both subtle, `shadow-sm` for a control raised off its surface and
+   tabular figures, as does the body, so that any number above another lines up by place (step 6.5.7). There are two shadows, both subtle and each in layers, `shadow-sm` for a card or a control raised off its surface and
    `shadow-md` for a popup, each a variable (`--shadow-raised`, `--shadow-floating`) rather than a value written into
    the utility, so a theme can change it. The focus ring is an outline in `ring`, drawn whole, whose width and gap
    are the variables `--focus-width` (2 pixels in the default) and `--focus-offset` (1 pixel; `high-contrast` has 3 and 2): `focus-visible:outline-solid
@@ -530,7 +533,10 @@ theme.
    change. `Resizable` resizes a pane that holds a canvas once, on release, with only its line following the pointer.
    A gallery test holds `DataTable` at its row cap, a dialog opening, a key in the table's filter and a change of mode
    to a budget of long animation frames with the CPU slowed four times. Fonts are bundled, so screenshots match on every desktop: Inter for text and
-   JetBrains Mono for code, until the firm's fonts replace them. A canvas's font cannot ask for tabular figures, so
+   JetBrains Mono for code, until the firm's fonts replace them. Inter is bundled with its optical size axis (step
+   8.1, 2026-11-28), so a heading at 24 pixels and up takes Inter's display cut, tighter and finer, with no face of
+   its own to name, and each step of the type scale takes Inter's own tracking, open below 12 pixels and tighter as the
+   size grows. A canvas's font cannot ask for tabular figures, so
    `--font-num` names Inter declared again with them on, which parallax's canvases draw in.
 
 The user chooses a mode (system, light or dark), a density (compact, the default by the maintainer's choice of

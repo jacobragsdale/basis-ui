@@ -24,7 +24,7 @@ interface ChartColors {
 const chartColors: Readonly<Record<ResolvedScheme, ChartColors>> = {
   dark: {
     down: "oklch(0.75 0.1505 25)",
-    middle: "oklch(0.336 0.0129 255)",
+    middle: "oklch(0.336 0.0074 250)",
     negativeRamp: [
       "oklch(0.42 0.1703 25)",
       "oklch(0.52 0.21 25)",
@@ -57,7 +57,7 @@ const chartColors: Readonly<Record<ResolvedScheme, ChartColors>> = {
   },
   light: {
     down: "oklch(0.345 0.1398 25)",
-    middle: "oklch(0.928 0.0106 255)",
+    middle: "oklch(0.918 0.0061 250)",
     negativeRamp: [
       "oklch(0.82 0.1008 25)",
       "oklch(0.72 0.1742 25)",
@@ -79,10 +79,10 @@ const chartColors: Readonly<Record<ResolvedScheme, ChartColors>> = {
     series: [
       "#2a78d6",
       "#ea5e4c",
-      "#18a06e",
-      "#c57f00",
-      "#018000",
-      "#c870a0",
+      "#179f6d",
+      "#c37d00",
+      "#017c00",
+      "#c66f9f",
       "#5d44d4",
       "#d54344",
     ],

@@ -45,7 +45,7 @@ const serifFaces = (["normal", "italic"] as const)
   )
   .join("\n\n");
 
-const fontsAndVariant = `@import "@fontsource-variable/inter";
+const fontsAndVariant = `@import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/jetbrains-mono";
 
 /* Inter's Latin file again, under the name \`--font-num\` gives it, with tabular figures on, so that a canvas, which

@@ -146,10 +146,12 @@ type ControlSizeName = "xs" | "sm" | "md" | "lg";
  * above `2xl` are the display sizes, for a hero title and a page that opens with its subject's name. */
 type TypeStep = "2xs" | "xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
 
-/** A step of the type scale: its font size and its line height, as CSS. */
+/** A step of the type scale: its font size, its line height and its tracking, as CSS. Tracking tightens as the size
+ * grows, as the face's own metrics ask: a theme on Inter takes Inter's. */
 interface TypeSize {
   readonly size: string;
   readonly lineHeight: string;
+  readonly letterSpacing: string;
 }
 
 /** The corner radii that derive from the base radius. */

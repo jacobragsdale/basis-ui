@@ -206,17 +206,17 @@ const theme = defineTheme({
   },
   /** Tailwind's own steps, and `2xs` below them for axes and dense labels. */
   type: {
-    "2xs": { lineHeight: "0.875rem", size: "0.625rem" },
-    xs: { lineHeight: "calc(1 / 0.75)", size: "0.75rem" },
-    sm: { lineHeight: "calc(1.25 / 0.875)", size: "0.875rem" },
-    base: { lineHeight: "calc(1.5 / 1)", size: "1rem" },
-    lg: { lineHeight: "calc(1.75 / 1.125)", size: "1.125rem" },
-    xl: { lineHeight: "calc(1.75 / 1.25)", size: "1.25rem" },
-    "2xl": { lineHeight: "calc(2 / 1.5)", size: "1.5rem" },
-    "3xl": { lineHeight: "2.25rem", size: "1.875rem" },
-    "4xl": { lineHeight: "2.5rem", size: "2.25rem" },
-    "5xl": { lineHeight: "3.25rem", size: "3rem" },
-    "6xl": { lineHeight: "4rem", size: "3.75rem" },
+    "2xs": { letterSpacing: "0.01em", lineHeight: "0.875rem", size: "0.625rem" },
+    xs: { letterSpacing: "0em", lineHeight: "calc(1 / 0.75)", size: "0.75rem" },
+    sm: { letterSpacing: "-0.006em", lineHeight: "calc(1.25 / 0.875)", size: "0.875rem" },
+    base: { letterSpacing: "-0.011em", lineHeight: "calc(1.5 / 1)", size: "1rem" },
+    lg: { letterSpacing: "-0.014em", lineHeight: "calc(1.75 / 1.125)", size: "1.125rem" },
+    xl: { letterSpacing: "-0.017em", lineHeight: "calc(1.75 / 1.25)", size: "1.25rem" },
+    "2xl": { letterSpacing: "-0.019em", lineHeight: "calc(2 / 1.5)", size: "1.5rem" },
+    "3xl": { letterSpacing: "-0.021em", lineHeight: "2.25rem", size: "1.875rem" },
+    "4xl": { letterSpacing: "-0.022em", lineHeight: "2.5rem", size: "2.25rem" },
+    "5xl": { letterSpacing: "-0.022em", lineHeight: "3.25rem", size: "3rem" },
+    "6xl": { letterSpacing: "-0.022em", lineHeight: "4rem", size: "3.75rem" },
   },
 });
 
