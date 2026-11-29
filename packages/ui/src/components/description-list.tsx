@@ -1,6 +1,6 @@
 /* DescriptionList: a detail page's facts, such as a bond's terms: each a term and its value, the terms in the muted
- * colour beside or above their values, in one column or several. A value that is a number lines up by place, in
- * tabular figures, as the body's are. */
+ * colour beside or above their values, or in a dense grid of aligned columns, in one column of facts or several. A
+ * value that is a number lines up by place, in tabular figures, as the body's are. */
 
 import { cn } from "cn";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
@@ -20,18 +20,43 @@ const columnClasses = {
   3: "md:grid-cols-2 xl:grid-cols-3",
 } as const;
 
+type Layout = "beside" | "above" | "grid";
+
+/** Each layout's row: the term beside its value at the row's ends, above it, or in the grid's two columns. */
+const itemClasses: Readonly<Record<Layout, string>> = {
+  above: "flex min-w-0 flex-col gap-x-4 gap-y-0.5 border-b border-edge py-1.5",
+  beside:
+    "flex min-w-0 items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-edge py-1.5",
+  grid: "grid min-w-0 grid-cols-5 items-baseline gap-x-3 border-b border-edge py-1",
+};
+
+const termClasses: Readonly<Record<Layout, string>> = {
+  above: "shrink-0 text-muted-foreground",
+  beside: "shrink-0 text-muted-foreground",
+  grid: "col-span-2 truncate text-xs text-muted-foreground",
+};
+
+const descriptionClasses: Readonly<Record<Layout, string>> = {
+  above: "min-w-0 font-medium",
+  beside: "min-w-0 text-right font-medium",
+  grid: "col-span-3 min-w-0 font-medium break-words tabular-nums",
+};
+
 interface DescriptionListProps extends Omit<ComponentProps<"dl">, "children"> {
   /** The facts, in order. */
   readonly items: readonly DescriptionItem[];
   /** How many columns of facts it lays out in; one unless set, and at most three. */
   readonly columns?: keyof typeof columnClasses | undefined;
-  /** Each term beside its value, the default, or above it, for long values or a narrow panel. */
-  readonly layout?: "beside" | "above" | undefined;
+  /** Each term beside its value, the default, with the value at the row's end; above it, for long values or a
+   * narrow panel; or `grid`, a dense property grid with the terms in one column and the values aligned in the next,
+   * starting at one edge, for a record's many fields. */
+  readonly layout?: Layout | undefined;
 }
 
-/** A list of facts, each a term and its value.
+/** A list of facts, each a term and its value. `layout="grid"` sets them as a dense property grid.
  *
- * @use For a detail page's facts, such as a bond's coupon, maturity and issuer, or an order's fields once placed. For
+ * @use For a detail page's facts, such as a bond's coupon, maturity and issuer, or an order's fields once placed;
+ * `layout="grid"` for a record of many fields in a side panel. For
  * rows of like things, use Table or DataTable; for a figure with its change, StatCard.
  * @see Table, StatCard, Card, Money, DateTime
  *
@@ -61,21 +86,21 @@ function DescriptionList({
     <dl
       data-slot="description-list"
       data-layout={layout}
-      className={cn("grid gap-x-8 gap-y-2 text-sm", columnClasses[columns], className)}
+      className={cn(
+        "grid gap-x-8 text-sm",
+        layout === "grid" ? "gap-y-0" : "gap-y-2",
+        columnClasses[columns],
+        className,
+      )}
       {...props}
     >
       {items.map((item, index) => (
         <div
           key={item.key ?? (typeof item.term === "string" ? item.term : String(index))}
-          className={cn(
-            "flex min-w-0 gap-x-4 gap-y-0.5 border-b border-edge py-1.5",
-            layout === "beside" ? "items-baseline justify-between" : "flex-col",
-          )}
+          className={itemClasses[layout]}
         >
-          <dt className="shrink-0 text-muted-foreground">{item.term}</dt>
-          <dd className={cn("min-w-0 font-medium", layout === "beside" && "text-right")}>
-            {item.description}
-          </dd>
+          <dt className={termClasses[layout]}>{item.term}</dt>
+          <dd className={descriptionClasses[layout]}>{item.description}</dd>
         </div>
       ))}
     </dl>

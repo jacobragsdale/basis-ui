@@ -1,5 +1,5 @@
-/* Badge on the feedback and display page: every variant, with each status shown by an icon and a word as well as its
- * colour. */
+/* Badge on the feedback and display page: every variant, with each status shown by an icon or a dot and a word as
+ * well as its colour. */
 
 import {
   ArrowUpRightIcon,
@@ -15,11 +15,34 @@ import { Section } from "#pages/section.tsx";
 
 const plainVariants = ["default", "secondary", "outline", "ghost", "link"] as const;
 
+/** Each status with a dot before its word. */
+function DotBadges(): ReactElement {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <Badge variant="success" dot>
+        Settled
+      </Badge>
+      <Badge variant="warning" dot>
+        Pending
+      </Badge>
+      <Badge variant="info" dot>
+        Indicative
+      </Badge>
+      <Badge variant="destructive" dot>
+        Failed
+      </Badge>
+      <Badge variant="outline" dot>
+        Draft
+      </Badge>
+    </div>
+  );
+}
+
 function BadgeSection(): ReactElement {
   return (
     <Section
       title="Badge"
-      description="A short label for a status or a count. A status badge pairs its colour with an icon and a word."
+      description="A short label for a status or a count. A status badge pairs its colour with an icon or a dot and a word."
     >
       <div className="flex flex-wrap items-center gap-2">
         {plainVariants.map((variant) => (
@@ -46,6 +69,7 @@ function BadgeSection(): ReactElement {
           Failed
         </Badge>
       </div>
+      <DotBadges />
       <div className="flex flex-wrap items-center gap-2">
         <Badge
           variant="outline"

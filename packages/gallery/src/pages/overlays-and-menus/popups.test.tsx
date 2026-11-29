@@ -114,6 +114,20 @@ describe("Tooltip", () => {
     await expect.element(button).toHaveFocus();
   });
 
+  test("shortcut shows the trigger's keys after the label, as Kbd", async () => {
+    const screen = await render(<TooltipExample />);
+    await userEvent.hover(screen.getByRole("button", { name: "Refresh" }));
+    const content = page
+      .getByText("Refresh", { exact: true })
+      .element()
+      .closest('[data-slot="tooltip-content"]');
+    const keys = [...(content?.querySelectorAll('[data-slot="kbd"]') ?? [])].map(
+      (key) => key.textContent,
+    );
+    expect(keys.slice(-2)).toStrictEqual(["Shift", "R"]);
+    expect(keys).toHaveLength(3);
+  });
+
   test("Tab moves the tooltip on to the next button at once", async () => {
     const screen = await render(<TooltipExample />);
     await userEvent.tab();

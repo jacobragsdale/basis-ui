@@ -73,6 +73,50 @@ describe("Badge", () => {
     expect(new Set(looks).size).toBe(variants.length);
   });
 
+  test("dot puts a circle in the text's colour before the label, hidden from assistive technology", async () => {
+    const screen = await render(
+      <Badge variant="success" dot>
+        Settled
+      </Badge>,
+    );
+    const badge = screen.getByText("Settled").element();
+    const dot = badge.firstElementChild;
+    const style = getComputedStyle(dot ?? badge);
+    expect([
+      dot instanceof HTMLElement ? dot.dataset["slot"] : undefined,
+      dot?.getAttribute("aria-hidden"),
+      style.backgroundColor,
+      style.width === style.height,
+      badge.textContent,
+    ]).toStrictEqual(["badge-dot", "true", computedColour("var(--success)"), true, "Settled"]);
+  });
+
+  test("with dot, render makes it a link holding the dot and the badge's children", async () => {
+    const screen = await render(
+      <Badge dot render={<a href="#trades" aria-label="Trades" />}>
+        Trades
+      </Badge>,
+    );
+    const link = screen.getByRole("link", { name: "Trades" });
+    await expect.element(link).toBeVisible();
+    expect(link.element().querySelector('[data-slot="badge-dot"]')).not.toBeNull();
+  });
+
+  test.each(["compact", "comfortable"] as const)(
+    "in the %s density it is its text's line and its border either side, so no descender clips",
+    async (density) => {
+      document.documentElement.dataset["density"] = density;
+      try {
+        const screen = await render(<Badge variant="secondary">Pending</Badge>);
+        const style = getComputedStyle(screen.getByText("Pending").element());
+        const line = Number(style.lineHeight.replace(/px$/u, ""));
+        expect(style.height).toBe(`${String(line + 2)}px`);
+      } finally {
+        document.documentElement.dataset["density"] = "comfortable";
+      }
+    },
+  );
+
   test.each(statuses)(
     "the %s variant is its status colour on its status's -subtle tint",
     async (status) => {
@@ -121,10 +165,12 @@ describe("the feedback and display page", () => {
     }
   });
 
-  test("shows every variant of Alert, Empty and Skeleton, every Avatar size, and numeric table cells", async () => {
+  test("shows every variant and appearance of Alert, Empty and Skeleton, every Avatar size, every Table density, and numeric table cells", async () => {
     const screen = await render(<FeedbackAndDisplay />);
     const expected = [
       ["alert", "data-variant", ["default", ...statuses]],
+      ["alert", "data-appearance", ["tinted", "quiet"]],
+      ["table", "data-density", ["condensed", "default", "relaxed"]],
       ["empty", "data-variant", ["default", "outline"]],
       ["empty-icon", "data-variant", ["default", "icon"]],
       ["skeleton", "data-variant", ["default", "circle"]],
