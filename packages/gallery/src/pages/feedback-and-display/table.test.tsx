@@ -113,4 +113,102 @@ describe("Table", () => {
       .poll(() => (plain === null ? "" : getComputedStyle(plain).backgroundColor))
       .toBe("rgba(0, 0, 0, 0)");
   });
+
+  test("the heading row sits on the muted band, ruled off in the border's colour", async () => {
+    const screen = await render(<Positions />);
+    const head = screen.getByText("Par", { exact: true }).element().closest("thead");
+    const row = head?.querySelector("tr");
+    expect(head === null ? "" : getComputedStyle(head).backgroundColor).toBe(
+      computedColour("var(--muted)"),
+    );
+    expect(row === null || row === undefined ? "" : getComputedStyle(row).borderBottomColor).toBe(
+      computedColour("var(--border)"),
+    );
+  });
+
+  test.each([
+    ["condensed", "--table-row-condensed-height", 30],
+    ["default", "--table-row-default-height", 40],
+    ["relaxed", "--table-row-relaxed-height", 50],
+  ] as const)(
+    "a %s table's rows and heading take the theme's %s, here %i px",
+    async (density, variable, height) => {
+      // The lengths are the theme's; set here apart from each other, so each density shows it reads its own.
+      const screen = await render(
+        <div
+          style={{
+            "--table-row-condensed-height": "30px",
+            "--table-row-default-height": "40px",
+            "--table-row-relaxed-height": "50px",
+          }}
+        >
+          <Table density={density} aria-label={variable}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Security</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow>
+                <TableCell>UST 4.250% 2034</TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>,
+      );
+      const cell = screen.getByText("UST 4.250% 2034").element();
+      const heading = screen.getByText("Security").element();
+      expect(
+        [cell, heading].map((element) => element.getBoundingClientRect().height),
+      ).toStrictEqual([height, height]);
+    },
+  );
+
+  test("striped sets every other body row on the page's background, and selection still shows", async () => {
+    const screen = await render(
+      <>
+        <p>Away</p>
+        <Table striped aria-label="Striped">
+          <TableBody>
+            {["One", "Two", "Three", "Four"].map((name) => (
+              <TableRow key={name} data-state={name === "Four" ? "selected" : undefined}>
+                <TableCell>{name}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </>,
+    );
+    // The pointer an earlier test left over a row would hover it, so it moves off the table.
+    await screen.getByText("Away").hover();
+    const backgrounds = ["One", "Two", "Three", "Four"].map((name) => {
+      const row = screen.getByText(name).element().closest("tr");
+      return row === null ? "" : getComputedStyle(row).backgroundColor;
+    });
+    expect(backgrounds).toStrictEqual([
+      "rgba(0, 0, 0, 0)",
+      computedColour("var(--background)"),
+      "rgba(0, 0, 0, 0)",
+      computedColour("var(--selection)"),
+    ]);
+  });
+
+  test("a striped row hovered takes the muted fill over its stripe", async () => {
+    const screen = await render(
+      <Table striped aria-label="Striped">
+        <TableBody>
+          {["One", "Two"].map((name) => (
+            <TableRow key={name}>
+              <TableCell>{name}</TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>,
+    );
+    await screen.getByText("Two").hover();
+    const row = screen.getByText("Two").element().closest("tr");
+    expect(row === null ? "" : getComputedStyle(row).backgroundColor).toBe(
+      computedColour("var(--muted)"),
+    );
+  });
 });

@@ -1,8 +1,9 @@
 /* DataTable on the data page: a desk's Treasury positions, with a link in each CUSIP cell, numbers right-aligned in
  * tabular figures, selection, row actions, a click on a row and pages; the table at its row cap, its state held by the
- * page, in a box whose rows scroll under the header; then the table loading, empty, failed, and past its row cap. */
+ * page, in a box whose rows scroll under the header; then the table loading, empty, failed, and past its row cap. Each
+ * sits in its frame, but for one condensed and striped inside a card. */
 
-import { DataTable, numberText } from "@basis/ui";
+import { Card, CardContent, CardHeader, CardTitle, DataTable, numberText } from "@basis/ui";
 import type { DataTableRowAction, DataTableSort } from "@basis/ui";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -66,9 +67,27 @@ function DataTableSection(): ReactElement {
   return (
     <Section
       title="DataTable"
-      description="A table for small data whose cells hold links and buttons. A heading sorts its column, and Shift adds it to the sort; the filter searches the columns' values; rows select one at a time, as a range with Shift, or all at once; Copy puts the selection on the clipboard as TSV and Export CSV saves the rows the filter shows."
+      description="A table for small data whose cells hold links and buttons. A heading sorts its column, and Shift adds it to the sort; the filter searches the columns' values; rows select one at a time, as a range with Shift, or all at once; Copy puts the selection on the clipboard as TSV and Export CSV saves the rows the filter shows. It sits in a frame of its own; inside a card it takes framed=false, and density and striped set its rows."
     >
       <PositionsTable />
+      <Card>
+        <CardHeader variant="band">
+          <CardTitle>Positions, condensed and striped</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <DataTable
+            label="Positions, condensed"
+            columns={positionColumns}
+            data={positions}
+            getRowId={(row) => row.id}
+            framed={false}
+            density="condensed"
+            striped
+            filterable={false}
+            exportable={false}
+          />
+        </CardContent>
+      </Card>
     </Section>
   );
 }

@@ -222,3 +222,69 @@ describe("DataTable's rows", () => {
     expect(cell.getBoundingClientRect().width).toBe(200);
   });
 });
+
+/** A colour as the browser computes it, such as `var(--muted)`, so it compares with a computed style. */
+function colourOf(value: string): string {
+  const probe = document.createElement("div");
+  probe.style.color = value;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
+/** The element of a slot inside `root`. */
+function slotIn(root: ParentNode, name: string): HTMLElement | null {
+  return root.querySelector<HTMLElement>(`[data-slot="${name}"]`);
+}
+
+describe("DataTable's frame", () => {
+  test("by default, its toolbar, rows and pages sit in one frame on the card's surface, ruled apart", async () => {
+    const screen = await render(<Positions pageSize={8} />);
+    const frame = slotIn(screen.container, "data-table-frame");
+    const toolbar = slotIn(screen.container, "data-table-toolbar");
+    const pages = slotIn(screen.container, "data-table-pagination");
+    expect([toolbar?.parentElement, pages?.parentElement]).toStrictEqual([frame, frame]);
+    const style = getComputedStyle(frame ?? screen.container);
+    expect(style.backgroundColor).toBe(colourOf("var(--card)"));
+    expect(style.boxShadow).toContain(colourOf("var(--border)"));
+    expect([
+      toolbar === null ? "" : getComputedStyle(toolbar).borderBottomWidth,
+      pages === null ? "" : getComputedStyle(pages).borderTopWidth,
+    ]).toStrictEqual(["1px", "1px"]);
+  });
+
+  test("framed={false} leaves it unframed, for a table inside a card", async () => {
+    const screen = await render(<Positions framed={false} />);
+    const frame = getComputedStyle(
+      slotIn(screen.container, "data-table-frame") ?? screen.container,
+    );
+    expect([frame.backgroundColor, frame.boxShadow]).toStrictEqual(["rgba(0, 0, 0, 0)", "none"]);
+  });
+
+  test("its heading row, which stays in view, sits on the muted band", async () => {
+    const screen = await render(<Positions />);
+    const head = screen.getByRole("columnheader", { name: "Book" }).element().closest("thead");
+    expect(head === null ? "" : getComputedStyle(head).backgroundColor).toBe(
+      colourOf("var(--muted)"),
+    );
+  });
+
+  test("density and striped reach its table", async () => {
+    const screen = await render(<Positions density="relaxed" striped />);
+    const table = screen.getByRole("table", { name: "Positions" });
+    await expect.element(table).toHaveAttribute("data-density", "relaxed");
+    await expect.element(table).toHaveAttribute("data-striped", "true");
+  });
+
+  test("a toolbar with nothing in it takes no room", async () => {
+    const columns: readonly DataTableColumn<Position>[] = [
+      { header: "Book", hideable: false, id: "book", value: (row) => row.book },
+    ];
+    const screen = await render(
+      <Positions columns={columns} filterable={false} exportable={false} />,
+    );
+    await expect.element(screen.getByRole("table", { name: "Positions" })).toBeVisible();
+    expect(slotIn(screen.container, "data-table-toolbar")).toBeNull();
+  });
+});
