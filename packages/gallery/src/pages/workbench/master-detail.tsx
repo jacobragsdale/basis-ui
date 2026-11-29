@@ -10,7 +10,7 @@ import { Section } from "#pages/section.tsx";
 import { blotterRouter } from "./blotter-router.ts";
 
 const nothingSelected = blotterRouter();
-const oneSelected = blotterRouter("?selected=T-1001");
+const oneSelected = blotterRouter("?selected=T-1001", "Rates");
 
 function MasterDetailSection(): ReactElement {
   return (

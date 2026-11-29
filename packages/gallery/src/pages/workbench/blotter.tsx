@@ -54,15 +54,16 @@ function TradeDetail({ trade }: { readonly trade: Trade }): ReactElement {
   );
 }
 
-/** The blotter: the trades to select from beside the one the address selects. */
-function Blotter(): ReactElement {
+/** The blotter: the trades to select from beside the one the address selects. `book` names its panes, so two
+ * blotters on one page are two pairs of regions with names of their own. */
+function Blotter({ book }: { readonly book?: string | undefined }): ReactElement {
   const { selected, select } = useMasterDetailSelection();
   const trade = trades.find((each) => each.id === selected);
   return (
     <MasterDetail
-      listLabel="Trades"
-      detailLabel="Trade details"
-      handleLabel="Resize the trade list"
+      listLabel={book === undefined ? "Trades" : `${book} trades`}
+      detailLabel={book === undefined ? "Trade details" : `${book} trade details`}
+      handleLabel={book === undefined ? "Resize the trade list" : `Resize the ${book} trade list`}
       list={
         <MasterDetailList>
           {trades.map((each) => (
