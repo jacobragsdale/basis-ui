@@ -737,6 +737,33 @@ export {
 } from "./components/picture-wall.tsx";
 export { Swatch, type SwatchProps } from "./components/swatch.ts";
 
+// Workbench: the firm's own parts for a dense page of records, its sections' headings, a strip of figures, a list
+// beside its selected record, a status as a dot, a value copied, and what happened to a record.
+export { CopyButton, type CopyButtonProps } from "./components/copy-button.tsx";
+export {
+  MasterDetail,
+  MasterDetailItem,
+  MasterDetailList,
+  type MasterDetailItemProps,
+  type MasterDetailListProps,
+  type MasterDetailProps,
+} from "./components/master-detail.tsx";
+export {
+  masterDetailSearchSchema,
+  useMasterDetailSelection,
+  type MasterDetailSelection,
+  type SelectionWrite,
+} from "./components/master-detail-selection.ts";
+export { MetricStrip, type Metric, type MetricStripProps } from "./components/metric-strip.tsx";
+export { SectionHeader, type SectionHeaderProps } from "./components/section-header.tsx";
+export { StatusDot, type StatusDotProps } from "./components/status-dot.tsx";
+export {
+  Timeline,
+  type TimelineEvent,
+  type TimelineProps,
+  type TimelineStatus,
+} from "./components/timeline.tsx";
+
 // The app shell: its providers, the sign-in adapter and its fake, telemetry, and how errors are shown.
 export { ErrorAlert, type ErrorAlertProps } from "./components/error-alert.tsx";
 export { BasisApp, type BasisAppProps } from "./shell/basis-app.tsx";
