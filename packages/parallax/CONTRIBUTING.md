@@ -83,10 +83,7 @@ Docker image `mcr.microsoft.com/playwright` of the installed `@playwright/test`
 version, against the harness it builds and serves from this machine, and
 compares screenshots at threshold 0. Every Docker suite here, the gallery's
 included, caps its container's memory at `E2E_MEMORY`, 8g by default, so a
-runaway browser dies inside it. Its parity spec compares each chart's
-canvas pixel for pixel with the Angular layer's screenshots, recorded in the
-same image and kept in `tests/e2e/charts/angular` since step 2.7 deleted that
-layer. After an intended change to how charts look, run
+runaway browser dies inside it. After an intended change to how charts look, run
 `node tests/e2e/charts/run.ts --update-snapshots`, look at the new screenshots,
 and commit them.
 
@@ -104,8 +101,7 @@ PARALLAX_PERFORMANCE=1 bash tests/e2e/grid/in-image.sh grid-performance
 The task runs `tests/e2e/grid/in-image.sh`, which writes the data, builds the
 harness, serves it on port 8793 and runs `playwright test` in the image, passing
 its arguments on; with `PARALLAX_PREBUILT=1` it takes the data and the harness
-as built. Its parity spec compares the grid's canvas pixel for pixel with the
-Angular layer's screenshots, kept in `tests/e2e/grid/angular`. Its performance
+as built. Its performance
 spec measures scrolling as the Angular layer's did, and runs only when asked. Look
 at new screenshots before committing them.
 
@@ -128,10 +124,6 @@ which `tests/e2e/pivot/data.sh` writes:
 vp run @basis/parallax#pivot-e2e        # every spec, the screenshots at threshold 0
 bash tests/e2e/pivot/in-image.sh screenshots --update-snapshots   # from packages/parallax: new screenshots
 ```
-
-Its parity spec compares the pivot's canvas pixel for pixel with the Angular
-pivot's, recorded from the Angular demo in the same image before step 2.7
-deleted it, and kept in `tests/e2e/pivot/angular/`.
 
 The grid's, the pivot's and the charts' suites also take a few screenshots at
 1.25 and 1.5, the ratios of a Windows desktop scaled to 125 % and 150 %, in

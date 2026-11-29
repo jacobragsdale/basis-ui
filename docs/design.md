@@ -897,8 +897,9 @@ built into it, and Rust stays inside this repo's build. Parallax keeps its Apach
 Step 2.7 deleted the Angular layer, `packages/parallax/web`: the Angular library, its demo app, their own pnpm
 workspace, ESLint, Prettier and unit tests, their Playwright specs and screenshots, CI's two Angular jobs, and the
 script that recorded the Angular pivot's canvas, about 25,000 lines with the lockfile left out. The Angular
-screenshots and the pivot canvas that the React layer's parity specs compare with are kept beside those specs, so
-they go on guarding the canvases against drift. The protocol's TypeScript is generated in the package itself, by `buf
+screenshots and the pivot canvas that the React layer's parity specs compared with were kept beside those specs until
+2026-11-28, when the maintainer retired parity with the Angular layer: the design refresh (step 8.1) changed the
+canvases' colours on purpose, and the React layer's own screenshots guard them against drift. The protocol's TypeScript is generated in the package itself, by `buf
 generate`. The demo is now a React app on `@basis/ui`, `packages/parallax-demo`, which runs the package's build as an
 app does: the grid, pivot and charts over generated positions, trades, prices and bonds, with the performance overlay,
 served as static files and screenshotted in every theme, light and dark; its theme studio moved to the gallery (step
