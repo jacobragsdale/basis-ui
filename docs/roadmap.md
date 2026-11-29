@@ -161,7 +161,8 @@ second consumer on 2026-11-07: 1.12 and 1.13 wait on basis's contract, and 1.14 
    docs` lists and prints the installed READMEs' sections; and `vp run upgrade` moves `@basis/ui` and `@basis/parallax`
    to the feed's latest release, or a named one, then syncs and checks. Each ran in a generated repo outside the
    workspace, upgrade against a throwaway local registry; the push hook, which runs `vp run check-full`, has never run
-   on a push. Not yet: `vp create @basis:app` needs the registry of 1.8; `check-full` in WSL and on Windows; screenshot
+   on a push. `vp create @basis:app` gave way in Phase 7 to `vp dlx @basis/create`, which runs from a tarball until
+   the registry of 1.8. Not yet: `check-full` in WSL and on Windows; screenshot
    diffs in `review`, which wait for the visual baselines of 1.6; and the pipeline, which has never run. Decided by the
    orchestrator on 2026-11-07, open for the maintainer's review: pnpm 12 installs a package only once its release is
    `minimumReleaseAge` old, so the app's `pnpm-workspace.yaml` is a framework file whose `minimumReleaseAgeExclude`
@@ -188,8 +189,8 @@ second consumer on 2026-11-07: 1.12 and 1.13 wait on basis's contract, and 1.14 
     were built but for the filter bar, saved views and split panes: `AppShell`, with the sidebar, breadcrumbs and
     command palette built from routes' `staticData`, the environment banner, the user menu and the shortcut registry
     with its `?` list, used and tested by the example app; t1b built `Sparkline`, `CellBar` and `QueryState`. The
-    filter bar was built in step 6.7.2. Not yet: saved views (6.6.3), split panes (6.7), and the forms'
-    unsaved-changes guard and typed confirmation (6.7.6).
+    filter bar was built in step 6.7.2, saved views in 6.6.3, the forms' unsaved-changes guard and typed confirmation
+    in 6.7.6, and split panes, as `MasterDetail`, in 8.3.
 
 11. **1.11 Utilities.** Build the four modules the design's Utilities section lists, two agents at once: `dates`, with
     the SIFMA calendar first since the firm trades US fixed income, then the NYSE's and TARGET2's, alongside
@@ -630,7 +631,7 @@ flowchart TD
    and statuses on curves of their own, a status's token on its text step and its solid an amber QA banner with dark
    text; `desk`, dense and dark-first, and `high-contrast` ship beside it, each passing `checkTheme`; the gallery, the
    grid, pivot, charts and demo are screenshotted in all three, 1,068 gallery shots among them, and the demo's menu
-   offers the theme. Its choices of look await the maintainer's review in PLAN.md's "Found while building". 6.5.8 built
+   offers the theme. The maintainer passed its choices of look on 2026-11-13, and step 8.1's theme replaced them. 6.5.8 built
    on 2026-11-11: the gallery's Theme studio page edits a theme's inputs, starting from any shipped theme, draws a
    preview of the components under the inputs' own rules as they change, runs `checkTheme` on each change and exports
    the inputs file, on `@basis/ui/theming`, which no app imports; the demo's studio of `--px-*` controls is gone.
@@ -762,8 +763,8 @@ flowchart TD
    Playwright's install, in every job, three minutes and once more. The template failed one way: a packed package drops
    its `.gitignore`, so the app had none, failed the sync stage, and its lint read `node_modules` until it was killed;
    the template holds it as `_gitignore`, which `vp create` renames. The root's lint still skips the template, which is
-   linted as the app made from it, by its own configuration. Not yet: `vp create @basis:app` itself, which needs 1.8's
-   registry. 6.8.10 built on 2026-11-11: beside `drive-the-app`,
+   linted as the app made from it, by its own configuration. `vp create @basis:app` itself gave way in Phase 7 to
+   `vp dlx @basis/create` (7.8). 6.8.10 built on 2026-11-11: beside `drive-the-app`,
    which now names the three themes, `build-a-page` starts a page from an operation and names the components to reach
    for, `show-data` shows a large table, a pivot or a chart with `@basis/parallax`, and `verify-the-app` runs and reads
    `vp run verify`; `vp run sync` writes each into an app, and the block of `AGENTS.md` it writes names them.
@@ -889,5 +890,7 @@ Its steps were built at once in three worktrees and merged into the first.
    pane at a time; Escape to clear its selection; and CopyButton inside a tooltip's trigger.
 4. **8.4 The showcase on them.** The overview's sections under headers, its chart cards banded and its alerts quiet
    but the critical; a bond's figures in a strip, its identifiers to copy and its coupons on a timeline. Built on
-   2026-11-28, with the gallery's baselines recorded again. Not yet: parallax's chart and grid screenshots, whose
-   neutral and four light series moved, are recorded again with `charts-e2e` and `grid-e2e` in Docker.
+   2026-11-28, with the gallery's baselines recorded again, and parallax's chart, grid and pivot screenshots, whose
+   neutral and four light series moved, recorded again in Docker. Angular parity, the comparison of parallax's
+   canvases with the Angular layer's recorded screenshots, was retired at the maintainer's word on 2026-11-28, and its
+   specs and reference pictures deleted.

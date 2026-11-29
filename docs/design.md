@@ -356,10 +356,10 @@ The firm's own components cover what shadcn does not:
   layout or a table's with its filter bar's values, over a store in the browser's storage or over the app's API, each
   reading a view back through the page's own parse so that an old view the page no longer takes is dropped (step
   6.6.3, 2026-11-11). Master and detail are `MasterDetail`, a list beside the selected record on a Resizable handle,
-  its selection in the address so that it is a link and Back steps through it (step 8.1, 2026-11-28); not yet: a
+  its selection in the address so that it is a link and Back steps through it (step 8.3, 2026-11-28); not yet: a
   phone's layout, one pane at a time. The environment banner is a labelled bar in production, where loudness protects
   users, and a thin stripe with a badge beside the app's name in development and QA, where a full bar was the most
-  saturated thing on every page (step 8.1). A page's header takes an eyebrow, meta beside its title and tabs flush to
+  saturated thing on every page (step 8.2). A page's header takes an eyebrow, meta beside its title and tabs flush to
   its rule; a section within it is a `SectionHeader`.
 - **States.** One component shows a query's loading skeleton, its empty state, its error, read from problem details, and
   its staleness, as the time its data was current.
@@ -884,7 +884,7 @@ the worker treats a trap as fatal: it fails every view with the reason and start
 
 The grid gains cells that draw data bars, heat, badges, sparklines and links, a context menu at the pointer, and saved
 views, by the maintainer's choice on 2026-11-09, so that a desk reads magnitude and status at a glance and keeps the
-layouts it builds (steps 6.6.1 to 6.6.3, not yet). The cells are kinds a layout declares for a column and the canvas
+layouts it builds (steps 6.6.1 to 6.6.3, built on 2026-11-11). The cells are kinds a layout declares for a column and the canvas
 draws, not React renderers, since a canvas cannot host one for each cell. Live updates with flashing cells, and cell
 editing, stay deferred; the engine already applies a keyed reload as a diff, so the door stays open.
 

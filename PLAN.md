@@ -12,78 +12,12 @@ and git worktree, named after the step's id, and a pull request whose checks are
 ## Status on 2026-11-11, and how to carry on
 
 **Read this section first.** Every step of Phase 6 but 6.10 is built and on `main`, each marked "Built on …" in [the
-roadmap](docs/roadmap.md#phase-6-demo-readiness) with its figures. 6.10 is the maintainer's, on a Citrix desktop. A
+roadmap](docs/roadmap.md#phase-6-demo-readiness) with what it built and its figures. Phases 7 and 8 came after this
+plan and are in the roadmap alone. 6.10 is the maintainer's, on a Citrix desktop. A
 first look on `winbox`, a Windows machine made to resemble one, was taken on 2026-11-11 in headless Edge: its figures
 are under [step 6.10](#a-first-look-on-winbox-2026-11-11), and it validates nothing. What a step found and left open is
 in [Found while building](#found-while-building) at the end of this page, and the showcase's own findings in
 `packages/showcase/BUILDING.md`.
-
-### Done
-
-| Step         | Commit(s)                          | In short                                                                                            |
-| ------------ | ---------------------------------- | --------------------------------------------------------------------------------------------------- |
-| 6.0          | `80c5aa5`                          | The decisions in the design, Phase 6 in the roadmap, untrue claims marked "not yet".                |
-| 6.1a         | `f057f33`                          | 13 component defects.                                                                               |
-| 6.1b         | `c316761`                          | 14 preset task defects.                                                                             |
-| 6.1c         | `d296ebc`, `7de3884`               | 11 defects in parallax's TypeScript.                                                                |
-| 6.1d         | `ec348f6`                          | The engine's three defects.                                                                         |
-| 6.2a         | `e656e9a`                          | The gallery's 336 section screenshots and axe, `vp run @basis/gallery#shots`.                       |
-| 6.2b         | `05cd559`                          | The scale harness and its budgets, and the engine's phase profile; `docs/spikes/scale-1m.md`.       |
-| 6.2c         | `4588ea0`                          | `@basis/ui` shakes, `vp run budget`, motion for a CPU-drawn desktop, the `motion` preference.       |
-| 6.3.1        | `0b175cf`                          | A load that copies once.                                                                            |
-| 6.3.2        | `fd7ddee`, `7de3884`               | A progressive load and `useDataset`'s `progress`.                                                   |
-| 6.3.3        | `e07fa21`                          | Sorts on integer keys, orders kept.                                                                 |
-| 6.3.4        | `bcb09d4`                          | Filters as bitmap kernels.                                                                          |
-| 6.3.5        | `1825ac4`                          | Packed leaf keys and flat tallies. Partly done: see below.                                          |
-| 6.3.6, 6.3.7 | `c0570af`                          | Reorders that keep the tree; memory that comes back.                                                |
-| 6.3.8        | `7569740`                          | Narrower decimals and the browser's build flags.                                                    |
-| 6.3.9        | `fd59a02`                          | The limit in bytes.                                                                                 |
-| 6.4.1        | `3520cd1`, `f2658d4`               | Tabular digits on the canvas, at the DOM's sizes.                                                   |
-| 6.4.2        | `ddaa01f`                          | Whole device pixels, baselines at 1.25 and 1.5.                                                     |
-| 6.4.3        | `0a20957`                          | One draw per frame, three rows a notch.                                                             |
-| 6.4.4        | `c328d0b`, `a83ab6e`               | A scroll copies the pixels that stay.                                                               |
-| 6.4.5        | `1658748`                          | Rows past the scrollbar's reach.                                                                    |
-| 6.4.6        | `8c29a18`                          | Less work in a pass.                                                                                |
-| 6.4.7        | `eb05870`                          | Selection that does not count rows.                                                                 |
-| 6.4.8        | `634d304`                          | The charts' costs.                                                                                  |
-| 6.5.1        | `e257d8c`                          | Tokens for what opacity faked; a solid focus outline.                                               |
-| 6.5.2        | `755ec40`, `c46544b`               | Control sizes in whole pixels per density; compact is the stylesheet's base.                        |
-| 6.5.3        | `9b692b1`                          | `defineTheme` and `ThemeInputs`; `vp run @basis/ui#theme [new NAME]`.                               |
-| 6.5.4        | `ee2eeb5`                          | `checkTheme` in `vp check`; the default theme fixed to pass.                                        |
-| 6.5.5        | `dd19320`                          | The theme in the cookie and head script, `preferencesDomain`, following another app's change.       |
-| 6.5.6        | `731086d`                          | Parallax on `@basis/ui`'s theme, 13 dead tokens gone, rows by control size, `basis:themechange`.    |
-| 6.5.7        | `09342aa` to `abf4de5`             | The default's look, `desk` and `high-contrast`; every baseline in every theme.                      |
-| 6.5.8        | `afd85af`                          | The theme studio in the gallery on `@basis/ui/theming`; the demo's studio gone.                     |
-| 6.6.1        | `ecbf7ab`, `2106e37`, `780875f`    | Rich cells: bars, heat, badges, sparklines, links, rules; in the Excel export.                      |
-| 6.6.2        | `471d46a`                          | A context menu and cell events.                                                                     |
-| 6.6.3        | `6c9dfff`                          | `SavedViews`, `browserViewStore` and `apiViewStore`; its gallery section in every theme.            |
-| 6.6.4        | `d317e35`                          | Layouts an agent cannot mistype.                                                                    |
-| 6.6.5        | `fe29957`                          | States on the canvas and readable headers.                                                          |
-| 6.6.6        | `8e1064b`                          | Small charts say what their marks are.                                                              |
-| 6.7.1        | `1af39dc`                          | `Page`, shell slots and groups, scoped shortcuts, the demo in the shell, the shell's axe fixed.     |
-| 6.7.2        | `e5edd47`                          | `FilterBar`, its state in typed search parameters.                                                  |
-| 6.7.3        | `6f432c8`                          | `DataTable` controllable and fast at its cap; pages 50 rows by default.                             |
-| 6.7.4        | `9be1fcf`                          | `StatCard`: a figure, its change with arrow, sign and colour, its trend.                            |
-| 6.7.5        | `0845966`                          | `DatePicker`, `MonthPicker`; `DateRangePicker` typed, cleared, trailing presets.                    |
-| 6.7.6        | `0bfee2d`                          | Form fields bound to TanStack Form, `submitErrors`, `UnsavedChangesGuard`, `TypedConfirmDialog`.    |
-| 6.7.7        | `8d3eee6`, `a52d83f` and `f3d58c8` | `MultiSelect`, `NumberField`, `Toolbar`, `Tree`, `TreeSelect`; a list pasted into `SecurityPicker`. |
-| 6.7.8        | `b327628`                          | `DescriptionList`; `HeatCell` on the theme's scales, its ink measured per theme and mode.           |
-| 6.7.9        | `67544d9`                          | `Combobox` capped at 100 with a line to type to narrow; a long `Select` reports itself.             |
-| 6.7.10       | `369d655` and `f737a4b`            | Every props type exported; `basis/no-as-child`; Select's two sizes on every input.                  |
-| 6.8.10       | this commit                        | `build-a-page`, `show-data`, `verify-the-app` beside `drive-the-app`, in every app through sync.    |
-| 6.8.1        | `7e434e2`                          | `vp run docs NAME` and `--search`; the catalogue complete; README split; `CHANGELOG.md`.            |
-| 6.8.2        | `bc608c0`                          | Six lint limits loosened in app code; messages that name the fix.                                   |
-| 6.8.3        | `3d356fe`                          | The open doors closed, each an `ERROR` line.                                                        |
-| 6.8.4        | `5659229`, `b9e1088`               | `vp run verify`, `--json`; the fast commit hook and the push hook.                                  |
-| 6.8.5        | `9c22362`                          | `shot`'s network and axe reports, `--all`, `--compare`, `--selector`, `--step`.                     |
-| 6.8.6        | `5a4fb5f`                          | `vp run new table\|page\|form`, `vp run fixtures new\|check`.                                       |
-| 6.8.7        | `34ec6b2`                          | `checkRoutes` and `expectAccessible` in `@basis/ui/testing`.                                        |
-| 6.8.8        | `716c84d`                          | `vp run upgrade`, the changelog's format, codemods.                                                 |
-| 6.8.9        | `ccb961b`                          | CI makes an app from the packed template and verifies it.                                           |
-| 6.9          | in progress                        | `packages/showcase`, its ten pages on 1,000,000 rows; `BUILDING.md` lists what is fixed and left.   |
-
-Off the plan: `8358a51` gave the grid and pivot an `asOf` prop, asked for by ctzd, so the status bar shows the date the
-data is for and never the load time; `94343fc`, `8aaf718` and `e1c39b5` fixed CI.
 
 ### Remaining
 
@@ -91,28 +25,7 @@ Only **6.10**, the maintainer's, at the firm: left as written below. Steps 6.0 t
 basis's sample contract is pinned at its release, `v0.1.0` (`608b8b5`), and CI on `main` passed every job on
 2026-11-11 at `b6d32cf` (run 43138746759), and the nightly bench's last run, dispatched after its fix, passed.
 
-### How to work, as the maintainer decided on 2026-11-10
-
-These replace the plan's and the roadmap's rules on branches, worktrees and pull requests for the rest of Phase 6.
-
-- Work in the main checkout, on `main`. No branches, worktrees, pull requests or subagents.
-- One step at a time. Run its checks locally, commit, `git fetch && git rebase origin/main`, and `git push origin
-  HEAD:main`. Other sessions push to `main` too. Don't wait for CI between steps: check it once at the end.
-- After each push, run `~/dev/basis-ui-dist/pack.sh`, which packs the main checkout for ctzd's apps, and when a change
-  touches ctzd's surface (an API, a lint rule, a check, a behaviour an app sees), tell its session with `hc send t18
-  "…"`.
-- Keep the plan's other rules: a failing test first, a performance step bracketed by the harness with both figures in
-  its commit, a missed target recorded with its figure and reason, baselines regenerated only for intended changes, the
-  design edited in the same commit as a decision it changes, and each step marked "Built on …" in the roadmap.
-- `axe-core` and `@tanstack/react-virtual` are approved. Ask before any other dependency.
-- Screenshots, as the maintainer decided on 2026-11-11, replacing "baselines in every theme" wherever this plan says
-  it: parallax keeps baselines in the default theme alone, with at most one more for each other theme in each of the
-  grid's, pivot's, charts' and demo's suites, to show the theme is followed. A new feature gets a baseline only where a
-  test of the paint model or the DOM cannot hold it. A step records only the specs its change touches, never a whole
-  suite, and looks at a picture only where the eye is the only judge. The gallery's suite is cut to about a dozen
-  whole-page baselines.
-
-What the earlier steps learned about this machine:
+### What the earlier steps learned about this machine
 
 - `vp` is not on a script's `PATH`: `export PATH="$HOME/.local/share/vite-plus/bin:$PATH"`. After a pull, run `vp
   install` before committing, or the commit hook's type check fails on a dependency a step added.
@@ -235,9 +148,7 @@ test confirms it.
 
 ## Working rules
 
-For the rest of Phase 6, [How to work](#how-to-work-as-the-maintainer-decided-on-2026-11-10) above replaces the
-rules here on branches, worktrees and pull requests. [AGENTS.md](AGENTS.md) and the roadmap's rules for working in
-parallel apply otherwise. Beyond them:
+[AGENTS.md](AGENTS.md) and the roadmap's rules for working in parallel apply. Beyond them:
 
 - Read [docs/design.md](docs/design.md) first. A step that changes a decision edits the design in the same commit.
 - Other sessions push to `main`. Fetch before starting a step and again before pushing, and rebase onto
@@ -987,7 +898,7 @@ Each stays here until a step closes it.
 | 6.8.3    | ctzd's apps never run `sync --check`, so the drift check's locks on config and dependencies do not reach them.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | ctzd                                                                  |
 | 6.8.8    | The codemod `fetch-rule-name` renames a disable comment's rule to `basis/no-fetch`, which `basis/no-suppressions` (6.8.3) still refuses, so the app still fails, at one line that names the fix.                                                                                                                                                                                                                                                                                                                                                                                                                                                | Passed by the maintainer, 2026-11-13                                  |
 | 6.8.9    | Beyond the proof's copy, `vp create` appends `.env` lines to `.gitignore` with git, which the drift check reports, and writes agent files (Vite+ 1.5.0's source).                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | 1.8, on the registry                                                  |
-| 6.5.7    | Choices of look, recorded without the maintainer's review, for it: the default's neutral is a cool slate (hue 255, chroma 0.028) whose light page sits at L 0.971 under white cards; the brand is a deeper blue (hue 262, chroma 0.2), at L 0.475 light and 0.72 dark with dark text on it; amber's solid is L 0.81 with dark text, so the QA banner is amber; shadows are slate in light mode and black in dark; the focus ring sits 1 px off its control.                                                                                                                                                                                     | Passed by the maintainer, 2026-11-13                                  |
+| 6.5.7    | Choices of look, recorded without the maintainer's review, for it: the default's neutral is a cool slate (hue 255, chroma 0.028) whose light page sits at L 0.971 under white cards; the brand is a deeper blue (hue 262, chroma 0.2), at L 0.475 light and 0.72 dark with dark text on it; amber's solid is L 0.81 with dark text, so the QA banner is amber; shadows are slate in light mode and black in dark; the focus ring sits 1 px off its control.                                                                                                                                                                                     | Passed by the maintainer, 2026-11-13; superseded by step 8.1's theme  |
 | 6.5.7    | Choices of look beyond the theme's inputs, the same in every theme: table headings at `text-xs` in `muted-foreground`, row lines in `edge`, totals semibold; tabular figures on the body; icons at a 1.75 stroke.                                                                                                                                                                                                                                                                                                                                                                                                                               | Passed by the maintainer, 2026-11-13                                  |
 | 6.5.7    | `desk`: graphite near-black page, teal brand (hue 195), type a step smaller (13 px `text-sm`), radius 4 px, controls 24 to 28 px compact, almost no shadow, and a grey light mode. `high-contrast`: white and near-black pages, edges at border weight, muted text near 10:1, a 3 px focus ring 2 px off. Both are first drafts by screenshot.                                                                                                                                                                                                                                                                                                  | Passed by the maintainer, 2026-11-13                                  |
 | 6.5.7    | In `high-contrast`'s dark mode a secondary fill pressed returns to rest, as a status's tint does: steps 1 to 4 are its only fills, since step 5 is an edge there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                               | Passed by the maintainer, 2026-11-13                                  |
