@@ -35,7 +35,11 @@ const tooltipDelay = 400;
 interface AppShellProps {
   /** The app's name, at the top of the sidebar and in the browser's tab, after the page's title. */
   readonly appName: string;
-  /** The environment the app runs in, which a banner names; none unless set. */
+  /** The app's mark before its name at the top of the sidebar, such as an icon; the name's first letter unless set. */
+  readonly logo?: ReactNode;
+  /** The environment the app runs in; none unless set. Production takes the labelled bar across the top, which
+   * protects the user by its loudness; development and QA take a thin stripe in their colour, with a badge naming them
+   * beside the app's name. */
   readonly environment?: "dev" | "qa" | "prod" | undefined;
   /** Commands the palette offers beside the app's pages, each with its label, keywords, group, icon and shortcut. */
   readonly commands?: readonly PaletteCommand[] | undefined;
@@ -100,6 +104,21 @@ function usePageCrumbState(): PageCrumb {
   return useMemo(() => ({ crumb, setCrumb }), [crumb]);
 }
 
+/** The environment across the top: production's labelled bar, or a stripe for the rest, which the sidebar's badge
+ * names to the eye. The stripe stays the environment's name for assistive technology, since the sidebar's badge goes
+ * with the sidebar in a narrow window. */
+function EnvironmentTop({
+  environment,
+}: {
+  readonly environment: NonNullable<AppShellProps["environment"]>;
+}): ReactElement {
+  return environment === "prod" ? (
+    <EnvironmentBanner environment={environment} className="shrink-0" />
+  ) : (
+    <EnvironmentBanner environment={environment} variant="stripe" className="shrink-0" />
+  );
+}
+
 /** The layout of an app's pages: the sidebar built from the routes, in their groups, a header with the breadcrumbs,
  * the environment banner, Ctrl+K's command palette and `?`'s list of shortcuts. Make it the root route's component,
  * and put each route's content in a Page.
@@ -132,6 +151,7 @@ function usePageCrumbState(): PageCrumb {
  */
 function AppShell({
   appName,
+  logo,
   environment,
   commands,
   header,
@@ -149,12 +169,12 @@ function AppShell({
       <ShortcutProvider>
         <PageCrumbContext value={pageCrumb}>
           <div data-slot="app-shell" className="flex h-svh flex-col">
-            {environment === undefined ? null : (
-              <EnvironmentBanner environment={environment} className="shrink-0" />
-            )}
+            {environment === undefined ? null : <EnvironmentTop environment={environment} />}
             <SidebarProvider className="min-h-0 flex-1 contain-layout">
               <AppSidebar
                 appName={appName}
+                logo={logo}
+                environment={environment === "prod" ? undefined : environment}
                 header={sidebarHeader}
                 footer={sidebarFooter}
                 collapsible={collapsible}
