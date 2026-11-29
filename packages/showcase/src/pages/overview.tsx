@@ -1,11 +1,12 @@
 /* The overview: the desk's day in KPI cards with their trends, P&L by fund, exposure by sector and by rating as bar
- * charts of the rows the API sent, and the day's alerts. */
+ * charts of the rows the API sent, and the day's alerts, each group under a section header. */
 
 import { Chart } from "@basis/parallax";
 import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Badge,
   Card,
   CardContent,
   CardHeader,
@@ -13,6 +14,7 @@ import {
   ErrorAlert,
   Money,
   Page,
+  SectionHeader,
   Skeleton,
   StatCard,
   useTelemetry,
@@ -52,7 +54,7 @@ function BarCard({
 }): ReactElement {
   return (
     <Card size="sm" className="h-80">
-      <CardHeader>
+      <CardHeader variant="band">
         <CardTitle>{title}</CardTitle>
       </CardHeader>
       <CardContent className="flex min-h-0 flex-1 flex-col">
@@ -82,6 +84,10 @@ function OverviewBody({ overview }: { readonly overview: Overview }): ReactEleme
           <KpiCard key={kpi.id} kpi={kpi} />
         ))}
       </div>
+      <SectionHeader
+        title="P&L and exposure"
+        description="By fund, sector and rating, at the close."
+      />
       <div className="grid gap-4 lg:grid-cols-3">
         <BarCard title="P&L by fund" rows={overview.pnl_by_fund} x="fund" y="pnl_usd" />
         <BarCard
@@ -98,8 +104,13 @@ function OverviewBody({ overview }: { readonly overview: Overview }): ReactEleme
         />
       </div>
       <section aria-label="Alerts" className="flex flex-col gap-2">
+        <SectionHeader title="Alerts" count={overview.alerts.length} />
         {overview.alerts.map((alert: DeskAlert) => (
-          <Alert key={alert.id} variant={alertVariants[alert.severity]}>
+          <Alert
+            key={alert.id}
+            variant={alertVariants[alert.severity]}
+            appearance={alert.severity === "critical" ? "tinted" : "quiet"}
+          >
             <AlertTitle>{alert.title}</AlertTitle>
             <AlertDescription>{alert.detail}</AlertDescription>
           </Alert>
@@ -118,6 +129,12 @@ function OverviewPage(): ReactElement {
   return (
     <Page
       title="Overview"
+      eyebrow="Rates desk"
+      meta={
+        <Badge variant="success" dot>
+          Closed 30 Oct
+        </Badge>
+      }
       description="The desk's day on 30 October: its figures, P&L, exposure and alerts."
     >
       <ErrorAlert

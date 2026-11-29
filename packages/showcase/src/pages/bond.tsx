@@ -1,23 +1,30 @@
-/* A bond: its terms in a description list, its price at the close in 32nds, and its coupon schedule. */
+/* A bond: its figures in a strip, its terms in a description list, its identifiers to copy, its price at the close in
+ * 32nds, and its coupon schedule as a table and as a timeline of what is paid and what is to come. */
 
 import {
+  Badge,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
+  CopyButton,
   DataTable,
   DescriptionList,
   ErrorAlert,
   Formatted,
+  MetricStrip,
   Page,
   Price32,
+  SectionHeader,
   Skeleton,
+  Timeline,
 } from "@basis/ui";
-import type { DataTableColumn } from "@basis/ui";
+import type { DataTableColumn, TimelineEvent } from "@basis/ui";
 import { useParams } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
 import { displayFormats, useBond, useCoupons } from "#api/client.ts";
+import { businessDate } from "#data/datasets.ts";
 import type { Bond, CouponRow } from "#api/client.ts";
 
 const formats = displayFormats.Bond;
@@ -41,6 +48,50 @@ const couponColumns: readonly DataTableColumn<CouponRow>[] = [
   },
 ];
 
+/** The bond's figures at the close, in a strip above its terms. */
+function Figures({ bond }: { readonly bond: Bond }): ReactElement {
+  return (
+    <MetricStrip
+      metrics={[
+        { label: "Price", value: <Price32 value={bond.price} precision="quarters" /> },
+        { label: "Yield", value: <Formatted value={bond.yield} format={formats.yield} /> },
+        { label: "Spread", value: <Formatted value={bond.spread} format={formats.spread} /> },
+        {
+          label: "Duration",
+          value: <Formatted value={bond.duration} format={formats.duration} />,
+        },
+        {
+          label: "Outstanding",
+          value: <Formatted value={bond.amount_outstanding} format={formats.amount_outstanding} />,
+        },
+      ]}
+    />
+  );
+}
+
+/** The coupons around the business date: the last paid and the next to come, each a step on the timeline. */
+const shownCoupons = 6;
+
+function couponEvents(rows: readonly CouponRow[]): readonly TimelineEvent[] {
+  const next = rows.findIndex((row) => row.payment_date > businessDate);
+  const start = Math.max(0, (next === -1 ? rows.length : next) - shownCoupons / 2);
+  return rows.slice(start, start + shownCoupons).map((row) => {
+    const paid = row.payment_date <= businessDate;
+    return {
+      detail: (
+        <>
+          <Formatted value={row.amount_per_100} format={displayFormats.CouponRow.amount_per_100} />{" "}
+          per 100, accrued from {row.accrual_start}
+        </>
+      ),
+      event: paid ? "Coupon paid" : "Coupon due",
+      key: row.payment_date,
+      status: paid ? { label: "Paid", variant: "success" } : { label: "Due", variant: "info" },
+      time: row.payment_date,
+    };
+  });
+}
+
 function Terms({ bond }: { readonly bond: Bond }): ReactElement {
   return (
     <Card>
@@ -55,7 +106,15 @@ function Terms({ bond }: { readonly bond: Bond }): ReactElement {
           items={[
             { description: bond.issuer, term: "Issuer" },
             { description: `${bond.sector}, rated ${bond.rating}`, term: "Sector" },
-            { description: bond.isin, term: "ISIN" },
+            {
+              description: (
+                <span className="inline-flex items-center gap-1">
+                  {bond.isin}
+                  <CopyButton value={bond.isin} label="Copy the ISIN" />
+                </span>
+              ),
+              term: "ISIN",
+            },
             {
               description: <Formatted value={bond.coupon_rate} format={formats.coupon_rate} />,
               term: "Coupon",
@@ -91,6 +150,15 @@ function BondPage(): ReactElement {
   return (
     <Page
       title={`Bond ${cusip}`}
+      eyebrow={bond.data?.data.issuer}
+      meta={
+        <>
+          <CopyButton value={cusip} label="Copy the CUSIP" />
+          {bond.data === undefined ? undefined : (
+            <Badge variant="secondary">{bond.data.data.rating}</Badge>
+          )}
+        </>
+      }
       breadcrumb={bond.data?.data.issuer}
       description="Its terms, its close and its coupons."
     >
@@ -98,8 +166,22 @@ function BondPage(): ReactElement {
       {bond.data === undefined ? (
         <Skeleton className="h-40 w-full" />
       ) : (
-        <Terms bond={bond.data.data} />
+        <>
+          <Figures bond={bond.data.data} />
+          <Terms bond={bond.data.data} />
+        </>
       )}
+      {coupons.data === undefined ? undefined : (
+        <section aria-label="Coupons around the close" className="flex flex-col gap-2">
+          <SectionHeader title="Coupons around the close" level="h2" />
+          <Card>
+            <CardContent>
+              <Timeline events={couponEvents(coupons.data.data)} />
+            </CardContent>
+          </Card>
+        </section>
+      )}
+      <SectionHeader title="Coupon schedule" count={coupons.data?.data.length} />
       <DataTable
         columns={couponColumns}
         data={coupons.data?.data}
