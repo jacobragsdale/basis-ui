@@ -162,7 +162,8 @@ type FormAmountFieldProps = FormFieldProps &
 
 /** An amount, read by AmountInput, so `1mm` is 1,000,000; its value is AmountInput's, which `amountSchema()` checks.
  *
- * @use For a face amount, a quantity or a price in a form on TanStack Form.
+ * @use For a face amount, a quantity or a price in a form on TanStack Form, or, with `suffixes={rateSuffixes}`, a rate
+ * input, such as a yield or a spread typed in percent or basis points.
  * @see AmountInput, amountSchema, FormTextField
  */
 function FormAmountField({

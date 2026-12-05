@@ -217,6 +217,18 @@ describe("vp run docs, for a name or a search it cannot answer", () => {
     );
   });
 
+  test("suggests the entries that hold a name, and the page that mentions it most, for a name of another library", () => {
+    expect(docsError("Link")).toBe(
+      "ERROR there is no Link in the installed catalogue or docs: did you mean ButtonLink, BreadcrumbLink, PaginationLink, ui/using-the-components? Run vp run docs NAME with one, or vp run docs --search WORDS to find one by what it does.\n",
+    );
+  });
+
+  test("names the nearest icons for one it does not have, and the list of them", () => {
+    expect(docsError("ArrowLeftRightIcon")).toMatch(
+      /^ERROR @basis\/ui has no icon named ArrowLeftRightIcon: the nearest are ArrowRightIcon, ArrowUpRightIcon, ArrowLeftIcon, ArrowUpIcon, ArrowDownIcon; vp run docs icons lists all \d+ by group, and vp run docs NAME prints one\.\n$/u,
+    );
+  });
+
   test("says how to find one when no name is close", () => {
     expect(docsError("Xyzzyplugh")).toBe(
       "ERROR there is no Xyzzyplugh in the installed catalogue or docs: run vp run docs --search WORDS to find one by what it does, or vp run docs to list the pages and components.\n",
@@ -226,6 +238,9 @@ describe("vp run docs, for a name or a search it cannot answer", () => {
   test("names the fix for a search nothing matches, and for a search with no words", () => {
     expect(docsError("--search", "xyzzy plugh")).toBe(
       'ERROR nothing in the installed catalogue or docs matches every word of "xyzzy plugh": search with fewer or other words, or run vp run docs to list the pages and components.\n',
+    );
+    expect(docsError("--search", "arrow", "xyzzy")).toBe(
+      'ERROR nothing in the installed catalogue or docs matches every word of "arrow xyzzy": the closest, holding some of them, are arrowResponse, maxArrowBytes, ArrowUpIcon; print one with vp run docs NAME, search with fewer or other words, or run vp run docs to list the pages and components.\n',
     );
     expect(docsError("--search")).toBe(
       "ERROR vp run docs --search needs the words to find: run vp run docs, vp run docs NAME or vp run docs --search WORDS, each with --json if wanted.\n",

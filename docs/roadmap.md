@@ -1046,3 +1046,17 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `useMemo` 12 in `@basis/ui`'s source, 8 in parallax's and 2 in the gallery's, `useCallback` 5 and 4, `memo` 3 in
     `@basis/ui`'s and `useContext` 2 in the gallery's, with no `forwardRef` or React imported whole; its two
     `<X.Provider>` tags are Base UI's, which the rule passes.
+12. **9.16 Looking things up.** In 18 agent trials, 21 calls grepped the built files or the catalogue for an icon's
+    name, 34 printed `openapi.json`'s operations with a script, 13 read the built files for a prop's description that
+    `vp run docs` cut at about 60 characters, and the searches "gain loss", "percent input yield", "route filters
+    lazy", "fixture body match", `Link` and "Writing a fixture" found nothing, as `signed` found only sign-in. `vp run
+    docs icons` lists the icons by group, from the catalogue's new `iconGroups`, `vp run docs NAME` prints one by any
+    of its names, and a name it lacks fails with the nearest; `vp run docs api` lists the app's operations, and
+    `api/ID` prints one's parameters, body and responses one level down, with the generated client's names for it,
+    through the shared walk. The view of one entry prints each prop whole; a search reads props, README sections and
+    `###` subsections, icons and operations, ranks a prop's name above a mention, quotes what it matched, and one that
+    finds nothing names the closest entries; `AmountInput`'s and `FormAmountField`'s `@use` and the README's
+    `FilterBar` section gained the words the trials used. Each task's echoed command names its script through
+    `node_modules/@basis/ui`, so `vp run doctor`'s first line is 75 characters where it was 268 in a scratch app, and
+    verify's "Not recorded" line shows only when untracked files alone stop the record. Built on 2026-12-05. Not yet:
+    Vite+'s `⊘ cache disabled` after each command, which no setting turns off.

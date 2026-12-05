@@ -56,7 +56,7 @@ behaves alike, and a fix reaches all of them in one upgrade.
 | `vp run client-check`           | Whether the generated client still matches the repo's `openapi.json`: a task of its own, since an app cannot add a step to `vp check`                                                                                                                                                |
 | `vp run review`                 | A pull request's summary: the client's diff, the versions, the count of comments that turn a check off, the commit that was checked, and the verify runs that failed on the way to it; screenshot diffs, not yet                                                                     |
 | `vp run sync`, `vp run upgrade` | Rewrite the framework's files from the installed version; update `@basis/ui` on a clean tree, print the changelog between, sync, run the releases' codemods and check, `--dry-run` to see it, or `--continue` to finish it                                                           |
-| `vp run doctor`, `vp run docs`  | Check the desktop's setup and print the fix for each problem; print the installed version's docs: one entry of the catalogue, a search by purpose, or a README section                                                                                                               |
+| `vp run doctor`, `vp run docs`  | Check the desktop's setup and print the fix for each problem; print the installed version's docs: one entry of the catalogue, an icon, a README section, an operation of the app's API, or a search of them all                                                                      |
 
 `vp run upgrade` reads the new version's `CHANGELOG.md`, whose headings are `## Unreleased` and `## VERSION - DATE`,
 newest first, and runs the codemods it ships, each a module of `src/codemods/VERSION/` that turns an app's file into
@@ -168,11 +168,11 @@ It also needs four things built for it (roadmap steps 1.14 to 1.16):
   failing on a request nothing answers, an error the page reports, raises or logs, and axe's check;
 - a machine-readable catalogue, `@basis/ui/catalogue.json`, which a test keeps current, of everything both packages export: each component's name,
   purpose, when to use it and what goes with it, its props, those it takes from Base UI among them, with their docs and defaults, its variants and one
-  example per family; each hook and function with its signature; each type an entry names, with its fields, `LayoutInput`'s among them; and each
-  module. Every example compiles in an app, and every prop listed is checked against the component's own type. Parallax's entries are read from its
+  example per family; each hook and function with its signature; each type an entry names, with its fields, `LayoutInput`'s among them; each
+  module; and each icon, by group. Every example compiles in an app, and every prop listed is checked against the component's own type. Parallax's entries are read from its
   source when the catalogue is built, so `@basis/ui` never depends on parallax; the two release together, so they match. ctzd turns it into its agents'
-  reference, and `vp run docs NAME` prints one entry, as `vp run docs --search WORDS` finds one by purpose, so an agent reads 60 lines rather than the
-  whole file;
+  reference, and `vp run docs NAME` prints one entry, as `vp run docs --search WORDS` finds one by its name, purpose or props, so an agent reads one
+  entry rather than the whole file;
 - a check in this repo that configuration written by hand from the README keeps working;
 - lint and compiler errors that name the fix in their message, since in a ctzd app nobody reads the code.
 

@@ -3,24 +3,38 @@
  *   vp run docs                  the pages, the modules, and each family's main component
  *   vp run docs NAME             one component, hook, function, type or module from the installed catalogue,
  *                                @basis/ui/catalogue.json, such as `Select`, `numberText`, `DataTableColumn` or `dates`;
- *                                or a page: a README whole, as `ui` or `parallax`, one of its sections, as `ui/SLUG` or
- *                                SLUG alone, or the changelog, as `ui/changelog`
- *   vp run docs --search WORDS   the entries and pages whose name or purpose holds every word, best first
+ *                                an icon, such as `ArrowUpDownIcon`; a page: a README whole, as `ui` or `parallax`, one of
+ *                                its sections, as `ui/SLUG`, SLUG alone or its heading, a subsection, as
+ *                                `ui/SLUG/SUBSLUG` or its heading, or the changelog, as `ui/changelog`; or an operation
+ *                                of the app's API, as `api/ID` or ID alone
+ *   vp run docs icons            every icon, by group (docs-icons.ts)
+ *   vp run docs api              the operations in the app's openapi.json (docs-api.ts)
+ *   vp run docs --search WORDS   whatever holds every word, in its name, purpose, props or text, best first
  *
  * `--json` prints any of them as JSON. */
 
-import type { Catalogue } from "#catalogue/format.ts";
-
+import {
+  apiDocument,
+  apiJson,
+  apiListing,
+  apiSearchables,
+  operationJson,
+  operationText,
+} from "./docs-api.ts";
 import { cut, entryJson, entryText, width, wrap } from "./docs-entry.ts";
-import { docsOf } from "./docs-read.ts";
+import { iconJson, iconNamed, iconsJson, iconsText, iconText } from "./docs-icons.ts";
+import { docsOf, slugOf } from "./docs-read.ts";
 import type { Docs, Page } from "./docs-read.ts";
-import { entryNamed, search, suggestions } from "./docs-search.ts";
+import { pageSearchables, searchFor, unknownName } from "./docs-results.ts";
+import { catalogueSearchables, entryNamed, iconSearchables } from "./docs-catalogue.ts";
+import { searchable } from "./docs-search.ts";
+import type { Searchable } from "./docs-search.ts";
 import { readArgs } from "./task-args.ts";
 import type { TaskSpec } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 
 /** Each family's main component, the one its example is on, with what it is for. */
-function familyLines(catalogue: Catalogue): string[] {
+function familyLines({ catalogue }: Docs): string[] {
   const mains = catalogue.components.filter((component) => component.example !== undefined);
   const nameWidth = Math.max(...mains.map((component) => component.name.length));
   return mains.map((component) =>
@@ -28,26 +42,27 @@ function familyLines(catalogue: Catalogue): string[] {
   );
 }
 
-/** The list `vp run docs` prints. */
-function listing({ catalogue, pages, readmes }: Docs): string {
-  const idWidth = Math.max(...pages.map((page) => page.id.length));
-  const pageLines = readmes.flatMap((readme) => [
+/** The list `vp run docs` prints: each README's sections, the modules and each family's main component. */
+function listing(known: Docs): string {
+  const sections = known.pages.filter((page) => page.part !== "subsection");
+  const idWidth = Math.max(...sections.map((page) => page.id.length));
+  const pageLines = known.readmes.flatMap((readme) => [
     "",
     `${readme.label}:`,
-    ...pages
+    ...sections
       .filter((page) => page.id === readme.short || page.id.startsWith(`${readme.short}/`))
       .map((page) => `  ${page.id.padEnd(idWidth)}  ${page.title}`),
   ]);
   return [
     ...pageLines.slice(1),
     "",
-    ...wrap(`Modules: ${catalogue.modules.map((module) => module.name).join(", ")}.`),
+    ...wrap(`Modules: ${known.catalogue.modules.map((module) => module.name).join(", ")}.`),
     "",
     "Components, each family's main one:",
-    ...familyLines(catalogue),
+    ...familyLines(known),
     "",
     ...wrap(
-      "Print one with vp run docs NAME: a component, hook, function, type, module or page, such as vp run docs Select, vp run docs numberText or vp run docs ui/calling-the-api. Find one by what it does with vp run docs --search WORDS, such as vp run docs --search date range. Add --json for JSON.",
+      "Print one with vp run docs NAME: a component, hook, function, type, module, icon or page, such as vp run docs Select, vp run docs numberText or vp run docs ui/calling-the-api. vp run docs icons lists the icons, and vp run docs api the operations of the app's openapi.json. Find one by what it does with vp run docs --search WORDS, such as vp run docs --search date range. Add --json for JSON.",
     ),
   ].join("\n");
 }
@@ -72,19 +87,6 @@ function listingJson({ catalogue, pages }: Docs): string {
   );
 }
 
-/** The width of a search result's kind, the longest being `component`. */
-const kindWidth = 9;
-
-/** The error for a name the docs do not have, with the closest names they do. */
-function unknownName(known: Docs, name: string): TaskError {
-  const close = suggestions(known.catalogue, known.pages, name);
-  const offer =
-    close.length === 0
-      ? "run vp run docs --search WORDS to find one by what it does, or vp run docs to list the pages and components"
-      : `did you mean ${close.join(", ")}? Run vp run docs NAME with one, or vp run docs --search WORDS to find one by what it does`;
-  return new TaskError(`ERROR there is no ${name} in the installed catalogue or docs: ${offer}.`);
-}
-
 /** An entry from a package the app has not installed says so first. */
 function notInstalled(known: Docs, module: string): string {
   const pkg = module.startsWith("@basis/parallax") ? "@basis/parallax" : "@basis/ui";
@@ -93,58 +95,94 @@ function notInstalled(known: Docs, module: string): string {
     : `${pkg} is not installed in this app: add it with vp add ${pkg} to use this.\n\n`;
 }
 
-/** The page `name` names: by its id, or by its section's slug when only one package has that section. */
+/** The page `name` names: by its id's last part, as `calling-the-api`, or by its heading, as `Writing a fixture`, when
+ * only one page has it. */
 function pageNamed(pages: readonly Page[], name: string): Page | undefined {
-  const bySlug = pages.filter((page) => page.id.endsWith(`/${name}`));
-  return bySlug.length === 1 ? bySlug[0] : undefined;
+  for (const slug of [name, slugOf(name)]) {
+    const bySlug = pages.filter((page) => page.id.endsWith(`/${slug}`));
+    if (bySlug.length === 1) {
+      return bySlug[0];
+    }
+  }
+  return undefined;
 }
 
-/** `vp run docs NAME`. */
-function lookUp(known: Docs, name: string, json: boolean): string {
-  const exactPage = known.pages.find((page) => page.id === name);
-  const entry = exactPage === undefined ? entryNamed(known.catalogue, name) : undefined;
+/** `vp run docs icons`, `api` or `api/ID`, or `undefined` for any other name. */
+async function listNamed(known: Docs, name: string, json: boolean): Promise<string | undefined> {
+  if (name === "icons") {
+    return json ? iconsJson(known.catalogue) : iconsText(known.catalogue);
+  }
+  if (name === "api") {
+    return json ? apiJson(known.root) : apiListing(known.root);
+  }
+  if (name.startsWith("api/")) {
+    const id = name.slice("api/".length);
+    return json ? operationJson(known.root, id) : operationText(known.root, id);
+  }
+  return undefined;
+}
+
+/** The catalogue's entry or icon `name` names, printed, or `undefined` when it names neither. */
+function catalogueNamed(known: Docs, name: string, json: boolean): string | undefined {
+  const entry = entryNamed(known.catalogue, name);
   if (entry !== undefined) {
     const module = entry.kind === "module" ? entry.entry.name : entry.entry.module;
     return json
       ? entryJson(known.catalogue, entry)
       : `${notInstalled(known, module)}${entryText(known.catalogue, entry)}`;
   }
-  const page = exactPage ?? pageNamed(known.pages, name);
-  if (page === undefined) {
-    throw unknownName(known, name);
+  const icon = iconNamed(known.catalogue, name);
+  if (icon !== undefined) {
+    return json ? iconJson(icon) : iconText(known.catalogue, icon);
   }
-  return json ? JSON.stringify({ kind: "page", ...page }, undefined, 2) : page.text;
+  return undefined;
 }
 
-/** `vp run docs --search WORDS`. */
-function searchFor(known: Docs, text: string, json: boolean): string {
-  const found = search(known.catalogue, known.pages, text);
-  if (found.length === 0) {
-    throw new TaskError(
-      `ERROR nothing in the installed catalogue or docs matches every word of "${text}": search with fewer or other words, or run vp run docs to list the pages and components.`,
-    );
-  }
-  if (json) {
-    const results = found.map(({ item, score }) => ({
-      kind: item.kind,
-      module: item.module,
-      name: item.name,
-      purpose: item.purpose,
-      score,
-    }));
-    return JSON.stringify({ query: text, results }, undefined, 2);
-  }
-  const nameWidth = Math.max(...found.map(({ item }) => item.name.length));
+/** Everything a search reads: the catalogue's entries, the pages, the icons, and the API's operations. */
+function searchables(known: Docs): Searchable[] {
   return [
-    ...found.map(({ item }) =>
-      cut(
-        `  ${item.name.padEnd(nameWidth)}  ${item.kind.padEnd(kindWidth)}  ${item.purpose}`,
-        width,
-      ),
-    ),
-    "",
-    "Print one with vp run docs NAME.",
-  ].join("\n");
+    ...catalogueSearchables(known.catalogue),
+    ...pageSearchables(known.pages),
+    searchable({ kind: "page", module: "ui", name: "icons" }, [
+      "Every icon @basis/ui exports, by group, with its older names",
+    ]),
+    ...apiSearchables(known.root),
+    ...iconSearchables(known.catalogue),
+  ];
+}
+
+/** The page or the API's operation `name` names, printed, or `undefined` when it names neither. */
+async function pageOrOperation(
+  known: Docs,
+  name: string,
+  json: boolean,
+): Promise<string | undefined> {
+  const page = pageNamed(known.pages, name);
+  if (page !== undefined) {
+    return json ? JSON.stringify({ kind: "page", ...page }, undefined, 2) : page.text;
+  }
+  const api = apiDocument(known.root);
+  if (api?.operations.has(name) !== true) {
+    return undefined;
+  }
+  return json ? operationJson(known.root, name) : operationText(known.root, name);
+}
+
+/** `vp run docs NAME`: a page by its id first, then a list, an entry or an icon, then a page by its slug or heading,
+ * then an operation. */
+async function lookUp(known: Docs, name: string, json: boolean): Promise<string> {
+  const exactPage = known.pages.find((page) => page.id === name);
+  if (exactPage !== undefined) {
+    return json ? JSON.stringify({ kind: "page", ...exactPage }, undefined, 2) : exactPage.text;
+  }
+  const found =
+    (await listNamed(known, name, json)) ??
+    catalogueNamed(known, name, json) ??
+    (await pageOrOperation(known, name, json));
+  if (found === undefined) {
+    throw unknownName(searchables(known), name);
+  }
+  return found;
 }
 
 const usage =
@@ -183,7 +221,7 @@ async function docs(root: string, args: readonly string[]): Promise<string> {
   const asked = parse(args);
   const found = await docsOf(root);
   if (asked.search !== undefined) {
-    return searchFor(found, asked.search, asked.json);
+    return searchFor(searchables(found), asked.search, asked.json);
   }
   if (asked.name !== undefined) {
     return lookUp(found, asked.name, asked.json);

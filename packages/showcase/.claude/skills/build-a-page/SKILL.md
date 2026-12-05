@@ -18,12 +18,15 @@ vp run fixtures new book_trade --status 422             # an error's body, for t
 vp run fixtures check                                   # every fixture against openapi.json
 ```
 
-It prints what to run next. An operation the document lacks fails with the closest ids it has.
+It prints what to run next. An operation the document lacks fails with the closest ids it has. `vp run docs api`
+lists the operations, and `vp run docs api/ID` prints one's parameters, body and responses, with the client's hook
+and mock handler for it, so the document is never read by hand.
 
 ## Then make it the page asked for
 
 Look a component up before using it: `vp run docs Select` prints its purpose, props and an example, and `vp run docs
---search "date range"` finds one by purpose. The page is a `Page` with its title and actions. Reach for these first:
+--search "date range"` finds one by purpose; `vp run docs icons` lists the icons a route's `staticData` takes. The
+page is a `Page` with its title and actions. Reach for these first:
 
 | For                             | Use                                                                                                                            |
 | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |

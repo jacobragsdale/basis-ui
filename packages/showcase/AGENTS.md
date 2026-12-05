@@ -25,8 +25,9 @@ serve `dist/` from any static server that falls back to `index.html`, such as `v
 ## basis-ui
 
 This repo's `vite.config.ts` is `@basis/ui`'s preset, so it checks, builds and tests as every basis-ui app does, and
-`vp run docs` lists the docs of the installed version, `vp run docs PAGE` printing one. Every task's failure is one
-line that starts with `ERROR`, gives the reason and ends with the fix.
+`vp run docs` lists the docs of the installed version, `vp run docs PAGE` printing one, `vp run docs icons` the icons
+and `vp run docs api` the operations of `openapi.json`, `vp run docs api/ID` printing one's parameters, body and
+responses. Every task's failure is one line that starts with `ERROR`, gives the reason and ends with the fix.
 
 ### Checks
 
