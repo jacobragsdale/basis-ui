@@ -1,0 +1,26 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "get_bond",
+  "recorded_at": "2026-12-04T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/91282CJL6"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "cusip": "91282CJL6",
+      "isin": "US91282CJL62",
+      "issuer": "US Treasury",
+      "sector": "Treasury",
+      "coupon_rate": 0.04125,
+      "frequency": 2,
+      "issued": "2023-11-15",
+      "maturity": "2033-11-15",
+      "par_outstanding": 42000000000,
+      "price": 99.515625,
+      "yield": 0.04186
+    }
+  }
+}

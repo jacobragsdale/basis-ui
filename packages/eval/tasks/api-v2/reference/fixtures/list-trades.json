@@ -1,0 +1,120 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "list_trades",
+  "recorded_at": "2026-12-04T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/trades",
+    "query": {
+      "page": ["1"],
+      "page_size": ["50"]
+    }
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "items": [
+        {
+          "trade_id": 1001,
+          "trade_date": "2026-12-01",
+          "desk": "Rates",
+          "side": "Buy",
+          "cusip": "91282CJL6",
+          "issuer": "US Treasury",
+          "face": 25000000,
+          "price": 99.5,
+          "counterparty": "Northwind Securities",
+          "status": "Settled"
+        },
+        {
+          "trade_id": 1002,
+          "trade_date": "2026-12-01",
+          "desk": "Credit",
+          "side": "Sell",
+          "cusip": "037833DX5",
+          "issuer": "Apple Inc",
+          "face": 5000000,
+          "price": 95.75,
+          "counterparty": "Contoso Capital",
+          "status": "Settled"
+        },
+        {
+          "trade_id": 1003,
+          "trade_date": "2026-12-02",
+          "desk": "Munis",
+          "side": "Buy",
+          "cusip": "64971XQM3",
+          "issuer": "New York City",
+          "face": 2000000,
+          "price": 98.875,
+          "counterparty": "Fabrikam Partners",
+          "status": "Settled"
+        },
+        {
+          "trade_id": 1004,
+          "trade_date": "2026-12-02",
+          "desk": "Agency",
+          "side": "Sell",
+          "cusip": "3135G0X24",
+          "issuer": "Fannie Mae",
+          "face": 10000000,
+          "price": 92.40625,
+          "counterparty": "Northwind Securities",
+          "status": "Pending"
+        },
+        {
+          "trade_id": 1005,
+          "trade_date": "2026-12-03",
+          "desk": "Rates",
+          "side": "Sell",
+          "cusip": "912810TV0",
+          "issuer": "US Treasury",
+          "face": 15000000,
+          "price": 101.25,
+          "counterparty": "Contoso Capital",
+          "status": "Pending"
+        },
+        {
+          "trade_id": 1006,
+          "trade_date": "2026-12-03",
+          "desk": "Credit",
+          "side": "Buy",
+          "cusip": "46647PCH7",
+          "issuer": "JPMorgan Chase",
+          "face": 7500000,
+          "price": 100.65625,
+          "counterparty": "Fabrikam Partners",
+          "status": "Pending"
+        },
+        {
+          "trade_id": 1007,
+          "trade_date": "2026-12-04",
+          "desk": "Rates",
+          "side": "Buy",
+          "cusip": "912810TV0",
+          "issuer": "US Treasury",
+          "face": 50000000,
+          "price": 101.1875,
+          "counterparty": "Northwind Securities",
+          "status": "Pending"
+        },
+        {
+          "trade_id": 1008,
+          "trade_date": "2026-12-04",
+          "desk": "Credit",
+          "side": "Sell",
+          "cusip": "037833DX5",
+          "issuer": "Apple Inc",
+          "face": 3000000,
+          "price": 95.71875,
+          "counterparty": "Contoso Capital",
+          "status": "Cancelled"
+        }
+      ],
+      "page": 1,
+      "page_size": 50,
+      "total": 8
+    }
+  }
+}
