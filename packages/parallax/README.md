@@ -154,6 +154,11 @@ frame for rows already on screen redraws only the cells whose text changed.
 The user sorts by clicking a header, Shift adding a sort; resizes a column by
 dragging its header's edge, or fits it with a double click there; moves a column
 by dragging its header, and groups by it by dropping it on the group panel; and
+searches the text columns from the toolbar, whose box sends the layout's
+`search` once typing pauses for 150 ms, or at once on Enter, on clearing the
+box or on leaving it, so `onLayoutChange` gets one layout for a word rather
+than one for each key, and a search the app sets in `layout` replaces what the
+box shows; and
 opens a column's menu from its header's funnel or with Alt+Down, for sorting,
 the column's filter of values or a condition, hiding, pinning, fitting,
 grouping, a title and a total. A condition is read as the column shows its

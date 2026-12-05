@@ -1,6 +1,6 @@
 /* The grid's toolbar: a search box, a chip for each filter with Clear all, Expand all and Collapse all for a pivot's
  * groups, Columns and Totals, Export, and Maximize. Each edit goes out as a new layout; the toolbar keeps no state of
- * its own. */
+ * its own but the search box's text, which goes out once typing pauses. */
 
 import { Button, ChevronsDownUpIcon, ChevronsUpDownIcon } from "@basis/ui";
 import type { ReactNode, Ref } from "react";
