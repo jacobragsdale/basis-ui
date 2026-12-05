@@ -44,7 +44,11 @@ interface Scaffold {
   /** The type of a row, of the detail or of the form's body: the model's name, or a type derived from the call. */
   readonly model: { readonly name: string; readonly derived: boolean };
   readonly fields: Fields;
+  /** The fixture of the operation's success the test answers with: one in `fixtures/`, or one made from the schema. */
   readonly fixture: NewFixture;
+  /** A form's refusal, where its operation declares a 422: the problem, from a fixture of it or made from the schema,
+   * and the generated handler that answers with it, as `getBookTradeMockHandler422`. */
+  readonly refusal: { readonly fixture: NewFixture; readonly handler: string } | undefined;
 }
 
 /** The files a scaffold writes, by their names from the app's root. */

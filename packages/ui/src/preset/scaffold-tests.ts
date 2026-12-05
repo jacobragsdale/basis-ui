@@ -1,25 +1,53 @@
 /* The test `vp run new` writes beside a page: written with @basis/ui/testing, so it runs in Chromium and in a Node DOM,
  * with the API answered by the generated client's handler with the body the fixture holds. A table's test finds the
- * table and its first text, a page's its heading and first text, and a form's fills each field from the fixture's
- * request, submits, and checks what was sent. */
+ * table and a cell of the first row, a page's its heading and a value, each by text no other cell or line shows; a
+ * form's is scaffold-form-test.ts'. */
 
 import { literalOf } from "./scaffold-fields.ts";
-import { buttonText, emptiness, formFields } from "./scaffold-form.ts";
 import type { Field } from "./scaffold-fields.ts";
 import { opening } from "./scaffold-plan.ts";
 import type { Scaffold } from "./scaffold-plan.ts";
 
-/** The text the page shows of the first text field the response holds, if it holds one. */
-function firstText(scaffold: Scaffold, body: unknown): string | undefined {
-  const value: unknown = Array.isArray(body) ? body[0] : body;
-  const named = scaffold.fields.fields.find(
-    ({ kind, required }) => required && (kind === "text" || kind === "choice"),
-  );
-  if (named === undefined || typeof value !== "object" || value === null) {
-    return undefined;
+/** A JSON object's entries, or none for any other value. */
+function entriesOf(value: unknown): readonly (readonly [string, unknown])[] {
+  return typeof value === "object" && value !== null && !Array.isArray(value)
+    ? Object.entries(value)
+    : [];
+}
+
+/** The text a view shows of a field of a row: a text's or a choice's value as it is. */
+function shownText(field: Field, row: unknown): string | undefined {
+  const value: unknown = entriesOf(row).find(([name]) => name === field.name)?.[1];
+  return (field.kind === "text" || field.kind === "choice") &&
+    typeof value === "string" &&
+    value !== ""
+    ? value
+    : undefined;
+}
+
+/** What the test finds of the first row: the first text the page shows of a required text or choice field that no
+ * other cell or line shows, as a row's id where the desk repeats from row to row, so the query finds one element on
+ * any fixture; else the first one shown at all, which the test then finds among several. */
+function firstText(
+  scaffold: Scaffold,
+  body: unknown,
+): { readonly text: string; readonly unique: boolean } | undefined {
+  const rows: readonly unknown[] = Array.isArray(body) ? body : [body];
+  const { fields } = scaffold.fields;
+  const shown = [
+    scaffold.title,
+    ...(scaffold.kind === "page" ? fields.map(({ label }) => label) : []),
+    ...rows.flatMap((row) => fields.flatMap((field) => shownText(field, row) ?? [])),
+  ];
+  const texts = fields
+    .filter(({ required }) => required)
+    .flatMap((field) => shownText(field, rows[0]) ?? []);
+  const unique = texts.find((text) => shown.filter((other) => other === text).length === 1);
+  if (unique !== undefined) {
+    return { text: unique, unique: true };
   }
-  const text: unknown = Object.entries(value).find(([name]) => name === named.name)?.[1];
-  return typeof text === "string" && text !== "" ? text : undefined;
+  const [first] = texts;
+  return first === undefined ? undefined : { text: first, unique: false };
 }
 
 function responseBody(scaffold: Scaffold): unknown {
@@ -32,12 +60,27 @@ function header(scaffold: Scaffold, kind: string): string {
   );
 }
 
+/** The line that finds the first row's text: the one element that shows it, or every one where several do. */
+function findLine(
+  table: boolean,
+  { text, unique }: { readonly text: string; readonly unique: boolean },
+): string {
+  const quoted = JSON.stringify(text);
+  if (table) {
+    return unique
+      ? `  expect(await screen.findByRole("cell", { name: ${quoted} })).toBeTruthy();`
+      : `  expect(await screen.findAllByRole("cell", { name: ${quoted} })).not.toHaveLength(0);`;
+  }
+  return unique
+    ? `  expect(await screen.findByText(${quoted})).toBeTruthy();`
+    : `  expect(await screen.findAllByText(${quoted})).not.toHaveLength(0);`;
+}
+
 /** A table's or a page's test. */
 function viewTest(scaffold: Scaffold): string {
   const body = responseBody(scaffold);
-  const text = firstText(scaffold, body);
+  const found = firstText(scaffold, body);
   const table = scaffold.kind === "table";
-  const role = table ? "cell" : undefined;
   const finds = [
     `  expect(await screen.findByRole("heading", { name: ${JSON.stringify(scaffold.title)} })).toBeTruthy();`,
   ];
@@ -46,12 +89,8 @@ function viewTest(scaffold: Scaffold): string {
       `  expect(await screen.findByRole("table", { name: ${JSON.stringify(scaffold.title)} })).toBeTruthy();`,
     );
   }
-  if (text !== undefined) {
-    finds.push(
-      role === undefined
-        ? `  expect(await screen.findByText(${JSON.stringify(text)})).toBeTruthy();`
-        : `  expect(await screen.findByRole("cell", { name: ${JSON.stringify(text)} })).toBeTruthy();`,
-    );
+  if (found !== undefined) {
+    finds.push(findLine(table, found));
   }
   return `${header(scaffold, scaffold.kind)}
 
@@ -74,102 +113,4 @@ ${finds.join("\n")}
 `;
 }
 
-/** What the form sends for a field the test leaves as it starts: a required flag unticked, a required choice's first
- * option, `null` for a field that may be null, and nothing for one the body may leave out. */
-function startingValue(field: Field): readonly (readonly [string, unknown])[] {
-  const empty = emptiness(field);
-  if (empty === "optional") {
-    return [];
-  }
-  if (empty === "nullable") {
-    return [[field.name, null]];
-  }
-  return [[field.name, field.kind === "boolean" ? false : (field.options[0] ?? null)]];
-}
-
-/** Whether the test fills a field with `value`: it is given, and for a flag, ticked. */
-function fills(field: Field, value: unknown): boolean {
-  return value !== undefined && value !== null && (field.kind !== "boolean" || value === true);
-}
-
-/** What the form sends once the test has filled each field the fixture's request gives a value. */
-function sentBody(fields: readonly Field[], values: ReadonlyMap<string, unknown>): unknown {
-  return Object.fromEntries(
-    fields.flatMap((field) => {
-      const value = values.get(field.name);
-      return value === undefined || value === null ? startingValue(field) : [[field.name, value]];
-    }),
-  );
-}
-
-/** The step that fills a field with the value the fixture's request gives it, as a function `inTurn` takes. */
-function fillStep(field: Field, value: unknown): string {
-  const label = JSON.stringify(field.label);
-  if (field.kind === "boolean") {
-    return `    async () => user.click(screen.getByRole("checkbox", { name: ${label} })),`;
-  }
-  if (field.kind === "choice") {
-    return `    async () => user.selectOptions(screen.getByLabelText(${label}), ${JSON.stringify(value)}),`;
-  }
-  const typed = `user.type(screen.getByLabelText(${label}), ${JSON.stringify(String(value))})`;
-  // A date is taken as the field is left.
-  return field.kind === "date"
-    ? `    async () => {\n      await ${typed};\n      await user.tab();\n    },`
-    : `    async () => ${typed},`;
-}
-
-/* Each step taken once the one before has finished, so that a form of many fields stays one test of few statements. */
-const inTurnLines = `/** Takes each step once the one before has finished. */
-async function inTurn(steps: readonly (() => Promise<unknown>)[]): Promise<void> {
-  const [step, ...rest] = steps;
-  if (step !== undefined) {
-    await step();
-    await inTurn(rest);
-  }
-}`;
-
-/** A form's test. */
-function formTest(scaffold: Scaffold): string {
-  const sent = scaffold.fixture.request.body;
-  const values =
-    typeof sent === "object" && sent !== null
-      ? new Map(Object.entries(sent))
-      : new Map<string, unknown>();
-  const fields = formFields(scaffold);
-  const steps = fields
-    .filter((field) => fills(field, values.get(field.name)))
-    .map((field) => fillStep(field, values.get(field.name)));
-  return `${header(scaffold, "form")}
-
-import { mockApi, renderApp, screen, userEvent } from "@basis/ui/testing";
-import { afterAll, expect, test } from "vite-plus/test";
-
-import { ${scaffold.client.handler} } from "#api/mocks.ts";
-import { routeTree } from "#routes.ts";
-
-const sent: unknown[] = [];
-
-const api = await mockApi(
-  ${scaffold.client.handler}(async ({ request }) => {
-    sent.push(await request.json());
-    return ${literalOf(responseBody(scaffold))};
-  }),
-);
-
-afterAll(async () => {
-  await api.close();
-});
-${steps.length === 0 ? "" : `\n${inTurnLines}\n`}
-test(${JSON.stringify(`the ${scaffold.title.toLowerCase()} form sends what it is given`)}, async () => {
-  renderApp(routeTree, ${JSON.stringify(scaffold.openPath)});
-  const user = userEvent.setup();
-  await screen.findByRole("form", { name: ${JSON.stringify(scaffold.title)} });
-${steps.length === 0 ? "" : `  await inTurn([\n${steps.join("\n")}\n  ]);\n`}
-  await user.click(screen.getByRole("button", { name: ${JSON.stringify(buttonText(scaffold))} }));
-  expect(await screen.findByText(${JSON.stringify(`${scaffold.title}: sent`)})).toBeTruthy();
-  expect(sent).toStrictEqual([${literalOf(sentBody(fields, values))}]);
-});
-`;
-}
-
-export { formTest, viewTest };
+export { entriesOf, header, responseBody, viewTest };

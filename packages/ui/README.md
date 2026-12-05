@@ -144,8 +144,11 @@ To set the app up:
    that breaks the rules of React with an `ERROR` line naming the fix above the compiler's own text, Tailwind, and the head script: an inline `<script>` that `vp dev` and `vp build`
    write at the end of `index.html`'s `<head>`, which applies the stored mode, density, motion and theme before the first paint. Its
    text is `headScript`, exported from `@basis/ui`; the app keeps no copy of it. In `vp test` it also has Vite
-   pre-bundle what every module under `src/` imports before the tests start, so no dependency that only app code
-   imports is found mid-run, which would reload the test pages under the tests. In `vp dev` it serves the app on a
+   pre-bundle what every module under `src/` imports before the tests start, and names each of those packages and
+   their modules in `optimizeDeps.include`, so a page's first import of one, such as `@tanstack/react-form` in a form
+   or `@basis/ui/dates`, changes the hash Vite keeps its pre-bundled files under and is bundled before the next run's
+   tests start. Found mid-run, it would reload the test pages under the tests onto a second copy of React, and the
+   first run after the new page would fail with `Cannot read properties of null (reading 'useId')`. In `vp dev` it serves the app on a
    port of its own and in fixture mode, as [Running the app in fixture mode](#running-the-app-in-fixture-mode) says.
    `basisTest()` runs `vp test` in headless Chromium through Playwright.
 
@@ -548,26 +551,43 @@ checks rather than from a blank file:
 
 ```sh
 vp run new table positions --operation list_positions   # a DataTable of the rows a GET answers
-vp run new page bond --operation bond                   # a card of the fields a GET answers
+vp run new page bond --operation bond --path '/bonds/$security'   # a card of the fields a GET answers
 vp run new form new-trade --operation book_trade        # a form for the body an operation takes
 ```
 
 Each writes four things: `src/pages/NAME.tsx`; its test, `src/pages/NAME.test.ts`, written with `@basis/ui/testing`
 and served the fixture's body by the generated client's handler; `fixtures/NAME.json`, whose body the schema accepts,
-unless a fixture in `fixtures/` answers that request already, whose body the test then takes, so a fixture written by
-hand unblocks a schema no example can be made from; and the route `/NAME` in `src/routes.ts`, with a segment for each
-path parameter, as `/bond/$security`, its page loaded with `lazyRouteComponent`, added to the root's own children. The
+unless a fixture in `fixtures/` answers the operation with a 2xx already, whose body the test then takes and whose path
+parameters the page opens at, so a page of a bond opens at a committed bond's fixture rather than a placeholder, and a
+fixture written by hand unblocks a schema no example can be made from; and the route in `src/routes.ts`, `/NAME` with a
+segment for each path parameter, as `/bond/$security`, or the path `--path` gives, as `/bonds/$security`, which names
+each of the operation's path parameters, its page loaded with `lazyRouteComponent`, added to the root's own children. A
+route with no parameter, which the sidebar lists, takes a plain icon of its kind, `TableIcon`, `InfoIcon` or
+`SquarePenIcon`, with a comment that `vp run docs icons` lists the others. The
 router gives a parameter as text, so the page passes it to the hook as the API declares it: a number through
 `Number(...)`, a choice through a function that names the choices, and text as it is. Each page is a `Page`, titled by
 NAME. A table has a column for each field of a row, and a page a line for each field, each number shown by the display
-format the API declares, through `displayFormats`. A table names a row by its `id`, else by every field whose name says
+format the API declares, through `displayFormats`, a page's in a `DescriptionList`, and a date or an instant through
+`DateTime`. A label is the schema's `title` as written, as `CUSIP`, unless it is only the name in Title Case, as
+Pydantic writes `Security Id`, when it is made from the name with identifiers and codes in capitals, `Security ID`. A
+table's test finds the first row by a cell no other row shows, so it passes on a fixture whose rows share a desk. A table names a row by its `id`, else by every field whose name says
 it holds an identifier, as a position's book and security; with none, by the whole row, which its comment says to
 replace with the row's key. A form has a field for each value the body takes, on `@basis/ui`'s form fields: an amount
-in `FormAmountField`, a date in `FormDateField`, a choice in `FormSelectField`, a flag in `FormCheckboxField`, text in
-`FormTextField`, each `optional` or `nullable` as the body declares it; its schema is the generated one, a field left
-empty that the body may leave out is not sent, a 422 lands on the fields it names, and a success raises a toast. A
-field that holds an object or a list, and a flag the body does not require, is left out, and the page's opening comment
-names it. A form imports `@tanstack/react-form`, which the template holds; in an app without it, the next steps name
+in `FormAmountField`, a rate, by a `pct` or `bps` display format or, with none, a name `rate`, `yield` or `coupon`,
+in `FormAmountField` with `rateSuffixes`, typed `4.25%` or `425bp`, a Treasury price in 32nds, which `x-basis-format`'s `price32` declares, in `FormPrice32Field`, a
+date in `FormDateField`, a time of day, `format: time`, in `FormTimeField` with its seconds, a choice in
+`FormSelectField`, a list of an enum's values in `FormMultiSelectField`, a flag in `FormCheckboxField`, text in
+`FormTextField`, and text of several lines, a `maxLength` over 200 or, with none, a name ending in notes, comment or
+remarks, in `FormTextareaField`, each `optional` or `nullable` as the body declares it; its schema is the generated
+one, a field left empty that the body may leave out is not sent, a 422 lands on the fields it names, and a success
+raises a toast. A table and a page show a list of choices as text, its values joined by commas. A field that holds an
+object or a list of anything but an enum's values, and a flag the body does not require, is left out, and the page's
+opening comment names it. A form's test sends what its fixture of success holds on the success's handler, and, where
+the operation declares a 422, a second test answers with the 422 fixture's problem, or one made from the schema, on
+`get<Operation>MockHandler422` and finds its first error on the page. Where `fixtures/` holds only a refusal of the
+request, it writes the success beside it and gives the refusal its own body as `request.body_match`, so fixture mode
+answers that body with the refusal and any other with the success. A form's test finds each field within the form, so a field whose label is the page's title,
+as a page `settle` with a field `settle`, is not taken for the form. A form imports `@tanstack/react-form`, which the template holds; in an app without it, the next steps name
 `vp add @tanstack/react-form`. Then it prints what to run next:
 
 ```text
@@ -847,7 +867,7 @@ A route's test fails with one `ERROR` line, naming the page and ending with the 
 ```text
 ERROR /trades: No fixture or generated handler answers GET /trades: add a fixture of it to fixtures/, or run vp run client-pull if the API has gained the route.
 ERROR /positions: GET /positions?desk=US was answered by orval's generated handler, whose made-up data proves nothing about the page: run vp run fixtures new positions, then make its request GET /positions?desk=US, as the page asks, with values like the API's.
-ERROR /books/$book: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a GET its page makes, or name a sample in checkRoutes' params, as checkRoutes(routeTree, { params: { "/books/$book": { name: "VALUE" } } }).
+ERROR /books/$book: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a request its page makes, or name a sample in checkRoutes' params, as checkRoutes(routeTree, { params: { "/books/$book": { name: "VALUE" } } }).
 ERROR /bonds/US0000000000: reported an error from its query /bonds/US0000000000, the API answered 404 No bond has that ISIN (No bond has the ISIN US0000000000.): answer the request with a fixture that succeeds, or name another sample in checkRoutes' params.
 ERROR /boom: reported an error from its route, whose error component caught it, Error: The page broke.: fix the code that threw.
 ERROR /toast: raised an error toast as it opened, "Something went wrong: The save failed.": a page opens without one, so answer what it asks with a fixture that succeeds, or fix the code that raised it.
@@ -868,8 +888,10 @@ A route with a parameter, such as `/bonds/$security`, opens at a sample taken fr
 with a 2xx, the first in file order. That is the first fixture whose path the route matches, such as
 `GET /bonds/US91282CRF04`. Failing that, it is the first whose operation in `openapi.json` takes path parameters with
 the route's names: `vp run new` names a route's parameters after its operation's, so its
-`/bond-terms/$security` opens at the `security` of `GET /bonds/{security}`. Name a sample where no fixture gives one,
-or to choose another:
+`/bond-terms/$security` opens at the `security` of `GET /bonds/{security}`. Failing a `GET`, it is the first fixture
+of another method answered with a 2xx whose operation takes them, so the form `vp run new form` writes at
+`/book-trade/$deskId` opens at the desk of its own fixture of `POST /desks/{desk_id}/trades`. Name a sample where no
+fixture gives one, or to choose another:
 
 ```ts
 checkRoutes(routeTree, { params: { "/books/$book": { book: "RATES" } } });
@@ -1290,7 +1312,11 @@ import { z } from "zod";
 
 // The body's schema as orval generates it, here by hand, with the amount's own: in an app,
 // `SettlementRequest.extend({ face: amountSchema() })`. Its shape names the fields a 422 may land on.
-const settlementForm = z.object({ security_id: z.string().length(12), face: amountSchema() });
+const isinLength = 12;
+const settlementForm = z.object({
+  security_id: z.string().length(isinLength),
+  face: amountSchema(),
+});
 // Typed by the schema's input, so `face` holds an amount, which starts empty.
 const empty: z.input<typeof settlementForm> = { face: null, security_id: "" };
 const form = useForm({
@@ -2096,7 +2122,10 @@ import { searchIssuers } from "#api/client.ts";
   <FieldLabel htmlFor="issuer">Issuer</FieldLabel>
   <EntityPicker
     id="issuer"
-    search={async (text, signal) => (await searchIssuers({ q: text }, { signal })).data}
+    search={async (text, signal) => {
+      const found = await searchIssuers({ name: text }, { signal });
+      return found.data;
+    }}
     itemKey={(issuer) => issuer.id}
     itemLabel={(issuer) => issuer.name}
     onValueChange={setIssuer}
@@ -2124,9 +2153,10 @@ handed only those kinds, typed so: `kinds={["cusip"]}` hands it a `SecurityIdent
 ```tsx
 <SecurityPicker
   id="security"
-  search={async (identifier, signal) =>
-    (await findSecurities({ [identifier.kind]: identifier.value }, { signal })).data
-  }
+  search={async (identifier, signal) => {
+    const found = await findSecurities({ [identifier.kind]: identifier.value }, { signal });
+    return found.data;
+  }}
   itemKey={(security) => security.cusip}
   itemLabel={(security) => security.description}
 />

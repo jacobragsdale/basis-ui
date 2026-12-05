@@ -1,7 +1,7 @@
 /* A second OpenAPI document for the scaffolder's tests, unlike the example's in each way the review of 2026-11-13
  * found the scaffolder to fail: integer and enum path parameters, optional and nullable fields, a description with
- * quotes and braces, a summary with an apostrophe, a body with its own example, `format: time`, a list whose rows
- * have no unique column, a component whose name orval rewrites, and response properties left out of required. Its problem schemas are basis's, from the
+ * quotes and braces, a summary with an apostrophe, a body with its own example, `format: time`, a list of an enum's
+ * values, a price in 32nds, long text, a list whose rows have no unique column, a component whose name orval rewrites, and response properties left out of required. Its problem schemas are basis's, from the
  * example's document. */
 
 import { readFileSync } from "node:fs";
@@ -101,6 +101,8 @@ const deskDocument = {
           notes: { title: "Notes", type: "string" },
           price: { anyOf: [{ type: "number" }, { type: "null" }], title: "Price" },
           quantity: { title: "Quantity", type: "integer" },
+          // A date, which a page shows through DateTime, and one the API may leave out.
+          settled: { format: "date", title: "Settled", type: "string" },
           side,
           trade_id: { title: "Trade Id", type: "integer" },
         },
@@ -108,33 +110,64 @@ const deskDocument = {
         title: "Trade",
         type: "object",
       },
+      Book: { enum: ["RATES", "CREDIT", "AGENCY"], title: "Book", type: "string" },
+      /* Each kind of field step 9.7's form fields hold: a time (`format: time`), a list of an enum's values, a price in
+       * 32nds (`x-basis-format`'s `price32`), and text of several lines, by its name (`notes`) and by its
+       * `maxLength` (`instructions`). Its example names the books out of their order, which the form keeps. */
       TradeRequest: {
         examples: [
           {
+            books: ["CREDIT", "RATES"],
             confirm: true,
+            cusip: "91282CJL6",
             cutoff: "16:00:00",
             notes: "The desk's own",
+            price: 99.515625,
             quantity: 5000,
             settle: "2026-11-16",
             side: "SELL",
+            yield: 0.0425,
           },
         ],
         properties: {
+          books: {
+            items: { $ref: "#/components/schemas/Book" },
+            title: "Books",
+            type: "array",
+          },
           confirm: { title: "Confirm", type: "boolean" },
+          // A title in capitals, which the label keeps, and one Pydantic made, whose ID the label writes in capitals.
+          cusip: { title: "CUSIP", type: "string" },
           cutoff: { format: "time", title: "Cutoff", type: "string" },
+          instructions: { maxLength: 500, title: "Instructions", type: "string" },
           limit_price: {
             anyOf: [{ type: "number" }, { type: "null" }],
             title: "Limit Price",
           },
           notes: { title: "P&L Note", type: "string" },
+          price: { title: "Price", type: "number", "x-basis-format": { kind: "price32" } },
           quantity: { minimum: 1, title: "Quantity", type: "integer" },
           settle: { format: "date", title: "Settle", type: "string" },
           side: {
             $ref: "#/components/schemas/Side",
             description: 'The side of the trade, "BUY" or "SELL", as {side} reads it <here>.',
           },
+          trader_id: { title: "Trader Id", type: "string" },
+          // A rate, a fraction its display format shows as a percentage, typed in percent or basis points.
+          yield: { title: "Yield", type: "number", "x-basis-format": { decimals: 3, kind: "pct" } },
         },
-        required: ["side", "quantity", "settle", "cutoff", "confirm", "limit_price"],
+        required: [
+          "side",
+          "quantity",
+          "settle",
+          "cutoff",
+          "confirm",
+          "limit_price",
+          "books",
+          "price",
+          "cusip",
+          "yield",
+        ],
         title: "TradeRequest",
         type: "object",
       },

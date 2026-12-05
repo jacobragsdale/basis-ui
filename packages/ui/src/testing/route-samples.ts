@@ -6,7 +6,9 @@
  *    is all of before one whose path it begins;
  * 2. else the first whose operation, by the app's `openapi.json`, takes a path parameter of each name the route's
  *    does, as `vp run new` names a route's parameters, so `/bond-terms/$security` opens at the `security` of a fixture
- *    of `GET /bonds/{security}`.
+ *    of `GET /bonds/{security}`; failing a `GET`, a fixture of another method answered with a 2xx, so the form
+ *    `vp run new form` writes at `/book-trade/$deskId` opens at the `desk_id` of its own fixture of
+ *    `POST /desks/{desk_id}/trades`.
  *
  * A path no sample is found for fails, with an `ERROR` line that says how to give one, unless `checkRoutes`' `skip`
  * names it, with the reason it is not opened. */
@@ -150,10 +152,15 @@ function valuesFrom(
 const ok = 200;
 const lastOk = 299;
 
-/** Whether a fixture answers a page's `GET` with success. */
-function answersAPage({ record }: LoadedFixture): boolean {
+/** Whether a fixture answers its request with success. */
+function succeeds({ record }: LoadedFixture): boolean {
   const { status } = record.response;
-  return record.request.method === "GET" && status >= ok && status <= lastOk;
+  return status >= ok && status <= lastOk;
+}
+
+/** Whether a fixture answers a page's `GET` with success. */
+function answersAPage(fixture: LoadedFixture): boolean {
+  return fixture.record.request.method === "GET" && succeeds(fixture);
 }
 
 /** The sample the fixture `answering` gives `route` by its operation's path parameters, if they name each of the
@@ -176,13 +183,15 @@ function byName(
 }
 
 /** The sample a fixture gives `route`: one whose path the route is all of, else one whose path it begins, else one
- * whose operation's path parameters name the route's. */
+ * whose operation's path parameters name the route's, a `GET`'s before another method's, since a form's page makes
+ * no `GET` and its parameter is the one its own request takes. */
 function fromFixtures(
   route: string,
   { fixtures, parameters = {} }: SampleSources,
 ): { readonly path: string; readonly file: string } | undefined {
   const segments = segmentsOf(route);
   const answering = fixtures.filter((fixture) => answersAPage(fixture));
+  const sending = fixtures.filter((fixture) => succeeds(fixture) && !answersAPage(fixture));
   const found = answering.flatMap((fixture) => {
     const matched = valuesFrom(segments, fixture.record.request.path);
     const path = matched === undefined ? undefined : filled(route, matched.values);
@@ -190,7 +199,11 @@ function fromFixtures(
       ? []
       : [{ file: fixture.file, path, whole: matched.whole }];
   });
-  return found.find(({ whole }) => whole) ?? found[0] ?? byName(route, answering, parameters);
+  return (
+    found.find(({ whole }) => whole) ??
+    found[0] ??
+    byName(route, [...answering, ...sending], parameters)
+  );
 }
 
 /** Each parameter's name in `route`, as `params` takes it. */
@@ -211,7 +224,7 @@ function unsampledLine(route: string): string {
     names.length === 0
       ? ""
       : `, as checkRoutes(routeTree, { params: { ${JSON.stringify(route)}: { ${values} } } })`;
-  return `ERROR ${route}: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a GET its page makes, or name a sample in checkRoutes' params${example}.`;
+  return `ERROR ${route}: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a request its page makes, or name a sample in checkRoutes' params${example}.`;
 }
 
 /** The plan for a route with a parameter: at the sample `given` names, or a line saying it names none it can open. */

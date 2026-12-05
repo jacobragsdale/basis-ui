@@ -39,7 +39,7 @@ afterAll(() => {
 });
 
 const newUsage =
-  "run vp run new page|table|form NAME --operation ID, such as vp run new table positions --operation list_positions, with --force to replace the files it would write";
+  "run vp run new page|table|form NAME --operation ID, such as vp run new table positions --operation list_positions, with --path for a route other than /NAME, quoted for the shell, as --path '/bonds/$cusip', and --force to replace the files it would write";
 const fixturesUsage =
   "run vp run fixtures check, or vp run fixtures new OPERATION, with --status N for a status other than the first success and --force to replace a file";
 
@@ -104,6 +104,16 @@ describe("vp run new", () => {
       "a page of an operation that requires its query",
       ["page", "accrual", "--operation", "accrued_interest"],
       "ERROR operation accrued_interest requires the query parameters face, rate, start, end, convention, which a scaffolded page cannot choose: write the page by hand, and its fixture with vp run fixtures new accrued_interest.",
+    ],
+    [
+      "a path that leaves out the operation's parameter",
+      ["page", "terms", "--operation", "bond", "--path", "/bonds"],
+      "ERROR --path /bonds is not a route vp run new can give operation bond, which takes $security: write lower-case words between slashes with a segment for each parameter, as --path '/terms/$security', quoted so that the shell leaves each $ alone.",
+    ],
+    [
+      "a path in another case",
+      ["page", "terms", "--operation", "bond", "--path", "/Bonds/$security"],
+      "ERROR --path /Bonds/$security is not a route vp run new can give operation bond, which takes $security: write lower-case words between slashes with a segment for each parameter, as --path '/terms/$security', quoted so that the shell leaves each $ alone.",
     ],
     [
       "a page whose file exists",

@@ -3,7 +3,10 @@
  *
  *   <EntityPicker
  *     id="issuer"
- *     search={async (text, signal) => (await searchIssuers({ q: text }, { signal })).data}
+ *     search={async (text, signal) => {
+ *       const found = await searchIssuers({ name: text }, { signal });
+ *       return found.data;
+ *     }}
  *     itemKey={(issuer) => issuer.id}
  *     itemLabel={(issuer) => issuer.name}
  *   />

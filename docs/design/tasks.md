@@ -70,8 +70,13 @@ catalog and `peerDependencyRules` in `pnpm-workspace.yaml`, `fmt` and `lint` blo
 `vp run new table|page|form NAME --operation ID` starts a page from an operation, so an agent begins from code that
 passes the app's checks: the page, from the schema of the rows or the object a GET answers or of the body an operation
 takes, in a `Page`, with each number by its display format, a DataTable for a table, QueryState over a card for a page, and the
-generated Zod schema under TanStack Form for a form; its test, on `@basis/ui/testing`; a fixture, unless one answers the
-request already, whose body the test then takes; and its route in `src/routes.ts`. It proves itself on a second
+generated Zod schema under TanStack Form for a form; its test, on `@basis/ui/testing`, a form's with a second test of
+the API's 422 where the operation declares one; a fixture, unless one of the operation's answered with a 2xx is there
+already, whose body the test then takes and whose path the page opens at, a refusal beside a new success given its own
+body to match; and its route in `src/routes.ts`, at `--path` where given, with a plain icon of its kind where the
+sidebar lists it. Agent trials on 2026-12-05 rewrote every scaffold they used, so what it writes is held to what they
+changed: a test that finds one element on any fixture, labels that keep `CUSIP`, a rate on `rateSuffixes`, a page in
+a `DescriptionList`. It proves itself on a second
 document as well as the example's, so that what it writes passes `tsc` and the lint for integer and choice path
 parameters, optional and nullable fields and text with quotes and braces. It formats what it writes with `vp fmt`, never overwrites a file
 without `--force`, and refuses what it cannot make, a dataset route's rows, which are parallax's grid's, or an

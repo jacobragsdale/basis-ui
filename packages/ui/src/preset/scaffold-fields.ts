@@ -1,15 +1,20 @@
 /* The fields a scaffold lays out, read from an object schema: each property's name, its label, the kind of value it
  * holds, and the display format the API declares for it, as the generated client's `displayFormats` holds it. A
- * property that holds an object or a list is left out, and named in the page's opening comment. Also the code a
- * scaffold writes values in: an identifier or a property's access, and a value as a TypeScript literal. */
+ * property that holds an object, or a list of anything but an enum's values, is left out, and named in the page's
+ * opening comment. Also the code a scaffold writes values in: an identifier or a property's access, and a value as a
+ * TypeScript literal. */
 
 import { componentName, resolved } from "./api-operations.ts";
 import { objectOf } from "./openapi-walk.ts";
 import type { Schema } from "./openapi-walk.ts";
-import { displayFormatsOf } from "./display-formats.ts";
-import { wordsOf } from "./schema-example.ts";
+import { readDisplayFormat } from "#format/display-format.ts";
 
-type FieldKind = "boolean" | "choice" | "date" | "instant" | "number" | "text";
+import { displayFormatsOf } from "./display-formats.ts";
+import { isRate, labelOf } from "./scaffold-labels.ts";
+
+/** What a field holds: a flag, one of an enum's values or a list of them, a date, an instant, a time of day
+ * (`format: time`), a number, or text. */
+type FieldKind = "boolean" | "choice" | "choices" | "date" | "instant" | "number" | "text" | "time";
 
 interface Field {
   readonly name: string;
@@ -18,10 +23,18 @@ interface Field {
   readonly required: boolean;
   /** Whether the API may send `null` for it. */
   readonly nullable: boolean;
-  /** A choice's values, in the schema's order. */
+  /** A choice's values, or a list's, in the schema's order. */
   readonly options: readonly string[];
   /** The code of its display format, as `displayFormats.CouponRow.interest`, if the API declares one. */
   readonly format: string | undefined;
+  /** The kind of display format its `x-basis-format` declares, as `price32` for a Treasury price in 32nds. */
+  readonly formatKind: string | undefined;
+  /** Whether it holds text of several lines: a `maxLength` over 200, or, with none, a name that says it holds notes
+   * or a comment. */
+  readonly long: boolean;
+  /** Whether it holds a rate, a fraction typed in percent or basis points: its display format is `pct` or `bps`, or,
+   * with none, its name is `rate`, `yield` or `coupon`. */
+  readonly rate: boolean;
   readonly description: string | undefined;
 }
 
@@ -53,38 +66,78 @@ function unwrapped(
     : { nullable: schema["nullable"] === true, schema };
 }
 
-/** The kind of a string's field: a date, an instant, or text. */
+/** The kind of a string's field: a date, an instant, a time of day, or text. */
 function textKind({ format }: Schema): FieldKind {
-  if (format === "date") {
-    return "date";
-  }
-  return format === "date-time" ? "instant" : "text";
+  const kinds: Readonly<Record<string, FieldKind>> = {
+    date: "date",
+    "date-time": "instant",
+    time: "time",
+  };
+  return typeof format === "string" ? (kinds[format] ?? "text") : "text";
 }
 
-function kindOf(schema: Schema): FieldKind | undefined {
-  const { type } = schema;
+/** An enum's values, when they are all strings: none for a schema with no enum, `undefined` for one of other values. */
+function choicesOf(schema: Schema): readonly string[] | undefined {
   const choices: unknown = schema["enum"];
-  if (type === "number" || type === "integer") {
-    return "number";
+  if (!Array.isArray(choices) || choices.length === 0) {
+    return [];
   }
-  if (type === "boolean") {
-    return "boolean";
+  return choices.every((choice) => typeof choice === "string") ? choices : undefined;
+}
+
+/** A field's kind and its choices' values. */
+interface KindRead {
+  readonly kind: FieldKind;
+  readonly options: readonly string[];
+}
+
+/** The kinds a schema's type alone gives. */
+const typeKinds: Readonly<Record<string, FieldKind>> = {
+  boolean: "boolean",
+  integer: "number",
+  number: "number",
+};
+
+/** A list's kind: a list of an enum's values, or `undefined` for a list of anything else. */
+function listKind(document: Schema, schema: Schema): KindRead | undefined {
+  const items = choicesOf(resolved(document, schema["items"]));
+  return items === undefined || items.length === 0
+    ? undefined
+    : { kind: "choices", options: items };
+}
+
+/** The kind of a field, and a choice's or a list's values; `undefined` for an object, or a list of anything but an
+ * enum's values. */
+function kindOf(document: Schema, schema: Schema): KindRead | undefined {
+  const { type } = schema;
+  const typed = typeof type === "string" ? typeKinds[type] : undefined;
+  if (typed !== undefined) {
+    return { kind: typed, options: [] };
   }
-  if (Array.isArray(choices) && choices.length > 0) {
-    return choices.every((choice) => typeof choice === "string") ? "choice" : undefined;
+  if (type === "array") {
+    return listKind(document, schema);
   }
-  return type === "string" ? textKind(schema) : undefined;
+  const choices = choicesOf(schema);
+  if (choices === undefined || choices.length > 0) {
+    return choices === undefined ? undefined : { kind: "choice", options: choices };
+  }
+  return type === "string" ? { kind: textKind(schema), options: [] } : undefined;
+}
+
+/** The most characters a field of one line holds; a `maxLength` past it is text of several lines. */
+const longestLine = 200;
+
+/** The last word of a name that says a field holds notes or a comment, as `notes` or `trader_comment`. */
+const notesName = /(?:^|_|[a-z](?=[A-Z]))(?:comments?|notes?|remarks)$/iu;
+
+/** Whether a text field holds several lines: by its `maxLength`, or by its name where it declares none. */
+function isLong(name: string, { maxLength }: Schema): boolean {
+  return typeof maxLength === "number" ? maxLength > longestLine : notesName.test(name);
 }
 
 /** A name as an identifier's part, or a quoted key where it is not one. */
 function access(name: string): string {
   return /^[$A-Z_a-z][\w$]*$/u.test(name) ? `.${name}` : `[${JSON.stringify(name)}]`;
-}
-
-/** A field's label: its schema's title as written, as `P&L note`, unless it is only the name in Title Case, as
- * Pydantic writes `Security Id` for `security_id`, which reads as `Security id`. */
-function labelOf(name: string, title: unknown): string {
-  return typeof title === "string" && wordsOf(title) !== wordsOf(name) ? title : wordsOf(name);
 }
 
 /** Where a scaffold reads fields: the document, and the component whose display formats they take. */
@@ -101,24 +154,29 @@ function fieldOf(
   property: unknown,
 ): Field | undefined {
   const { schema, nullable } = unwrapped(document, property);
-  const kind = kindOf(schema);
-  if (kind === undefined) {
+  const read = kindOf(document, schema);
+  if (read === undefined) {
     return undefined;
   }
+  const { kind, options } = read;
   const { title, description } = schema;
   const formats = component === undefined ? {} : (displayFormatsOf(document)[component] ?? {});
-  const choices: unknown = schema["enum"];
+  const formatKind =
+    kind === "number" ? readDisplayFormat(schema["x-basis-format"])?.kind : undefined;
   return {
     description: typeof description === "string" ? description.split("\n").join(" ") : undefined,
     format:
       component !== undefined && name in formats
         ? `displayFormats${access(component)}${access(name)}`
         : undefined,
+    formatKind,
     kind,
     label: labelOf(name, title),
+    long: kind === "text" && isLong(name, schema),
     name,
     nullable,
-    options: Array.isArray(choices) ? choices.map(String) : [],
+    options,
+    rate: kind === "number" && isRate(name, formatKind),
     required: required.has(name),
   };
 }

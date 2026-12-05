@@ -9,6 +9,45 @@ anything of an app.
 
 ## Unreleased
 
+- The README's `EntityPicker` and `SecurityPicker` examples, and the pickers' own, pass an app's lint: they read the
+  search's answer as `const found = await ...; return found.data;`, since `(await ...).data` breaks
+  `unicorn(no-await-expression-member)`, and the issuer search takes `name`, since a one-letter key such as `q` breaks
+  `id-length`. The README's settlement form names its ISIN's length rather than writing 12. What to do: write a search
+  as the examples do.
+- `vp run new` writes what agents in trials rewrote. A table's test finds the first row by a cell no other row shows,
+  where it failed with "Found multiple elements" on a fixture of several rows of one desk. A label keeps a schema's
+  `title` as written, `CUSIP` where it wrote `Cusip`, and one made from a name writes identifiers and codes in
+  capitals, `Security ID`. A route the sidebar lists takes a plain icon of its kind, `TableIcon`, `InfoIcon` or
+  `SquarePenIcon`. `--path '/bonds/$cusip'` gives the route another path than `/NAME`. A page or a form opens at a
+  committed fixture of the operation's success and writes no placeholder fixture beside it, and a form's fixture of
+  success is written beside a refusal that was the only fixture of the request, the refusal given its body as
+  `request.body_match` so fixture mode reaches both. A page lays its fields out in `DescriptionList` and shows a date
+  through `DateTime`. A rate, by a `pct` or `bps` display format or a name `rate`, `yield` or `coupon`, takes
+  `rateSuffixes`. A form's test sends on the success's handler, and a second test answers with the 422 on
+  `get<Operation>MockHandler422` and finds it on the page, where it answered the 422's problem under the 201 handler
+  and asserted the success. What to do: nothing; a scaffold written before keeps its text until it is written again
+  with `--force`.
+- The first `vp test` after a page first imports a package, as a form imports `@tanstack/react-form`, or a module of
+  `@basis/ui` no page imported before, as `@basis/ui/dates`, passes. It failed once and passed on the next run: Vite
+  reuses what it pre-bundled while the lockfile and its configuration's hash are unchanged, without reading the app's
+  modules again, so it found the new import only when a test loaded the page, bundled every dependency again and
+  reloaded the tests' page mid-run, and the page's hooks ran on a second copy of React, failing with
+  `Cannot read properties of null (reading 'useId')`. `basisPlugins()` now names every package module the app's
+  modules import in `optimizeDeps.include` in `vp test`, so a new one changes the hash and is bundled before the tests
+  start. What to do: nothing; an app's `optimizeDeps.exclude` still keeps a package out.
+- `vp run new form` binds step 9.7's form fields: a time of day (`format: time`) in `FormTimeField`, with its
+  seconds, a list of an enum's values in `FormMultiSelectField`, a Treasury price in 32nds (`x-basis-format`'s
+  `price32`) in `FormPrice32Field` read by `price32Schema`, and text of several lines, a `maxLength` over 200 or a name
+  ending in notes, comment or remarks, in `FormTextareaField`; its test fills each, and a table or a page shows a list
+  of choices as text. It wrote them as text or left them out. A form's test finds each field within the form, since a
+  page named after one of its fields, as `vp run new form settle` for a body with a `settle` date, failed its own test
+  with "Found multiple elements": the form's name was that field's label too. What to do: nothing; run
+  `vp run new form NAME --operation ID --force` to write a form again with its new fields.
+- `checkRoutes` opens a form's route at its own fixture. A route with a parameter opened only at a sample from a
+  fixture of a `GET`, so the form `vp run new form` writes at `/book-trade/$deskId`, whose page makes no `GET`, failed
+  its route's test with "takes a parameter no fixture in fixtures/ gives". Failing a `GET`, a fixture of another
+  method answered with a 2xx whose operation takes the route's parameters gives the sample, as the form's own
+  `POST /desks/{desk_id}/trades` fixture does.
 - `vp run docs` looks up what agents asked of it and did not find. `vp run docs icons` lists every icon by group, an
   older name in brackets after the one it stands for; `vp run docs ArrowUpDownIcon` says that an icon exists and how
   to import it, by its name or an older one, and a name `@basis/ui` lacks fails with the nearest ones; and

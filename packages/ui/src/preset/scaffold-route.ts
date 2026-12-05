@@ -10,14 +10,88 @@ import { TaskError } from "./task-error.ts";
 
 const routesFile = "src/routes.ts";
 
+/** A segment of a route's path: a lower-case word, words joined by hyphens, or a parameter. */
+const routeSegment = /^(?:[\da-z]+(?:-[\da-z]+)*|\$[A-Za-z]\w*)$/u;
+
+/** The route's path: `/NAME` with a segment for each path parameter, or the one `--path` gives, which names each of
+ * the operation's path parameters once, as the hook takes them. */
+function routePathOf(
+  given: string | undefined,
+  { name, operation, parameters }: Pick<Scaffold, "name" | "operation" | "parameters">,
+): string {
+  const variables = parameters.map(({ variable }) => `$${variable}`);
+  if (given === undefined) {
+    return [`/${name}`, ...variables].join("/");
+  }
+  const segments = given.split("/").slice(1);
+  const named = segments.filter((segment) => segment.startsWith("$")).toSorted();
+  if (
+    !given.startsWith("/") ||
+    !segments.every((segment) => routeSegment.test(segment)) ||
+    named.join("/") !== variables.toSorted().join("/")
+  ) {
+    const takes = variables.length === 0 ? "no path parameter" : variables.join(" and ");
+    throw new TaskError(
+      `ERROR --path ${given} is not a route vp run new can give operation ${operation.id}, which takes ${takes}: write lower-case words between slashes with a segment for each parameter, as --path '${[`/${name}`, ...variables].join("/")}', quoted so that the shell leaves each $ alone.`,
+    );
+  }
+  return given;
+}
+
+/** The path the test and the shot open: the route's, each parameter's segment its value. */
+function openPathOf(routePath: string, parameters: Scaffold["parameters"]): string {
+  return routePath.replaceAll(/\$(?<variable>\w+)/gu, (segment, variable: string) => {
+    const value = parameters.find((parameter) => parameter.variable === variable)?.value;
+    return value === undefined ? segment : encodeURIComponent(value);
+  });
+}
+
+/** The sidebar's icon for each kind of page, a plain one an agent replaces with one of its own choosing. */
+const kindIcons: Readonly<Record<Scaffold["kind"], string>> = {
+  form: "SquarePenIcon",
+  page: "InfoIcon",
+  table: "TableIcon",
+};
+
+/** The icon the route shows in the sidebar, which lists only a route with no path parameter. */
+function iconOf(scaffold: Scaffold): string | undefined {
+  return scaffold.routePath.includes("$") ? undefined : kindIcons[scaffold.kind];
+}
+
 /** The route's definition, as the routes file holds it. */
 function routeCode(scaffold: Scaffold): string {
+  const icon = iconOf(scaffold);
+  const title = `title: ${JSON.stringify(scaffold.title)}`;
+  const staticData =
+    icon === undefined
+      ? `{ ${title} }`
+      : `{\n    // Its icon in the sidebar: vp run docs icons lists the others.\n    icon: ${icon},\n    ${title},\n  }`;
   return `const ${camel(scaffold.name)}Route = createRoute({
   component: lazyRouteComponent(async () => import("./pages/${scaffold.name}.tsx"), ${JSON.stringify(scaffold.component)}),
   getParentRoute: () => rootRoute,
   path: ${JSON.stringify(scaffold.routePath)},
-  staticData: { title: ${JSON.stringify(scaffold.title)} },
+  staticData: ${staticData},
 });`;
+}
+
+/** `text` with `name` imported from @basis/ui: added to its import, or in an import of its own above the router's. */
+function withUiImport(text: string, name: string): string {
+  const uiImport = /import \{(?<names>[^}]*)\} from "@basis\/ui";/u.exec(text);
+  if (uiImport === null) {
+    return text.replace(
+      /^import .* from "@tanstack\/react-router";$/mu,
+      (line) => `import { ${name} } from "@basis/ui";\n${line}`,
+    );
+  }
+  const names = (uiImport.groups?.["names"] ?? "")
+    .split(",")
+    .map((one) => one.trim())
+    .filter(Boolean);
+  if (names.includes(name)) {
+    return text;
+  }
+  const merged = [...names, name].toSorted().join(", ");
+  return text.replace(uiImport[0], `import { ${merged} } from "@basis/ui";`);
 }
 
 /** The failure for a routes file this cannot add to, with the route to add by hand. */
@@ -133,7 +207,9 @@ function withRoute(text: string, scaffold: Scaffold): string | undefined {
   if (hasRoute(text, scaffold)) {
     return undefined;
   }
-  const imported = withLazyImport(text);
+  const icon = iconOf(scaffold);
+  const lazy = withLazyImport(text);
+  const imported = lazy === undefined || icon === undefined ? lazy : withUiImport(lazy, icon);
   const added =
     imported === undefined ? undefined : withChild(imported, `${camel(scaffold.name)}Route`);
   if (added === undefined) {
@@ -148,4 +224,4 @@ function withRoute(text: string, scaffold: Scaffold): string | undefined {
   return `${added.text.slice(0, start)}${routeCode(scaffold)}\n\n${added.text.slice(start)}`;
 }
 
-export { routesFile, withRoute };
+export { openPathOf, routePathOf, routesFile, withRoute };
