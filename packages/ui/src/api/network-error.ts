@@ -5,6 +5,8 @@
  * network failure, which the query client retries and the shell says could not reach the server: a `TypeError` thrown
  * by the page's own code, in a `select` or a token source, is a bug that asking again would not mend. */
 class NetworkError extends TypeError {
+  /** `apiFetch` makes it from `fetch`'s own failure. A test of code that reads a failure makes one with no arguments,
+   * as a lost connection. */
   public constructor(message = "Failed to fetch", options?: ErrorOptions) {
     super(message, options);
     this.name = "NetworkError";

@@ -27,6 +27,11 @@ import { buttonVariants as paginationLinkVariants } from "./button-variants.ts";
  * scrolls its rows instead.
  * @see DataTable, ButtonLink, Grid
  *
+ * @controls
+ * - navigation "pagination": the links, a navigation landmark.
+ * - link "Go to previous page": PaginationPrevious; PaginationNext is "Go to next page".
+ * - link "{page}": each PaginationLink, named by its text; the current one has `aria-current="page"`.
+ *
  * @example
  * ```tsx
  * import {

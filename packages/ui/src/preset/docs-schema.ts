@@ -3,7 +3,7 @@
  * values of each enum they name. */
 
 import { componentName, resolved } from "./api-operations.ts";
-import { wrap } from "./docs-entry.ts";
+import { wrap } from "./docs-text.ts";
 import { objectOf } from "./openapi-walk.ts";
 import type { Schema } from "./openapi-walk.ts";
 

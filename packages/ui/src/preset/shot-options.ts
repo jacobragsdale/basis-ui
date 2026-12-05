@@ -4,8 +4,8 @@
 import { themeNames } from "#theme/theme-names.ts";
 import type { ThemeName } from "#theme/preferences.ts";
 
-import { stepOf } from "./shot-steps.ts";
-import type { Step } from "./shot-steps.ts";
+import { stepOf } from "./shot-step-parse.ts";
+import type { Step } from "./shot-step-parse.ts";
 import { readArgs } from "./task-args.ts";
 import type { TaskSpec } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";

@@ -6,40 +6,9 @@ import { child, children, docComment, nameOf, summary, text } from "./ast.ts";
 import type { Node, ParsedFile } from "./ast.ts";
 import { declarations } from "./declarations.ts";
 import type { CatalogueProp } from "./format.ts";
-import { resolveName, valueDeclaration } from "./modules.ts";
 import type { References } from "./references.ts";
-
-/** Which side of a schema a type is: what it accepts (`z.input`) or what it gives (`z.output`, `z.infer`). */
-type Side = "input" | "output";
-
-interface ZodRead {
-  readonly file: ParsedFile;
-  readonly side: Side;
-  readonly references: References;
-  readonly depth: number;
-  /** The reading itself, for a schema inside a schema. */
-  readonly type: (node: Node, read: ZodRead) => string;
-}
-
-const maxDepth = 6;
-
-/** A call's method name and the expression it is called on, as in `.nullable()` on `z.string()`. */
-function callParts(node: Node): { method: string; target: Node | undefined; args: Node[] } {
-  const callee = child(node, "callee");
-  return {
-    args: children(node, "arguments"),
-    method: nameOf(child(callee, "property")) ?? "",
-    target: child(callee, "object"),
-  };
-}
-
-/** The schema a variable holds, as its initializer, with the file it is declared in. */
-function schemaInit(file: ParsedFile, node: Node): { file: ParsedFile; init: Node } | undefined {
-  const entity = resolveName(file, node);
-  const declaration = valueDeclaration(entity);
-  const init = child(children(declaration, "declarations")[0], "init");
-  return entity === undefined || init === undefined ? undefined : { file: entity.file, init };
-}
+import { callParts, maxDepth, schemaInit } from "./zod-read.ts";
+import type { Side, ZodRead } from "./zod-read.ts";
 
 /** The type alias in `file` written as `z.input<typeof name>` or `z.output<typeof name>` for the side read. */
 function aliasOf(file: ParsedFile, schema: string, side: Side): Node | undefined {
@@ -94,7 +63,7 @@ function presence(node: Node, read: ZodRead): { optional: boolean; default?: str
   }
   const { args, method, target } = callParts(node);
   const [first] = args;
-  if (method === "optional") {
+  if (method === "optional" || method === "nullish") {
     return { optional: true };
   }
   if (method === "default" && first !== undefined) {
@@ -157,6 +126,7 @@ function baseType(method: string, args: readonly Node[], read: ZodRead): string 
     array: () => `${wrap(typeOf(first))}[]`,
     enum: () => enumType(first, read),
     literal: () => (first === undefined ? "unknown" : text(read.file, first)),
+    looseObject: () => objectType(first, read),
     object: () => objectType(first, read),
     record: () => `Record<string, ${typeOf(second)}>`,
     strictObject: () => objectType(first, read),
@@ -190,10 +160,10 @@ function namedType(node: Node, read: ZodRead): string {
     : read.type(found.init, { ...read, depth: read.depth + 1, file: found.file });
 }
 
-/** The type a method call on a schema makes of the schema's type: `.nullable()` adds `null`, and every other, such as
- * `.min()`, `.optional()` or `.default()`, keeps it, `presence` reading the last two. */
+/** The type a method call on a schema makes of the schema's type: `.nullable()` and `.nullish()` add `null`, and every
+ * other, such as `.min()`, `.optional()` or `.default()`, keeps it, `presence` reading the last two. */
 function modified(method: string, inner: string, read: ZodRead): string {
-  if (method === "nullable") {
+  if (method === "nullable" || method === "nullish") {
     return `${inner} | null`;
   }
   return method === "transform" && read.side === "output" ? "unknown" : inner;
@@ -214,6 +184,44 @@ function zodType(node: Node, read: ZodRead): string {
   return target === undefined ? "unknown" : modified(method, zodType(target, read), read);
 }
 
+/** The methods that make an object schema on `z`. */
+const objectMakers = new Set(["looseObject", "object", "strictObject"]);
+
+/** The fields of `base.extend(added)`: the base's, then the new ones, a new one replacing a base's of its name. */
+function extended(
+  base: readonly CatalogueProp[],
+  added: readonly CatalogueProp[],
+): CatalogueProp[] {
+  const names = new Set(added.map((field) => field.name));
+  return [...base.filter((field) => !names.has(field.name)), ...added];
+}
+
+/** An object schema's fields: `z.object({ ... })` or its strict or loose kin, or another object schema's
+ * `.extend({ ... })`. `undefined` for any other schema. */
+function objectSchemaFields(init: Node, read: ZodRead): CatalogueProp[] | undefined {
+  if (init.type !== "CallExpression" || read.depth > maxDepth) {
+    return undefined;
+  }
+  const { args, method, target } = callParts(init);
+  if (target?.type === "Identifier" && nameOf(target) === "z") {
+    return objectMakers.has(method) ? zodObjectFields(args[0], read) : undefined;
+  }
+  if (method !== "extend" || target === undefined) {
+    return undefined;
+  }
+  const base =
+    target.type === "Identifier"
+      ? schemaInit(read.file, target)
+      : { file: read.file, init: target };
+  const baseFields =
+    base === undefined
+      ? undefined
+      : objectSchemaFields(base.init, { ...read, depth: read.depth + 1, file: base.file });
+  return baseFields === undefined
+    ? undefined
+    : extended(baseFields, zodObjectFields(args[0], read));
+}
+
 /** The fields of `z.input<typeof schema>` or `z.output<typeof schema>`, or `undefined` when it is no such type. */
 function zodFields(
   file: ParsedFile,
@@ -225,12 +233,15 @@ function zodFields(
   const [argument] = children(child(reference, "typeArguments"), "params");
   const query = argument?.type === "TSTypeQuery" ? child(argument, "exprName") : undefined;
   const found = query === undefined ? undefined : schemaInit(file, query);
-  if (found?.init.type !== "CallExpression") {
-    return undefined;
-  }
-  const { args, method } = callParts(found.init);
-  const read: ZodRead = { depth: 0, file: found.file, references, side, type: zodType };
-  return ["object", "strictObject"].includes(method) ? zodObjectFields(args[0], read) : undefined;
+  return found === undefined
+    ? undefined
+    : objectSchemaFields(found.init, {
+        depth: 0,
+        file: found.file,
+        references,
+        side,
+        type: zodType,
+      });
 }
 
 /** The schema `reference`, `z.input<typeof schema>` or its kin, names, with the side it reads; `undefined` when it is

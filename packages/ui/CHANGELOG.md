@@ -9,6 +9,26 @@ anything of an app.
 
 ## Unreleased
 
+- `vp run docs` answers what a test needs to know without the package's built files. A class prints its properties
+  with their types, how it is made and its methods: `vp run docs ApiError` gives `status`, `problem` and its shape,
+  `Problem` and `ValidationProblem` now listing their fields, and an example of narrowing an unknown error with
+  `isApiError`. A component prints, under "In a test", the role and accessible name of each control it renders, as
+  DataTable's `checkbox "Select all rows"`, `checkbox "Select {rowLabel}"` and `button "Actions for {rowLabel}"`, and
+  FileImport's `button "Import {validRows}"`; the catalogue holds them as a component's `controls`, and a class's as
+  `properties`, `construct` and `methods`. `vp run docs` ends with the helpers of `@basis/ui/testing`, `vp run docs
+  testing` lists each with what it is for, and `mockApi`, `fixtureBody`, `renderApp` and `workbookFile` print an
+  example. What to do: nothing; look a name up with `vp run docs NAME` rather than in `node_modules`.
+- `vp run shot` takes `--step 'dblclick:TARGET'`, as a grid's or a pivot's cell drills, and `--step 'upload:FILE'` or
+  `'upload:TARGET=FILE'`, which chooses a file of the app, as `tests/trades.csv`, in a file input, by its label even
+  when hidden, or in the chooser a button opens. A click, double click or hover may end in `@X,Y`, a point in the
+  element, for a cell a canvas draws: `dblclick:css=[role=grid]@180,52`. An upload of a file the app does not hold fails
+  before the page opens. A `css=` target of `type` may now hold `=`, as `type:css=input[name=amount]=100`. What to do:
+  nothing; drop a Playwright script that uploads a file or double-clicks a cell for the step.
+- `vp run fixtures show NAME` prints what a fixture's body holds: its columns and types, its row count and its first
+  rows, of an Arrow body or a JSON list, and with `--sum COLUMN --by COLUMN` a column's exact total for each group, or
+  with `--distinct COLUMN` a column's values. `@basis/ui` depends on apache-arrow to read it, the version
+  `@basis/parallax` already brings. What to do: nothing; never decode a fixture with a script of your own.
+
 - `eslint(id-length)` no longer checks an object's property keys, which an API names, so a call to the generated
   client such as `searchCounterparties({ query: { q: text } })` passes an app's lint. A one-letter variable or
   parameter, a destructured key renamed to one among them, still fails, as before. What to do: nothing; a search

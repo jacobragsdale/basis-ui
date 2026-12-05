@@ -1,7 +1,7 @@
 /* What `vp run docs --search WORDS` prints, and the error for a name or a search the docs cannot answer, which names
  * the closest things they have. */
 
-import { cut, width, wrap } from "./docs-entry.ts";
+import { cut, width, wrap } from "./docs-text.ts";
 import type { Page } from "./docs-read.ts";
 import { lineFound, propFound } from "./docs-quote.ts";
 import { closest, search, searchable, suggestions } from "./docs-search.ts";

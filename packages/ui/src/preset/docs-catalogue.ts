@@ -18,11 +18,15 @@ function catalogueSearchables(catalogue: Catalogue): Searchable[] {
     ...catalogue.components.map(({ family, module, name, props, purpose, use }) =>
       searchable({ kind: "component", module, name, props: own(props) }, [purpose, use, family]),
     ),
-    ...catalogue.functions.map(({ module, name, purpose, use }) =>
-      searchable({ kind: "function", module, name }, [purpose, use]),
+    ...catalogue.functions.map(({ module, name, properties, purpose, use }) =>
+      searchable({ kind: "function", module, name, props: own(properties) }, [
+        purpose,
+        use,
+        module,
+      ]),
     ),
     ...catalogue.types.map(({ fields, module, name, purpose }) =>
-      searchable({ kind: "type", module, name, props: own(fields) }, [purpose]),
+      searchable({ kind: "type", module, name, props: own(fields) }, [purpose, module]),
     ),
     ...catalogue.modules.map(({ name, purpose }) =>
       searchable({ kind: "module", module: name, name }, [purpose]),

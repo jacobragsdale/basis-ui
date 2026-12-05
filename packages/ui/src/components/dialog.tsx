@@ -25,6 +25,11 @@ import { ShortcutLayer } from "./shortcut-layer.tsx";
  * confirmation, use AlertDialog; for a panel beside the page, Sheet; for a few fields by their button, Popover.
  * @see AlertDialog, Sheet, Drawer, Popover, Button, Field
  *
+ * @controls
+ * - dialog "{title}": the dialog while open, named by its DialogTitle; find what is in it with
+ *   `within(screen.getByRole("dialog", { name: "Edit position" }))`.
+ * - button "Close": the cross in its corner, unless `showCloseButton` is false.
+ *
  * @example
  * ```tsx
  * import {

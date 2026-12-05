@@ -41,7 +41,7 @@ afterAll(() => {
 const newUsage =
   "run vp run new page|table|form NAME --operation ID, such as vp run new table positions --operation list_positions, with --path for a route other than /NAME, quoted for the shell, as --path '/bonds/$cusip', and --force to replace the files it would write";
 const fixturesUsage =
-  "run vp run fixtures check, or vp run fixtures new OPERATION, with --status N for a status other than the first success and --force to replace a file";
+  "run vp run fixtures check, vp run fixtures new OPERATION, with --status N for a status other than the first success and --force to replace a file, or vp run fixtures show NAME, with --sum COLUMN --by COLUMN to add a column by a group";
 
 describe("vp run new", () => {
   test.each([

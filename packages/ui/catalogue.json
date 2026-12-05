@@ -1285,6 +1285,19 @@
       "variants": {}
     },
     {
+      "controls": [
+        {
+          "name": "{label}",
+          "note": "its control, named by its FieldLabel; a Select is a combobox, a Checkbox a checkbox.",
+          "role": "textbox"
+        },
+        {
+          "name": "{error}",
+          "note": "FieldError's text, which the control's description also holds, so `screen.getByRole(\"textbox\", { name: \"Par\", description: /more than zero/u })` finds a field by its error.",
+          "role": "alert",
+          "holding": true
+        }
+      ],
       "extends": [
         "ComponentProps<\"div\">"
       ],
@@ -3384,6 +3397,23 @@
       }
     },
     {
+      "controls": [
+        {
+          "name": "{title}",
+          "note": "the dialog while open, named by its AlertDialogTitle.",
+          "role": "alertdialog"
+        },
+        {
+          "name": "{cancel}",
+          "note": "AlertDialogCancel, named by its text, which closes it.",
+          "role": "button"
+        },
+        {
+          "name": "{action}",
+          "note": "AlertDialogAction, named by its text.",
+          "role": "button"
+        }
+      ],
       "extends": [],
       "family": "alert-dialog",
       "module": "@basis/ui",
@@ -5387,6 +5417,18 @@
       "variants": {}
     },
     {
+      "controls": [
+        {
+          "name": "{title}",
+          "note": "the dialog while open, named by its DialogTitle; find what is in it with `within(screen.getByRole(\"dialog\", { name: \"Edit position\" }))`.",
+          "role": "dialog"
+        },
+        {
+          "name": "Close",
+          "note": "the cross in its corner, unless `showCloseButton` is false.",
+          "role": "button"
+        }
+      ],
       "extends": [],
       "family": "dialog",
       "module": "@basis/ui",
@@ -9176,6 +9218,18 @@
       "variants": {}
     },
     {
+      "controls": [
+        {
+          "name": "{title}",
+          "note": "the sheet while open, named by its SheetTitle.",
+          "role": "dialog"
+        },
+        {
+          "name": "Close",
+          "note": "the cross in its corner, unless `showCloseButton` is false.",
+          "role": "button"
+        }
+      ],
       "extends": [],
       "family": "sheet",
       "module": "@basis/ui",
@@ -11128,6 +11182,23 @@
       "variants": {}
     },
     {
+      "controls": [
+        {
+          "name": "pagination",
+          "note": "the links, a navigation landmark.",
+          "role": "navigation"
+        },
+        {
+          "name": "Go to previous page",
+          "note": "PaginationPrevious; PaginationNext is \"Go to next page\".",
+          "role": "link"
+        },
+        {
+          "name": "{page}",
+          "note": "each PaginationLink, named by its text; the current one has `aria-current=\"page\"`.",
+          "role": "link"
+        }
+      ],
       "extends": [
         "ComponentProps<\"nav\">"
       ],
@@ -12031,6 +12102,23 @@
       }
     },
     {
+      "controls": [
+        {
+          "name": "{label}",
+          "note": "the triggers, named by TabsList's `aria-label` when it has one.",
+          "role": "tablist"
+        },
+        {
+          "name": "{tab}",
+          "note": "each TabsTrigger, named by its text; the shown one is `aria-selected`.",
+          "role": "tab"
+        },
+        {
+          "name": "{tab}",
+          "note": "the shown TabsContent, named by its tab.",
+          "role": "tabpanel"
+        }
+      ],
       "extends": [
         "Omit<ComponentProps<\"div\">, \"value\" | \"defaultValue\" | \"onValueChange\">"
       ],
@@ -13403,6 +13491,28 @@
       "variants": {}
     },
     {
+      "controls": [
+        {
+          "name": "Notifications",
+          "note": "where the toasts are, a polite live region.",
+          "role": "region"
+        },
+        {
+          "name": "{title}",
+          "note": "each toast, which Base UI makes a dialog that is not modal, named by its title; find it within the region, as `within(screen.getByRole(\"region\", { name: \"Notifications\" })).getByRole(\"dialog\", { name: \"Trade booked\" })`, never by `getByRole(\"dialog\")` alone, which an open Dialog also answers.",
+          "role": "dialog"
+        },
+        {
+          "name": "Close notification",
+          "note": "each toast's, which closes it; Base UI hides it from the accessibility tree until the toasts are hovered or the user moves into them with F6, so a test presses `{F6}` before it finds it.",
+          "role": "button"
+        },
+        {
+          "name": "{actionLabel}",
+          "note": "a toast's action, from `actionProps`.",
+          "role": "button"
+        }
+      ],
       "extends": [],
       "family": "toast",
       "module": "@basis/ui",
@@ -14463,6 +14573,23 @@
       "example": "import { Field, FieldLabel, TreeSelect } from \"@basis/ui\";\n\nconst books = [\n  { label: \"Rates\", value: \"rates\", children: [{ label: \"Treasuries\", value: \"ust\" }] },\n  { label: \"Credit\", value: \"credit\", children: [{ label: \"High yield\", value: \"hy\" }] },\n];\n\n<Field>\n  <FieldLabel htmlFor=\"book\">Book</FieldLabel>\n  <TreeSelect id=\"book\" nodes={books} pickerLabel=\"Books\" selectable=\"leaves\" defaultValue=\"hy\" />\n</Field>;\n"
     },
     {
+      "controls": [
+        {
+          "name": "{label}",
+          "note": "the trigger, named by its FieldLabel or `aria-label`; it says what is chosen, as \"None\", one option's label, \"2 of 5 books\" or \"All books\".",
+          "role": "combobox"
+        },
+        {
+          "name": "Select all",
+          "note": "first in the list, which chooses every option, or none once all are.",
+          "role": "option"
+        },
+        {
+          "name": "{optionLabel}",
+          "note": "each option, named by its label.",
+          "role": "option"
+        }
+      ],
       "extends": [
         "Omit<Parameters<typeof selectTriggerVariants>[0] extends undefined ? never : Parameters<typeof selectTriggerVariants>[0], \"class\" | \"className\">"
       ],
@@ -15539,6 +15666,81 @@
       "example": "import { Board } from \"@basis/ui\";\n\n// The columns' ids are the board's: an item in any other column does not compile, and onMove gets them.\nconst columns = [\n  { id: \"todo\", title: \"To do\" },\n  { id: \"doing\", title: \"Doing\" },\n  { id: \"done\", title: \"Done\" },\n] as const;\nconst items = [\n  { column: \"todo\", id: \"1\", title: \"Settle the batch\" },\n  { column: \"doing\", id: \"2\", title: \"Retry the feed\" },\n] as const;\n\n<Board\n  aria-label=\"Work\"\n  columns={columns}\n  items={items}\n  cardLabel={(item) => item.title}\n  renderCard={(item) => item.title}\n  canMove={(item, to) => to.column !== \"done\" || item.column === \"doing\" || \"Finish it in Doing first.\"}\n  onMove={() => undefined}\n/>;\n"
     },
     {
+      "controls": [
+        {
+          "name": "{label}",
+          "note": "the rows; each heading is a columnheader and each value a cell, as `within(table).getByRole(\"cell\", { name: \"Rates\" })`.",
+          "role": "table"
+        },
+        {
+          "name": "{header}",
+          "note": "a sortable column's heading, which sorts by it, Shift adding it to the sort; the columnheader round it says which way in `aria-sort`, \"ascending\" or \"descending\".",
+          "role": "button"
+        },
+        {
+          "name": "Filter {label}",
+          "note": "the toolbar's text filter, unless `filterable` is false; the rows narrow once typing pauses.",
+          "role": "searchbox"
+        },
+        {
+          "name": "Select all rows",
+          "note": "with `selectable`, in the heading row: ticks every row the filter shows.",
+          "role": "checkbox"
+        },
+        {
+          "name": "Select {rowLabel}",
+          "note": "with `selectable`, each row's, named by `rowLabel`, the first column's text unless set.",
+          "role": "checkbox"
+        },
+        {
+          "name": "{selected} of {rows} selected",
+          "note": "with `selectable`, the count in the toolbar.",
+          "role": "status",
+          "holding": true
+        },
+        {
+          "name": "Copy",
+          "note": "with `selectable`, copies the selected rows.",
+          "role": "button"
+        },
+        {
+          "name": "{action}",
+          "note": "with `selectionActions`, each action, while a row is selected.",
+          "role": "button"
+        },
+        {
+          "name": "Actions for {rowLabel}",
+          "note": "with `rowActions`, each row's menu, whose items are menuitems named by the actions' labels, as `screen.getByRole(\"menuitem\", { name: \"Cancel trade\" })`.",
+          "role": "button"
+        },
+        {
+          "name": "Columns",
+          "note": "opens the menu of the columns to show, each a menuitemcheckbox named by its heading.",
+          "role": "button"
+        },
+        {
+          "name": "Export CSV",
+          "note": "unless `exportable` is false.",
+          "role": "button"
+        },
+        {
+          "name": "{shown} rows",
+          "note": "the line under the rows: \"8 rows\", \"3 of 8 rows\" while filtered, or \"No rows\".",
+          "role": "status",
+          "holding": true
+        },
+        {
+          "name": "Rows {first}–{last} of {rows}",
+          "note": "the line under the rows while they take more than a page.",
+          "role": "status",
+          "holding": true
+        },
+        {
+          "name": "Next page",
+          "note": "while the rows take more than a page, beside \"Previous page\", in a navigation named \"{label}, pages\".",
+          "role": "button"
+        }
+      ],
       "extends": [],
       "family": "data-table",
       "module": "@basis/ui",
@@ -15789,6 +15991,29 @@
       "example": "import { DataTable } from \"@basis/ui\";\nconst rows = [{ cusip: \"91282CRF0\", id: \"p1\", par: 5_000_000 }];\nconst columns = [{ header: \"Par\", id: \"par\", value: (row: (typeof rows)[number]) => row.par, variant: \"numeric\" as const }];\n\n<DataTable label=\"Positions\" columns={columns} data={rows} getRowId={(row) => row.id} />;\n"
     },
     {
+      "controls": [
+        {
+          "name": "{label}",
+          "note": "the text box, named by its FieldLabel or `aria-label`; typing searches.",
+          "role": "combobox"
+        },
+        {
+          "name": "{hint}",
+          "note": "in the popup, what to type, \"Type at least 2 characters to search.\" for a `minLength` of 2, then \"Searching…\", \"3 results\" or \"No matches for \\\"{text}\\\".\"",
+          "role": "status",
+          "holding": true
+        },
+        {
+          "name": "{itemLabel}",
+          "note": "each result, named by `itemLabel`.",
+          "role": "option"
+        },
+        {
+          "name": "Clear",
+          "note": "empties the field, once it holds an entity.",
+          "role": "button"
+        }
+      ],
       "extends": [],
       "family": "entity-picker",
       "module": "@basis/ui",
@@ -15940,6 +16165,24 @@
       "example": "import { EntityPicker, Field, FieldLabel } from \"@basis/ui\";\n\ninterface Issuer {\n  readonly id: string;\n  readonly name: string;\n}\n\nconst issuers: readonly Issuer[] = [{ id: \"ust\", name: \"US Treasury\" }];\n\n<Field>\n  <FieldLabel htmlFor=\"issuer\">Issuer</FieldLabel>\n  <EntityPicker\n    id=\"issuer\"\n    search={async (text) =>\n      Promise.resolve(issuers.filter((issuer) => issuer.name.toLowerCase().includes(text.toLowerCase())))\n    }\n    itemKey={(issuer) => issuer.id}\n    itemLabel={(issuer) => issuer.name}\n    onValueChange={() => undefined}\n  />\n</Field>;\n"
     },
     {
+      "controls": [
+        {
+          "name": "{label}",
+          "note": "the text box, named by its FieldLabel or `aria-label`; typing an identifier searches.",
+          "role": "combobox"
+        },
+        {
+          "name": "{hint}",
+          "note": "in the popup, what to type, as \"Type a CUSIP, an ISIN, or a SEDOL.\", then the results' count, as EntityPicker's.",
+          "role": "status",
+          "holding": true
+        },
+        {
+          "name": "{itemLabel}",
+          "note": "each result, named by `itemLabel`.",
+          "role": "option"
+        }
+      ],
       "extends": [],
       "family": "security-picker",
       "module": "@basis/ui",
@@ -16091,6 +16334,50 @@
       "example": "import { Field, FieldLabel, SecurityPicker } from \"@basis/ui\";\n\ninterface Security {\n  readonly cusip: string;\n  readonly description: string;\n}\n\n<Field>\n  <FieldLabel htmlFor=\"security\">Security</FieldLabel>\n  <SecurityPicker\n    id=\"security\"\n    search={async () => Promise.resolve<readonly Security[]>([])}\n    itemKey={(security) => security.cusip}\n    itemLabel={(security) => security.description}\n  />\n</Field>;\n"
     },
     {
+      "controls": [
+        {
+          "name": "Choose a file",
+          "note": "opens the browser's file chooser. A test uploads to the input instead: `await userEvent.upload(screen.getByLabelText(\"CSV or Excel file\"), file)`, with `workbookFile` for Excel.",
+          "role": "button"
+        },
+        {
+          "name": "{file}: {rows}, {valid} ready to import, {refused} with problems.",
+          "note": "the preview's summary, as \"trades.csv: 3 rows, 2 ready to import, 1 with problems.\"",
+          "role": "status",
+          "holding": true
+        },
+        {
+          "name": "Rows in {file}",
+          "note": "every row by its line in the CSV, or its row in a sheet; a refused cell's reason is in the cell after \"Problem: \", which a screen reader says.",
+          "role": "table"
+        },
+        {
+          "name": "Only rows with problems",
+          "note": "narrows the preview to the refused rows.",
+          "role": "switch"
+        },
+        {
+          "name": "Sheet",
+          "note": "a workbook's sheet, when several hold the schema's columns.",
+          "role": "combobox"
+        },
+        {
+          "name": "Import {validRows}",
+          "note": "sends the valid rows to `onImport`: \"Import 1 row\", \"Import 2 rows\".",
+          "role": "button"
+        },
+        {
+          "name": "Choose another file",
+          "note": "goes back for another file.",
+          "role": "button"
+        },
+        {
+          "name": "The file was not imported",
+          "note": "a file refused unread, with the reason.",
+          "role": "alert",
+          "holding": true
+        }
+      ],
       "extends": [],
       "family": "file-import",
       "module": "@basis/ui",
@@ -16153,6 +16440,49 @@
       "example": "import { FileImport, amountSchema, parSuffixes } from \"@basis/ui\";\nimport { z } from \"zod\";\n\nconst positionRow = z.object({ cusip: z.string(), par: amountSchema(parSuffixes) });\n\n<FileImport\n  schema={positionRow}\n  headers={{ par: [\"Par\", \"Par amount\"] }}\n  onImport={async () => {\n    await Promise.resolve();\n  }}\n/>;\n"
     },
     {
+      "controls": [
+        {
+          "name": "{label}",
+          "note": "the bar, a search landmark, named \"Filters\" unless `label` is set.",
+          "role": "search"
+        },
+        {
+          "name": "{filterLabel}",
+          "note": "a text filter, named by its definition's `label`; the address changes once typing pauses.",
+          "role": "searchbox"
+        },
+        {
+          "name": "{filterLabel}",
+          "note": "a choice filter, a Select whose options are named by their labels, \"Any\" first, or a multiChoice filter's text box, whose options appear as you type.",
+          "role": "combobox"
+        },
+        {
+          "name": "{filterLabel}",
+          "note": "a numberRange filter, holding the textboxes \"Min\" and \"Max\".",
+          "role": "group"
+        },
+        {
+          "name": "Active filters",
+          "note": "a chip for each active filter.",
+          "role": "list"
+        },
+        {
+          "name": "Clear {filterLabel}",
+          "note": "an active filter's chip, which clears it.",
+          "role": "button"
+        },
+        {
+          "name": "Clear all",
+          "note": "clears every filter, while any is active.",
+          "role": "button"
+        },
+        {
+          "name": "{count} results",
+          "note": "with `resultCount`, \"1 result\" for one.",
+          "role": "status",
+          "holding": true
+        }
+      ],
       "extends": [],
       "family": "filter-bar",
       "module": "@basis/ui",
@@ -16396,6 +16726,19 @@
       "variants": {}
     },
     {
+      "controls": [
+        {
+          "name": "{label}",
+          "note": "the field, named by `label`; FormAmountField's and FormDateField's are textboxes too, FormSelectField's a combobox and FormCheckboxField's a checkbox.",
+          "role": "textbox"
+        },
+        {
+          "name": "{error}",
+          "note": "the field's error, once it is touched and the form's schema refuses it; its description holds the error too, so `getByRole(\"textbox\", { name: \"ISIN\", description: /Twelve/u })` finds it.",
+          "role": "alert",
+          "holding": true
+        }
+      ],
       "extends": [],
       "family": "form-fields",
       "module": "@basis/ui",
@@ -18812,6 +19155,14 @@
       ]
     },
     {
+      "properties": [
+        {
+          "description": "Why the format cannot be used, which a test of a format may assert.",
+          "name": "reason",
+          "optional": false,
+          "type": "FormatErrorReason"
+        }
+      ],
       "kind": "class",
       "module": "@basis/ui",
       "name": "FormatError",
@@ -19014,11 +19365,36 @@
       "signature": "const tokenNames: readonly string[]"
     },
     {
+      "properties": [
+        {
+          "description": "The HTTP status the API answered with, such as 404, 409 or 422.",
+          "name": "status",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "The API's problem details: `type`, `title`, `status`, `detail` and `instance`, and for a 422 `errors`, each field at fault; an operation's own problem type may add members. Print the shape with vp run docs Problem.",
+          "name": "problem",
+          "optional": false,
+          "type": "TProblem"
+        }
+      ],
+      "construct": {
+        "description": "The client makes it from a failed response, so a test answers a request with a status and problem details through `mockApi` rather than making one. A test of code that reads an error makes one, as `new ApiError(409, { type: \"stale-version\", detail: \"The trade has changed.\" }, \"Conflict\")`.",
+        "signature": "new ApiError(status: number, problem: TProblem, message: string)"
+      },
       "kind": "class",
       "module": "@basis/ui",
       "name": "ApiError",
-      "purpose": "What a failed call throws, so TanStack Query's `error` holds the parsed problem details.",
-      "signature": "class ApiError extends Error"
+      "purpose": "What a failed call throws, so TanStack Query's `error` holds the parsed problem details. A hook's `error`, and what a `mutateAsync` rejects with, is typed `unknown` or `Error` until narrowed with `isApiError`; then `status` is the HTTP status and `problem` the API's problem details. Show `problem.detail`, the API's own words, to the user, and branch on `status` or `problem.type`.",
+      "signature": "class ApiError<TProblem = AnyProblem> extends Error",
+      "with": [
+        "isApiError",
+        "fieldErrors",
+        "ErrorAlert",
+        "NetworkError"
+      ],
+      "example": "import { isApiError } from \"@basis/ui\";\n\n// The status an API answers a stale version with.\nconst conflict = 409;\n\n// What a refused save says to the user: the API's words for a 409, nothing for any other failure,\n// which ErrorAlert shows as it is.\nexport function refusal(error: unknown): string | undefined {\n  if (isApiError(error) && error.status === conflict) {\n    return error.problem.detail ?? error.problem.title;\n  }\n  return undefined;\n}\n"
     },
     {
       "kind": "function",
@@ -19098,6 +19474,10 @@
       "signature": "isNetworkError(error: unknown): error is NetworkError"
     },
     {
+      "construct": {
+        "description": "`apiFetch` makes it from `fetch`'s own failure. A test of code that reads a failure makes one with no arguments, as a lost connection.",
+        "signature": "new NetworkError(message = \"Failed to fetch\", options?: ErrorOptions)"
+      },
       "kind": "class",
       "module": "@basis/ui",
       "name": "NetworkError",
@@ -19209,6 +19589,10 @@
       "signature": "const sessionChangeEvent = \"basis:sessionchange\""
     },
     {
+      "construct": {
+        "description": "A sign-in adapter throws it with what the sign-in system said, and the error it refused with as its `cause`.",
+        "signature": "new SessionEndedError(message: string, options?: ErrorOptions)"
+      },
       "kind": "class",
       "module": "@basis/ui",
       "name": "SessionEndedError",
@@ -19829,49 +20213,56 @@
       "module": "@basis/ui/testing",
       "name": "act",
       "purpose": "@testing-library/react's `act`, re-exported, so a test imports it from here.",
-      "signature": "export { act } from \"@testing-library/react\""
+      "signature": "export { act } from \"@testing-library/react\"",
+      "use": "Runs what changes React's state outside an event, as a timer's or a store's, and waits for the updates; `userEvent` and `findBy` queries need none."
     },
     {
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "cleanup",
       "purpose": "@testing-library/react's `cleanup`, re-exported, so a test imports it from here.",
-      "signature": "export { cleanup } from \"@testing-library/react\""
+      "signature": "export { cleanup } from \"@testing-library/react\"",
+      "use": "Unmounts what a test rendered; `@basis/ui/testing` runs it after each test, so a test never calls it."
     },
     {
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "render",
       "purpose": "@testing-library/react's `render`, re-exported, so a test imports it from here.",
-      "signature": "export { render } from \"@testing-library/react\""
+      "signature": "export { render } from \"@testing-library/react\"",
+      "use": "Renders a component alone, as `render(<StatusDot status=\"live\" />)`; a page at an address takes `renderApp`."
     },
     {
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "screen",
       "purpose": "@testing-library/react's `screen`, re-exported, so a test imports it from here.",
-      "signature": "export { screen } from \"@testing-library/react\""
+      "signature": "export { screen } from \"@testing-library/react\"",
+      "use": "Queries the whole document, by role and accessible name first: `screen.getByRole(\"button\", { name: \"Save\" })`, `findByRole` to wait for data, `queryByRole` to assert something is gone."
     },
     {
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "waitFor",
       "purpose": "@testing-library/react's `waitFor`, re-exported, so a test imports it from here.",
-      "signature": "export { waitFor } from \"@testing-library/react\""
+      "signature": "export { waitFor } from \"@testing-library/react\"",
+      "use": "Retries an assertion until it passes or times out, for what no `findBy` query waits for, as a request sent: `await waitFor(() => { expect(api.requests).toHaveLength(1); })`."
     },
     {
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "within",
       "purpose": "@testing-library/react's `within`, re-exported, so a test imports it from here.",
-      "signature": "export { within } from \"@testing-library/react\""
+      "signature": "export { within } from \"@testing-library/react\"",
+      "use": "Queries inside one element, as a table's row or a dialog: `within(screen.getByRole(\"dialog\", { name: \"Cancel trade\" })).getByRole(\"button\", { name: \"Cancel trade\" })`."
     },
     {
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "userEvent",
       "purpose": "@testing-library/user-event's `userEvent`, re-exported, so a test imports it from here.",
-      "signature": "export { userEvent } from \"@testing-library/user-event\""
+      "signature": "export { userEvent } from \"@testing-library/user-event\"",
+      "use": "Clicks, types, presses and uploads as a user does, awaited: `await userEvent.click(button)`, `await userEvent.type(field, \"100\")`, `await userEvent.keyboard(\"{Enter}\")`, `await userEvent.upload(input, file)`."
     },
     {
       "kind": "function",
@@ -19893,29 +20284,50 @@
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "fixtureBody",
-      "purpose": "The body of one of the app's committed fixtures, by its file's name in `fixtures/`, as fixture mode answers with it: an Arrow stream's bytes from `body_base64`, or from `body_file` in Chromium, as a Blob of the fixture's media type. Give it to the generated client's handler for the operation, whose name is `get<Operation>MockHandler`, so a test answers a dataset route with the fixture's rows in one line: ```ts const api = await mockApi(getPositionsMockHandler(await fixtureBody(\"positions.json\"))); ``` It throws an `ERROR` line, saying what to do, for a name no fixture has, for a body file outside Chromium, and for a test run without basisTest()'s setup.",
-      "signature": "fixtureBody(name: string): Promise<Blob>"
+      "purpose": "The body of one of the app's committed fixtures, by its file's name in `fixtures/`, as fixture mode answers with it: an Arrow stream's bytes from `body_base64`, or from `body_file` in Chromium, as a Blob of the fixture's media type. Give it to the generated client's handler for the operation, whose name is `get<Operation>MockHandler`, so a test answers a dataset route with the fixture's rows in one line. `vp run fixtures show NAME` prints the rows it holds, and sums a column by a group, to know what the page should show. It throws an `ERROR` line, saying what to do, for a name no fixture has, for a body file outside Chromium, and for a test run without basisTest()'s setup.",
+      "signature": "fixtureBody(name: string): Promise<Blob>",
+      "with": [
+        "mockApi"
+      ],
+      "example": "import { fixtureBody, mockApi, renderApp, screen } from \"@basis/ui/testing\";\nimport { expect, test } from \"vite-plus/test\";\n\nimport { getPositionsMockHandler } from \"#api/mocks.ts\";\nimport { routeTree } from \"#routes.ts\";\n\nconst api = await mockApi(getPositionsMockHandler(await fixtureBody(\"positions.json\")));\n\ntest(\"the risk page shows the desk's total\", async () => {\n  renderApp(routeTree, \"/risk\");\n  expect(await screen.findByText(\"Rates\")).toBeTruthy();\n  api.reset();\n});\n"
     },
     {
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "mockApi",
-      "purpose": "The API, answered by `handlers` (such as the generated client's mocks) in whichever run the test is in: MSW's service worker in Chromium, its Node server in a Node DOM. Start it once per file, outside the tests, and `reset` it after each test. `requests` lists what the app sent to `/api`, each body read before it was answered, so a test asserts what a button sent once the page shows the answer: ```ts expect(api.requests).toContainEqual({ method: \"POST\", path: \"/trades\", query: {}, body: { face: 5_000_000 } }); ``` A request to `/api` that no handler takes is answered `501`, and the test it was made in fails, with an `ERROR` line naming it.",
-      "signature": "mockApi(...handlers: RequestHandler[]): Promise<MockApi>"
+      "purpose": "The API, answered by `handlers` (such as the generated client's mocks) in whichever run the test is in: MSW's service worker in Chromium, its Node server in a Node DOM. Start it once per file, outside the tests, and `reset` it after each test; `use` adds a test's own handlers, before the file's. `requests` lists what the app sent to `/api`, each body read before it was answered, so a test asserts what a button sent once the page shows the answer. A request to `/api` that no handler takes is answered `501`, and the test it was made in fails, with an `ERROR` line naming it.",
+      "signature": "mockApi(...handlers: RequestHandler[]): Promise<MockApi>",
+      "use": "For every test of a page that calls the API. A test of a component alone needs none.",
+      "with": [
+        "renderApp",
+        "fixtureBody",
+        "MockApi"
+      ],
+      "example": "import { mockApi, renderApp, screen, userEvent } from \"@basis/ui/testing\";\nimport { http, HttpResponse } from \"msw\";\nimport { afterAll, afterEach, expect, test } from \"vite-plus/test\";\n\nimport { getListTradesMockHandler } from \"#api/mocks.ts\";\nimport { routeTree } from \"#routes.ts\";\n\nconst api = await mockApi(getListTradesMockHandler([{ trade_id: 1001, desk: \"Rates\" }]));\nafterEach(() => {\n  api.reset();\n});\nafterAll(async () => {\n  await api.close();\n});\n\ntest(\"cancelling a trade sends its id, and shows the API's refusal\", async () => {\n  // A test's own answer, before the file's: a 409 with problem details.\n  api.use(\n    http.post(\"/api/trades/:tradeId/cancel\", () =>\n      HttpResponse.json({ type: \"stale-version\", detail: \"The trade has settled.\" }, { status: 409 }),\n    ),\n  );\n  renderApp(routeTree, \"/trades\");\n  await userEvent.click(await screen.findByRole(\"button\", { name: \"Cancel trade 1001\" }));\n  expect(await screen.findByText(\"The trade has settled.\")).toBeTruthy();\n  expect(api.requests).toContainEqual({ body: undefined, method: \"POST\", path: \"/trades/1001/cancel\", query: {} });\n});\n"
     },
     {
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "renderApp",
-      "purpose": "The app's routes at `path`, in BasisApp, on a memory history, as a user signed in with `signIn` sees them, the router made with the app's own `router` options. Find what it shows with `screen`, and wait for data with `await screen.findByText(...)`.",
-      "signature": "renderApp(routeTree: AnyRoute, path: string, { signIn = anonymousSignIn(), router: routerOptions }: RenderAppOptions = {}): RenderedApp"
+      "purpose": "The app's routes at `path`, in BasisApp, on a memory history, as a user signed in with `signIn` sees them, the router made with the app's own `router` options. Find what it shows with `screen`, and wait for data with `await screen.findByText(...)`; `reports` holds what the app reported, such as its errors.",
+      "signature": "renderApp(routeTree: AnyRoute, path: string, { signIn = anonymousSignIn(), router: routerOptions }: RenderAppOptions = {}): RenderedApp",
+      "use": "For a test of a page, at its address, with `mockApi` answering its requests. A component alone takes `render`.",
+      "with": [
+        "mockApi",
+        "checkRoutes"
+      ],
+      "example": "import { fakeSignIn } from \"@basis/ui\";\nimport { renderApp, screen, userEvent, within } from \"@basis/ui/testing\";\nimport { expect, test } from \"vite-plus/test\";\n\nimport { routeTree } from \"#routes.ts\";\n\ntest(\"a trader ticks a trade and cancels it\", async () => {\n  renderApp(routeTree, \"/trades?desk=Rates\", { signIn: fakeSignIn() });\n  const table = await screen.findByRole(\"table\", { name: \"Trades\" });\n  // A DataTable names each row's checkbox after its rowLabel: vp run docs DataTable lists the names.\n  await userEvent.click(within(table).getByRole(\"checkbox\", { name: \"Select 1001\" }));\n  await userEvent.click(screen.getByRole(\"button\", { name: \"Cancel\" }));\n  expect(await screen.findByText(\"1 of 8 selected\")).toBeTruthy();\n});\n"
     },
     {
       "kind": "function",
       "module": "@basis/ui/testing",
       "name": "workbookFile",
       "purpose": "A workbook of the sheets given, by name, each a list of rows of cells, as a File an import takes.",
-      "signature": "workbookFile(sheets: Readonly<Record<string, readonly (readonly WorkbookCell[])[]>>, { name = \"workbook.xlsx\", hidden = [] }: WorkbookFileOptions = {}): Promise<File>"
+      "signature": "workbookFile(sheets: Readonly<Record<string, readonly (readonly WorkbookCell[])[]>>, { name = \"workbook.xlsx\", hidden = [] }: WorkbookFileOptions = {}): Promise<File>",
+      "with": [
+        "FileImport"
+      ],
+      "example": "import { screen, userEvent, workbookFile } from \"@basis/ui/testing\";\n\n// A FileImport's input is named \"CSV or Excel file\"; vp run docs FileImport lists its other controls.\nconst file = await workbookFile({ Trades: [[\"CUSIP\", \"Par\"], [\"91282CJL6\", 5_000_000]] }, { name: \"trades.xlsx\" });\nawait userEvent.upload(screen.getByLabelText(\"CSV or Excel file\"), file);\nawait userEvent.click(await screen.findByRole(\"button\", { name: \"Import 1 row\" }));\n"
     },
     {
       "kind": "function",
@@ -20856,7 +21268,7 @@
     },
     {
       "name": "@basis/ui/testing",
-      "purpose": "`@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design/scope.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
+      "purpose": "`@basis/ui/testing`: the test helpers an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design/scope.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
     },
     {
       "name": "@basis/ui/fixtures",
@@ -27610,10 +28022,49 @@
     },
     {
       "definition": "Problem | ValidationProblem",
+      "fields": [
+        {
+          "description": "What went wrong with this request, in the API's words, for the user: show it as it is.",
+          "name": "detail",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "description": "The request it happened on, such as `/trades/1001`.",
+          "name": "instance",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "description": "The HTTP status, as the response's.",
+          "name": "status",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "description": "What kind of problem it is, in a few words, the same for every request of its `type`.",
+          "name": "title",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "default": "\"about:blank\"",
+          "description": "The problem's kind, as a word or a URI, such as `stale-version` or `invalid-token`: what code branches on.",
+          "name": "type",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Each field at fault, which `fieldErrors` reads by the form's field names.",
+          "name": "errors",
+          "optional": true,
+          "type": "FieldError[]"
+        }
+      ],
       "exported": true,
       "module": "@basis/ui",
       "name": "AnyProblem",
-      "purpose": ""
+      "purpose": "Any problem details an API answers with: a 422's, with `errors`, or another's."
     },
     {
       "fields": [
@@ -28648,6 +29099,13 @@
       "name": "FieldBinding",
       "parameters": "<TWritten, TShown = TWritten>",
       "purpose": "How a form field binds a TanStack Form field: the field, and how it is empty, as its schema says. A required field holds what the control writes, `TWritten`, and is one whose value is a `TShown`, which the control shows; `optional`, for `.optional()`, holds `undefined` while empty, so the form submits no such key; `nullable`, for `.nullable()` or `.nullish()`, holds `null`. The field's `handleChange` must take what the control writes, and its value must be one the control shows, so a field the schema lets be `undefined` or `null` must say so to compile."
+    },
+    {
+      "definition": "{ detail: string; pointer: string } | { detail: string; parameter: string }",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FieldError",
+      "purpose": "One field's error in a 422: a body field named by a JSON Pointer, or a query or path parameter by name."
     },
     {
       "definition": "{ readonly message?: string | undefined } | string | undefined",
@@ -29847,18 +30305,43 @@
       "purpose": "What Price32Input holds: the price, `null` while empty, or the text while it reads as no price."
     },
     {
-      "definition": "z.looseObject(…)",
+      "fields": [
+        {
+          "description": "What went wrong with this request, in the API's words, for the user: show it as it is.",
+          "name": "detail",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "description": "The request it happened on, such as `/trades/1001`.",
+          "name": "instance",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "description": "The HTTP status, as the response's.",
+          "name": "status",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "description": "What kind of problem it is, in a few words, the same for every request of its `type`.",
+          "name": "title",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "default": "\"about:blank\"",
+          "description": "The problem's kind, as a word or a URI, such as `stale-version` or `invalid-token`: what code branches on.",
+          "name": "type",
+          "optional": false,
+          "type": "string"
+        }
+      ],
       "exported": true,
       "module": "@basis/ui",
       "name": "Problem",
-      "purpose": ""
-    },
-    {
-      "definition": "{ detail: string; pointer: string } | { detail: string; parameter: string }",
-      "exported": true,
-      "module": "@basis/ui",
-      "name": "ProblemFieldError",
-      "purpose": ""
+      "purpose": "Problem details, as RFC 9457 gives them: what an `ApiError`'s `problem` holds."
     },
     {
       "fields": [
@@ -30889,11 +31372,49 @@
       "purpose": "The signed-in user. `id` is the token's subject, its `sub` claim. `roles` are the token's roles, empty for an adapter whose tokens hold none: a role decides what a page shows, and the API stays the judge of what the user may do."
     },
     {
-      "definition": "Problem",
+      "fields": [
+        {
+          "description": "What went wrong with this request, in the API's words, for the user: show it as it is.",
+          "name": "detail",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "description": "The request it happened on, such as `/trades/1001`.",
+          "name": "instance",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "description": "The HTTP status, as the response's.",
+          "name": "status",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "description": "What kind of problem it is, in a few words, the same for every request of its `type`.",
+          "name": "title",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "default": "\"about:blank\"",
+          "description": "The problem's kind, as a word or a URI, such as `stale-version` or `invalid-token`: what code branches on.",
+          "name": "type",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Each field at fault, which `fieldErrors` reads by the form's field names.",
+          "name": "errors",
+          "optional": false,
+          "type": "FieldError[]"
+        }
+      ],
       "exported": true,
       "module": "@basis/ui",
       "name": "ValidationProblem",
-      "purpose": ""
+      "purpose": "A 422's problem details, with each field at fault in `errors`."
     },
     {
       "definition": "Omit< OmitUndefined<Parameters<Component>[0]>, \"class\" | \"className\" >",

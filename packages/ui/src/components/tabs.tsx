@@ -47,6 +47,11 @@ type TabsContentProps<TValue extends string = string> = Omit<TabsPrimitive.Panel
  * app's pages, use routes; for a choice that changes one view, ToggleGroup.
  * @see ToggleGroup, Card, Accordion
  *
+ * @controls
+ * - tablist "{label}": the triggers, named by TabsList's `aria-label` when it has one.
+ * - tab "{tab}": each TabsTrigger, named by its text; the shown one is `aria-selected`.
+ * - tabpanel "{tab}": the shown TabsContent, named by its tab.
+ *
  * @example
  * ```tsx
  * import { Tabs, TabsContent, TabsList, TabsTrigger } from "@basis/ui";

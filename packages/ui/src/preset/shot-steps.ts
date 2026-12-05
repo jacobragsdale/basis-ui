@@ -1,138 +1,32 @@
 /* The steps `vp run shot` takes on a page before its picture, each given as `--step ACTION:ARGUMENT`:
  *
  *   click:TARGET        clicks it
+ *   dblclick:TARGET     double-clicks it, as a grid's or a pivot's cell drills
  *   hover:TARGET        moves the pointer over it
  *   type:TARGET=TEXT    fills it with TEXT, replacing what it held; nothing after `=` clears it
+ *   upload:FILE         chooses FILE, a path from the app's root, in the page's one file input
+ *   upload:TARGET=FILE  chooses FILE in the file input TARGET names, or in the chooser TARGET opens when clicked
  *   press:KEY           presses a key, or a chord such as Control+k, on whatever has focus
  *   wait:MS             waits that many milliseconds
  *   wait:TARGET         waits until it shows
  *
  * A TARGET is a CSS selector when it starts with `#`, `.` or `[`, or after `css=`, as `css=main button`. Anything else
  * is a name: the accessible name of a control, its label or its placeholder, exactly, or failing those, an element's
- * exact text. Only what shows counts, and a target must be found once: none, or more than one, fails. In `type`, the
- * first `=` outside brackets and quotes ends the TARGET, so `type:[name=amount]=100` types 100.
+ * exact text. Only what shows counts, and a target must be found once: none, or more than one, fails. In `type` and
+ * `upload`, the first `=` outside brackets and quotes ends the TARGET, so `type:[name=amount]=100` types 100. A click,
+ * double click or hover may end in `@X,Y`, a point in the element in CSS pixels from its top left corner, for what a
+ * canvas draws, which has no element of its own: `dblclick:css=[role=grid]@180,52` double-clicks a pivot's cell.
  *
  * Every failure is one line that starts with ERROR and ends with the fix. */
 
+import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { errors as playwrightErrors } from "playwright";
 import type { Locator, Page } from "playwright";
 
+import type { Step, Target } from "./shot-step-parse.ts";
 import { TaskError } from "./task-error.ts";
-
-/** Where a step acts: an element a CSS selector picks, or the one a name picks. */
-type Target = { readonly css: string } | { readonly name: string };
-
-/** A step, and the text it was given as, which its failures quote. */
-type Step = { readonly source: string } & (
-  | { readonly action: "click" | "hover"; readonly target: Target }
-  | { readonly action: "type"; readonly target: Target; readonly text: string }
-  | { readonly action: "press"; readonly key: string }
-  | { readonly action: "wait"; readonly ms: number }
-  | { readonly action: "wait"; readonly target: Target }
-);
-
-const grammar =
-  "a step is click:TARGET, hover:TARGET, type:TARGET=TEXT, press:KEY, wait:MS or wait:TARGET, such as --step 'click:Save'";
-
-/** The target `text` names. */
-function targetOf(text: string): Target {
-  if (text.startsWith("css=")) {
-    return { css: text.slice("css=".length) };
-  }
-  return /^[#.[]/u.test(text) ? { css: text } : { name: text };
-}
-
-/** How each bracket changes the depth of brackets, inside which an `=` is a selector's. */
-const bracketDepth: Readonly<Record<string, number>> = { "(": 1, ")": -1, "[": 1, "]": -1 };
-const quotes = new Set(['"', "'"]);
-
-/** Where the TARGET of `type:TARGET=TEXT` ends: at the first `=` outside brackets and quotes, or -1. */
-function targetEnd(argument: string): number {
-  let depth = 0;
-  let quote: string | undefined = undefined;
-  for (let index = 0; index < argument.length; index += 1) {
-    const character = argument.charAt(index);
-    if (quote !== undefined) {
-      quote = character === quote ? undefined : quote;
-    } else if (character === "=" && depth === 0) {
-      return index;
-    } else if (quotes.has(character)) {
-      quote = character;
-    } else {
-      depth += bracketDepth[character] ?? 0;
-    }
-  }
-  return -1;
-}
-
-/** What each action fails with when it is given nothing to act on. */
-const nothingTo: Readonly<Record<string, string>> = {
-  click:
-    "names nothing to click: give a control's name or a CSS selector, such as click:Save or click:#save.",
-  hover:
-    "names nothing to hover over: give a control's name or a CSS selector, such as hover:Export or hover:#export.",
-  press:
-    "names no key: give a key or a chord, such as press:Enter, press:Escape or press:Control+k.",
-  type: "names nothing to type into: write type:TARGET=TEXT, such as type:Amount=100 or type:#amount=100.",
-  wait: "says nothing to wait for: give milliseconds or what to wait for, such as wait:500 or wait:Saved.",
-};
-
-/** The failure of the step `source`, for `reason`. */
-function stepError(source: string, reason: string): TaskError {
-  return new TaskError(`ERROR --step ${JSON.stringify(source)} ${reason}`);
-}
-
-/** The `type` step `source` is, from its `argument`, TARGET=TEXT. */
-function typeStep(source: string, argument: string): Step {
-  const end = targetEnd(argument);
-  if (end === -1) {
-    throw stepError(
-      source,
-      "gives no text to type: write type:TARGET=TEXT, such as type:#amount=100, with nothing after = to clear the field.",
-    );
-  }
-  if (end === 0) {
-    throw stepError(source, nothingTo["type"] ?? "");
-  }
-  const target = targetOf(argument.slice(0, end));
-  return { action: "type", source, target, text: argument.slice(end + 1) };
-}
-
-/** The step of `action` that `source` is, from its `argument`, which is not empty. */
-function stepFor(action: string, source: string, argument: string): Step {
-  switch (action) {
-    case "type": {
-      return typeStep(source, argument);
-    }
-    case "press": {
-      return { action, key: argument, source };
-    }
-    case "wait": {
-      return /^\d+$/u.test(argument)
-        ? { action, ms: Number(argument), source }
-        : { action, source, target: targetOf(argument) };
-    }
-    default: {
-      return { action: action === "hover" ? "hover" : "click", source, target: targetOf(argument) };
-    }
-  }
-}
-
-/** The step `source` is, as `--step` gives it, or the failure that says how to write it. */
-function stepOf(source: string): Step {
-  const colon = source.indexOf(":");
-  const action = colon === -1 ? "" : source.slice(0, colon);
-  const argument = source.slice(colon + 1);
-  if (!Object.hasOwn(nothingTo, action)) {
-    throw stepError(source, `names no action: ${grammar}.`);
-  }
-  if (argument.trim() === "" || argument === "css=") {
-    throw stepError(source, nothingTo[action] ?? "");
-  }
-  return stepFor(action, source, argument);
-}
 
 /** How long a step waits for its target to show, and to take the action, and how often it looks. */
 const stepSeconds = 5;
@@ -183,12 +77,14 @@ function described(target: Target): string {
 }
 
 /** The page the steps act on, its route, the stem of its files, from the app's root, as `.shots/home`, which a
- * failure points at, and what waits for the page to settle after each step. */
+ * failure points at, what waits for the page to settle after each step, and the app's root, which an upload's file
+ * is found from. */
 interface StepContext {
   readonly page: Page;
   readonly route: string;
   readonly files: string;
   readonly settle: () => Promise<void>;
+  readonly root: string;
 }
 
 /** A step being taken: where, which, and its number, from 1. */
@@ -223,6 +119,14 @@ async function found(taking: Taking, target: Target, waited = 0): Promise<Locato
   );
 }
 
+/** The failure of a step that timed out: for an upload, the chooser that never opened. */
+function timeoutFailure(taking: Taking): string {
+  const { context, step } = taking;
+  return step.action === "upload"
+    ? `${failing(taking)}found what it names on ${context.route}, but no file chooser opened within ${String(stepSeconds)} s: name the file input itself, by its label, as upload:CSV or Excel file=tests/trades.csv, or give its CSS selector, as upload:css=input[type=file]=tests/trades.csv.`
+    : `${failing(taking)}could not ${step.action} on ${context.route} within ${String(stepSeconds)} s, as the element stayed hidden, disabled or covered: add the step that makes it ready before it, then look at ${context.files}.png, written as the page stood.`;
+}
+
 /** The failure a step's action threw, as one line with its fix. */
 function actionFailure(taking: Taking, error: unknown): string {
   const { context, step } = taking;
@@ -235,28 +139,99 @@ function actionFailure(taking: Taking, error: unknown): string {
     return `${at}found an element that takes no text: name the field by its label or placeholder, or give its CSS selector, as type:#amount=100.`;
   }
   if (error instanceof playwrightErrors.TimeoutError) {
-    return `${at}could not ${step.action} on ${context.route} within ${String(stepSeconds)} s, as the element stayed hidden, disabled or covered: add the step that makes it ready before it, then look at ${context.files}.png, written as the page stood.`;
+    return timeoutFailure(taking);
   }
   return `${at}failed on ${context.route} (${message.split("\n")[0] ?? ""}): look at ${context.files}.png and ${context.files}.aria.yml, written as the page stood, and fix the step.`;
+}
+
+/** The file inputs `target` names, shown or not, as a file input is often hidden under the button that opens it: by
+ * its label, or by a CSS selector; every one on the page when there is no target. */
+function fileInputs(page: Page, target?: Target): Locator {
+  const inputs = page.locator("input[type=file]");
+  if (target === undefined) {
+    return inputs;
+  }
+  return "css" in target
+    ? page.locator(target.css).and(inputs)
+    : inputs.and(page.getByLabel(target.name, { exact: true }));
+}
+
+/** The page's one file input, once there is one, or the failure that says why there is none or several. */
+async function onlyFileInput(taking: Taking, waited = 0): Promise<Locator> {
+  const { context } = taking;
+  const inputs = fileInputs(context.page);
+  const count = await inputs.count();
+  if (count === 1) {
+    return inputs;
+  }
+  if (count === 0 && waited < stepMs) {
+    await sleep(pollMs);
+    return onlyFileInput(taking, waited + pollMs);
+  }
+  throw new TaskError(
+    count === 0
+      ? `${failing(taking)}found no file input on ${context.route} within ${String(stepSeconds)} s: add the step that shows the import before it, such as click:Import, then look at ${context.files}.png, written as the page stood.`
+      : `${failing(taking)}found ${String(count)} file inputs on ${context.route}: name the one, by its label, as upload:CSV or Excel file=tests/trades.csv.`,
+  );
+}
+
+/** Chooses the upload's file: in the file input its target names, or the page's one, set directly, else in the file
+ * chooser its target opens when clicked. */
+async function upload(
+  taking: Taking,
+  step: Extract<Step, { readonly action: "upload" }>,
+): Promise<void> {
+  const { context } = taking;
+  const file = path.resolve(context.root, step.file);
+  const options = { timeout: stepMs };
+  const inputs =
+    step.target === undefined ? await onlyFileInput(taking) : fileInputs(context.page, step.target);
+  if (step.target === undefined || (await inputs.count()) === 1) {
+    await inputs.setInputFiles(file, options);
+    return;
+  }
+  const opener = await found(taking, step.target);
+  const [chooser] = await Promise.all([
+    context.page.waitForEvent("filechooser", options),
+    opener.click(options),
+  ]);
+  await chooser.setFiles(file, options);
+}
+
+/** Takes a step that acts on the element its target picks, at its point when it gives one. */
+async function act(
+  taking: Taking,
+  step: Extract<
+    Step,
+    { readonly target: Target; readonly action: "click" | "dblclick" | "hover" | "type" | "wait" }
+  >,
+): Promise<void> {
+  const element = await found(taking, step.target);
+  const options = { timeout: stepMs };
+  const pointed =
+    "at" in step && step.at !== undefined ? { ...options, position: step.at } : options;
+  if (step.action === "click") {
+    await element.click(pointed);
+  } else if (step.action === "dblclick") {
+    await element.dblclick(pointed);
+  } else if (step.action === "hover") {
+    await element.hover(pointed);
+  } else if (step.action === "type") {
+    await element.fill(step.text, options);
+  }
 }
 
 /** Takes one step. */
 async function take(taking: Taking): Promise<void> {
   const { context, step } = taking;
-  const options = { timeout: stepMs };
   if (step.action === "press") {
     await context.page.keyboard.press(step.key);
   } else if ("ms" in step) {
     await sleep(step.ms);
+  } else if (step.action === "upload") {
+    await upload(taking, step);
   } else {
-    const element = await found(taking, step.target);
-    if (step.action === "click") {
-      await element.click(options);
-    } else if (step.action === "hover") {
-      await element.hover(options);
-    } else if (step.action === "type") {
-      await element.fill(step.text, options);
-    }
+    await act(taking, step);
   }
 }
 
@@ -277,5 +252,5 @@ async function takeSteps(context: StepContext, steps: readonly Step[], from = 0)
   await takeSteps(context, steps, from + 1);
 }
 
-export { candidates, stepOf, takeSteps, targetOf };
-export type { Step, StepContext, Target };
+export { candidates, takeSteps };
+export type { StepContext };

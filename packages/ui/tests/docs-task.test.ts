@@ -116,6 +116,64 @@ describe("vp run docs", { timeout: 30_000 }, () => {
   });
 });
 
+describe(
+  "vp run docs, for a class, a component's controls and the test helpers",
+  { timeout: 30_000 },
+  () => {
+    test("prints a class's properties, with the shape their types name, how it is made, and an example of narrowing", () => {
+      const apiError = flat(run("docs", "ApiError").stdout);
+      expect(apiError).toContain("class ApiError<TProblem = AnyProblem> extends Error");
+      expect(apiError).toMatch(/Properties: status: number +The HTTP status/u);
+      expect(apiError).toMatch(/problem: TProblem +The API's problem details/u);
+      expect(apiError).toContain(
+        "new ApiError(status: number, problem: TProblem, message: string)",
+      );
+      expect(apiError).toContain("if (isApiError(error) && error.status === conflict) {");
+      expect(apiError).toContain("Types: AnyProblem.");
+      const problem = flat(run("docs", "Problem").stdout);
+      expect(problem).toMatch(/detail\?: string \| null +What went wrong/u);
+      expect(flat(run("docs", "ValidationProblem").stdout)).toMatch(/errors: FieldError\[\]/u);
+    });
+
+    test("prints every exported class's members, and a constructor only where an app makes one", () => {
+      const classes = catalogue.functions.filter((entry) => entry.kind === "class");
+      expect(classes.length).toBeGreaterThan(0);
+      for (const entry of classes) {
+        const text = run("docs", entry.name).stdout;
+        expect(text, entry.name).toMatch(/^(?:Properties:|Also has Error's)/mu);
+      }
+      expect(run("docs", "FormatError").stdout).not.toContain("Made with:");
+      expect(run("docs", "NetworkError").stdout).toContain("new NetworkError(");
+    });
+
+    test("prints the roles and names of the controls a component renders, for a test to query", () => {
+      const table = run("docs", "DataTable").stdout;
+      expect(table).toContain("In a test, its controls by role and accessible name");
+      expect(table).toMatch(/^ {2}checkbox "Select all rows" +with `selectable`/mu);
+      expect(table).toMatch(/^ {2}checkbox "Select \{rowLabel\}" +/mu);
+      expect(table).toMatch(/^ {2}button "Actions for \{rowLabel\}" +/mu);
+      expect(run("docs", "FileImport").stdout).toMatch(/^ {2}button "Import \{validRows\}" +/mu);
+      expect(run("docs", "Select").stdout).not.toContain("In a test");
+    });
+
+    test("lists the test helpers, prints the testing module with what each is for, and finds them", () => {
+      expect(run("docs").stdout).toMatch(/^Test helpers, from @basis\/ui\/testing:\n {2}act +/mu);
+      const testing = run("docs", "testing").stdout;
+      expect(testing).toMatch(/^ {2}mockApi +The API, answered by/mu);
+      expect(testing).toMatch(/^ {2}within +Queries inside one element/mu);
+      const mock = run("docs", "mockApi").stdout;
+      expect(mock).toContain("Example:");
+      expect(mock).toContain("api.use(");
+      expect(run("docs", "--search", "test", "helpers").stdout.split("\n", 1)[0]).toMatch(
+        /^ {2}@basis\/ui\/testing +module /u,
+      );
+      expect(run("docs", "--search", "testing", "upload").stdout).toMatch(
+        /^ {2}userEvent +function /mu,
+      );
+    });
+  },
+);
+
 describe("vp run docs, for an icon", { timeout: 30_000 }, () => {
   test("lists every icon by group, with its aliases, and prints one by its name or an alias", () => {
     const listed = run("docs", "icons").stdout;

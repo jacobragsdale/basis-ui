@@ -69,6 +69,11 @@ function FieldGroup({ className, ...props }: ComponentProps<"div">): ReactElemen
  * invalid. A control that needs only a name takes a Label or an `aria-label`.
  * @see Input, Textarea, Select, Checkbox, Switch, AmountInput, Label, fieldErrors
  *
+ * @controls
+ * - textbox "{label}": its control, named by its FieldLabel; a Select is a combobox, a Checkbox a checkbox.
+ * - alert holding "{error}": FieldError's text, which the control's description also holds, so
+ *   `screen.getByRole("textbox", { name: "Par", description: /more than zero/u })` finds a field by its error.
+ *
  * @example
  * ```tsx
  * import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet, Input } from "@basis/ui";

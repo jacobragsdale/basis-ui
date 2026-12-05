@@ -33,6 +33,12 @@ import type { SecurityPickerProps } from "./security-picker-props.ts";
  * EntityPicker; to read an identifier without a search, parseSecurityIdentifier.
  * @see EntityPicker, parseSecurityIdentifier, SecurityIdentifier, Field, FieldLabel
  *
+ * @controls
+ * - combobox "{label}": the text box, named by its FieldLabel or `aria-label`; typing an identifier searches.
+ * - status holding "{hint}": in the popup, what to type, as "Type a CUSIP, an ISIN, or a SEDOL.", then the results'
+ *   count, as EntityPicker's.
+ * - option "{itemLabel}": each result, named by `itemLabel`.
+ *
  * @example
  * ```tsx
  * import { Field, FieldLabel, SecurityPicker } from "@basis/ui";

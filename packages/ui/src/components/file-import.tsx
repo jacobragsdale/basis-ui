@@ -97,6 +97,19 @@ function useStageFocus(
  * read a file in code, use parseCsv or readWorkbook from `@basis/ui/utils`.
  * @see amountSchema, parSuffixes, isCusip, parseCsv, readWorkbook, workbookFile
  *
+ * @controls
+ * - button "Choose a file": opens the browser's file chooser. A test uploads to the input instead:
+ *   `await userEvent.upload(screen.getByLabelText("CSV or Excel file"), file)`, with `workbookFile` for Excel.
+ * - status holding "{file}: {rows}, {valid} ready to import, {refused} with problems.": the preview's summary, as
+ *   "trades.csv: 3 rows, 2 ready to import, 1 with problems."
+ * - table "Rows in {file}": every row by its line in the CSV, or its row in a sheet; a refused cell's reason is in
+ *   the cell after "Problem: ", which a screen reader says.
+ * - switch "Only rows with problems": narrows the preview to the refused rows.
+ * - combobox "Sheet": a workbook's sheet, when several hold the schema's columns.
+ * - button "Import {validRows}": sends the valid rows to `onImport`: "Import 1 row", "Import 2 rows".
+ * - button "Choose another file": goes back for another file.
+ * - alert holding "The file was not imported": a file refused unread, with the reason.
+ *
  * @example
  * ```tsx
  * import { FileImport, amountSchema, parSuffixes } from "@basis/ui";

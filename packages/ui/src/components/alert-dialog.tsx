@@ -28,6 +28,11 @@ import { ShortcutLayer } from "./shortcut-layer.tsx";
  * going on. For a form or details, use Dialog.
  * @see Dialog, Button
  *
+ * @controls
+ * - alertdialog "{title}": the dialog while open, named by its AlertDialogTitle.
+ * - button "{cancel}": AlertDialogCancel, named by its text, which closes it.
+ * - button "{action}": AlertDialogAction, named by its text.
+ *
  * @example
  * ```tsx
  * import {

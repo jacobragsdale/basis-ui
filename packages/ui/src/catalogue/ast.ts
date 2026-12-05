@@ -170,6 +170,56 @@ function propTagsOf(doc: string): { name: string; type: string; description: str
   }));
 }
 
+/** One control a component renders, as its doc comment's `@controls` lists it: its role and accessible name, or, for
+ * a role whose name is not its text, such as a `status` line or an `alert`, the text it holds. */
+interface ControlTag {
+  readonly role: string;
+  readonly name: string;
+  /** Whether `name` is the text the element holds, written `ROLE holding "TEXT"`, rather than its accessible name. */
+  readonly holding?: true;
+  readonly note: string;
+}
+
+/** One line of `@controls`: `- ROLE "NAME": note` or `- ROLE holding "TEXT": note`. */
+const controlLine =
+  /^- (?<role>[a-z]+)(?<holding> holding)? "(?<name>[^"]+)"(?::\s*(?<note>.*))?$/u;
+
+/** The control one `- ` line of `@controls` names, or the failure that says how to write one. */
+function controlOf(line: string): ControlTag {
+  const groups = controlLine.exec(line)?.groups;
+  if (groups === undefined) {
+    throw new Error(
+      `ERROR @controls has a line that names no control, ${JSON.stringify(line)}: write - ROLE "NAME": what it does, or - ROLE holding "TEXT" for a status line's or an alert's text.`,
+    );
+  }
+  return {
+    name: groups["name"] ?? "",
+    note: (groups["note"] ?? "").trim(),
+    role: groups["role"] ?? "",
+    ...(groups["holding"] === undefined ? {} : { holding: true }),
+  };
+}
+
+/** The controls a doc comment's `@controls` lists, one a line starting `- `, a line that does not continuing the note
+ * of the one before; or `undefined` when it has no such tag. A line that names no role and name in quotes throws, so a
+ * mistyped one fails the catalogue's build rather than vanishing from the docs. */
+function controlsOf(doc: string): ControlTag[] | undefined {
+  const body = /^@controls\b(?<body>[\s\S]*?)(?=^@\w|(?![\s\S]))/mu.exec(doc)?.groups?.["body"];
+  if (body === undefined) {
+    return undefined;
+  }
+  const controls: ControlTag[] = [];
+  for (const line of body.split("\n").map((part) => part.trim())) {
+    const last = controls.at(-1);
+    if (line.startsWith("- ")) {
+      controls.push(controlOf(line));
+    } else if (line !== "" && last !== undefined) {
+      controls[controls.length - 1] = { ...last, note: `${last.note} ${line}`.trim() };
+    }
+  }
+  return controls;
+}
+
 /** The code of a doc comment's `@example`, without its fence, or `undefined`. */
 function exampleOf(doc: string): string | undefined {
   const match = /^@example\s*\n(?<code>[\s\S]*?)(?=^@\w|(?![\s\S]))/mu.exec(doc);
@@ -186,6 +236,7 @@ function exampleOf(doc: string): string | undefined {
 export {
   child,
   children,
+  controlsOf,
   docComment,
   exampleOf,
   isNode,
@@ -200,4 +251,4 @@ export {
   text,
   uiPackage,
 };
-export type { Comment, Node, ParsedFile, SourcePackage };
+export type { Comment, ControlTag, Node, ParsedFile, SourcePackage };

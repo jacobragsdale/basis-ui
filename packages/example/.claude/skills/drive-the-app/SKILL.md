@@ -55,20 +55,33 @@ one line.
 ```sh
 vp run shot /settlements/new --step 'type:Amount=1,000,000' --step 'click:Save' --step 'wait:Saved'
 vp run shot /positions --step 'click:Book' --step 'click:Rates' --step 'press:Escape'
+vp run shot /import --step 'upload:CSV or Excel file=tests/trades.csv' --step 'wait:Import 2 rows'
+vp run shot /risk --step 'dblclick:css=[role=grid]@180,52'      # drills the pivot's cell at that point
 ```
 
-| Step               | Does                                                        |
-| ------------------ | ----------------------------------------------------------- |
-| `click:TARGET`     | clicks it                                                   |
-| `hover:TARGET`     | moves the pointer over it                                   |
-| `type:TARGET=TEXT` | fills it with TEXT; nothing after `=` clears it             |
-| `press:KEY`        | presses a key or chord, as `Enter`, `Escape` or `Control+k` |
-| `wait:MS`          | waits that many milliseconds                                |
-| `wait:TARGET`      | waits until it shows                                        |
+| Step                 | Does                                                                   |
+| -------------------- | ---------------------------------------------------------------------- |
+| `click:TARGET`       | clicks it                                                              |
+| `dblclick:TARGET`    | double-clicks it, as a grid's or a pivot's cell drills                 |
+| `hover:TARGET`       | moves the pointer over it                                              |
+| `type:TARGET=TEXT`   | fills it with TEXT; nothing after `=` clears it                        |
+| `upload:FILE`        | chooses FILE, a path from the app's root, in the page's one file input |
+| `upload:TARGET=FILE` | chooses FILE in the file input TARGET names, or the chooser it opens   |
+| `press:KEY`          | presses a key or chord, as `Enter`, `Escape` or `Control+k`            |
+| `wait:MS`            | waits that many milliseconds                                           |
+| `wait:TARGET`        | waits until it shows                                                   |
 
 A TARGET is a control's exact name, label or placeholder, as the `.aria.yml` shows it, or an element's exact text; or a
 CSS selector when it starts with `#`, `.` or `[`, or after `css=`, as `css=main button`. It must pick one element that
-shows. Steps act on one route, so give them with one route and no `--all`.
+shows. Steps act on one route, so give them with one route and no `--all`. `vp run docs NAME` lists, under "In a
+test", the names a component gives its controls, such as FileImport's "CSV or Excel file" and "Import 2 rows".
+
+- **A grid's or a pivot's cell** is drawn on a canvas, with no element of its own: end the target with `@X,Y`, a point
+  in CSS pixels from the grid's top left corner, read from the picture, as `dblclick:css=[role=grid]@180,52`. A click
+  and a hover take a point too.
+- **An upload** takes a file the app holds, under `tests/` or `fixtures/`: write the file first, then name the file
+  input by its label, hidden or not, or the button that opens the browser's chooser. Do not drive Playwright by hand
+  to upload a file.
 
 ### Comparing with a baseline: `--compare`
 
@@ -84,7 +97,7 @@ Take one shot of each page you changed, in both modes when you changed colours. 
 
 ## Clicking through: Playwright CLI
 
-For more than `--step` does, such as reading the page between actions or following a link and looking around, drive
+For more than `--step` does, which clicks, double-clicks, types and uploads, such as reading the page between actions or following a link and looking around, drive
 the page with Playwright CLI in a session named after the app. It needs `vp dev` running: start it in the background,
 read the URL from what it prints, and stop it with `vp run dev-stop` when you are done.
 

@@ -118,6 +118,28 @@ function DataTableView<
  * @use With sorting, filtering, selection, pages, copying and export, each of whose state the app may hold. Inside a
  * Card, give it `framed={false}`. Under a FilterBar, pass its values as `filterBy`. Past its row cap, or to group or pivot, use parallax's Grid.
  * @see Table, Grid, FilterBar, Num, Money, CellBar, ErrorAlert
+ * @controls
+ * - table "{label}": the rows; each heading is a columnheader and each value a cell, as
+ *   `within(table).getByRole("cell", { name: "Rates" })`.
+ * - button "{header}": a sortable column's heading, which sorts by it, Shift adding it to the sort; the columnheader
+ *   round it says which way in `aria-sort`, "ascending" or "descending".
+ * - searchbox "Filter {label}": the toolbar's text filter, unless `filterable` is false; the rows narrow once typing
+ *   pauses.
+ * - checkbox "Select all rows": with `selectable`, in the heading row: ticks every row the filter shows.
+ * - checkbox "Select {rowLabel}": with `selectable`, each row's, named by `rowLabel`, the first column's text unless
+ *   set.
+ * - status holding "{selected} of {rows} selected": with `selectable`, the count in the toolbar.
+ * - button "Copy": with `selectable`, copies the selected rows.
+ * - button "{action}": with `selectionActions`, each action, while a row is selected.
+ * - button "Actions for {rowLabel}": with `rowActions`, each row's menu, whose items are menuitems named by the
+ *   actions' labels, as `screen.getByRole("menuitem", { name: "Cancel trade" })`.
+ * - button "Columns": opens the menu of the columns to show, each a menuitemcheckbox named by its heading.
+ * - button "Export CSV": unless `exportable` is false.
+ * - status holding "{shown} rows": the line under the rows: "8 rows", "3 of 8 rows" while filtered, or "No rows".
+ * - status holding "Rows {first}–{last} of {rows}": the line under the rows while they take more than a page.
+ * - button "Next page": while the rows take more than a page, beside "Previous page", in a navigation named
+ *   "{label}, pages".
+ *
  * @example
  * ```tsx
  * import { DataTable } from "@basis/ui";

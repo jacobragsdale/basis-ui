@@ -2,6 +2,7 @@
  *
  *   vp run fixtures [check]                              checks every fixture against openapi.json, as verify does
  *   vp run fixtures new OPERATION [--status N] [--force]   writes fixtures/OPERATION[-N].json, a body the schema accepts
+ *   vp run fixtures show NAME [--sum C] [--by C] [--distinct C] [--rows N]   what a body holds (fixture-show.ts)
  *
  * A new fixture asks what the operation's examples say, or the smallest values its schema accepts, and answers its
  * first success, or the status `--status` names: a success with a body made from its schema, an error with a problem
@@ -14,6 +15,7 @@ import { arrowStream } from "#api/fetch.ts";
 import { operationNamed, readApi, successOf } from "./api-operations.ts";
 import type { ApiDocument, ApiOperation, ApiParameter, ApiResponse } from "./api-operations.ts";
 import { checkFixtures, sameRequest } from "./fixture-files.ts";
+import { showFixture } from "./fixture-show.ts";
 import { exampleOf } from "./schema-example.ts";
 import { schemaIssues } from "./schema-check.ts";
 import { textMatching } from "./schema-text.ts";
@@ -40,7 +42,7 @@ interface NewFixture {
 }
 
 const usage =
-  "run vp run fixtures check, or vp run fixtures new OPERATION, with --status N for a status other than the first success and --force to replace a file";
+  "run vp run fixtures check, vp run fixtures new OPERATION, with --status N for a status other than the first success and --force to replace a file, or vp run fixtures show NAME, with --sum COLUMN --by COLUMN to add a column by a group";
 
 const lowestError = 400;
 
@@ -238,11 +240,14 @@ function newFixture(root: string, args: readonly string[]): string {
 
 const checkSpec: TaskSpec = { flags: {}, most: 0, task: "vp run fixtures check", usage };
 
-/** `vp run fixtures`, `check` or `new`. */
+/** `vp run fixtures`, `check`, `new` or `show`. */
 async function fixturesTask(root: string, args: readonly string[]): Promise<string> {
   const [verb, ...rest] = args;
   if (verb === "new") {
     return newFixture(root, rest);
+  }
+  if (verb === "show") {
+    return showFixture(root, rest);
   }
   if (verb === undefined || verb === "check") {
     readArgs(rest, checkSpec);

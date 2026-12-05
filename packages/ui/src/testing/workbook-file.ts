@@ -139,7 +139,17 @@ function workbookParts(
   };
 }
 
-/** A workbook of the sheets given, by name, each a list of rows of cells, as a File an import takes. */
+/** A workbook of the sheets given, by name, each a list of rows of cells, as a File an import takes.
+ * @see FileImport
+ * @example
+ * ```ts
+ * import { screen, userEvent, workbookFile } from "@basis/ui/testing";
+ *
+ * // A FileImport's input is named "CSV or Excel file"; vp run docs FileImport lists its other controls.
+ * const file = await workbookFile({ Trades: [["CUSIP", "Par"], ["91282CJL6", 5_000_000]] }, { name: "trades.xlsx" });
+ * await userEvent.upload(screen.getByLabelText("CSV or Excel file"), file);
+ * await userEvent.click(await screen.findByRole("button", { name: "Import 1 row" }));
+ * ``` */
 async function workbookFile(
   sheets: Readonly<Record<string, readonly (readonly WorkbookCell[])[]>>,
   { name = "workbook.xlsx", hidden = [] }: WorkbookFileOptions = {},

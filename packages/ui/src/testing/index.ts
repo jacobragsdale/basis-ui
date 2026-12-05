@@ -1,4 +1,4 @@
-/* `@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a
+/* `@basis/ui/testing`: the test helpers an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a
  * laptop with no browser (docs/design/scope.md, Consumers). It is Testing Library's API, `renderApp` for the app at an
  * address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer
  * it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures
@@ -65,7 +65,26 @@ interface RenderedApp extends RenderResult {
 
 /** The app's routes at `path`, in BasisApp, on a memory history, as a user signed in with `signIn` sees them, the
  * router made with the app's own `router` options. Find what it shows with `screen`, and wait for data with
- * `await screen.findByText(...)`. */
+ * `await screen.findByText(...)`; `reports` holds what the app reported, such as its errors.
+ * @use For a test of a page, at its address, with `mockApi` answering its requests. A component alone takes `render`.
+ * @see mockApi, checkRoutes
+ * @example
+ * ```ts
+ * import { fakeSignIn } from "@basis/ui";
+ * import { renderApp, screen, userEvent, within } from "@basis/ui/testing";
+ * import { expect, test } from "vite-plus/test";
+ *
+ * import { routeTree } from "#routes.ts";
+ *
+ * test("a trader ticks a trade and cancels it", async () => {
+ *   renderApp(routeTree, "/trades?desk=Rates", { signIn: fakeSignIn() });
+ *   const table = await screen.findByRole("table", { name: "Trades" });
+ *   // A DataTable names each row's checkbox after its rowLabel: vp run docs DataTable lists the names.
+ *   await userEvent.click(within(table).getByRole("checkbox", { name: "Select 1001" }));
+ *   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+ *   expect(await screen.findByText("1 of 8 selected")).toBeTruthy();
+ * });
+ * ``` */
 function renderApp(
   routeTree: AnyRoute,
   path: string,

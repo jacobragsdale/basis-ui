@@ -206,6 +206,8 @@ API, from its `openapi.json` and its generated client.
 vp run docs                        # the pages, the modules, and each family's main component
 vp run docs Select                 # one component: what it is for, when to use it, what goes with it, its props and an example
 vp run docs numberText             # a hook or function, with its signature; a type, with its fields; or a module, such as dates
+vp run docs ApiError               # a class: its properties, how it is made, its methods and an example
+vp run docs testing                # @basis/ui/testing's helpers, each with what it is for
 vp run docs icons                  # every icon, by group, an older name in brackets after the one it stands for
 vp run docs ArrowUpDownIcon        # one icon, by its name or an older one: that it exists, and how to import it
 vp run docs api                    # the operations in the app's openapi.json: id, method, path and summary
@@ -217,8 +219,12 @@ vp run docs Select --json          # any of the above as JSON
 ```
 
 A component lists the props it declares and the ones it takes from Base UI, each with its type and its whole
-description, with their defaults, and the element whose props it also takes, such as a `<div>`'s; a type lists its
-fields the same way. An operation lists its parameters, its request body's and each success's schema one level down,
+description, with their defaults, and the element whose props it also takes, such as a `<div>`'s; and, under "In a
+test", the role and accessible name of each control it renders, as a test queries it, `checkbox "Select {rowLabel}"`,
+`{braces}` standing for the prop or value the name is made from, or the text a `status` line or an `alert` holds. A
+type lists its fields the same way, and a class its properties, with their types, the constructor where an app makes
+one, and its methods. `vp run docs` ends with the test helpers of `@basis/ui/testing`, and a module with few functions
+lists each with what it is for. An operation lists its parameters, its request body's and each success's schema one level down,
 a `$ref` by its name with each enum it names spelled out, and each error by its schema's name; then the generated
 client's hook, request function, types and mock handlers for it, as far as `src/api/generated/` holds them.
 
@@ -232,8 +238,9 @@ page that mentions it most.
 
 The catalogue, as JSON, holds for each module what it is for; for each component its family, what it is for, when to
 use it (`use`) and what goes with it (`with`), its props with their types, docs and defaults, its variants, and one
-example for each family, which compiles in an app set up as this README says; each hook, function, class and constant
-with its signature; each type that any of those names, with its fields; and the icons, by name in `icons` and by group
+example for each family, which compiles in an app set up as this README says, and the controls it renders
+(`controls`: each `role`, `name` and `note`, and `holding` for a name that is the element's text); each hook, function,
+class and constant with its signature, a class with its `properties`, `construct` and `methods`; each type that any of those names, with its fields; and the icons, by name in `icons` and by group
 in `iconGroups`, each with lucide's name for it and its older names. An agent that cannot run the task reads the file.
 
 ## Starting the app
@@ -708,6 +715,33 @@ The file stays in the fixture's folder or below it. Keep a large one in `fixture
 `vp dev` serves the files at `__basis/fixture-body/`, under the app's base, and a build in fixture mode copies them there. In a
 Node DOM (`BASIS_TEST_DOM=node`), `checkRoutes` cannot read one, and its route fails with the reason.
 
+`vp run fixtures show NAME` prints what a fixture's body holds, so a page's test asserts what the data says without a
+script to decode it: its columns and their types, its row count and its first five rows, of an Arrow body, from
+`body_base64` or `body_file`, or a JSON list, or the one list a page of results holds, as `{"data": [...]}`; any other
+body is printed as JSON. NAME is the file in `fixtures/`, with or without `.json`, or the operation's id. `--sum
+COLUMN --by COLUMN[,COLUMN]` adds a column for each group, exactly, largest first, with the rows in each and the total;
+`--distinct COLUMN` lists a column's values with how many rows hold each, or with `--by` each group's; `--rows N`
+shows more of the first rows, or none.
+
+```text
+$ vp run fixtures show positions.json --sum market_value --by desk --rows 0
+fixtures/positions.json answers GET /positions with 200: an Arrow stream, 1,000 rows of 9 columns.
+
+Columns:
+  position_id   Int32
+  desk          Utf8
+  market_value  Float64
+  ...
+
+market_value summed by desk, 4 groups, largest first:
+  desk     rows      market_value
+  Agency    256     6,622,433,125
+  Credit    259     6,461,948,125
+  Rates     254   6,458,085,312.5
+  Munis     231     6,058,518,125
+  Total   1,000  25,600,984,687.5
+```
+
 When `vp dev` starts, and whenever a file in `fixtures/` or `.fixtures/`, or `openapi.json`, changes, every file is
 checked and the page reloads. Each problem is one `ERROR` line in the terminal, ending with its fix, and the page shows
 them over itself until they are fixed:
@@ -783,6 +817,13 @@ expect(api.requests).toContainEqual({
   query: {},
 });
 ```
+
+`vp run docs testing` lists every helper `@basis/ui/testing` exports, with what each is for, and `vp run docs mockApi`
+prints one with an example. A test finds a component's controls by their roles and the names the component gives them,
+which `vp run docs NAME` lists under "In a test", such as a DataTable's `checkbox "Select {rowLabel}"`; a test in
+`@basis/ui` renders each and finds every name its docs list, so the names hold. A failed call's error is an `ApiError`
+of `status` and `problem`, which `vp run docs ApiError` prints with an example of narrowing an unknown error, and
+`vp run fixtures show NAME --sum COLUMN --by COLUMN` gives the totals a page of a fixture should show.
 
 A request to `/api` that no handler takes is answered `501`, and fails the test that made it once it ends:
 
@@ -1887,8 +1928,10 @@ const columns: readonly DataTableColumn<Position>[] = [
   sort, and each sorted heading shows its place. Missing values sort last either way. Text sorts as people read it,
   its runs of digits as numbers, so `Bond 2` comes before `Bond 10`; a column of identifiers says `identifier: true`
   and sorts by code point, so `037833100` comes before `912828XB1`, as `vp run new table` writes an id's column.
-- **Selection.** `selectable` adds a checkbox to each row, named after the row (`rowLabel`, the first column's value
-  unless set), and one to the heading, which selects every row the filter shows, on every page. Shift with a click
+- **Selection.** `selectable` adds a checkbox to each row, named after the row, `Select ${rowLabel}`, as "Select
+  1001" (`rowLabel`, the first column's value unless set), and one to the heading, "Select all rows", which selects
+  every row the filter shows, on every page; a row's menu is the button "Actions for ${rowLabel}". `vp run docs
+  DataTable` lists every control's role and name under "In a test". Shift with a click
   selects a range, and Space toggles the focused row's. `onSelectionChange` hears the selected rows and their ids, and
   again when new data, such as a refetch's, drops or replaces a selected row; hold the ids, which outlast a refetch.
 - **Bulk actions.** `selectionActions` lists what can be done to every selected row at once, such as approving them,
@@ -2228,7 +2271,9 @@ const positionRow = z.object({
   own, only when a workbook is chosen, so a page that imports CSV never fetches it.
 - **Testing.** `workbookFile` from `@basis/ui/testing` writes a workbook for a test, as Excel lays one out, so no .xlsx
   is committed: `await workbookFile({ Positions: [["CUSIP", "Par"], ["037833100", 1_000_000]] })` is a `File` to upload
-  to the input labelled "CSV or Excel file".
+  to the input labelled "CSV or Excel file". The preview's table is "Rows in FILE", and the button that sends the valid
+  rows "Import 1 row" or "Import 118 rows"; `vp run docs FileImport` lists every control under "In a test", and
+  `vp run shot /import --step 'upload:CSV or Excel file=tests/positions.csv'` shows the preview in the running app.
 
 ### Board
 
@@ -2305,6 +2350,8 @@ for a shot.
 ```sh
 vp run shot /positions --mode dark --density comfortable
 vp run shot /settlements/new --step 'type:Amount=1,000,000' --step 'click:Save' --step 'wait:Saved'
+vp run shot /import --step 'upload:CSV or Excel file=tests/trades.csv' --step 'wait:Import 2 rows'
+vp run shot /risk --step 'dblclick:css=[role=grid]@180,52'
 vp run shot /bonds/US91282CRF04 --all --compare baselines --json
 ```
 
@@ -2318,7 +2365,7 @@ vp run shot /bonds/US91282CRF04 --all --compare baselines --json
 | `--width N`, `--height N`        | The viewport, 1280 by 800 by default                                                         |
 | `--wait MS`                      | How long to let the page settle, after it loads and its network is quiet, 500 by default     |
 | `--selector CSS`                 | Picture the one element the selector picks, rather than the whole page                       |
-| `--step STEP`                    | Click, hover, type, press or wait before the picture, in order                               |
+| `--step STEP`                    | Click, double-click, hover, type, upload, press or wait before the picture, in order         |
 | `--compare DIR`                  | Compare each picture with DIR's of the same name, pixel for pixel                            |
 | `--json`                         | Print one line of JSON, the type `ShotReport` from `@basis/ui/preset`                        |
 
@@ -2341,9 +2388,17 @@ vp run shot /bonds/US91282CRF04 --all --compare baselines --json
   `[data-base-ui-focus-guard]`, a popup's focus guards; `aria-hidden-focus` and `page-has-heading-one` while a
   combobox's list is open, which hides the page; and `aria-hidden-focus` in a high-priority toast Base UI hides until
   it has focus.
-- **A step** is `click:TARGET`, `hover:TARGET`, `type:TARGET=TEXT`, `press:KEY`, `wait:MS` or `wait:TARGET`. A TARGET is
-  a control's exact name, label or placeholder, or an element's exact text, or a CSS selector when it starts with `#`,
-  `.` or `[`, or after `css=`. It must pick one element that shows, within 5 s. Steps act on one route.
+- **A step** is `click:TARGET`, `dblclick:TARGET`, `hover:TARGET`, `type:TARGET=TEXT`, `upload:FILE`,
+  `upload:TARGET=FILE`, `press:KEY`, `wait:MS` or `wait:TARGET`. A TARGET is a control's exact name, label or
+  placeholder, or an element's exact text, or a CSS selector when it starts with `#`, `.` or `[`, or after `css=`. It
+  must pick one element that shows, within 5 s. Steps act on one route.
+  - **A double click** is how a grid's or a pivot's cell drills. The grid draws its cells on a canvas, which has no
+    element for each, so give the grid and a point in it, `@X,Y` in CSS pixels from its top left corner, read from the
+    picture: `dblclick:css=[role=grid]@180,52`. A click and a hover take a point too.
+  - **An upload** chooses FILE, a path from the app's root, such as a file under `tests/` or `fixtures/`: in the page's
+    one file input with `upload:tests/trades.csv`, or in the input a TARGET names, hidden or not, as FileImport's
+    `upload:CSV or Excel file=tests/trades.csv`, or in the chooser a button opens, as `upload:Choose a file=tests/trades.csv`.
+    A FILE the app does not hold fails before the page opens, and one outside the app is refused: copy it in first.
 - **`--all`** reads the routes from the TanStack Router the page makes. A route with a parameter, as
   `/bonds/$security`, is pictured through a ROUTE that is one of its pages, and skipped, with a line that says so,
   without one.

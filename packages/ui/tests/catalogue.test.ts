@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, test } from "vite-plus/test";
 
+import { controlsOf } from "#catalogue/ast.ts";
 import { buildCatalogue, catalogueText } from "#catalogue/build.ts";
 import type { Catalogue, CatalogueComponent } from "#catalogue/build.ts";
 import { exampleErrors } from "#catalogue/examples.ts";
@@ -14,6 +15,15 @@ const catalogue = buildCatalogue();
 
 function component(name: string): CatalogueComponent | undefined {
   return catalogue.components.find((entry) => entry.name === name);
+}
+
+/** A type's fields, each as `name?: type`. */
+function fieldsOf(name: string): string[] {
+  return (
+    catalogue.types
+      .find((type) => type.name === name)
+      ?.fields?.map((field) => `${field.name}${field.optional ? "?" : ""}: ${field.type}`) ?? []
+  );
 }
 
 /** Families whose example waits, with the reason: none may wait without one. */
@@ -174,6 +184,46 @@ test("defines a type inferred from a union schema by its members, each kind of d
     '{ kind: "price32"; step?: "32nd" | "half" | "quarter" | "eighth" }',
   );
   expect(definition("LayoutCell")).toContain('{ kind: "bar"; from: "zero" | "min" }');
+});
+
+describe("what the catalogue lists of classes, a Zod object's fields and a component's controls", () => {
+  test("lists a class's public properties, its constructor and the types they name", () => {
+    const apiError = catalogue.functions.find((entry) => entry.name === "ApiError");
+    expect(
+      apiError?.properties?.map((property) => `${property.name}: ${property.type}`),
+    ).toStrictEqual(["status: number", "problem: TProblem"]);
+    expect(apiError?.construct?.signature).toBe(
+      "new ApiError(status: number, problem: TProblem, message: string)",
+    );
+    const formatError = catalogue.functions.find((entry) => entry.name === "FormatError");
+    expect(formatError?.construct, "an @internal constructor is left out").toBeUndefined();
+  });
+
+  test("reads the fields of a loose object schema and of one schema extending another", () => {
+    expect(fieldsOf("Problem")).toStrictEqual([
+      "detail?: string | null",
+      "instance?: string | null",
+      "status?: number",
+      "title?: string",
+      "type: string",
+    ]);
+    expect(fieldsOf("ValidationProblem").at(-1)).toBe("errors: FieldError[]");
+  });
+
+  test("reads a doc comment's @controls, and refuses a line that names no control", () => {
+    expect(
+      controlsOf(
+        '@controls\n- checkbox "Select {rowLabel}": each row\'s,\n  named by `rowLabel`.\n- status holding "3 rows"\n@example',
+      ),
+    ).toStrictEqual([
+      { name: "Select {rowLabel}", note: "each row's, named by `rowLabel`.", role: "checkbox" },
+      { holding: true, name: "3 rows", note: "", role: "status" },
+    ]);
+    expect(() => controlsOf("@controls\n- the row's checkbox")).toThrow(
+      `ERROR @controls has a line that names no control, "- the row's checkbox": write - ROLE "NAME": what it does, or - ROLE holding "TEXT" for a status line's or an alert's text.`,
+    );
+    expect(component("DataTable")?.controls?.length).toBeGreaterThan(0);
+  });
 });
 
 describe("the component catalogue's examples and probes", () => {

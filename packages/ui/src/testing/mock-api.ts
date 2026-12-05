@@ -186,15 +186,42 @@ async function browserMocks(answering: Answering): Promise<MockApi> {
 
 /** The API, answered by `handlers` (such as the generated client's mocks) in whichever run the test is in: MSW's
  * service worker in Chromium, its Node server in a Node DOM. Start it once per file, outside the tests, and `reset` it
- * after each test. `requests` lists what the app sent to `/api`, each body read before it was answered, so a test
- * asserts what a button sent once the page shows the answer:
- *
+ * after each test; `use` adds a test's own handlers, before the file's. `requests` lists what the app sent to `/api`,
+ * each body read before it was answered, so a test asserts what a button sent once the page shows the answer. A
+ * request to `/api` that no handler takes is answered `501`, and the test it was made in fails, with an `ERROR` line
+ * naming it.
+ * @use For every test of a page that calls the API. A test of a component alone needs none.
+ * @see renderApp, fixtureBody, MockApi
+ * @example
  * ```ts
- * expect(api.requests).toContainEqual({ method: "POST", path: "/trades", query: {}, body: { face: 5_000_000 } });
- * ```
+ * import { mockApi, renderApp, screen, userEvent } from "@basis/ui/testing";
+ * import { http, HttpResponse } from "msw";
+ * import { afterAll, afterEach, expect, test } from "vite-plus/test";
  *
- * A request to `/api` that no handler takes is answered `501`, and the test it was made in fails, with an `ERROR` line
- * naming it. */
+ * import { getListTradesMockHandler } from "#api/mocks.ts";
+ * import { routeTree } from "#routes.ts";
+ *
+ * const api = await mockApi(getListTradesMockHandler([{ trade_id: 1001, desk: "Rates" }]));
+ * afterEach(() => {
+ *   api.reset();
+ * });
+ * afterAll(async () => {
+ *   await api.close();
+ * });
+ *
+ * test("cancelling a trade sends its id, and shows the API's refusal", async () => {
+ *   // A test's own answer, before the file's: a 409 with problem details.
+ *   api.use(
+ *     http.post("/api/trades/:tradeId/cancel", () =>
+ *       HttpResponse.json({ type: "stale-version", detail: "The trade has settled." }, { status: 409 }),
+ *     ),
+ *   );
+ *   renderApp(routeTree, "/trades");
+ *   await userEvent.click(await screen.findByRole("button", { name: "Cancel trade 1001" }));
+ *   expect(await screen.findByText("The trade has settled.")).toBeTruthy();
+ *   expect(api.requests).toContainEqual({ body: undefined, method: "POST", path: "/trades/1001/cancel", query: {} });
+ * });
+ * ``` */
 async function mockApi(...handlers: RequestHandler[]): Promise<MockApi> {
   const answering: Answering = { added: [], initial: handlers, requests: [], unhandled: [] };
   return "serviceWorker" in navigator ? browserMocks(answering) : nodeMocks(answering);

@@ -60,8 +60,10 @@ type FormatErrorReason =
 
 /** A format that cannot be used. */
 class FormatError extends Error {
+  /** Why the format cannot be used, which a test of a format may assert. */
   public readonly reason: FormatErrorReason;
 
+  /** @internal The number and date functions throw it; an app never makes one. */
   public constructor(reason: FormatErrorReason, message: string) {
     super(message);
     this.name = "FormatError";
