@@ -13,6 +13,7 @@ export {
   type ThirtySecondsPrecision,
   type ThirtySecondsResult,
 } from "./thirty-seconds.ts";
+export { parsePrice32 } from "./price-32.ts";
 export {
   delta,
   percentChange,

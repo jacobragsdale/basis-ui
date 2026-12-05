@@ -376,6 +376,13 @@ export { AsOfDatePicker, type AsOfDatePickerProps } from "./components/as-of-dat
 export { DatePicker, type DatePickerProps } from "./components/date-picker.tsx";
 export { MonthPicker, type MonthPickerProps } from "./components/month-picker.tsx";
 export { NumberField, type NumberFieldProps } from "./components/number-field.tsx";
+export {
+  Price32Input,
+  type Price32Held,
+  type Price32InputProps,
+} from "./components/price-32-input.tsx";
+export { price32Schema } from "./components/price-32-schema.ts";
+export { TimeInput, type TimeInputProps } from "./components/time-input.tsx";
 export { Tree, type TreeProps } from "./components/tree.tsx";
 export { TreeSelect, type TreeSelectProps } from "./components/tree-select.tsx";
 export type { TreeNode } from "./components/tree-model.ts";

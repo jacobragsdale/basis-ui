@@ -19,10 +19,12 @@ const sections = [
   "Signed and aligned",
   "DescriptionList",
   "AmountInput",
+  "Price32Input",
   "AsOfDatePicker",
   "DatePicker",
   "MonthPicker",
   "DateRangePicker",
+  "TimeInput",
   "A ticket on TanStack Form",
 ];
 
