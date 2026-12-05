@@ -580,6 +580,10 @@ pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFram
 
 /// Measures a chart between two places, every value in the engine's text.
 pub(crate) fn measure(table: &Table, state: &ChartState, request: &MeasureChart) -> ChartMeasure {
+    // A place that is not a number measures nothing, rather than the first row.
+    if !(request.from.is_finite() && request.to.is_finite()) {
+        return ChartMeasure::default();
+    }
     let config = state.view.config();
     let series_text = config
         .series

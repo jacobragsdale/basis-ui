@@ -990,6 +990,37 @@ mod tools {
     }
 
     #[test]
+    fn measuring_from_or_to_a_place_that_is_not_a_number_finds_nothing() {
+        let (mut session, _) = session(1);
+        let frame = open(
+            &mut session,
+            r#"{"chart": {"kind": "line", "x": "date", "y": ["close"]}}"#,
+        );
+        let first = frame.extent_from;
+        for (from, to) in [
+            (f64::NAN, first + 10.0),
+            (first, f64::INFINITY),
+            (f64::NEG_INFINITY, f64::NAN),
+        ] {
+            let replies = send(
+                &mut session,
+                3,
+                client_message::Body::MeasureChart(MeasureChart {
+                    view_id: 1,
+                    from,
+                    to,
+                    series: String::new(),
+                    y: String::new(),
+                }),
+            );
+            let [Body::ChartMeasure(m)] = replies.as_slice() else {
+                panic!("{replies:?}")
+            };
+            assert!(!m.found, "{from} to {to}: {m:?}");
+        }
+    }
+
+    #[test]
     fn measuring_reads_the_y_column_it_names() {
         let (mut session, data) = session(1);
         open(
