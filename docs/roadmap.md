@@ -897,3 +897,13 @@ Its steps were built at once in three worktrees and merged into the first.
 5. **8.5 The phone.** `AppShell`'s `phoneTabs`, a tab bar and a back bar below `md` with the document scrolling,
    `Lightbox`'s swipes, `useSwipe`, the safe-area utilities, `--gutter` and `--sticky-top`, and a touch screen's
    pressed pictures, for the picture-led app the maintainer's friends open on their iPhones. Built on 2026-11-29.
+
+## Phase 9: work scope and agent readiness
+
+Lanes A and B. The maintainer decided on 2026-12-04 that basis-ui is for the firm's work alone: desktop apps for a
+firm that trades fixed income, on Citrix desktops in Chrome and Edge, with no phone, touch screen or Safari. What was
+built for a personal picture-led app, Phase 8's picture components, phone layout and `gallery` theme, leaves the
+library; the commit before is tagged `pre-work-scope`. The phase also fixes what four reviews of the code found that
+day, in the components' keyboard and screen-reader behaviour, their types, the theme, parallax's React layer, the
+preset and the tests, and measures how agents of three sizes of model build an app on the library.
+[Its plan](plan-phase-9.md) holds each step until the phase closes.
