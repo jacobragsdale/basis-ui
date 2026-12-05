@@ -49,6 +49,8 @@ interface DataTableOptions<TRow, TColumnId extends string> {
   readonly columns: readonly DataTableColumn<TRow, TColumnId>[];
   readonly getRowId: (row: TRow) => string;
   readonly selectable: boolean;
+  /** Whether a heading sorts its column: not for a table of the API's pages, which holds one page. */
+  readonly sortable: boolean;
   readonly state: DataTableStateProps<TRow, TColumnId>;
 }
 
@@ -69,15 +71,16 @@ function isShiftEvent(event: unknown): boolean {
   );
 }
 
-/** The app's columns as TanStack's: each reads its value as DataTable sorts it, sorts by `sortBy`'s rules, and puts
- * missing values last whichever way it sorts. */
+/** The app's columns as TanStack's: each reads its value as DataTable sorts it, sorts by `sortBy`'s rules, unless
+ * the table sorts nothing, and puts missing values last whichever way it sorts. */
 function columnDefsFor<TRow extends RowData>(
   columns: readonly DataTableColumn<TRow>[],
+  sortable: boolean,
 ): ColumnDef<DataTableFeatures, TRow>[] {
   return columns.map((column) => ({
     accessorFn: (row: TRow) => cellOf(column, row),
     enableHiding: column.hideable !== false,
-    enableSorting: column.sortable !== false,
+    enableSorting: sortable && column.sortable !== false,
     header: column.header,
     id: column.id,
     sortFn: (left, right, id) =>
@@ -217,7 +220,7 @@ function useDataTable<TRow extends RowData, TColumnId extends string>(
   // The ids the filters keep, read when the selection is reported, once the table below exists.
   const built: { table?: DataTableInstance<TRow> } = {};
   const selection = useRowSelection(data, { getRowId, kept: () => keptIds(built.table) }, state);
-  const columnDefs = columnDefsFor(columns);
+  const columnDefs = columnDefsFor(columns, options.sortable);
   const matches = textMatcher(columns);
   // TanStack keeps each row's values, and its sorted and filtered rows, until the data array changes, and the columns
   // are not part of that: a column whose value reads the page's state, such as a spread from a benchmark, would sort

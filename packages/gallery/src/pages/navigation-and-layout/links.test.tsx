@@ -4,7 +4,13 @@ import { describe, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
-import { BlotterPagination, BondLinks, DeskBreadcrumb } from "./links.tsx";
+import {
+  BlotterPagination,
+  BondLinks,
+  DeskBreadcrumb,
+  FirstPagePagination,
+  HeldPagination,
+} from "./links.tsx";
 import { all, computedColour, inCompactDensity, isTarget } from "./test-helpers.ts";
 
 describe("Breadcrumb", () => {
@@ -79,6 +85,50 @@ describe("Pagination", () => {
     const third = screen.getByRole("link", { name: "3", exact: true });
     await expect.element(third).toHaveAttribute("href", "#page-3");
     await expect.element(third).toHaveAttribute("data-router", "true");
+  });
+
+  test("a disabled link goes nowhere and says it is unavailable, and looks disabled", async () => {
+    const screen = await render(<FirstPagePagination />);
+    const before = screen.getByRole("link", { name: "Go to previous page" });
+    await expect.element(before).toHaveAttribute("aria-disabled", "true");
+    await expect.element(before).not.toHaveAttribute("href");
+    await expect.element(before).not.toHaveAttribute("data-router");
+    expect(getComputedStyle(before.element()).opacity).not.toBe("1");
+    await expect
+      .element(screen.getByRole("link", { name: "Go to next page" }))
+      .toHaveAttribute("href", "#page-2");
+  });
+
+  test("a disabled link is not a stop for Tab", async () => {
+    await render(<FirstPagePagination />);
+    await userEvent.tab();
+    expect(document.activeElement?.textContent).toBe("1");
+    await userEvent.tab();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Go to next page");
+  });
+
+  test("a page the app holds is stepped by buttons, disabled at the ends", async () => {
+    const screen = await render(<HeldPagination />);
+    const before = screen.getByRole("button", { name: "Go to previous page" });
+    const after = screen.getByRole("button", { name: "Go to next page" });
+    await expect.element(after).toHaveAttribute("aria-disabled", "true");
+    await after.click({ force: true });
+    await expect.element(screen.getByText("Page 3 of 3")).toBeVisible();
+    await before.click();
+    await expect.element(screen.getByText("Page 2 of 3")).toBeVisible();
+    await expect.element(after).not.toHaveAttribute("aria-disabled");
+  });
+
+  test("a button keeps the focus when it reaches the end, and does nothing there", async () => {
+    const screen = await render(<HeldPagination />);
+    const before = screen.getByRole("button", { name: "Go to previous page" });
+    await before.click();
+    await before.click();
+    await expect.element(screen.getByText("Page 1 of 3")).toBeVisible();
+    await expect.element(before).toHaveAttribute("aria-disabled", "true");
+    expect(document.activeElement).toBe(before.element());
+    await userEvent.keyboard("{Enter}");
+    await expect.element(screen.getByText("Page 1 of 3")).toBeVisible();
   });
 
   test("its links stay 24 px targets in the compact density", async () => {

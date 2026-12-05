@@ -34,7 +34,10 @@ The firm's own components cover what shadcn does not:
 
 - **Data.** `DataTable`, on TanStack Table, is for small data whose cells hold links and buttons; it shows 50 rows a
   page unless told otherwise, its state can be the app's, and past its row cap it fails with a message that points to
-  parallax's grid. `Board` lays cards out in columns, and in a lane per person or desk across them, moved by the
+  parallax's grid. Rows the API sends a page at a time are its `serverPages`: the page, from 1, lives in the address
+  through `pageSearchSchema` and `usePageSearch`, the status line counts by the API's total, and the table sorts,
+  filters and exports nothing of its one page; the next page is fetched as the pointer rests on its button, not each
+  time a page shows. `Board` lays cards out in columns, and in a lane per person or desk across them, moved by the
   browser's own drag and drop, by Ctrl with an arrow key, or by one "Move to" menu for the whole board, each move
   said in a status line; it is one tab stop, draws again only the cards a key or a drag touches, and has no motion,
   each card laid out only in view, for the CPU-drawn desktop. `EntityPicker` searches through the generated client, and
@@ -46,7 +49,10 @@ The firm's own components cover what shadcn does not:
   active filter, and keeps them in the page's search parameters, typed by TanStack Router through a Zod schema made
   from the filters, so a filtered view is a link and Back and Forward step through it; typing is one history entry,
   not one a key. A value a stale link holds that a filter cannot take opens as no filter rather than failing the page.
-  Its values are plain JSON, which a saved view stores and restores as they are and a table takes.
+  Its values are plain JSON, which a saved view stores and restores as they are and a table takes. Its range of days
+  and range of numbers load only when a filter of either kind is in the bar, in one chunk, since the calendar and the
+  amount parser were a third of a bar's 41 kB of JavaScript gzipped: a bar of text and choices weighs 13.6 kB less,
+  and the app's other routes about 2 kB more, as its shared chunks divide.
 - **States.** One component shows a query's loading skeleton, its empty state, its error, read from problem details, and
   its staleness, as the time its data was current.
 - **Small charts.** `Sparkline` and an in-cell bar, drawn as SVG, for KPI cards and table cells, which are too small to

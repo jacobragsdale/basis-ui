@@ -78,6 +78,30 @@ describe("tree-shaking", () => {
     expect(code).not.toContain("createContext");
   });
 
+  test("an app's FilterBar leaves its range of days and range of numbers to chunks it loads when it needs them", async () => {
+    const output = await build({
+      build: {
+        lib: { entry: { main: built("components/filter-bar.mjs") }, formats: ["es"] },
+        minify: false,
+        rolldownOptions: { external: (id) => !isOwn(id) },
+        write: false,
+      },
+      configFile: false,
+      logLevel: "silent",
+      root,
+    });
+    const results = Array.isArray(output) ? output : [output];
+    const chunks = results
+      .flatMap((result) => ("output" in result ? result.output : []))
+      .flatMap((chunk) => ("code" in chunk ? [chunk] : []));
+    const entry = chunks.filter((chunk) => chunk.isEntry).map((chunk) => chunk.code);
+    const lazy = chunks.filter((chunk) => !chunk.isEntry).map((chunk) => chunk.code);
+    const controls = ["function DateRangePicker(", "function NumberRangeControl("];
+    expect(entry.join("\n")).toContain("function FilterBar(");
+    expect(controls.filter((text) => entry.join("\n").includes(text))).toStrictEqual([]);
+    expect(controls.filter((text) => !lazy.join("\n").includes(text))).toStrictEqual([]);
+  });
+
   test("a variant made at module scope and never used is dropped with its classes", async () => {
     /* Rolldown finds the call pure on its own; the annotation, which the build keeps, tells a bundler that does not
      * look inside the function. */

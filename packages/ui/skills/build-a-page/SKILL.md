@@ -45,6 +45,7 @@ page is a `Page` with its title and actions. Reach for these first:
 | Filters kept in the address     | `defineFilters`, `useFilters`, `FilterBar`, `filterRows`                                                                       |
 | Named views a user saves        | `SavedViews` with `browserViewStore` or `apiViewStore`                                                                         |
 | A few hundred rows with links   | `DataTable`, with `HeatCell` or `CellBar` in its cells; more rows: `show-data`                                                 |
+| A list the API pages            | `DataTable`'s `serverPages`, with `pageSearchSchema` and `usePageSearch`                                                       |
 | A record's facts                | `DescriptionList`, `Card`                                                                                                      |
 | A form                          | `FormTextField`, `FormAmountField`, `FormDateField`, `FormSelectField`, `FormCheckboxField`, `submitTo`, `UnsavedChangesGuard` |
 | Dates, months, ranges           | `DatePicker`, `AsOfDatePicker`, `MonthPicker`, `DateRangePicker`                                                               |
@@ -63,6 +64,12 @@ page is a `Page` with its title and actions. Reach for these first:
   `undefined`, and `nullable` for `.nullable()` or `.nullish()`, which holds `null`; start its default value there.
   The field's type asks for the prop, so `tsc` names a field that lacks it.
 - A column that holds an identifier, such as a CUSIP or an id, takes `identifier: true`, so it sorts as it reads.
+- A list the API sends a page at a time (`page` and `page_size` parameters, an answer of `items` and `total`) keeps
+  its page in the address: the route's `validateSearch` holds `pageSearchSchema()`, extended onto a FilterBar's
+  `filterSearchSchema` when it has one, and the page takes `const pages = usePageSearch()` and gives `DataTable`
+  `serverPages={{ ...pages, total }}`, with `placeholderData: keepPreviousData` on the query and `stale: query.isPlaceholderData`. Fetch the next page in
+  `onPrefetch`, never in an effect. `vp run docs "A list the API pages"` prints the whole page, and how a test
+  answers page 2.
 
 ## Before saying it is done
 

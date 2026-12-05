@@ -438,6 +438,7 @@ export {
 } from "./components/board.tsx";
 export type { BoardItem } from "./components/board-model.ts";
 export { DataTable, type DataTableProps } from "./components/data-table.tsx";
+export type { DataTableServerPages } from "./components/data-table-props.ts";
 export type {
   DataTableColumn,
   DataTableNumericColumn,
@@ -548,6 +549,13 @@ export {
 } from "./components/filter-rows.ts";
 export { filterSearchSchema, type FilterSearchSchema } from "./components/filter-search.ts";
 export { useFilters, type FilterState, type FilterWrite } from "./components/filter-state.ts";
+export {
+  pageSearchSchema,
+  usePageSearch,
+  type PageSearch,
+  type PageSearchOptions,
+  type PageSearchSchema,
+} from "./components/pagination-search.ts";
 
 export type { CssVariable } from "./components/css-variables.ts";
 

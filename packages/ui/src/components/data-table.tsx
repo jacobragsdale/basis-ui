@@ -7,7 +7,9 @@
  * FilterBar's values narrow the rows through `filterBy`. It sits in a frame of its own, a card's surface with an edge,
  * holding its toolbar, its rows under a heading row that stays in view, and a status line of the rows it shows, with its
  * pages when it pages, unless `framed` is false, for a table already inside a card; `density` sets its rows' height
- * and `striped` bands them. The status line says each filter, sort and page to a screen reader, and the rows scroll
+ * and `striped` bands them. Rows the API sends a page at a time are given with `serverPages`, the API's page and total
+ * (data-table-pagination.tsx): the table then shows them all, counts by the total and asks the app for the pages
+ * beside, sorting, filtering and exporting nothing of its one page. The status line says each filter, sort and page to a screen reader, and the rows scroll
  * with a padding of the heading row's height, so a row the focus moves to is never under it.
  *
  * It is for small data. Past its row cap, 2,000 rows unless the table sets its own, it draws nothing and shows one
@@ -116,8 +118,10 @@ function DataTableView<
 
 /** A table of a few hundred rows, or up to its row cap, whose cells may hold links and buttons, in a frame of its own.
  * @use With sorting, filtering, selection, pages, copying and export, each of whose state the app may hold. Inside a
- * Card, give it `framed={false}`. Under a FilterBar, pass its values as `filterBy`. Past its row cap, or to group or pivot, use parallax's Grid.
- * @see Table, Grid, FilterBar, Num, Money, CellBar, ErrorAlert
+ * Card, give it `framed={false}`. Under a FilterBar, pass its values as `filterBy`. For rows the API sends a page at a
+ * time, give it `serverPages` from `usePageSearch` and the API's total. Past its row cap, or to group or pivot, use
+ * parallax's Grid.
+ * @see Table, Grid, FilterBar, Num, Money, CellBar, ErrorAlert, usePageSearch, pageSearchSchema
  * @controls
  * - table "{label}": the rows; each heading is a columnheader and each value a cell, as
  *   `within(table).getByRole("cell", { name: "Rates" })`.

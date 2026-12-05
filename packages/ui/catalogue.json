@@ -11207,14 +11207,16 @@
       "name": "Pagination",
       "props": [],
       "purpose": "The pages' links: a navigation landmark named \"pagination\".",
-      "use": "For links between the pages of a list that the API pages. DataTable pages its own rows, and parallax's Grid scrolls its rows instead.",
+      "use": "For links between the pages of a list that the API pages, outside a DataTable. A DataTable of the API's pages takes `serverPages`, with its own Previous and Next; DataTable pages its own rows, and parallax's Grid scrolls its rows instead. Keep the page in the address with `pageSearchSchema` and give each link the router's `Link`.",
       "with": [
         "DataTable",
         "ButtonLink",
-        "Grid"
+        "Grid",
+        "pageSearchSchema",
+        "usePageSearch"
       ],
       "variants": {},
-      "example": "import {\n  Pagination,\n  PaginationContent,\n  PaginationItem,\n  PaginationLink,\n  PaginationNext,\n  PaginationPrevious,\n} from \"@basis/ui\";\n\n<Pagination>\n  <PaginationContent>\n    <PaginationItem>\n      <PaginationPrevious href=\"?page=1\" />\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationLink href=\"?page=2\" isActive>\n        2\n      </PaginationLink>\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationNext href=\"?page=3\" />\n    </PaginationItem>\n  </PaginationContent>\n</Pagination>;\n"
+      "example": "import {\n  Pagination,\n  PaginationContent,\n  PaginationItem,\n  PaginationLink,\n  PaginationNext,\n  PaginationPrevious,\n} from \"@basis/ui\";\n\n<Pagination>\n  <PaginationContent>\n    <PaginationItem>\n      <PaginationPrevious href=\"?page=1\" />\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationLink href=\"?page=1\">1</PaginationLink>\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationLink href=\"?page=2\" isActive>\n        2\n      </PaginationLink>\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationNext disabled />\n    </PaginationItem>\n  </PaginationContent>\n</Pagination>;\n"
     },
     {
       "extends": [
@@ -11308,13 +11310,19 @@
           "type": "VariantProps<typeof paginationLinkVariants>[\"size\"]"
         },
         {
-          "description": "The link's text beside its arrow: \"Next\" by default.",
+          "description": "The link's text beside its arrow: \"Previous\" or \"Next\" unless set.",
           "name": "text",
           "optional": true,
           "type": "string"
+        },
+        {
+          "description": "Whether there is no page that way, as at the first page or the last: a link drops its address and its stop for Tab and is `aria-disabled`; a button keeps its stop, is `aria-disabled` and drops its click. No unless set.",
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
-      "purpose": "The link to the next page, named \"Go to next page\". Its text shows from the `sm` breakpoint up.",
+      "purpose": "The link to the next page, named \"Go to next page\", or `disabled` at the last page. Its text shows from the `sm` breakpoint up.",
       "variants": {}
     },
     {
@@ -11345,13 +11353,19 @@
           "type": "VariantProps<typeof paginationLinkVariants>[\"size\"]"
         },
         {
-          "description": "The link's text beside its arrow: \"Previous\" by default.",
+          "description": "The link's text beside its arrow: \"Previous\" or \"Next\" unless set.",
           "name": "text",
           "optional": true,
           "type": "string"
+        },
+        {
+          "description": "Whether there is no page that way, as at the first page or the last: a link drops its address and its stop for Tab and is `aria-disabled`; a button keeps its stop, is `aria-disabled` and drops its click. No unless set.",
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
-      "purpose": "The link to the previous page, named \"Go to previous page\". Its text shows from the `sm` breakpoint up.",
+      "purpose": "The link to the previous page, named \"Go to previous page\", or `disabled` at the first page. Its text shows from the `sm` breakpoint up.",
       "variants": {}
     },
     {
@@ -15897,13 +15911,13 @@
           "type": "FilterRowsOptions<TRow, TFilters> | undefined"
         },
         {
-          "description": "Whether the toolbar has the text filter; yes unless set.",
+          "description": "Whether the toolbar has the text filter; yes unless set, or no with `serverPages`.",
           "name": "filterable",
           "optional": true,
           "type": "boolean | undefined"
         },
         {
-          "description": "Whether the toolbar has the CSV export; yes unless set.",
+          "description": "Whether the toolbar has the CSV export; yes unless set, or no with `serverPages`.",
           "name": "exportable",
           "optional": true,
           "type": "boolean | undefined"
@@ -15915,10 +15929,16 @@
           "type": "string | undefined"
         },
         {
-          "description": "Rows a page; 50 unless set. A table of more rows than a page, or with a page size set, shows its pages.",
+          "description": "Rows a page; 50 unless set. A table of more rows than a page, or with a page size set, shows its pages. A table of `serverPages` takes theirs.",
           "name": "pageSize",
           "optional": true,
           "type": "number | undefined"
+        },
+        {
+          "description": "The API's pages, for rows it sends a page at a time: `data` is the page showing, its status line says which of every row they are, as \"Rows 51–100 of 1,240\", and its Previous and Next buttons ask for the pages beside it. The table then pages, sorts, filters and exports nothing itself, since it holds one page: a sort or a filter goes to the API. `page`, `defaultPage` and `onPageChange` are its own pages' and go unused.",
+          "name": "serverPages",
+          "optional": true,
+          "type": "DataTableServerPages | undefined"
         },
         {
           "description": "The most rows the table draws; 2,000 unless set. Past it the table shows an error in their place.",
@@ -15977,7 +15997,7 @@
         }
       ],
       "purpose": "A table of a few hundred rows, or up to its row cap, whose cells may hold links and buttons, in a frame of its own.",
-      "use": "With sorting, filtering, selection, pages, copying and export, each of whose state the app may hold. Inside a Card, give it `framed={false}`. Under a FilterBar, pass its values as `filterBy`. Past its row cap, or to group or pivot, use parallax's Grid.",
+      "use": "With sorting, filtering, selection, pages, copying and export, each of whose state the app may hold. Inside a Card, give it `framed={false}`. Under a FilterBar, pass its values as `filterBy`. For rows the API sends a page at a time, give it `serverPages` from `usePageSearch` and the API's total. Past its row cap, or to group or pivot, use parallax's Grid.",
       "with": [
         "Table",
         "Grid",
@@ -15985,7 +16005,9 @@
         "Num",
         "Money",
         "CellBar",
-        "ErrorAlert"
+        "ErrorAlert",
+        "usePageSearch",
+        "pageSearchSchema"
       ],
       "variants": {},
       "example": "import { DataTable } from \"@basis/ui\";\nconst rows = [{ cusip: \"91282CRF0\", id: \"p1\", par: 5_000_000 }];\nconst columns = [{ header: \"Par\", id: \"par\", value: (row: (typeof rows)[number]) => row.par, variant: \"numeric\" as const }];\n\n<DataTable label=\"Positions\" columns={columns} data={rows} getRowId={(row) => row.id} />;\n"
@@ -19152,6 +19174,32 @@
         "defineFilters",
         "filterSearchSchema",
         "filterRows"
+      ]
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui",
+      "name": "pageSearchSchema",
+      "purpose": "The Zod schema of the page number as a search parameter, `page`, for the route's `validateSearch`, so the router types it for `useSearch`, `Link` and `navigate`: a whole number from 1, absent for the first page, and where the address holds one it cannot read, so `?page=0` or `?page=x` opens the first. With a FilterBar's filters, extend theirs with it: `filterSearchSchema(tradeFilters).extend(pageSearchSchema().shape)`.",
+      "signature": "pageSearchSchema(): PageSearchSchema",
+      "use": "For the route of a page whose rows the API sends a page at a time, as its `validateSearch`; the page reads it with `usePageSearch`. Rows the app holds all of are paged by DataTable itself.",
+      "with": [
+        "usePageSearch",
+        "DataTable",
+        "filterSearchSchema"
+      ]
+    },
+    {
+      "kind": "hook",
+      "module": "@basis/ui",
+      "name": "usePageSearch",
+      "purpose": "The page of a list the API pages, from the address's `page`, and the move to another. Its route's `validateSearch` holds `pageSearchSchema()`. Ask the API for `page` and `pageSize`, and give the table the result with the API's total: `<DataTable serverPages={{ ...pages, total: trades.data?.data.total }} />`.",
+      "signature": "usePageSearch({ pageSize = defaultPageSize }: PageSearchOptions = {}): PageSearch",
+      "use": "For a page whose rows the API sends a page at a time, as a list with `page` and `page_size` parameters. Back and Forward step through the pages, a link opens one, and a FilterBar's change goes back to the first.",
+      "with": [
+        "pageSearchSchema",
+        "DataTable",
+        "useFilters"
       ]
     },
     {
@@ -28608,6 +28656,50 @@
     {
       "fields": [
         {
+          "description": "The page showing, from 1, as the API and the address count them; a page past the last shows no rows, and its Previous button goes to the last.",
+          "name": "page",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "How many rows a page holds, as the app asks the API for them.",
+          "name": "pageSize",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "How many rows there are on every page, as the API answers, or `undefined` before its first answer.",
+          "name": "total",
+          "optional": false,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Hears the page, from 1, that the Previous or Next button asks for.",
+          "name": "onPageChange",
+          "optional": false,
+          "type": "(page: number) => void"
+        },
+        {
+          "description": "Whether the rows are still the page before's, kept while this one loads, as a query's `isPlaceholderData` says: the table is busy, and its status line says which rows are loading. No unless set.",
+          "name": "stale",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Hears the page a Previous or Next button would go to as the pointer rests on it or the focus reaches it, before it is pressed: fetch that page into the cache here, as with `queryClient.query`, so it shows at once.",
+          "name": "onPrefetch",
+          "optional": true,
+          "type": "((page: number) => void) | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "DataTableServerPages",
+      "purpose": "The pages of rows an API sends a page at a time, as `usePageSearch` gives them with the API's total."
+    },
+    {
+      "fields": [
+        {
           "description": "",
           "name": "id",
           "optional": false,
@@ -30142,6 +30234,60 @@
       "module": "@basis/ui",
       "name": "Orientation",
       "purpose": ""
+    },
+    {
+      "definition": "z.ZodCatch<z.ZodOptional<z.ZodInt>>",
+      "exported": false,
+      "module": "@basis/ui",
+      "name": "PageParameter",
+      "purpose": "The search parameter `page`: a whole number from 1, absent for the first page and where the address names one it cannot hold."
+    },
+    {
+      "fields": [
+        {
+          "description": "The page showing, from 1, as the address holds it: ask the API for this page.",
+          "name": "page",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "How many rows a page holds: ask the API for this many.",
+          "name": "pageSize",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "Moves to `page`, from 1, in a history entry of its own, keeping the route's other search parameters.",
+          "name": "onPageChange",
+          "optional": false,
+          "type": "(page: number) => void"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "PageSearch",
+      "purpose": "The page of the API's pages the address names, and how to move to another, as DataTable's `serverPages` takes them."
+    },
+    {
+      "fields": [
+        {
+          "description": "How many rows a page asks the API for; 50 unless set.",
+          "name": "pageSize",
+          "optional": true,
+          "type": "number | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "PageSearchOptions",
+      "purpose": "Options of `usePageSearch`."
+    },
+    {
+      "definition": "z.ZodObject<{ readonly page: PageParameter }>",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "PageSearchSchema",
+      "purpose": "The schema of a paged page's search parameters: `page`, from 1."
     },
     {
       "fields": [

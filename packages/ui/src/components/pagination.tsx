@@ -5,6 +5,13 @@
  * `shadcn/no-restyle`; their icons' `data-icon` sets that side's padding instead. `<nav>` drops shadcn's redundant
  * `role="navigation"`, and right-to-left flipping is left out, as @basis/ui does throughout.
  *
+ * The previous and next links take `disabled`, at the first page and the last, which shadcn's lack. A disabled link
+ * drops its address and the router's link, so it is not a stop for Tab and goes nowhere, and keeps the link role with
+ * `aria-disabled="true"`, so a screen reader still finds it and hears that it is unavailable. Given `onClick` and
+ * neither `href` nor `render`, one is a button, for a page the app holds rather than the address, which stays a stop
+ * for Tab while disabled, so pressing through to the last page keeps the focus, and drops its click. Both look
+ * disabled through Button's `aria-disabled` classes.
+ *
  * PaginationLink takes Button's `size`, so it imports Button's classes as `paginationLinkVariants`: `@shadcn/lint`
  * finds a component's variants by its name followed by `Variants`, so `shadcn/no-restyle`'s errors list the sizes. */
 
@@ -23,9 +30,10 @@ import { buttonVariants as paginationLinkVariants } from "./button-variants.ts";
 
 /** The pages' links: a navigation landmark named "pagination".
  *
- * @use For links between the pages of a list that the API pages. DataTable pages its own rows, and parallax's Grid
- * scrolls its rows instead.
- * @see DataTable, ButtonLink, Grid
+ * @use For links between the pages of a list that the API pages, outside a DataTable. A DataTable of the API's pages
+ * takes `serverPages`, with its own Previous and Next; DataTable pages its own rows, and parallax's Grid scrolls its
+ * rows instead. Keep the page in the address with `pageSearchSchema` and give each link the router's `Link`.
+ * @see DataTable, ButtonLink, Grid, pageSearchSchema, usePageSearch
  *
  * @controls
  * - navigation "pagination": the links, a navigation landmark.
@@ -49,12 +57,15 @@ import { buttonVariants as paginationLinkVariants } from "./button-variants.ts";
  *       <PaginationPrevious href="?page=1" />
  *     </PaginationItem>
  *     <PaginationItem>
+ *       <PaginationLink href="?page=1">1</PaginationLink>
+ *     </PaginationItem>
+ *     <PaginationItem>
  *       <PaginationLink href="?page=2" isActive>
  *         2
  *       </PaginationLink>
  *     </PaginationItem>
  *     <PaginationItem>
- *       <PaginationNext href="?page=3" />
+ *       <PaginationNext disabled />
  *     </PaginationItem>
  *   </PaginationContent>
  * </Pagination>;
@@ -111,32 +122,76 @@ function PaginationLink({
   );
 }
 
-/** The link to the previous page, named "Go to previous page". Its text shows from the `sm` breakpoint up. */
+/** The previous or next link's props. */
+type PaginationStepProps = PaginationLinkProps & {
+  /** The link's text beside its arrow: "Previous" or "Next" unless set. */
+  readonly text?: string;
+  /** Whether there is no page that way, as at the first page or the last: a link drops its address and its stop for
+   * Tab and is `aria-disabled`; a button keeps its stop, is `aria-disabled` and drops its click. No unless set. */
+  readonly disabled?: boolean | undefined;
+};
+
+/** A step's props: given `onClick` and neither `href` nor `render`, a button, for a page the app holds, which keeps
+ * its focus while disabled and drops its click; otherwise a link, which while disabled has no address, the router's
+ * link dropped, and keeps the link role. Either is `aria-disabled` while disabled. */
+function stepProps(
+  props: PaginationLinkProps,
+  label: string,
+  disabled: boolean,
+): PaginationLinkProps {
+  if (props.href === undefined && props.render === undefined && props.onClick !== undefined) {
+    return {
+      ...props,
+      "aria-disabled": disabled ? true : undefined,
+      onClick: disabled ? undefined : props.onClick,
+      render: <button type="button" aria-label={label} />,
+    };
+  }
+  if (!disabled) {
+    return props;
+  }
+  return {
+    ...props,
+    "aria-disabled": true,
+    href: undefined,
+    onClick: undefined,
+    render: undefined,
+    role: "link",
+  };
+}
+
+/** The link to the previous page, named "Go to previous page", or `disabled` at the first page. Its text shows from the
+ * `sm` breakpoint up. */
 function PaginationPrevious({
   text = "Previous",
+  disabled = false,
   ...props
-}: PaginationLinkProps & {
-  /** The link's text beside its arrow: "Previous" by default. */
-  readonly text?: string;
-}): ReactElement {
+}: PaginationStepProps): ReactElement {
   return (
-    <PaginationLink aria-label="Go to previous page" size="default" {...props}>
+    <PaginationLink
+      aria-label="Go to previous page"
+      size="default"
+      {...stepProps(props, "Go to previous page", disabled)}
+    >
       <ChevronLeftIcon data-icon="inline-start" />
       <span className="hidden sm:block">{text}</span>
     </PaginationLink>
   );
 }
 
-/** The link to the next page, named "Go to next page". Its text shows from the `sm` breakpoint up. */
+/** The link to the next page, named "Go to next page", or `disabled` at the last page. Its text shows from the `sm`
+ * breakpoint up. */
 function PaginationNext({
   text = "Next",
+  disabled = false,
   ...props
-}: PaginationLinkProps & {
-  /** The link's text beside its arrow: "Next" by default. */
-  readonly text?: string;
-}): ReactElement {
+}: PaginationStepProps): ReactElement {
   return (
-    <PaginationLink aria-label="Go to next page" size="default" {...props}>
+    <PaginationLink
+      aria-label="Go to next page"
+      size="default"
+      {...stepProps(props, "Go to next page", disabled)}
+    >
       <span className="hidden sm:block">{text}</span>
       <ChevronRightIcon data-icon="inline-end" />
     </PaginationLink>

@@ -1683,6 +1683,13 @@ The navigation and layout components keep shadcn's names, props and parts. Where
 - **Links.** `BreadcrumbLink`, `PaginationLink`, `PaginationPrevious`, `PaginationNext`, `SidebarMenuButton` and
   `SidebarMenuSubButton` take `render` for the router's link, as in `<BreadcrumbLink render={<Link to="/desks" />}>`.
   A page link is a `ButtonLink`, and takes Button's `size`.
+- **Pages.** `PaginationPrevious` and `PaginationNext` take `disabled` at the first page and the last. A disabled link
+  drops its address and the router's link, so it goes nowhere and is not a stop for Tab, and keeps the link role with
+  `aria-disabled="true"`, so a screen reader still hears it as unavailable: `<PaginationPrevious disabled={page === 1}
+  render={<Link to="/trades" search={{ page: page - 1 }} />} />`. Given `onClick` and neither `href` nor `render`, one
+  is a button, for pages the page holds rather than the address, which stays a stop for Tab while disabled and drops
+  its click. Both look disabled by their own classes; a list the API pages in a `DataTable` takes `serverPages` instead
+  (see "A list the API pages").
 - **Keys.** Tabs move focus with the arrow keys and open the focused tab on Enter or Space. Accordion triggers are
   buttons in the tab order, without arrow-key movement between them, as Base UI 1.9 follows the WAI-ARIA authoring
   practices.
@@ -2006,7 +2013,8 @@ const columns: readonly DataTableColumn<Position>[] = [
   `-` or `@` as text, not a formula. They write other text as RFC 4180 does, since other programs read it: Excel
   reads a CUSIP such as `037833100` as the number 37833100, while parallax's grid's Excel export keeps it as text.
 - **Pages.** A table shows 50 rows a page unless `pageSize` says otherwise, and shows its pages once it holds more rows
-  than a page, or is given a page size. A new sort or filter goes back to the first page. The button to the page
+  than a page, or is given a page size; rows the API sends a page at a time take `serverPages` (see "A list the API
+  pages"). A new sort or filter goes back to the first page. The button to the page
   beyond the last stays focusable while disabled, so the focus stays where the user pressed it.
 - **Status line.** Under the rows, a status line says which rows show: `Rows 26–50 of 120` on a paged table, and
   `120 rows`, or `8 of 120 rows` while a filter hides some, on one that is not. A screen reader reads it out as a
@@ -2075,6 +2083,126 @@ const filters = useFilters(tradeFilters);
 />;
 ```
 
+#### A list the API pages
+
+When the API sends a list a page at a time, as a `GET` with `page` and `page_size` parameters answering a page of
+`items` and the `total`, keep the page in the address and give the table the API's page with `serverPages`. The
+gallery's "DataTable of the API's pages" is this page, ten trades a page:
+
+```tsx
+// src/routes.ts: the page from 1 beside the filters, or `validateSearch: pageSearchSchema()` without any
+createRoute({
+  path: "/trades",
+  validateSearch: filterSearchSchema(tradeFilters).extend(pageSearchSchema().shape),
+  /* … */
+});
+
+// src/pages/trades.tsx
+import { DataTable, FilterBar, Page, useFilters, usePageSearch, useTelemetry } from "@basis/ui";
+import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
+import type { ReactElement } from "react";
+
+import { getListTradesQueryOptions, useListTrades } from "#api/client.ts";
+import type { Trade } from "#api/client.ts";
+
+/** How many trades a page asks the API for. */
+const pageSize = 50;
+
+function TradesPage(): ReactElement {
+  const filters = useFilters(tradeFilters);
+  const pages = usePageSearch({ pageSize });
+  const params = { ...filters.values, page: pages.page, page_size: pages.pageSize };
+  // The page before stays on screen while the next loads, rather than the table emptying at each move.
+  const trades = useListTrades(params, { query: { placeholderData: keepPreviousData } });
+  const queryClient = useQueryClient();
+  const telemetry = useTelemetry();
+  const report = (error: unknown): void => {
+    telemetry.error(error, { source: "trades" });
+  };
+  return (
+    <Page title="Trades">
+      <FilterBar filters={filters} />
+      <DataTable
+        label="Trades"
+        columns={columns}
+        data={trades.data?.data.items}
+        getRowId={(row: Trade) => String(row.trade_id)}
+        error={trades.error}
+        onRetry={() => {
+          trades.refetch().catch(report);
+        }}
+        serverPages={{
+          ...pages,
+          total: trades.data?.data.total,
+          stale: trades.isPlaceholderData,
+          // The page a button would go to, fetched as the pointer rests on it, so a press shows it at once.
+          onPrefetch: (page) => {
+            queryClient.query(getListTradesQueryOptions({ ...params, page })).catch(report);
+          },
+        }}
+      />
+    </Page>
+  );
+}
+```
+
+- **The address.** `pageSearchSchema()` is the search parameter `page`, a whole number from 1, absent on the first
+  page; one the address cannot hold, as `?page=0` or `?page=x`, opens the first. `usePageSearch({ pageSize })` reads it and gives
+  `page` and `pageSize`, which the query sends, and `onPageChange`, which moves to another page in a history entry of
+  its own, so Back goes to the page before and a link opens a page. A FilterBar's change goes back to the first page,
+  since the old page may be past the new last.
+- **The table.** `serverPages` takes the page, the page size, the API's `total` and the change, and its status line
+  counts by the total: `Rows 51–100 of 1,240`, then `Page 2 of 25` between Previous page and Next page, which are
+  disabled at the ends and stay focusable. A page past the last, from an old link, says `No rows on page 30, of 1,240`,
+  and Previous goes to the last page. The table shows every row of `data`, and sorts, filters and exports nothing
+  itself, since it holds one page: a sort or a filter goes to the API, and `filterable` or `exportable` turn those
+  tools back on for the page alone. A selection holds the page's rows.
+- **Between pages.** `placeholderData: keepPreviousData` keeps the page before on screen while the next loads, and
+  `stale: trades.isPlaceholderData` marks the table busy and its status line `Loading rows 51–100 of 1,240` meanwhile.
+  `onPrefetch` hears the page a Previous or Next button would go to as the pointer rests on it or the focus reaches
+  it, and `queryClient.query` fetches it then: the press shows it at once, and no page is asked for that the
+  user does not move towards. Neither a `useEffect` nor `usePrefetchQuery` is needed, which would fetch the next page
+  each time a page shows, nor a route loader, which would put the generated client in `src/routes.ts` and so in every
+  route's entry.
+- **A page test** answers each page as the API does: the generated handler takes a function of the request, as
+  `getListTradesMockHandler(({ request }) => ...)`, and `api.requests` shows which page was asked for. Ask for a button
+  by its name, `Next page` or `Previous page`; `user.click` rests the pointer on it first, so the page is fetched by
+  `onPrefetch` and shown by the press, one request:
+
+  ```ts
+  import { mockApi, renderApp, screen, userEvent } from "@basis/ui/testing";
+  import { expect, test } from "vite-plus/test";
+
+  import type { Trade } from "#api/client.ts";
+  import { getListTradesMockHandler } from "#api/mocks.ts";
+  import { routeTree } from "#routes.ts";
+
+  // 60 trades, a page of 50 and one of 10; `trade` is one trade's fields.
+  const trades = Array.from({ length: 60 }, (_unused, index): Trade => ({
+    ...trade,
+    trade_id: 1001 + index,
+  }));
+  const api = await mockApi(
+    getListTradesMockHandler(({ request }) => {
+      const query = new URL(request.url).searchParams;
+      const page = Number(query.get("page") ?? "1");
+      const size = Number(query.get("page_size") ?? "50");
+      const items = trades.slice((page - 1) * size, page * size);
+      return { items, page, page_size: size, total: trades.length };
+    }),
+  );
+
+  test("Next page shows the trades of the second page", async () => {
+    const user = userEvent.setup();
+    renderApp(routeTree, "/trades");
+    await user.click(await screen.findByRole("button", { name: "Next page" }));
+    expect(await screen.findByText("Rows 51–60 of 60")).toBeTruthy();
+    expect(api.requests).toContainEqual(
+      expect.objectContaining({ path: "/trades", query: { page: ["2"], page_size: ["50"] } }),
+    );
+  });
+  ```
+
 ### FilterBar
 
 `FilterBar` filters a page's rows by their fields, and keeps the filters in the page's search parameters, so a
@@ -2123,7 +2251,9 @@ const shown = filterRows(trades, {
   `Desk.options`, puts the client in the entry, which `vp run budget` then names as what grew.
 - **Kinds.** `text` is a search box, matched ignoring case; `choice` a Select with "Any"; `multiChoice` a combobox
   whose choices are chips; `dateRange` a `DateRangePicker`, with `calendar`, `min`, `max` and `presets`; and
-  `numberRange` two `AmountInput`s, with `suffixes`, either end left open. `defineFilters` keeps each choice's options
+  `numberRange` two `AmountInput`s, with `suffixes`, either end left open. The last two load only when a filter of
+  either kind is in the bar, in one chunk of their own, so a bar of text and choices does not carry the calendar or
+  the amount parser; while one loads, its field holds its label and its space, so nothing moves when it comes. `defineFilters` keeps each choice's options
   as the literal values written, so `filters.values.book` is `"rates" | "Credit" | undefined`, and throws one `ERROR`
   line for a choice with no options, an empty one or one listed twice.
 - **The address.** Each filter is the search parameter of its name, in the router's JSON, as
@@ -2135,7 +2265,8 @@ const shown = filterRows(trades, {
   and import the client's types with `import type`.
 - **History.** A choice, a set of options, a range of days or a chip's clear is one history entry. Text and numbers
   go to the address once typing pauses, or at once on Enter or leaving the field, and each use of the field is one
-  entry, so Back undoes the typing in one step.
+  entry, so Back undoes the typing in one step. Every change goes back to the first page of a list the API pages,
+  removing `page` from the address (see "A list the API pages").
 - **Chips.** Each active filter shows a chip in words, such as `Par: at least 5,000,000`, whose button clears it;
   Clear all clears every filter in one entry. Clearing keeps the focus in the bar: on the next chip's button, else
   the one before, else the cleared filter's own control; after Clear all, on the first cleared filter's control.

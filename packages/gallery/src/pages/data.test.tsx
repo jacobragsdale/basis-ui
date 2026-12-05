@@ -10,6 +10,7 @@ import { Data } from "./data.tsx";
 const sections = [
   "DataTable",
   "DataTable's bulk actions",
+  "DataTable of the API's pages",
   "DataTable at its row cap",
   "DataTable states",
   "Board",
