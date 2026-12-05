@@ -8,7 +8,9 @@ description: "Build a page of this app from an operation in the API's document: 
 # Building a page from an operation
 
 A page starts from the operation that serves it, never from a blank file: the scaffold writes the route, the page, its
-test and a fixture, all of which pass the app's checks as written.
+test and a fixture, all of which pass the app's checks as written, but for one that is the app's to decide: a new
+route has no budget, and when its page weighs more than the app's largest, `vp run verify` prints the line to add to
+`vite.config.ts`.
 
 ```sh
 vp run new table positions --operation list_positions   # a DataTable of the rows a GET answers
