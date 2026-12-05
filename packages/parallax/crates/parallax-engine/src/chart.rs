@@ -791,7 +791,7 @@ impl VolumeSum {
                 .map(Scalar::Int64),
             ColumnType::Decimal { .. } => self
                 .integers
-                .filter(|t| t.abs() <= crate::aggregate::MAX_DECIMAL_38)
+                .filter(|&t| crate::aggregate::fits_decimal_38(t))
                 .map(Scalar::Decimal),
             _ => Some(self.floats.value())
                 .filter(|v| v.is_finite())
@@ -1198,13 +1198,18 @@ impl ChartView {
     #[must_use]
     pub fn reduce(&self, table: &Table, request: &ChartRequest) -> Reduced {
         let width = request.width.max(1);
-        // A single x value is shown half a unit either side.
+        // A single x value is shown half a unit either side, or a millionth of
+        // its size either side where half a unit is below a double's precision.
         let widen = |(from, to): (f64, f64)| {
             if to > from {
-                (from, to)
-            } else {
-                (from - 0.5, from + 0.5)
+                return (from, to);
             }
+            let half = if from - 0.5 < from + 0.5 || !from.is_finite() {
+                0.5
+            } else {
+                from.abs() * 1e-6
+            };
+            (from - half, from + half)
         };
         let extent = widen(self.x_extent().unwrap_or((0.0, 1.0)));
         let (from, to) = widen(request.x.unwrap_or(extent));
@@ -2056,9 +2061,24 @@ fn nice_ticks(from: f64, to: f64, wanted: f64) -> (Vec<f64>, f64) {
         .map(|m| m * power)
         .find(|&s| s >= raw)
         .unwrap_or(10.0 * power);
-    let first = (from / step).ceil() as i64;
-    let last = (to / step).floor() as i64;
-    ((first..=last).map(|i| i as f64 * step).collect(), step)
+    // A span of subnormals has no power of ten to step by, and one near the
+    // largest double steps past it: neither has round numbers to mark.
+    if !(step.is_finite() && step > 0.0) {
+        return (Vec::new(), 1.0);
+    }
+    let (first, last) = ((from / step).ceil(), (to / step).floor());
+    // About `wanted` ticks, or a few more where the step rounded down; more
+    // means a range wider than the doubles can step through.
+    let most = wanted.ceil() + 2.0;
+    if !(first.is_finite() && last.is_finite()) || last - first > most {
+        return (Vec::new(), step);
+    }
+    let (first, last) = (first as i64, last as i64);
+    let ticks = (first..=last)
+        .map(|i| i as f64 * step)
+        .filter(|x| x.is_finite())
+        .collect();
+    (ticks, step)
 }
 
 /// Labels for round tick values, one style per axis: in full with thousands

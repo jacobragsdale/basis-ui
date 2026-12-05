@@ -684,6 +684,12 @@ const HUGE: u128 = 1 << 100;
 /// The largest unscaled value of a 38-digit decimal.
 pub(crate) const MAX_DECIMAL_38: i128 = 99_999_999_999_999_999_999_999_999_999_999_999_999;
 
+/// Whether an unscaled value fits a 38-digit decimal. `i128::MIN` does not,
+/// and has no `i128` absolute value, so the test takes the unsigned one.
+pub(crate) const fn fits_decimal_38(value: i128) -> bool {
+    value.unsigned_abs() <= MAX_DECIMAL_38.unsigned_abs()
+}
+
 /// Splits an i256 into a sign and a magnitude.
 fn i256_parts(value: i256) -> (bool, BigUint) {
     let negative = value < i256::ZERO;
@@ -762,7 +768,7 @@ pub(crate) fn finish(
             }
             match measure.aggregate {
                 Aggregate::Sum => match sum.to_i128() {
-                    Some(v) if v.abs() <= MAX_DECIMAL_38 => MeasureValue::Decimal(v),
+                    Some(v) if fits_decimal_38(v) => MeasureValue::Decimal(v),
                     _ => MeasureValue::Overflow,
                 },
                 Aggregate::Mean => {

@@ -509,3 +509,52 @@ fn a_volume_too_large_to_hold_says_so() {
     );
     assert_eq!(volumes(1), vec![BucketVolume::Overflow]);
 }
+
+#[test]
+fn a_volume_totalling_the_least_128_bit_value_overflows_rather_than_trapping() {
+    // Two days whose 38-digit volumes total i128::MIN, which has no i128
+    // absolute value, so the total cannot be checked against 38 digits by one.
+    let days = [20_395, 20_396];
+    let price = || Arc::new(Float64Array::from(vec![1.0; 2])) as ArrayRef;
+    let volume = arrow_array::Decimal128Array::from(vec![Some(i128::MIN / 2); 2])
+        .with_precision_and_scale(38, 0)
+        .unwrap();
+    let t = table(vec![
+        (
+            "date",
+            Arc::new(arrow_array::Date32Array::from(days.to_vec())) as ArrayRef,
+        ),
+        ("open", price()),
+        ("high", price()),
+        ("low", price()),
+        ("close", price()),
+        ("volume", Arc::new(volume) as ArrayRef),
+    ]);
+    let config = ChartConfig {
+        kind: ChartKind::Candlestick,
+        x: "date".into(),
+        y: Vec::new(),
+        series: None,
+        ohlc: Some(OhlcColumns {
+            open: "open".into(),
+            high: "high".into(),
+            low: "low".into(),
+            close: "close".into(),
+        }),
+        filters: Vec::new(),
+        axis: XAxis::Value,
+        indicators: vec![Indicator::Volume],
+        volume: Some("volume".into()),
+        compare: false,
+        events: None,
+        points: PointColumns::default(),
+        orders: std::collections::BTreeMap::new(),
+        market: Market::default(),
+        session: None,
+    };
+    let view = ChartView::new(&t, config).unwrap();
+    let ChartData::Candles { volumes, .. } = view.reduce(&t, &request(None, 1)).data else {
+        panic!("not candles")
+    };
+    assert_eq!(volumes, vec![BucketVolume::Overflow]);
+}
