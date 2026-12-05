@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite-plus";
 
 import { basisPreset } from "./packages/ui/src/preset/index.ts";
-import { appLimits, libraryLimits } from "./packages/ui/src/preset/lint.ts";
+import { appLimits, libraryLimits } from "./packages/ui/src/preset/lint-limits.ts";
 
 // This repo checks its own code with the preset every app uses, so the packages meet the rules they ship.
 const preset = basisPreset();
@@ -101,6 +101,12 @@ export default defineConfig({
     overrides: [
       // Before the preset's overrides, so that a test in an app still turns off what tests turn off.
       { files: apps, rules: appLimits },
+      /* Parallax's demo, a React app on both packages, keeps basis-ui's own limits but writes React 19's forms, as an
+       * app must: neither React's APIs that React 19 and the React Compiler made obsolete nor <Ctx.Provider>. */
+      {
+        files: ["packages/parallax-demo/src/**"],
+        rules: { "basis/no-context-provider": "error", "basis/no-obsolete-react": "error" },
+      },
       ...(lint.overrides ?? []),
       ...(browserTestRules === undefined
         ? []

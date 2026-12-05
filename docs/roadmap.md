@@ -1034,3 +1034,15 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `DataTable`'s toolbar and `EntitySearch`, the 15-digit limit of `AmountInput` and the filter's text), which each
     need a definition removed; the head script's preload of Inter, which 9.8 left to this step and which needs the
     app's build's file name; and splitting the render matrix by page and sharing its walk with `density.test.tsx`.
+11. **9.14 Obsolete React.** A probe of old React idioms in an app found class components, a state set in an effect
+    and index keys refused, and `forwardRef`, `memo`, `useMemo`, `useCallback`, `useContext`, `<Ctx.Provider>` and
+    the default React import passing. The preset's `basis/no-obsolete-react` refuses the five APIs, imported,
+    re-exported or read off React as `React.memo`, and React imported whole, and `basis/no-context-provider` refuses
+    `<Ctx.Provider>`, but where the tag's name is imported from Base UI, whose `Tooltip.Provider` is a component; each
+    in app code and the parallax demo, with an `ERROR` line naming its React 19 form, and `react/hook-use-state` off
+    in app code, so a value made once is `const [value] = useState(() => init())`. The showcase's probe page reads the
+    desktop once with `useState`, and the demo's two context values are plain objects the compiler memoises. Built on
+    2026-12-05. Not yet: basis-ui's own code, which keeps its limits, keeps its calls for the maintainer to decide on:
+    `useMemo` 12 in `@basis/ui`'s source, 8 in parallax's and 2 in the gallery's, `useCallback` 5 and 4, `memo` 3 in
+    `@basis/ui`'s and `useContext` 2 in the gallery's, with no `forwardRef` or React imported whole; its two
+    `<X.Provider>` tags are Base UI's, which the rule passes.

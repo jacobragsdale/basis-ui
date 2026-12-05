@@ -1074,6 +1074,22 @@ shadcn's Radix examples write `asChild` for this, which no component here takes:
 pass the element through `render` instead. Each component's props type is exported beside it, named for it, as
 `ButtonProps`, for a component that wraps one or passes its props on.
 
+An app's components are React 19's, built by the React Compiler, which memoises each component and value itself, and
+the lint refuses the APIs that made obsolete, each with an `ERROR` line naming the form to write:
+
+| Refused                                                       | Write instead                                                                          |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `forwardRef`                                                  | `ref` as a prop of the function component, `function NameInput({ ref, ...props })`     |
+| `memo`, `useMemo`, `useCallback`                              | the component, value or function as it is; a value made once, `useState(() => init())` |
+| `useContext(Ctx)`                                             | `use(Ctx)`, which may also be called inside a condition                                |
+| `<Ctx.Provider value={...}>`                                  | `<Ctx value={...}>`                                                                    |
+| `import React from "react"`, `import * as React from "react"` | the names used, `import { use, useState } from "react"`                                |
+
+`basis/no-obsolete-react` refuses them imported, re-exported or read off React, as `React.memo`, and
+`basis/no-context-provider` refuses `<Ctx.Provider>`, but where the tag's name is imported from Base UI, whose
+`Tooltip.Provider` is a component. A value made once for the component's life, `const [value] = useState(() =>
+init())`, has no setter, so `react/hook-use-state` is off in an app.
+
 With `render` on any other component, put the rendered element's text inside it, as in
 `<Badge render={<a href="/trades">Trades</a>} />`, which is where `jsx-a11y/control-has-associated-label` looks for
 it.

@@ -1,7 +1,8 @@
 /* What the preset's lint refuses in an app, each with a message that names the fix (docs/design.md, The idea): the
  * libraries @basis/ui replaces and those the design decided against, the generated files outside the client layer,
  * `fetch` and the browser's other ways out to the network, display rounding and date formatting, and Vitest's browser
- * API outside a browser-only test. lint.ts and lint-plugin.ts apply them. */
+ * API outside a browser-only test, and React's APIs that React 19 and the React Compiler made obsolete. lint.ts and
+ * lint-plugin.ts apply them. */
 
 /* The libraries @basis/ui's utilities and icons replace, so that no app adds them back (docs/design.md, Utilities
  * and Dependencies and the supply chain), and the HTTP client that would bypass the generated one. Each message names
@@ -158,6 +159,33 @@ const bannedNetwork: Readonly<Record<string, string>> = {
   sendBeacon: bannedFetch.message,
 };
 
+/* React's APIs that React 19 and the React Compiler, which builds every basis-ui app, made obsolete: an agent trained
+ * on older React writes them, and in an app nobody reads they pass every check. Each message names its React 19 form.
+ * `basis/no-obsolete-react` (lint-react.ts) refuses them imported from react, re-exported, or read off React as
+ * `React.memo`, in app code only, since basis-ui's own code is linted with its own limits. */
+const compilerMemoises =
+  "the React Compiler, which builds every basis-ui app, memoises each component and value itself";
+/** Each of react's exports an app may not use, with what replaces it. */
+const obsoleteReact: Readonly<Record<string, string>> = {
+  forwardRef:
+    'ERROR forwardRef is obsolete in React 19, where ref is a prop of a function component: drop forwardRef and take ref with the other props, as function NameInput({ ref, ...props }: ComponentProps<"input">).',
+  memo: `ERROR memo is obsolete, since ${compilerMemoises}: drop memo and declare the component as a plain function.`,
+  useCallback: `ERROR useCallback is obsolete, since ${compilerMemoises}: drop it and declare the function in the component as it is.`,
+  useContext:
+    "ERROR useContext is obsolete in React 19, whose use reads a context, inside a condition too: read it with use(Ctx), imported from react.",
+  useMemo: `ERROR useMemo is obsolete, since ${compilerMemoises}: drop it and compute the value in the component as it is, or, for a value made once for the component's life, write const [value] = useState(() => init()).`,
+};
+/** React imported whole, as the default import or a namespace, which reaches every export above as `React.memo`. */
+const wholeReact =
+  'ERROR React imported whole, as import React from "react" or import * as React from "react", is obsolete with React 19\'s JSX transform, and reaches the APIs the preset refuses, as React.memo: import the names used, as import { use, useState } from "react".';
+/** `<Ctx.Provider>`, which React 19 replaces with the context itself; `context` is the tag before `.Provider`. */
+function contextProvider(context: string): string {
+  return `ERROR <${context}.Provider> is obsolete in React 19, where a context is its own provider: render <${context} value={...}> instead.`;
+}
+/* The libraries whose compound components include a `.Provider` that is a component, not a context: Base UI's
+ * Toast.Provider, Tooltip.Provider and Drawer.Provider. A tag whose name is imported from one is not a context. */
+const providerComponents = /^@base-ui\/react(?:\/|$)/u;
+
 /** What feature code may not import, outside the client layer, and what a test that runs in a Node DOM may not. */
 const featureImports = [...bannedImports, ...clientImports];
 const testImports = [...featureImports, ...browserTestImports];
@@ -169,6 +197,10 @@ export {
   testImports,
   bannedNetwork,
   clientOnly,
+  contextProvider,
+  obsoleteReact,
+  providerComponents,
+  wholeReact,
   bannedImports,
   bannedPatterns,
   bannedRounding,

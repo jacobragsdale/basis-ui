@@ -9,6 +9,19 @@ anything of an app.
 
 ## Unreleased
 
+- The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
+  line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
+  `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for
+  `<Ctx value={...}>`; and React imported whole, as `import React from "react"` or `import * as React from "react"`,
+  for the names used. `basis/no-obsolete-react` refuses them imported, re-exported or read off React, as
+  `React.memo`, and `basis/no-context-provider` refuses `<Ctx.Provider>`. `react/hook-use-state` is off in app code,
+  since a value made once for a component's life is `const [value] = useState(() => init())`, with no setter.
+  What to do: `vp check` and `vp run verify` may fail after the upgrade on code that passed before. Fix each `ERROR`
+  line as it says: drop `memo`, `useMemo` and `useCallback` and write the component, value or function as it is, or,
+  for a value made once, such as an object whose identity an effect or a subscription depends on, write
+  `const [value] = useState(() => init())`; take `ref` as a prop; read a context with `use(Ctx)` and render it as
+  `<Ctx value={...}>`; and import the names used from `react`.
+
 - `Price32Input` takes a Treasury price as a trader types it, in 32nds, `99-16`, `99-16+` or `99-162`, as a decimal,
   `99.5`, or as a handle, `99`; it echoes the decimal, shows the price in 32nds once left, and holds what
   `AmountInput` holds: the price, `null`, or the text while it reads as none. `price32Schema()` checks it in a form,

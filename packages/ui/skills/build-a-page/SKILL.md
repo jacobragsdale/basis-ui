@@ -39,6 +39,9 @@ Look a component up before using it: `vp run docs Select` prints its purpose, pr
 - Data comes from the generated client in `src/api/client.ts`: its hooks for queries and mutations. Never `fetch`.
 - A component's look is its `variant` and `size`; `className` only places it. Colours are the theme's tokens.
 - A component renders as another element through `render`, as `<DialogTrigger render={<Button />}>`, never `asChild`.
+- Write React 19, which the React Compiler memoises: `ref` is a prop, `use(Ctx)` reads a context and `<Ctx value={...}>`
+  provides it. Never `forwardRef`, `memo`, `useMemo`, `useCallback`, `useContext`, `<Ctx.Provider>` or React imported
+  whole; a value made once for the component's life is `const [value] = useState(() => init())`.
 - A number is shown by a number component, never by `toFixed`.
 - A form field the schema lets be empty says so as the schema does: `optional` for `.optional()`, which holds
   `undefined`, and `nullable` for `.nullable()` or `.nullish()`, which holds `null`; start its default value there.
