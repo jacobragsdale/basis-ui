@@ -1,8 +1,9 @@
 /* Import: trade tickets from a CSV file or an Excel workbook, each row checked against the ticket's schema before the
- * page takes it; the valid rows then show in a table. */
+ * page takes it; the valid rows then show in a table. `isCusip` refines the CUSIP, so a valid row's is a `Cusip`, which
+ * `cusipToIsin` takes for its ISIN. */
 
 import { DataTable, FileImport, Page, amountSchema, parSuffixes } from "@basis/ui";
-import { isCusip } from "@basis/ui/securities";
+import { cusipToIsin, isCusip } from "@basis/ui/securities";
 import type { DataTableColumn } from "@basis/ui";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -21,6 +22,7 @@ type TicketRow = z.output<typeof ticketRow>;
 const columns: readonly DataTableColumn<TicketRow & { readonly line: number }>[] = [
   { header: "Line", id: "line", value: (row) => row.line, variant: "numeric" },
   { header: "CUSIP", id: "cusip", identifier: true, value: (row) => row.cusip },
+  { header: "ISIN", id: "isin", identifier: true, value: (row) => cusipToIsin(row.cusip) },
   { header: "Side", id: "side", value: (row) => row.side },
   {
     format: { currency: "USD", decimals: 0, kind: "money" },

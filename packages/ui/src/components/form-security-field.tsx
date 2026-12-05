@@ -5,26 +5,23 @@
 import type { ReactElement, ReactNode } from "react";
 
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field.tsx";
-import { emptyOf, holdText, useFieldParts } from "./form-field-parts.ts";
-import type { Emptiness, FormFieldApi, FormFieldProps } from "./form-field-parts.ts";
+import { hold, holdEmpty, useFieldParts } from "./form-field-parts.ts";
+import type { FieldBinding, FormFieldProps } from "./form-field-parts.ts";
 import { useHeldSecurity } from "./form-security-held.ts";
 import type { SecuritySearch } from "./security-picker-props.ts";
 import { SecurityPicker } from "./security-picker.tsx";
 import type { SecurityIdentifierKind } from "#securities/security-identifier.ts";
 
-/** FormSecurityField's props, for a field whose value is `TValue`: an identifier, and `undefined` or `null` while
- * empty when it says `optional` or `nullable`. */
+/** FormSecurityField's props: a field that holds an identifier, `""` while none is chosen unless it says `optional` or
+ * `nullable`. */
 type FormSecurityFieldProps<
   TItem,
-  TValue extends string | null | undefined = string,
-> = FormFieldProps & Emptiness<TValue> & SecurityFieldProps<TItem, TValue>;
+  TKind extends SecurityIdentifierKind = SecurityIdentifierKind,
+> = FormFieldProps & FieldBinding<string> & SecurityFieldProps<TItem, TKind>;
 
-interface SecurityFieldProps<TItem, TValue extends string | null | undefined> {
-  /** The TanStack Form field, `form.Field`'s render argument, holding the chosen security's identifier, `""` while
-   * none is chosen unless it is `optional` or `nullable`. */
-  readonly field: FormFieldApi<TValue>;
-  /** Finds the securities the checked identifier names. */
-  readonly search: SecuritySearch<TItem>;
+interface SecurityFieldProps<TItem, TKind extends SecurityIdentifierKind> {
+  /** Finds the securities the checked identifier names: with `kinds`, only an identifier of one of them. */
+  readonly search: SecuritySearch<TItem, NoInfer<TKind>>;
   /** An item's stable id. */
   readonly itemKey: (item: TItem) => string;
   /** An item as text, in the input once chosen and in the list. */
@@ -34,7 +31,7 @@ interface SecurityFieldProps<TItem, TValue extends string | null | undefined> {
   /** What a result shows in the list; its label unless set. */
   readonly renderItem?: ((item: TItem) => ReactNode) | undefined;
   /** The identifiers it takes; a CUSIP, an ISIN or a SEDOL unless set. */
-  readonly kinds?: readonly SecurityIdentifierKind[] | undefined;
+  readonly kinds?: readonly TKind[] | undefined;
 }
 
 /** A security found by its CUSIP, ISIN or SEDOL, held as the identifier `itemValue` gives, `""` while none is chosen
@@ -70,8 +67,7 @@ interface SecurityFieldProps<TItem, TValue extends string | null | undefined> {
  * />;
  * ```
  */
-function FormSecurityField<TItem, TValue extends string | null | undefined = string>({
-  field,
+function FormSecurityField<TItem, TKind extends SecurityIdentifierKind = SecurityIdentifierKind>({
   label,
   description,
   id,
@@ -82,10 +78,10 @@ function FormSecurityField<TItem, TValue extends string | null | undefined = str
   itemValue = itemKey,
   renderItem,
   kinds,
-  ...emptiness
-}: FormSecurityFieldProps<TItem, TValue>): ReactElement {
-  const parts = useFieldParts(field, id);
-  const held = useHeldSecurity({ itemValue, kinds, search, value: field.state.value });
+  ...binding
+}: FormSecurityFieldProps<TItem, TKind>): ReactElement {
+  const parts = useFieldParts(binding.field, id);
+  const held = useHeldSecurity({ itemValue, kinds, search, value: binding.field.state.value });
   return (
     <Field data-invalid={parts.invalid}>
       <FieldLabel htmlFor={parts.id}>{label}</FieldLabel>
@@ -100,8 +96,12 @@ function FormSecurityField<TItem, TValue extends string | null | undefined = str
         value={held.item}
         onValueChange={(item) => {
           held.choose(item);
-          holdText(field, emptyOf(emptiness), item === null ? "" : itemValue(item));
-          field.handleBlur();
+          if (item === null) {
+            holdEmpty(binding, "");
+          } else {
+            hold(binding, itemValue(item));
+          }
+          binding.field.handleBlur();
         }}
         aria-invalid={parts.invalid}
         aria-describedby={parts.describedBy}

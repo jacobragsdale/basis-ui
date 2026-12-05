@@ -15865,16 +15865,16 @@
           "type": "((value: TItem | null) => void) | undefined | ((value: readonly TItem[]) => void) | undefined"
         },
         {
-          "description": "Finds the securities the checked identifier names.",
+          "description": "Finds the securities the checked identifier names: with `kinds`, only an identifier of one of them.",
           "name": "search",
           "optional": false,
-          "type": "SecuritySearch<TItem>"
+          "type": "SecuritySearch<TItem, NoInfer<TKind>>"
         },
         {
           "description": "The identifiers it takes; a CUSIP, an ISIN or a SEDOL unless set.",
           "name": "kinds",
           "optional": true,
-          "type": "readonly SecurityIdentifierKind[] | undefined"
+          "type": "readonly TKind[] | undefined"
         }
       ],
       "purpose": "A picker that searches for securities by CUSIP, ISIN or SEDOL. It waits for as many characters as the shortest identifier it takes has, saying which it takes, then checks each text before searching.",
@@ -15997,7 +15997,7 @@
     },
     {
       "extends": [
-        "undefined extends TValue ? { /** Holds `undefined` while empty, so the form submits no such key, as `amountSchema().optional()` takes. */ readonly optional: true; } : { readonly optional?: undefined }"
+        "Exclude<FieldBinding<AmountHeld>, { readonly nullable: true }>"
       ],
       "family": "form-fields",
       "module": "@basis/ui",
@@ -16028,12 +16028,6 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument: AmountInput's value, `null` while empty, which `amountSchema()` refuses and `.nullable()` takes, or `undefined` while empty when it is `optional`.",
-          "name": "field",
-          "optional": false,
-          "type": "FormFieldApi<TValue>"
-        },
-        {
           "description": "The suffixes it reads; AmountInput's default unless set, `parSuffixes` for par.",
           "name": "suffixes",
           "optional": true,
@@ -16056,9 +16050,7 @@
       "variants": {}
     },
     {
-      "extends": [
-        "null extends TValue ? { readonly nullable: true; readonly optional?: undefined } : undefined extends TValue ? { readonly optional: true; readonly nullable?: undefined } : { readonly optional?: undefined; readonly nullable?: undefined }"
-      ],
+      "extends": [],
       "family": "form-fields",
       "module": "@basis/ui",
       "name": "FormDateField",
@@ -16088,10 +16080,22 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument.",
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<TValue>"
+          "type": "FormFieldApi<: string | null | undefined, string | null> | FormFieldApi<: string | undefined, string | undefined> | FormFieldApi<: string, string>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
         },
         {
           "description": "Takes business days only, as AsOfDatePicker does, up to today unless `max` says otherwise.",
@@ -16128,9 +16132,7 @@
       "variants": {}
     },
     {
-      "extends": [
-        "null extends TValue ? { readonly nullable: true; readonly optional?: undefined } : undefined extends TValue ? { readonly optional: true; readonly nullable?: undefined } : { readonly optional?: undefined; readonly nullable?: undefined }"
-      ],
+      "extends": [],
       "family": "form-fields",
       "module": "@basis/ui",
       "name": "FormTextField",
@@ -16160,10 +16162,22 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument: text, `\"\"` while empty unless it is `optional` or `nullable`.",
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<TValue>"
+          "type": "FormFieldApi<: string | null | undefined, string | null> | FormFieldApi<: string | undefined, string | undefined> | FormFieldApi<: string, string>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
         },
         {
           "description": "The input's type: text unless set, an email address, or a date the browser's own picker takes.",
@@ -16230,9 +16244,7 @@
       "variants": {}
     },
     {
-      "extends": [
-        "null extends TValue ? { readonly nullable: true; readonly optional?: undefined } : undefined extends TValue ? { readonly optional: true; readonly nullable?: undefined } : { readonly optional?: undefined; readonly nullable?: undefined }"
-      ],
+      "extends": [],
       "family": "form-fields",
       "module": "@basis/ui",
       "name": "FormSelectField",
@@ -16262,16 +16274,28 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument.",
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<TValue>"
+          "type": "FormFieldApi<string | null | undefined, TOption | null> | FormFieldApi<string | undefined, TOption | undefined> | FormFieldApi<string, TOption>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
         },
         {
           "description": "The options, each its value and the words it shows.",
           "name": "options",
           "optional": false,
-          "type": "readonly { readonly value: NonNullable<TValue>; readonly label: string }[]"
+          "type": "readonly FormSelectOption<TOption>[]"
         },
         {
           "description": "What the select shows while the field holds none of the options.",
@@ -16290,9 +16314,7 @@
       "example": "import { FormSelectField } from \"@basis/ui\";\nimport type { FormFieldApi } from \"@basis/ui\";\n\n// In a page, the field is `form.Field`'s render argument, typed by the form's values.\nconst field: FormFieldApi<\"buy\" | \"sell\"> = {\n  handleBlur: () => undefined,\n  handleChange: () => undefined,\n  name: \"side\",\n  state: { meta: { errors: [], isTouched: false }, value: \"buy\" },\n};\n\n<FormSelectField\n  field={field}\n  label=\"Side\"\n  options={[\n    { label: \"Buy\", value: \"buy\" },\n    { label: \"Sell\", value: \"sell\" },\n  ]}\n/>;\n"
     },
     {
-      "extends": [
-        "null extends TValue ? { readonly nullable: true; readonly optional?: undefined } : undefined extends TValue ? { readonly optional: true; readonly nullable?: undefined } : { readonly optional?: undefined; readonly nullable?: undefined }"
-      ],
+      "extends": [],
       "family": "form-security-field",
       "module": "@basis/ui",
       "name": "FormSecurityField",
@@ -16322,16 +16344,28 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument, holding the chosen security's identifier, `\"\"` while none is chosen unless it is `optional` or `nullable`.",
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<TValue>"
+          "type": "FormFieldApi<erface S | null | undefined, string | null> | FormFieldApi<erface S | undefined, string | undefined> | FormFieldApi<erface S, string>"
         },
         {
-          "description": "Finds the securities the checked identifier names.",
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Finds the securities the checked identifier names: with `kinds`, only an identifier of one of them.",
           "name": "search",
           "optional": false,
-          "type": "SecuritySearch<TItem>"
+          "type": "SecuritySearch<TItem, NoInfer<TKind>>"
         },
         {
           "description": "An item's stable id.",
@@ -16361,7 +16395,7 @@
           "description": "The identifiers it takes; a CUSIP, an ISIN or a SEDOL unless set.",
           "name": "kinds",
           "optional": true,
-          "type": "readonly SecurityIdentifierKind[] | undefined"
+          "type": "readonly TKind[] | undefined"
         }
       ],
       "purpose": "A security found by its CUSIP, ISIN or SEDOL, held as the identifier `itemValue` gives, `\"\"` while none is chosen unless it is `optional` or `nullable`. The picker shows the form's value: an edit form opened on an identifier finds its security through `search`, and `form.reset()` empties it.",
@@ -18180,15 +18214,29 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "errorsOnFields",
-      "purpose": "A 422's errors by the field each names, or `undefined` when the form's fields cannot hold the failure: any failure but a 422, a 422 that names no field, and one that names a field the form does not have.",
-      "signature": "errorsOnFields(error: unknown, fields: ReadonlySet<string> | readonly string[]): Record<string, readonly string[]> | undefined"
+      "purpose": "A 422's errors by the field each names, or `undefined` when the form's fields cannot hold the failure: any failure but a 422, a 422 that names no field, and one that names a field the form does not have. `fields` is the form's schema, whose shape names its fields, or their names.",
+      "signature": "errorsOnFields(error: unknown, fields: FormFields): Record<string, readonly string[]> | undefined"
     },
     {
       "kind": "function",
       "module": "@basis/ui",
       "name": "submitErrors",
       "purpose": "What a failed submit leaves on the form: the errors of the fields a 422 names, or `message`, a form error, for a failure they cannot hold, which the page shows with ErrorAlert.",
-      "signature": "submitErrors(error: unknown, { fields, message, }: { readonly fields: ReadonlySet<string> | readonly string[]; readonly message: string }): SubmitErrors"
+      "signature": "submitErrors(error: unknown, { fields, message }: { readonly fields: FormFields; readonly message: string }): SubmitErrors"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui",
+      "name": "submitTo",
+      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`.",
+      "signature": "submitTo<TSchema extends z.ZodObject>(schema: TSchema, send: (data: z.output<TSchema>) => Promise<unknown>, { message = \"It was not sent.\" }: SubmitToOptions = {}): (submit: { readonly value: z.input<TSchema> }) => Promise<SubmitErrors | undefined>",
+      "use": "For every form that sends to an API, as `validators: { onChange: schema, onSubmitAsync: submitTo(schema, send) }`. For a failure placed by hand, use submitErrors.",
+      "with": [
+        "submitErrors",
+        "errorsOnFields",
+        "fieldErrors",
+        "ErrorAlert"
+      ]
     },
     {
       "kind": "function",
@@ -18860,22 +18908,22 @@
       "kind": "function",
       "module": "@basis/ui/securities",
       "name": "isCusip",
-      "purpose": "Whether `text` is a CUSIP, exactly as given.",
-      "signature": "isCusip(text: string): boolean"
+      "purpose": "Whether `text` is a CUSIP, exactly as given, so a check of it gives the brand: `z.string().refine(isCusip)` parses to a `Cusip`.",
+      "signature": "isCusip(text: string): text is Cusip"
     },
     {
       "kind": "function",
       "module": "@basis/ui/securities",
       "name": "isIsin",
-      "purpose": "Whether `text` is an ISIN, exactly as given.",
-      "signature": "isIsin(text: string): boolean"
+      "purpose": "Whether `text` is an ISIN, exactly as given, so a check of it gives the brand: `z.string().refine(isIsin)` parses to an `Isin`.",
+      "signature": "isIsin(text: string): text is Isin"
     },
     {
       "kind": "function",
       "module": "@basis/ui/securities",
       "name": "isSedol",
-      "purpose": "Whether `text` is a SEDOL, exactly as given.",
-      "signature": "isSedol(text: string): boolean"
+      "purpose": "Whether `text` is a SEDOL, exactly as given, so a check of it gives the brand: `z.string().refine(isSedol)` parses to a `Sedol`.",
+      "signature": "isSedol(text: string): text is Sedol"
     },
     {
       "kind": "function",
@@ -18902,8 +18950,8 @@
       "kind": "function",
       "module": "@basis/ui/securities",
       "name": "parseSecurityIdentifier",
-      "purpose": "Reads `text` as one of `kinds`, all three unless set, by its length, then checks it as that identifier: parseSecurityIdentifier(\"91282CRF0\"); // { ok: true, value: { kind: \"cusip\", value: \"91282CRF0\" } } parseSecurityIdentifier(\"91282CRF1\"); // its check digit should be 0 parseSecurityIdentifier(\"UST 4 1/4 2034\"); // \"UST 4 1/4 2034\" is not a CUSIP, an ISIN, or a SEDOL: ... Like the single readers, it trims the text and reads it in upper case.",
-      "signature": "parseSecurityIdentifier(text: string, kinds: readonly SecurityIdentifierKind[] = securityIdentifierKinds): IdentifierReading<SecurityIdentifier>"
+      "purpose": "Reads `text` as one of `kinds`, all three unless set, by its length, then checks it as that identifier: parseSecurityIdentifier(\"91282CRF0\"); // { ok: true, value: { kind: \"cusip\", value: \"91282CRF0\" } } parseSecurityIdentifier(\"91282CRF1\"); // its check digit should be 0 parseSecurityIdentifier(\"UST 4 1/4 2034\"); // \"UST 4 1/4 2034\" is not a CUSIP, an ISIN, or a SEDOL: ... Like the single readers, it trims the text and reads it in upper case. Given `kinds`, it reads only those, and the identifier is typed as one of them: `parseSecurityIdentifier(text, [\"cusip\"])` gives a CUSIP.",
+      "signature": "parseSecurityIdentifier<TKind extends SecurityIdentifierKind = SecurityIdentifierKind>(text: string, kinds?: readonly TKind[]): IdentifierReading<SecurityIdentifierOf<TKind>>"
     },
     {
       "kind": "constant",
@@ -26808,6 +26856,34 @@
       "purpose": "`fetch`'s type, written out."
     },
     {
+      "definition": "| { /** The TanStack Form field, `form.Field`'s render argument, `null` while empty. */ readonly field: FormFieldApi<TShown | null | undefined, TWritten | null>; /** Holds `null` while empty, as `.nullable()` and `.nullish()` take. */ readonly nullable: true; readonly optional?: undefined; } | { /** The TanStack Form field, `form.Field`'s render argument, `undefined` while empty. */ readonly field: FormFieldApi<TShown | undefined, TWritten | undefined>; /** Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes. */ readonly optional: true; readonly nullable?: undefined; } // Last, so that TypeScript, which reports a field that fits none against the last, names what a required field // must take. | { /** The TanStack Form field, `form.Field`'s render argument. */ readonly field: FormFieldApi<TShown, TWritten>; readonly optional?: undefined; readonly nullable?: undefined; }",
+      "fields": [
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<TShown | null | undefined, TWritten | null> | FormFieldApi<TShown | undefined, TWritten | undefined> | FormFieldApi<TShown, TWritten>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FieldBinding",
+      "parameters": "<TWritten, TShown = TWritten>",
+      "purpose": "How a form field binds a TanStack Form field: the field, and how it is empty, as its schema says. A required field holds what the control writes, `TWritten`, and is one whose value is a `TShown`, which the control shows; `optional`, for `.optional()`, holds `undefined` while empty, so the form submits no such key; `nullable`, for `.nullable()` or `.nullish()`, holds `null`. The field's `handleChange` must take what the control writes, and its value must be one the control shows, so a field the schema lets be `undefined` or `null` must say so to compile."
+    },
+    {
       "definition": "{ readonly message?: string | undefined } | string | undefined",
       "extends": [
         "string",
@@ -27253,7 +27329,7 @@
           "description": "",
           "name": "handleChange",
           "optional": false,
-          "type": "(value: TValue) => void"
+          "type": "(value: TWritten) => void"
         },
         {
           "description": "",
@@ -27265,8 +27341,8 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "FormFieldApi",
-      "parameters": "<TValue>",
-      "purpose": "What a field component reads of a TanStack Form field, `form.Field`'s render argument: its name, value, errors and whether it has been touched, and its handlers."
+      "parameters": "<TValue, TWritten = TValue>",
+      "purpose": "What a field component reads of a TanStack Form field, `form.Field`'s render argument: its name, value, errors and whether it has been touched, and its handlers. `TValue` is what the field holds, and `TWritten` what its `handleChange` must take, the field's value unless set: a form field types it by what its control writes."
     },
     {
       "fields": [
@@ -27299,6 +27375,34 @@
       "module": "@basis/ui",
       "name": "FormFieldProps",
       "purpose": "What every form field takes besides its field."
+    },
+    {
+      "definition": "z.ZodObject | ReadonlySet<string> | readonly string[]",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FormFields",
+      "purpose": "A form's fields: the form's Zod object schema, whose shape names them, or their names."
+    },
+    {
+      "fields": [
+        {
+          "description": "",
+          "name": "value",
+          "optional": false,
+          "type": "TOption"
+        },
+        {
+          "description": "",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FormSelectOption",
+      "parameters": "<TOption extends string>",
+      "purpose": "One option: the value the field holds when it is chosen, and the words it shows."
     },
     {
       "fields": [
@@ -28173,12 +28277,20 @@
       "purpose": "Which identifier a security was named by."
     },
     {
-      "definition": "( identifier: SecurityIdentifier, signal: AbortSignal, ) => Promise<readonly TItem[]>",
+      "definition": "Extract< SecurityIdentifier, { readonly kind: TKind } >",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SecurityIdentifierOf",
+      "parameters": "<TKind extends SecurityIdentifierKind>",
+      "purpose": "A checked identifier of one of `TKind`, such as `SecurityIdentifierOf<\"cusip\">`, a CUSIP with its kind."
+    },
+    {
+      "definition": "( identifier: SecurityIdentifierOf<TKind>, signal: AbortSignal, ) => Promise<readonly TItem[]>",
       "exported": true,
       "module": "@basis/ui",
       "name": "SecuritySearch",
-      "parameters": "<TItem>",
-      "purpose": "Searches for the securities an identifier names; aborting `signal` cancels it."
+      "parameters": "<TItem, TKind extends SecurityIdentifierKind = SecurityIdentifierKind>",
+      "purpose": "Searches for the securities an identifier of one of `TKind` names, such as a CUSIP for `\"cusip\"`; aborting `signal` cancels it."
     },
     {
       "definition": "(rows: readonly TRow[], ids: readonly string[]) => void",
@@ -28662,6 +28774,20 @@
       "module": "@basis/ui",
       "name": "SubmitErrors",
       "purpose": "What `onSubmitAsync` returns for a failure: a form error's text, or the errors of the fields a 422 names."
+    },
+    {
+      "fields": [
+        {
+          "description": "The form error for a failure the fields cannot hold, which the page shows with ErrorAlert: \"It was not sent.\" unless set.",
+          "name": "message",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SubmitToOptions",
+      "purpose": "What `submitTo` says, besides the fields' errors."
     },
     {
       "extends": [
@@ -30040,7 +30166,7 @@
       "exported": true,
       "module": "@basis/ui/securities",
       "name": "Cusip",
-      "purpose": "A string that passed `parseCusip`."
+      "purpose": "A string that passed `parseCusip` or `isCusip`."
     },
     {
       "definition": "| { readonly ok: true; readonly value: TValue } | { readonly ok: false; readonly reason: string }",
@@ -30085,7 +30211,7 @@
       "exported": true,
       "module": "@basis/ui/securities",
       "name": "Isin",
-      "purpose": "A string that passed `parseIsin`."
+      "purpose": "A string that passed `parseIsin` or `isIsin`."
     },
     {
       "extends": [
@@ -30102,7 +30228,7 @@
       "exported": true,
       "module": "@basis/ui/securities",
       "name": "Sedol",
-      "purpose": "A string that passed `parseSedol`."
+      "purpose": "A string that passed `parseSedol` or `isSedol`."
     },
     {
       "fields": [

@@ -922,3 +922,14 @@ preset and the tests, and measures how agents of three sizes of model build an a
    card and stat titles. Board, the Workbench family, the sidebar's sheet below `md`, `Drawer`, `Resizable`'s handle and
    `data-default-preferences` stay. Built on 2026-12-04. Not yet: the gallery's whole-page baselines, whose theme
    picker and feedback page changed, are recorded again in step 9.13.
+2. **9.6 Types an agent cannot get wrong.** A form field takes only a field that can hold what its control writes,
+   `FieldBinding`, so `FormTextField` on an enum's field and `FormAmountField` on a `z.number()` one no longer compile,
+   and no cast or suppression is left in the bindings. `RadioGroup`, `Tabs`, `Slider`, `ToggleGroup` and the menus'
+   radio groups take one value type, as `Select` does. `filterRows`' fields are typed by their filter's kind.
+   `isCusip`, `isIsin` and `isSedol` are type guards, and `SecurityPicker`'s `kinds` types what its search is handed.
+   The option bags of `dates`, `numbers`, `utils` and the formatter take `undefined`. `submitTo` is a form's
+   `onSubmitAsync` from its schema and its send, which the example, the showcase and `vp run new form` use.
+   `MultiSelect` and `Tree` keep their choice with `useControlled`. Built on 2026-12-04. Not yet:
+   `data-table-control.ts`'s `useControllable`, step 9.5's, and `TreeSelect`'s and the multiple `SecurityPicker`'s
+   choices, which still keep their state by hand; parallax's chart toolbar and the demo's appearance menu keep the
+   `unknown` checks the erased types asked for.

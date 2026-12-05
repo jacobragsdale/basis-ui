@@ -2,7 +2,7 @@
  * ISIN or a SEDOL with `@basis/ui/securities`, by its length, and checks it, check digit and all, before it searches;
  * a text that is none of them is never sent, and the status line says why, such as `"91282CRF1" is not a CUSIP: its
  * check digit should be 0; look for a mistyped character.` The search receives the identifier with its kind, so it
- * can ask the API for the right one:
+ * can ask the API for the right one, and with `kinds={["cusip"]}` it is typed as a CUSIP:
  *
  *   <SecurityPicker
  *     id="security"
@@ -15,6 +15,8 @@
  * security found at once and says which identifiers found none (security-paste.ts). */
 
 import type { ReactElement } from "react";
+
+import type { SecurityIdentifierKind } from "#securities/security-identifier.ts";
 
 import { EntityPicker } from "./entity-picker.tsx";
 import { MultipleSecurityPicker } from "./security-picker-multiple.tsx";
@@ -48,7 +50,9 @@ import type { SecurityPickerProps } from "./security-picker-props.ts";
  * </Field>;
  * ```
  */
-function SecurityPicker<TItem>(props: SecurityPickerProps<TItem>): ReactElement {
+function SecurityPicker<TItem, TKind extends SecurityIdentifierKind = SecurityIdentifierKind>(
+  props: SecurityPickerProps<TItem, TKind>,
+): ReactElement {
   if (props.multiple === true) {
     return <MultipleSecurityPicker {...props} />;
   }

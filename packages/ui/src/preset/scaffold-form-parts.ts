@@ -1,5 +1,5 @@
-/* The code `vp run new form` writes that is the same in every form: each kind of field's component from @basis/ui,
- * which binds it to TanStack Form, and how a submit's failure is caught for `submitErrors` to place. */
+/* What `vp run new form` writes the same in every form: each kind of field's component from @basis/ui, which binds it
+ * to TanStack Form. */
 
 import type { FieldKind } from "./scaffold-fields.ts";
 
@@ -15,14 +15,4 @@ const widgets: Readonly<
   text: { component: "FormTextField", ui: [] },
 };
 
-const failureLines = `/** What \`send\` threw, or \`null\` once it succeeds. */
-async function failureOf(send: () => Promise<unknown>): Promise<unknown> {
-  try {
-    await send();
-    return null;
-  } catch (error) {
-    return error;
-  }
-}`;
-
-export { failureLines, widgets };
+export { widgets };

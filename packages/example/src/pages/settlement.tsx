@@ -1,6 +1,6 @@
 /* Recording a settlement: a form on TanStack Form, checked as it changes by the schema orval generates from the API's
  * document, each field one of `@basis/ui`'s form fields, its face amount read by AmountInput (`1mm` is 1,000,000), and
- * sent with the generated mutation. A 422 lands on the fields its errors name, through `submitErrors`; any other
+ * sent with the generated mutation through `submitTo`. A 422 lands on the fields its errors name; any other
  * failure shows above the button. Leaving with changes not recorded asks first. A recorded settlement raises a toast
  * and opens its bond. */
 
@@ -14,7 +14,7 @@ import {
   UnsavedChangesGuard,
   amountSchema,
   errorsOnFields,
-  submitErrors,
+  submitTo,
   toast,
   useTelemetry,
 } from "@basis/ui";
@@ -40,23 +40,11 @@ const settle = {
   type: "date",
 } as const;
 
-/** The fields a 422's errors may name, which this form shows them on. */
-const fieldNames = ["security_id", "face", "settle"] as const;
-
-/** The request as the form holds it: the face amount is what AmountInput holds, a number once its text reads as one. */
+/** The request as the form holds it: the face amount is what AmountInput holds, a number once its text reads as one.
+ * Its shape names the fields a 422's errors may land on. */
 const settlementForm = SettlementRequest.extend({ face: amountSchema() });
 
 const emptySettlement: z.input<typeof settlementForm> = { face: null, security_id: "", settle: "" };
-
-/** What `send` threw, or `null` once it succeeds. */
-async function failureOf(send: () => Promise<unknown>): Promise<unknown> {
-  try {
-    await send();
-    return null;
-  } catch (error) {
-    return error;
-  }
-}
 
 /** The mutation that records a settlement: once the API records it, a toast says so and the bond's page opens. Its
  * errors show on the form, on its fields or above its button, rather than in a toast. */
@@ -88,7 +76,7 @@ function Submit({
 }): ReactElement {
   return (
     <>
-      <ErrorAlert error={errorsOnFields(error, fieldNames) === undefined ? error : null} />
+      <ErrorAlert error={errorsOnFields(error, settlementForm) === undefined ? error : null} />
       <Button type="submit" disabled={pending} className="self-start">
         Record settlement
       </Button>
@@ -106,16 +94,9 @@ function SettlementForm(): ReactElement {
     defaultValues: emptySettlement,
     validators: {
       onChange: settlementForm,
-      onSubmitAsync: async ({ value }) => {
-        const data = settlementForm.parse(value);
-        const failure = await failureOf(async () => recording.mutateAsync({ data }));
-        return failure === null
-          ? undefined
-          : submitErrors(failure, {
-              fields: fieldNames,
-              message: "The settlement was not recorded.",
-            });
-      },
+      onSubmitAsync: submitTo(settlementForm, async (data) => recording.mutateAsync({ data }), {
+        message: "The settlement was not recorded.",
+      }),
     },
   });
   // Leaving asks first while the form holds changes, until a submit records them.

@@ -14,6 +14,12 @@ type SecurityIdentifier =
   | { readonly kind: "isin"; readonly value: Isin }
   | { readonly kind: "sedol"; readonly value: Sedol };
 
+/** A checked identifier of one of `TKind`, such as `SecurityIdentifierOf<"cusip">`, a CUSIP with its kind. */
+type SecurityIdentifierOf<TKind extends SecurityIdentifierKind> = Extract<
+  SecurityIdentifier,
+  { readonly kind: TKind }
+>;
+
 /** The kinds a reading tries unless told otherwise: all three. */
 const securityIdentifierKinds: readonly SecurityIdentifierKind[] = ["cusip", "isin", "sedol"];
 
@@ -34,9 +40,11 @@ function withKind<TKind extends SecurityIdentifierKind, TValue>(
   return reading.ok ? { ok: true, value: { kind, value: reading.value } } : reading;
 }
 
-const readers: Readonly<
-  Record<SecurityIdentifierKind, (code: string) => IdentifierReading<SecurityIdentifier>>
-> = {
+const readers: {
+  readonly [TKind in SecurityIdentifierKind]: (
+    code: string,
+  ) => IdentifierReading<SecurityIdentifierOf<TKind>>;
+} = {
   cusip: (code) => withKind("cusip", parseCusip(code)),
   isin: (code) => withKind("isin", parseIsin(code)),
   sedol: (code) => withKind("sedol", parseSedol(code)),
@@ -58,7 +66,12 @@ function lengthReason(code: string, kinds: readonly SecurityIdentifierKind[]): s
  *   parseSecurityIdentifier("91282CRF1"); // its check digit should be 0
  *   parseSecurityIdentifier("UST 4 1/4 2034"); // "UST 4 1/4 2034" is not a CUSIP, an ISIN, or a SEDOL: ...
  *
- * Like the single readers, it trims the text and reads it in upper case. */
+ * Like the single readers, it trims the text and reads it in upper case. Given `kinds`, it reads only those, and the
+ * identifier is typed as one of them: `parseSecurityIdentifier(text, ["cusip"])` gives a CUSIP. */
+function parseSecurityIdentifier<TKind extends SecurityIdentifierKind = SecurityIdentifierKind>(
+  text: string,
+  kinds?: readonly TKind[],
+): IdentifierReading<SecurityIdentifierOf<TKind>>;
 function parseSecurityIdentifier(
   text: string,
   kinds: readonly SecurityIdentifierKind[] = securityIdentifierKinds,
@@ -72,4 +85,4 @@ function parseSecurityIdentifier(
 }
 
 export { parseSecurityIdentifier, securityIdentifierKinds };
-export type { SecurityIdentifier, SecurityIdentifierKind };
+export type { SecurityIdentifier, SecurityIdentifierKind, SecurityIdentifierOf };

@@ -25,18 +25,18 @@ It prints what to run next. An operation the document lacks fails with the close
 Look a component up before using it: `vp run docs Select` prints its purpose, props and an example, and `vp run docs
 --search "date range"` finds one by purpose. The page is a `Page` with its title and actions. Reach for these first:
 
-| For                             | Use                                                                                                                                |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| A dashboard's figures           | `StatCard`, `Sparkline`                                                                                                            |
-| Filters kept in the address     | `defineFilters`, `useFilters`, `FilterBar`, `filterRows`                                                                           |
-| Named views a user saves        | `SavedViews` with `browserViewStore` or `apiViewStore`                                                                             |
-| A few hundred rows with links   | `DataTable`, with `HeatCell` or `CellBar` in its cells; more rows: `show-data`                                                     |
-| A record's facts                | `DescriptionList`, `Card`                                                                                                          |
-| A form                          | `FormTextField`, `FormAmountField`, `FormDateField`, `FormSelectField`, `FormCheckboxField`, `submitErrors`, `UnsavedChangesGuard` |
-| Dates, months, ranges           | `DatePicker`, `AsOfDatePicker`, `MonthPicker`, `DateRangePicker`                                                                   |
-| Choosing                        | `Select`, `MultiSelect`, `Combobox`, `TreeSelect`, `EntityPicker`, `SecurityPicker`                                                |
-| Numbers                         | `Num`, `Money`, `Pct`, `Bps`, `Price32`, `AmountInput`, `NumberField`                                                              |
-| An action that cannot be undone | `TypedConfirmDialog`                                                                                                               |
+| For                             | Use                                                                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| A dashboard's figures           | `StatCard`, `Sparkline`                                                                                                        |
+| Filters kept in the address     | `defineFilters`, `useFilters`, `FilterBar`, `filterRows`                                                                       |
+| Named views a user saves        | `SavedViews` with `browserViewStore` or `apiViewStore`                                                                         |
+| A few hundred rows with links   | `DataTable`, with `HeatCell` or `CellBar` in its cells; more rows: `show-data`                                                 |
+| A record's facts                | `DescriptionList`, `Card`                                                                                                      |
+| A form                          | `FormTextField`, `FormAmountField`, `FormDateField`, `FormSelectField`, `FormCheckboxField`, `submitTo`, `UnsavedChangesGuard` |
+| Dates, months, ranges           | `DatePicker`, `AsOfDatePicker`, `MonthPicker`, `DateRangePicker`                                                               |
+| Choosing                        | `Select`, `MultiSelect`, `Combobox`, `TreeSelect`, `EntityPicker`, `SecurityPicker`                                            |
+| Numbers                         | `Num`, `Money`, `Pct`, `Bps`, `Price32`, `AmountInput`, `NumberField`                                                          |
+| An action that cannot be undone | `TypedConfirmDialog`                                                                                                           |
 
 - Data comes from the generated client in `src/api/client.ts`: its hooks for queries and mutations. Never `fetch`.
 - A component's look is its `variant` and `size`; `className` only places it. Colours are the theme's tokens.

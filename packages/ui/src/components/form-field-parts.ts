@@ -1,5 +1,13 @@
-/* What the form fields share: the shape of a TanStack Form field they read, the props every one takes, what an empty
- * field holds, and the ids and state of a field's parts. */
+/* What the form fields share: the shape of a TanStack Form field they read, the binding every one takes, which ties
+ * the field's type to what the control writes into it, the props every one takes, and the ids and state of a field's
+ * parts.
+ *
+ * A binding is typed by what its control writes, never by the field's own type: a field's `handleChange` must take
+ * every value the control may write, so TypeScript's check of a parameter (contravariance) refuses a field that
+ * cannot hold one, such as a `"Buy" | "Sell"` field for a text control, which writes any text, or a `number` field
+ * for an amount, which writes the text it holds while that reads as no number. A new form binding is written the same
+ * way: its props are `FormFieldProps & FieldBinding<Written, Shown>` and its own, it reads the field through
+ * `binding.field`, and it writes only through `hold` and `holdEmpty`. */
 
 import { useId, useState } from "react";
 import type { ComponentProps } from "react";
@@ -9,49 +17,72 @@ import type { FieldError } from "./field.tsx";
 type FieldErrors = NonNullable<ComponentProps<typeof FieldError>["errors"]>;
 
 /** What a field component reads of a TanStack Form field, `form.Field`'s render argument: its name, value, errors and
- * whether it has been touched, and its handlers. */
-interface FormFieldApi<TValue> {
+ * whether it has been touched, and its handlers. `TValue` is what the field holds, and `TWritten` what its
+ * `handleChange` must take, the field's value unless set: a form field types it by what its control writes. */
+interface FormFieldApi<TValue, TWritten = TValue> {
   readonly name: string;
   readonly state: {
     readonly value: TValue;
     readonly meta: { readonly errors: FieldErrors; readonly isTouched: boolean };
   };
-  readonly handleChange: (value: TValue) => void;
+  readonly handleChange: (value: TWritten) => void;
   readonly handleBlur: () => void;
 }
 
-/** How a field says what it holds while empty, as its schema says: `""` for a required field unless it says
- * otherwise; `undefined` for an optional one, `optional`, so the form submits no such key; `null` for a nullable one,
- * `nullable`. The field's value type decides which it must say: a field whose value may be `null` says `nullable`,
- * one whose value may be `undefined` says `optional`, and either is refused where the value may be neither. */
-type Emptiness<TValue> = null extends TValue
-  ? { readonly nullable: true; readonly optional?: undefined }
-  : undefined extends TValue
-    ? { readonly optional: true; readonly nullable?: undefined }
-    : { readonly optional?: undefined; readonly nullable?: undefined };
+/** Any TanStack Form field, whatever it holds, for what reads only its name and state. */
+type AnyFormField = FormFieldApi<unknown, never>;
 
-/** What an empty field holds, by what it says of itself. */
-function emptyOf({
-  optional,
-  nullable,
-}: {
-  readonly optional?: true | undefined;
-  readonly nullable?: true | undefined;
-}): "" | null | undefined {
-  if (nullable === true) {
-    return null;
-  }
-  return optional === true ? undefined : "";
+/** How a form field binds a TanStack Form field: the field, and how it is empty, as its schema says. A required field
+ * holds what the control writes, `TWritten`, and is one whose value is a `TShown`, which the control shows; `optional`,
+ * for `.optional()`, holds `undefined` while empty, so the form submits no such key; `nullable`, for `.nullable()` or
+ * `.nullish()`, holds `null`. The field's `handleChange` must take what the control writes, and its value must be one
+ * the control shows, so a field the schema lets be `undefined` or `null` must say so to compile. */
+type FieldBinding<TWritten, TShown = TWritten> =
+  | {
+      /** The TanStack Form field, `form.Field`'s render argument, `null` while empty. */
+      readonly field: FormFieldApi<TShown | null | undefined, TWritten | null>;
+      /** Holds `null` while empty, as `.nullable()` and `.nullish()` take. */
+      readonly nullable: true;
+      readonly optional?: undefined;
+    }
+  | {
+      /** The TanStack Form field, `form.Field`'s render argument, `undefined` while empty. */
+      readonly field: FormFieldApi<TShown | undefined, TWritten | undefined>;
+      /** Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes. */
+      readonly optional: true;
+      readonly nullable?: undefined;
+    }
+  // Last, so that TypeScript, which reports a field that fits none against the last, names what a required field
+  // must take.
+  | {
+      /** The TanStack Form field, `form.Field`'s render argument. */
+      readonly field: FormFieldApi<TShown, TWritten>;
+      readonly optional?: undefined;
+      readonly nullable?: undefined;
+    };
+
+/** Gives the field what the control holds. */
+function hold<TWritten, TShown>(binding: FieldBinding<TWritten, TShown>, value: TWritten): void {
+  binding.field.handleChange(value);
 }
 
-/** Gives the field the text typed, or what it holds while empty for no text. */
-function holdText<TValue extends string | null | undefined>(
-  field: FormFieldApi<TValue>,
-  empty: "" | null | undefined,
-  text: string,
+/** What an optional field holds while empty, so the form submits no such key. */
+const nothing = undefined;
+
+/** Gives the field what it holds while empty: `null` for a nullable field, `undefined` for an optional one, and for a
+ * required one `empty`, the control's own empty value, such as `""` for text, or nothing when the control has none,
+ * as a select's placeholder, which a required field cannot go back to. */
+function holdEmpty<TWritten, TShown>(
+  binding: FieldBinding<TWritten, TShown>,
+  ...empty: readonly [TWritten] | readonly []
 ): void {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `Emptiness` ties `optional` and `nullable` to what TValue admits, so `empty` is a value TValue takes, as the text of a text field is.
-  field.handleChange((text === "" ? empty : text) as TValue);
+  if (binding.nullable === true) {
+    binding.field.handleChange(null);
+  } else if (binding.optional === true) {
+    binding.field.handleChange(nothing);
+  } else if (empty.length === 1) {
+    binding.field.handleChange(empty[0]);
+  }
 }
 
 /** What every form field takes besides its field. */
@@ -68,8 +99,8 @@ interface FormFieldProps {
 
 /** The ids and state every form field shares: its control's id, its description's and error's, and whether it shows
  * as invalid, which it does once touched and in error. */
-function useFieldParts<TValue>(
-  field: FormFieldApi<TValue>,
+function useFieldParts(
+  field: AnyFormField,
   id: string | undefined,
 ): {
   readonly id: string;
@@ -100,5 +131,5 @@ function useResets(isTouched: boolean): number {
   return seen.resets;
 }
 
-export { emptyOf, holdText, useFieldParts, useResets };
-export type { Emptiness, FieldErrors, FormFieldApi, FormFieldProps };
+export { hold, holdEmpty, useFieldParts, useResets };
+export type { AnyFormField, FieldBinding, FieldErrors, FormFieldApi, FormFieldProps };

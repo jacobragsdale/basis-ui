@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import type { ClipboardEvent, ReactElement } from "react";
 
-import { securityIdentifierKinds } from "#securities/security-identifier.ts";
+import type { SecurityIdentifierKind } from "#securities/security-identifier.ts";
 
 import { EntityPicker } from "./entity-picker.tsx";
 import type { MultipleEntityPickerProps } from "./entity-picker-props.ts";
@@ -16,21 +16,21 @@ import { identifiersIn, lookUpPasted, pasteSummary } from "./security-paste.ts";
 import { securityLookup } from "./security-picker-props.ts";
 import type { SecurityPickerOwnProps, SecuritySearch } from "./security-picker-props.ts";
 
-type MultipleSecurityPickerProps<TItem> = Omit<
+type MultipleSecurityPickerProps<TItem, TKind extends SecurityIdentifierKind> = Omit<
   MultipleEntityPickerProps<TItem>,
   "search" | "validate"
 > &
-  SecurityPickerOwnProps<TItem>;
+  SecurityPickerOwnProps<TItem, TKind>;
 
 /** The securities chosen, the app's or the picker's own, and a change to them, which the app hears. */
 function useChosen<TItem>({
   value,
   defaultValue,
   onValueChange,
-}: Pick<MultipleSecurityPickerProps<TItem>, "value" | "defaultValue" | "onValueChange">): readonly [
-  readonly TItem[],
-  (next: readonly TItem[]) => void,
-] {
+}: Pick<
+  MultipleSecurityPickerProps<TItem, SecurityIdentifierKind>,
+  "value" | "defaultValue" | "onValueChange"
+>): readonly [readonly TItem[], (next: readonly TItem[]) => void] {
   const [own, setOwn] = useState<readonly TItem[]>(defaultValue ?? []);
   const chosen = value ?? own;
   const change = (next: readonly TItem[]): void => {
@@ -42,7 +42,9 @@ function useChosen<TItem>({
 
 /** The app's search, through the query client, as the picker's own searches go, so a paste's searches retry and
  * report a sign-in problem by the shell's rules. Each goes by the identifier, under a key of this picker's own. */
-function useQueriedSearch<TItem>(search: SecuritySearch<TItem>): SecuritySearch<TItem> {
+function useQueriedSearch<TItem, TKind extends SecurityIdentifierKind>(
+  search: SecuritySearch<TItem, TKind>,
+): SecuritySearch<TItem, TKind> {
   const client = useQueryClient();
   const own = useId();
   return async (identifier, signal) =>
@@ -85,8 +87,8 @@ function replaceLookup(pending: { current: AbortController | null }): AbortContr
 
 /** A paste of several identifiers: looked up, its securities added after those chosen, each once, and its summary
  * said. A paste of one word is typed as usual. */
-function usePaste<TItem>(
-  props: MultipleSecurityPickerProps<TItem>,
+function usePaste<TItem, TKind extends SecurityIdentifierKind>(
+  props: MultipleSecurityPickerProps<TItem, TKind>,
   {
     chosen,
     change,
@@ -107,7 +109,7 @@ function usePaste<TItem>(
     event.preventDefault();
     const controller = replaceLookup(pending);
     setSummary(`Looking up ${String(words.length)} identifiers…`);
-    const { itemKey, kinds = securityIdentifierKinds } = props;
+    const { itemKey, kinds } = props;
     const run = async (): Promise<void> => {
       try {
         const result = await lookUpPasted({
@@ -135,7 +137,9 @@ function usePaste<TItem>(
 }
 
 /** The picker of several securities, with its status line for a paste. */
-function MultipleSecurityPicker<TItem>(props: MultipleSecurityPickerProps<TItem>): ReactElement {
+function MultipleSecurityPicker<TItem, TKind extends SecurityIdentifierKind>(
+  props: MultipleSecurityPickerProps<TItem, TKind>,
+): ReactElement {
   const [chosen, change] = useChosen(props);
   const paste = usePaste(props, { change, chosen });
   const statusId = useId();

@@ -9,6 +9,35 @@ anything of an app.
 
 ## Unreleased
 
+- A form field takes only a TanStack Form field that can hold what its control writes, so a wrong pairing no longer
+  compiles. `FormTextField`, `FormDateField` and `FormSecurityField` write any text, so a field of an enum, such as
+  `"Buy" | "Sell"`, is refused; `FormAmountField` writes what `AmountInput` holds, unparsed text and `null` among it,
+  so a `z.number()` field is refused; `FormSelectField`'s options must be values the field holds, so options of any
+  text on an enum's field are refused; and `FormCheckboxField` writes `false`, so a `z.literal(true)` field is
+  refused. The `optional` and `nullable` rules hold as before. `FormTextFieldProps`, `FormAmountFieldProps` and
+  `FormDateFieldProps` take no type argument, `FormSelectFieldProps` takes its options' value type, and
+  `FormSecurityFieldProps` its item and the kinds it reads. `FieldBinding`, the props every binding shares, and
+  `FormSelectOption` are exported, and `FormFieldApi` takes a second type, what its `handleChange` must take.
+  What to do: give an enum's field `FormSelectField`, with `options` written `as const` or from the schema's
+  `options`; give an amount's field `amountSchema()` in the form's schema, whose output is the number; make a box that
+  must be ticked `z.boolean().refine(Boolean)`; and drop any type argument written on `FormTextField`,
+  `FormDateField` or `FormAmountField`.
+
+- `submitTo(schema, send)` is a form's whole `onSubmitAsync`: it parses the form's value once with its Zod object
+  schema, hands `send` the parsed value, puts a 422's errors on the fields of the schema's shape they name, and makes
+  any other failure, a 422 naming a field the form lacks among them, the form's own error, "It was not sent." unless
+  `message` says otherwise. `errorsOnFields` and `submitErrors` take the form's schema in place of a list of its
+  fields' names, which they still take. `vp run new form` writes `submitTo`.
+  What to do: replace a form's hand-written `onSubmitAsync`, its `failureOf` helper and its `fieldNames` list with
+  `onSubmitAsync: submitTo(schema, async (data) => mutation.mutateAsync({ data }), { message })`, and pass the schema
+  to `errorsOnFields` above the button.
+
+- `isCusip`, `isIsin` and `isSedol` are type guards, so `z.string().refine(isCusip)` parses to a `Cusip`.
+  `SecurityPicker` and `FormSecurityField` take the kinds they read as a type, so `kinds={["cusip"]}` hands `search`
+  a `SecurityIdentifierOf<"cusip">`, whose `value` is a `Cusip`, and a search that takes only a CUSIP does not compile
+  on a picker that reads all three. `parseSecurityIdentifier(text, kinds)` types its identifier by `kinds`, and
+  `SecuritySearch` takes the kinds as its second type.
+
 - `filterRows`' `fields` are typed by each filter's kind, `FilterCellOf`: a number range's field gives a number, a
   date range's a `Temporal.PlainDate` or ISO 8601 text, and the rest text or a list of texts, each or `null` or
   `undefined`. A field that gave another kind's value, such as a number range's `String(row.par)`, matched nothing.

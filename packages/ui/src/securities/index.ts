@@ -19,4 +19,5 @@ export {
   securityIdentifierKinds,
   type SecurityIdentifier,
   type SecurityIdentifierKind,
+  type SecurityIdentifierOf,
 } from "./security-identifier.ts";

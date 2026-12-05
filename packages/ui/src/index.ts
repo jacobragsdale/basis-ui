@@ -448,6 +448,7 @@ export {
 export type {
   SecurityIdentifier,
   SecurityIdentifierKind,
+  SecurityIdentifierOf,
 } from "./securities/security-identifier.ts";
 export { FileImport, type FileImportProps } from "./components/file-import.tsx";
 export type { ImportHeaders, ImportSchema } from "./components/file-import-rows.ts";
@@ -459,10 +460,10 @@ export type {
   FormTextFieldProps,
 } from "./components/form-fields.tsx";
 export { FormCheckboxField, FormSelectField } from "./components/form-choice-fields.tsx";
-export type { FormSelectFieldProps } from "./components/form-choice-fields.tsx";
+export type { FormSelectFieldProps, FormSelectOption } from "./components/form-choice-fields.tsx";
 export { FormSecurityField } from "./components/form-security-field.tsx";
 export type { FormSecurityFieldProps } from "./components/form-security-field.tsx";
-export type { FormFieldApi, FormFieldProps } from "./components/form-field-parts.ts";
+export type { FieldBinding, FormFieldApi, FormFieldProps } from "./components/form-field-parts.ts";
 export {
   UnsavedChangesGuard,
   type UnsavedChangesGuardProps,
@@ -705,7 +706,14 @@ export {
   type TokenRenewal,
   type TokenSource,
 } from "./api/fetch.ts";
-export { errorsOnFields, submitErrors, type SubmitErrors } from "./api/form-errors.ts";
+export {
+  errorsOnFields,
+  submitErrors,
+  submitTo,
+  type FormFields,
+  type SubmitErrors,
+  type SubmitToOptions,
+} from "./api/form-errors.ts";
 export { isNetworkError, NetworkError } from "./api/network-error.ts";
 export {
   fieldErrorSchema,
