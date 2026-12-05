@@ -29,3 +29,27 @@ test("drillLayout keeps the titles of columns and leaves out those of the pivot'
     "sum(other)": "Kept, since no measure of the pivot is named so",
   });
 });
+
+test("drillLayout leaves out the titles of percentile measures, and the pivot's chart, detail and totals", () => {
+  const titled = parseLayout({
+    chart: { kind: "bar", x: "fund", y: ["sum(spread)"] },
+    dataset: "bonds",
+    detail: true,
+    group_by: ["sector"],
+    measures: [
+      { aggregate: "percentile", column: "spread", percentile: 0.95 },
+      { aggregate: "percentile", column: "spread", percentile: 0.995 },
+      { aggregate: "std_dev", column: "spread" },
+    ],
+    titles: {
+      "p95(spread)": "P95 Spread",
+      "p99.5(spread)": "P99.5",
+      sector: "Sector",
+      "stddev(spread)": "Spread deviation",
+    },
+    totals: [{ aggregate: "sum", column: "spread" }],
+  });
+  const drilled = drillLayout(titled, ["Banks"]);
+  expect(drilled.titles).toStrictEqual({ sector: "Sector" });
+  expect([drilled.chart, drilled.detail, drilled.totals]).toStrictEqual([null, false, []]);
+});

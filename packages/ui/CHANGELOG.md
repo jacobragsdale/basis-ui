@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- A pivot whose percentile measure has a title, such as `"p95(spread)"` or `"p99.5(spread)"`, drills down: the drill
+  kept those titles, which the engine refused in the flat view, and it now also leaves out the pivot's `chart`,
+  `detail` and `totals`. Removing a titled measure in the pivot's settings takes its title, and changing it carries
+  the title to its new header, where the engine refused the layout before. A measure's format keeps basis points,
+  32nds and par's suffixes when its other parts are cleared. What to do: nothing.
 - A test waits longer before it fails: `findBy...` and `waitFor` from `@basis/ui/testing` wait up to 3 seconds, where
   Testing Library's default is one, and a test in the Node DOM has 15 seconds, as one in Chromium has. A page's first
   render on a loaded build agent took over a second and failed a scaffolded test that was right. What to do: nothing;
