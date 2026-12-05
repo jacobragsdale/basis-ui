@@ -13,7 +13,7 @@ const ownFixes: Readonly<Record<string, string>> = {
   "eslint(max-statements)":
     "move steps into named functions beside it, as building a request's body in one and showing the outcome in another; a test (*.test.ts) has no such limit.",
   "eslint(no-await-in-loop)":
-    "collect the calls and await them one at a time through a helper, never all at once with Promise.all for rows a user gives, which sends every request together; await Promise.all(items.map(call)) only for a few calls that may run together.",
+    "run them through eachLimited from @basis/ui/utils, as await eachLimited(rows, 1, book), which sends one at a time and gives each row's result or error, never all at once with Promise.all for rows a user gives, which sends every request together; await Promise.all(items.map(call)) only for a few calls that may run together.",
   "eslint(no-continue)":
     "filter the items first, as rows.filter(isValid), or put the rest of the loop's body in an if block.",
   "promise(prefer-await-to-callbacks)":

@@ -1184,8 +1184,8 @@ preset and the tests, and measures how agents of three sizes of model build an a
     the `no-unsafe-*` family, whose line on a value typed `error` says to fix the type error that typed it first. The
     `AGENTS.md` block an app's sync writes opens with the lookups, `vp run docs NAME`, `--search WORDS`, `icons`, `api`
     and `api/OPERATION`, each with what it answers, since 19 of Haiku's 24 trials parsed `openapi.json` by hand first;
-    the template's own introduction points at them. Built on 2026-12-05. Not yet: `no-await-in-loop`'s fix names no
-    helper, since none ships yet (`eachLimited` is still inside `components/security-paste.ts`); `vp lint` run alone
+    the template's own introduction points at them. The line for `no-await-in-loop` names `eachLimited`, which 9.23
+    exports. Built on 2026-12-05. Not yet: `vp lint` run alone
     prints Oxlint's own help, as only `verify` rewrites it; a test's helper in a file that is not `*.test.ts` keeps
     `max-statements`, since the preset tells a test by its name alone; and the stock rules met once or twice keep
     Oxlint's help, a web page where it has none.
@@ -1205,8 +1205,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `cusipSchema()`, `isinSchema()` and `sedolSchema()` refuse with the parse functions' reasons. `FormEntityField`
     takes `minLength`. `Num` and `numberText` show a whole number with no decimals, while `Formatted` and a
     DataTable's column keep their format's decimals, or two, so a column lines up. `sumPrecise([])` is `0`, not `-0`.
-    Built on 2026-12-05. Not yet: the `no-await-in-loop` ERROR line does not name `eachLimited`, a change to the lint
-    preset; `vp run docs` does not print `ApiError`'s fields; FileImport says "Imported N rows" of the rows it handed
+    Built on 2026-12-05. Not yet: FileImport says "Imported N rows" of the rows it handed
     to `onImport`, though the API refused some, as it has no way to hear how many the app booked; the shell's own
     status constants (`describe-error.ts`, `query-client.ts`) are not yet `httpStatus`'s; `StatCard` and
     `MetricStrip` show a whole number with two decimals, as before; and the security paste still fails whole when one
