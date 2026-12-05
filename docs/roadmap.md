@@ -1131,3 +1131,21 @@ preset and the tests, and measures how agents of three sizes of model build an a
     is given one; a test that lints the README's samples with the app's rules, which needs the fragments' own
     declarations kept out of 1,190 hits; `id-length` refuses an API's one-letter key, such as `q`, in the generated
     client's call; and a 422 fixture whose body equals the success's example is left unmatched.
+17. **9.19 Leftovers the trials and the reviews found.** Five small ones, each checked first. `TextLink` had no
+    gallery section, so the gallery's screenshots and axe check never saw it: the navigation and layout page shows it
+    after Pagination, in a sentence, focused, in a description list's value and through the stand-in for the router's
+    link, with tests of its name, its look, its focus ring and the router's link. `FormCheckboxField` calls
+    `field.handleChange` itself where the other fields call `hold`, which is that same call: TanStack Form clears a
+    field's submit error inside `handleChange`, so every one of the fifteen form bindings loses the API's error when
+    its value changes, as a run of each of the nine newer ones and of the text, amount, select and checkbox fields
+    showed, the time field once it is left, as it takes what was typed then; nothing changed. A toast answers
+    `getByRole("dialog")` by Base UI's design: the viewport is the polite live region a screen reader announces it
+    from, a high-priority one through Base UI's own alert, and the toast itself a dialog, not modal, named by its
+    title, that F6 enters to reach its buttons, which a status or an alert may not hold; the README's testing section
+    tells a test to name the dialog it means. `eslint/id-length` in app code leaves an object's property keys alone,
+    which an API names, as `q` in a call to the generated client, and still refuses a one-letter variable or
+    parameter. And the showcase's route tests failed `aria-tooltip-name` in a Node DOM alone: happy-dom lacks the
+    browser's rule that hides an element marked `hidden`, so axe read parallax's chart and grid tooltips, empty until
+    the pointer rests on a point, as shown; the check adds that rule while axe runs where the DOM lacks it. Built on
+    2026-12-05. Not yet: in a Node DOM the showcase's bond route still fails, since its fixtures' bodies are files,
+    which only Chromium reads.
