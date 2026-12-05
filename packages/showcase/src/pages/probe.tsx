@@ -5,7 +5,7 @@
 import { useDataset, useView } from "@basis/parallax";
 import type { FrameData, LayoutFor } from "@basis/parallax";
 import { Button, DescriptionList, Page, arrowResponse, numberText, toast } from "@basis/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { getTradesUrl } from "#api/client.ts";
@@ -112,7 +112,8 @@ function milliseconds(value: number | undefined): string {
 }
 
 function ProbePage(): ReactElement {
-  const facts = useMemo(() => desktop(), []);
+  // Read once for the page's life, not on each render: desktop() opens a WebGL context, and a browser keeps few.
+  const [facts] = useState(desktop);
   const { phase, timings } = useTimings();
   const measured = {
     "Load 1,000,000 trades": milliseconds(timings.load),

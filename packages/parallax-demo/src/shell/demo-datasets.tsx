@@ -3,7 +3,7 @@
 
 import { useDataset } from "@basis/parallax";
 import type { Dataset, DatasetSource } from "@basis/parallax";
-import { useMemo, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 
 import { datasetBytes, datasetKeys } from "#api/datasets.ts";
@@ -52,10 +52,17 @@ function DemoDatasets({ children }: { readonly children: ReactNode }): ReactNode
   const positions = useDemoDatasetLoad("positions", names);
   const prices = useDemoDatasetLoad("prices", names);
   const trades = useDemoDatasetLoad("trades", names);
-  const datasets: Datasets = useMemo(
-    () => ({ attribution, blotter, bonds, book, curves, positions, prices, trades, yields }),
-    [attribution, blotter, bonds, book, curves, positions, prices, trades, yields],
-  );
+  const datasets: Datasets = {
+    attribution,
+    blotter,
+    bonds,
+    book,
+    curves,
+    positions,
+    prices,
+    trades,
+    yields,
+  };
   return <DatasetsContext value={datasets}>{children}</DatasetsContext>;
 }
 

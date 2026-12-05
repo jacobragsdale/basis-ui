@@ -6,7 +6,7 @@
 import { ParallaxProvider, PerformanceOverlay } from "@basis/parallax";
 import { AppShell, GaugeIcon } from "@basis/ui";
 import type { PaletteCommand } from "@basis/ui";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import type { ReactNode } from "react";
 
 import { DemoDatasets } from "./demo-datasets.tsx";
@@ -30,15 +30,12 @@ function toolCommands(tools: Tools): readonly PaletteCommand[] {
 
 function Layout(): ReactNode {
   const [performance, setPerformance] = useState(false);
-  const tools: Tools = useMemo(
-    () => ({
-      handlePerformance: () => {
-        setPerformance((shown) => !shown);
-      },
-      performance,
-    }),
-    [performance],
-  );
+  const tools: Tools = {
+    handlePerformance: () => {
+      setPerformance((shown) => !shown);
+    },
+    performance,
+  };
   return (
     <ParallaxProvider prewarm>
       <DemoDatasets>
