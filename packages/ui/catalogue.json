@@ -16442,7 +16442,7 @@
           "type": "string | undefined"
         },
         {
-          "description": "The workbook's sheet to import, by name, ignoring case; unless set, the first visible sheet that holds the schema's columns, and the user may choose another that does. A CSV has no sheets.",
+          "description": "The workbook's sheet to import, by name, ignoring case; unless set, the first visible sheet that holds the schema's columns, and the user may choose another of the visible sheets after it, read when chosen. A CSV has no sheets.",
           "name": "sheet",
           "optional": true,
           "type": "string | undefined"
