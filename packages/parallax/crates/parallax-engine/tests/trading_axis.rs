@@ -348,3 +348,90 @@ fn an_overnight_session_s_daily_candles_are_its_sessions() {
         assert_eq!(at(last), closes - 1_800_000_000, "{trades}");
     }
 }
+
+fn all_day(at: jiff::civil::Time) -> TradingCalendar {
+    TradingCalendar::new(
+        Market::Sifma,
+        Some(Session {
+            opens: at,
+            closes: at,
+        }),
+    )
+}
+
+#[test]
+fn a_session_from_midnight_to_midnight_trades_all_of_its_own_day() {
+    let calendar = all_day(time(0, 0, 0, 0));
+    assert_eq!(calendar.session_micros() as f64, 24.0 * HOUR);
+    assert_eq!(calendar.evening_micros(), 0);
+    // Friday 2026-11-06 trades for itself all day; the weekend takes no space,
+    // so Friday's last moment is Monday's first.
+    assert_eq!(
+        calendar.session_of(day("2026-11-06")),
+        Some((at("2026-11-06T00:00"), at("2026-11-07T00:00")))
+    );
+    assert_eq!(
+        calendar.trading_date(at("2026-11-06T23:00")),
+        day("2026-11-06")
+    );
+    assert_eq!(calendar.session_of(day("2026-11-08")), None, "Sunday");
+    let position = |text: &str| calendar.instant_position(at(text));
+    let friday = position("2026-11-06T00:00");
+    assert_eq!(position("2026-11-06T23:00") - friday, 23.0 * HOUR);
+    assert_eq!(position("2026-11-08T10:00"), position("2026-11-09T00:00"));
+    assert_eq!(position("2026-11-09T00:00") - friday, 24.0 * HOUR);
+    for text in ["2026-11-06T09:30", "2026-11-09T23:59"] {
+        assert_eq!(calendar.instant_at(position(text)), at(text), "{text}");
+    }
+    // SIFMA's 2 p.m. close on the Friday after Thanksgiving cuts the ten
+    // hours after it.
+    assert_eq!(
+        calendar.session_of(day("2026-11-27")),
+        Some((at("2026-11-27T00:00"), at("2026-11-27T14:00")))
+    );
+}
+
+#[test]
+fn a_session_that_opens_when_it_closes_otherwise_trades_from_the_evening_before() {
+    let calendar = all_day(time(17, 0, 0, 0));
+    assert_eq!(calendar.session_micros() as f64, 24.0 * HOUR);
+    // Monday's session opens on Sunday at 17:00; Friday's closes at 17:00 on
+    // Friday, and Friday evening belongs to Saturday, which does not trade.
+    assert_eq!(
+        calendar.session_of(day("2026-11-09")),
+        Some((at("2026-11-08T17:00"), at("2026-11-09T17:00")))
+    );
+    assert_eq!(
+        calendar.trading_date(at("2026-11-06T18:00")),
+        day("2026-11-07")
+    );
+    let position = |text: &str| calendar.instant_position(at(text));
+    assert_eq!(position("2026-11-06T17:00"), position("2026-11-08T17:00"));
+    assert_eq!(position("2026-11-06T20:00"), position("2026-11-08T17:00"));
+}
+
+#[test]
+fn every_day_and_instant_a_calendar_is_asked_for_has_an_answer() {
+    for calendar in [
+        TradingCalendar::nyse(),
+        TradingCalendar::new(Market::Sifma, None),
+        electronic(),
+        all_day(time(0, 0, 0, 0)),
+    ] {
+        for days in [i32::MIN, i32::MIN + 1, -1_000_001, 1_000_001, i32::MAX] {
+            let _ = calendar.is_open(days);
+            let _ = calendar.session_of(days);
+            assert!(!calendar.session_position(days).is_nan(), "{days}");
+            assert!(!calendar.date_position(days).is_nan(), "{days}");
+            let _ = calendar.day_at(calendar.day_index(days));
+        }
+        for micros in [i64::MIN, i64::MAX, 0] {
+            let position = calendar.instant_position(micros);
+            assert!(position.is_finite(), "{micros}");
+            let _ = calendar.instant_at(position);
+        }
+        for position in [f64::MIN, f64::MAX, f64::NAN] {
+            let _ = calendar.instant_at(position);
+        }
+    }
+}
