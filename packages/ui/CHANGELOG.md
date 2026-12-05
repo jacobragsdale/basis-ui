@@ -47,6 +47,26 @@ anything of an app.
 - `EntityPicker`'s status line says how many results a search found, `3 results`, as well as "Searching…" and "No
   matches", so a screen reader hears that results arrived. `SecurityPicker` says it too.
 
+- `Board` is typed by its ids, is one tab stop, says its moves and draws only the cards that change. Its column and
+  lane ids are type parameters inferred from `columns` and `lanes`: `BoardItem<TColumn, TLane>`,
+  `BoardColumn<TColumn>`, `BoardLane<TLane>` and `BoardMove<TColumn, TLane>` take them, each `string` unless given,
+  so an item in a column the board does not have no longer compiles, `onMove` and `canMove` get the app's own union,
+  and on a board without lanes a move's `lane` is `undefined`. `canMove` may return a sentence, which refuses the
+  move and is said as the reason. Ctrl with Left or Right moves the focused card to the next column, and with Up or
+  Down to the next lane. The "Move to" menu is one for the board, made when it opens beside the card, rather than a
+  Base UI menu on every card; each card's button opens it, in the tab order only on the card that holds the focus,
+  and the context-menu key or Shift+F10 opens it from the card. After a move by a key or the menu the focus is on the
+  card in its new cell once it is drawn, and a polite status line, an `<output>` in the board, says "Moved NAME to
+  COLUMN" (with "in LANE"), or that a move was refused and why. A card is drawn again only when its item, focus,
+  selection or drag changes: an arrow key on a board of 300 cards drew all 300 and now draws 2. A card dropped on
+  its own column of a board without lanes is no longer handed to `onMove`.
+  What to do: where the board's columns are written in place or typed `BoardColumn<State>`, type each item's
+  `column` (and `lane`) as that union, as `interface Ticket extends BoardItem<State, Person>`, or type the columns
+  `readonly BoardColumn[]` to keep plain strings. Keep `renderCard` and `cardLabel` stable and give a changed item a
+  new object, since a card whose item, function and state are the same is not drawn again. In tests, focus a card
+  before Tabbing to its menu button, or press Shift+F10 on it; Ctrl with an arrow no longer moves the focus on a board
+  with `onMove`; and a page with a board has one more `status` role.
+
 - A route's test from `checkRoutes` fails on a request that only orval's generated handlers answered, since their
   made-up data proves nothing about the page, with an `ERROR` line that names the `vp run fixtures new OPERATION` to
   run. `vp dev`'s fixture mode still answers from them.
