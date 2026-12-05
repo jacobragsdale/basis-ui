@@ -36,16 +36,19 @@ async function frames(page: Page): Promise<void> {
 }
 
 /**
- * Paints the whole page again. A rounded corner painted while the page was still loading can come out a shade
- * different from one painted whole, so a screenshot taken straight away would depend on when the data arrived.
+ * Paints the whole page again. A rounded corner painted while the page was still loading can come out a shade different
+ * from one painted whole, so a screenshot taken straight away would depend on when the data arrived. The canvases draw
+ * whole on `@basis/ui`'s `themeChangeEvent`, since the page watcher does not count a change of the body's style.
  */
 async function paintAfresh(page: Page): Promise<void> {
   await page.evaluate(() => {
     document.body.style.visibility = "hidden";
+    document.dispatchEvent(new Event("basis:themechange"));
   });
   await frames(page);
   await page.evaluate(() => {
     document.body.style.visibility = "";
+    document.dispatchEvent(new Event("basis:themechange"));
   });
   await frames(page);
 }

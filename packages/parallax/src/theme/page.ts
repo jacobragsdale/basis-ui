@@ -1,8 +1,10 @@
 /* The page's mode and density, as `@basis/ui`'s preferences put them on the root element, and the page changes that
  * may change any canvas's tokens. A canvas reads its tokens from computed styles, which CSS cannot announce changing,
- * so the watcher counts the changes that usually mean new tokens: an attribute of `<html>` or `<body>` changing, as the
- * `dark` class and `data-density` do; `data-theme`, `data-density` or a `dark` class set on any element, such as a
- * wrapper that shows another theme; a stylesheet added to or taken from the head; `@basis/ui`'s `themeChangeEvent`,
+ * so the watcher counts the changes that usually mean new tokens, and nothing else, since each count makes every canvas
+ * read its tokens and repaint: the class, `data-theme`, `data-density` or `data-motion` of `<html>` or `<body>`
+ * changing, but never their `style`, which a dialog's scroll lock writes; `data-theme`, `data-density` or a `dark`
+ * class set on any element, such as a wrapper that shows another theme; a stylesheet added to or taken from the head,
+ * but no other node; `@basis/ui`'s `themeChangeEvent`,
  * which `applyPreferences` dispatches and which code that changes the tokens some other way, such as a variable set on
  * a wrapper, dispatches on the document; the system's colour scheme changing; and a web font arriving after the first
  * paint. Its snapshot suits React's `useSyncExternalStore`. */
@@ -77,13 +79,47 @@ function watchFonts(document: Document, changed: () => void): () => void {
   };
 }
 
+/** The attributes of `<html>` and `<body>` that carry the page's theme: the `dark` class, which a host's own theme
+ * switch may join with a class of its own, and `@basis/ui`'s `data-theme`, `data-density` and `data-motion`. The
+ * `style` attribute is left out: Base UI's scroll lock writes it on both each time a dialog or a menu opens and closes,
+ * and the `color-scheme` that `@basis/ui` writes there always comes with the `dark` class. */
+const pageAttributes = ["class", "data-density", "data-motion", "data-theme"];
+
+/** Whether a node added to or taken from the head is a stylesheet: a `<style>`, or a `<link>` whose `rel` names one.
+ * A script, a meta tag or a preload changes no token. */
+function stylesheet(node: Node): boolean {
+  if (!(node instanceof Element)) {
+    return false;
+  }
+  const name = node.localName;
+  return (
+    name === "style" ||
+    (name === "link" &&
+      (node.getAttribute("rel") ?? "").toLowerCase().split(/\s+/u).includes("stylesheet"))
+  );
+}
+
+/** Calls `changed` when a stylesheet is added to the head or taken from it, as a swapped theme is. */
+function observeHead(document: Document, changed: () => void): MutationObserver {
+  const head = new MutationObserver((records) => {
+    if (
+      records.some((record) =>
+        [...record.addedNodes, ...record.removedNodes].some((node) => stylesheet(node)),
+      )
+    ) {
+      changed();
+    }
+  });
+  head.observe(document.head, { childList: true });
+  return head;
+}
+
 /** Calls `changed` on every change that may change the page's tokens, until the returned function is called. */
 function observe(document: Document, changed: () => void): () => void {
   const observer = new MutationObserver(changed);
-  observer.observe(document.documentElement, { attributes: true });
-  observer.observe(document.body, { attributes: true });
-  // A stylesheet swapped in or out.
-  observer.observe(document.head, { childList: true });
+  observer.observe(document.documentElement, { attributeFilter: pageAttributes });
+  observer.observe(document.body, { attributeFilter: pageAttributes });
+  const head = observeHead(document, changed);
   const below = observeBelow(document, changed);
   const media = document.defaultView?.matchMedia(darkQuery);
   media?.addEventListener("change", changed);
@@ -91,6 +127,7 @@ function observe(document: Document, changed: () => void): () => void {
   document.addEventListener(themeChangeEvent, changed);
   return () => {
     observer.disconnect();
+    head.disconnect();
     below.disconnect();
     media?.removeEventListener("change", changed);
     unwatchFonts();

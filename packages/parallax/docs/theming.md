@@ -47,18 +47,23 @@ file; every canvas follows the theme through `basisTheme`.
    }
    ```
 
-3. Change tokens while the application runs through an attribute of `<html>`
-   or `<body>`, such as a class or a style there. The canvas reads its tokens
-   only when it is told they may have changed:
-   - an attribute of `<html>` or `<body>` changes, as `@basis/ui`'s mode,
-     density and theme do;
+3. Change tokens while the application runs through a class or a `data-`
+   attribute of `<html>` or `<body>`. The canvas reads its tokens only when it
+   is told they may have changed:
+   - the class, `data-theme`, `data-density` or `data-motion` of `<html>` or
+     `<body>` changes, as `@basis/ui`'s mode, density and theme do. Their
+     `style` does not count: Base UI's scroll lock writes it each time a
+     dialog or a menu opens and closes, and every canvas would read its tokens
+     again for nothing;
    - `data-theme` or `data-density` changes on any element, or its class gains
      or loses `dark`, as on a wrapper that shows another theme;
-   - a stylesheet is added to or taken from the head;
+   - a stylesheet, a `<style>` or a `<link rel="stylesheet">`, is added to or
+     taken from the head. Another node, such as a script or a meta tag, does
+     not count;
    - `@basis/ui`'s `themeChangeEvent`, `basis:themechange`, reaches the
      document. `applyPreferences` dispatches it, and code that changes tokens
-     in a way none of the above shows, such as a variable set on a wrapper's
-     style, dispatches it on the document itself:
+     in a way none of the above shows, such as a variable set in the style of
+     `<html>`, `<body>` or a wrapper, dispatches it on the document itself:
      `document.dispatchEvent(new Event(themeChangeEvent))`;
    - the system's colour scheme changes, or a font loads.
 

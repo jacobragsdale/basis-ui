@@ -1029,9 +1029,12 @@ The canvas can't draw with `var()`, `calc()` or `light-dark()`, so the
 resolved properties are registered with `@property` as colours and lengths.
 `getComputedStyle` then returns concrete values, which the canvas draws with
 as they are. CSS can't announce that a computed value changed, so a shared
-watcher counts the page changes that usually mean a new theme: an attribute of
-`<html>` or `<body>` changing, the system's colour scheme changing, and fonts
-loading. The components read their tokens again then, when
+watcher counts the page changes that usually mean a new theme: the class,
+`data-theme`, `data-density` or `data-motion` of `<html>` or `<body>`
+changing, a stylesheet added to the head or taken from it, the system's colour
+scheme changing, and fonts loading. It leaves out their `style`, which Base
+UI's scroll lock writes each time a dialog or a menu opens and closes, and the
+head's other nodes, so neither makes every canvas read its tokens again. The components read their tokens again then, when
 `useParallaxTheme()`'s `read` changes, and when their inputs change. Reading tokens on every redraw
 would cost a style recalculation per frame, and Citrix desktops have no cycles
 to spare. Text widths are cached per font, so a theme that changes the font

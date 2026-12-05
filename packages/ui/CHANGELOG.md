@@ -39,6 +39,13 @@ anything of an app.
   those that passed, or with `--json` one line of JSON. `vp run review` adds how many runs failed on the way to the
   commit it summarises.
 
+- `@basis/parallax`'s canvases no longer read their tokens again when the `style` of `<html>` or `<body>` changes, as
+  Base UI's scroll lock writes it each time a dialog or a menu opens and closes, or when a script or a meta tag is added
+  to the head. The class, `data-theme`, `data-density` and `data-motion` there, a stylesheet added or taken away, and
+  `themeChangeEvent` still count.
+  What to do: an app that changes a token by setting a variable in the style of `<html>` or `<body>` dispatches
+  `themeChangeEvent` on the document after it, as it already must for a wrapper's style.
+
 - The default theme's look is refreshed. Its grey is calmer, a faint cool tint rather than a slate, and its light page
   sits a clear step below the white cards on it. The brand is an ink blue, less saturated than before. The sidebar
   recedes: the page's grey in light mode, below the cards in dark. Both shadows are layered, tinted with the neutral in
