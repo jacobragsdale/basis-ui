@@ -1170,3 +1170,22 @@ preset and the tests, and measures how agents of three sizes of model build an a
     type does not require a weighted mean's weight or a percentile's fraction, since the pivot's measure menu passes
     through a weighted mean with no weight; and charts still draw their labels without the letter spacing,
     as no DOM column sits beside them.
+19. **9.22 Lint an agent can act on.** In round 2's 72 agent trials, lint failed 77 of the 86 failing `vp run verify`
+    runs of the six harder tasks. A browser test is named `*.browser.test.ts`, and `.tsx` only when it holds JSX, in
+    the README, the show-data skill, the app's `AGENTS.md` block, `fixtureBody`'s and the browser API's `ERROR` lines;
+    the lint, which refused a `*.browser.test.tsx` with no JSX in all 12 parallax trials, accepts that name, and still
+    refuses any other `.tsx` file with none, and the test run keeps both names to Chromium.
+    `eslint/max-statements`, which failed 26 trials in their tests, is off on `*.test.ts` and `*.test.tsx` and holds
+    source at ten, as the toolchain page says. `verify`'s lint stage ends the lines of the stock rules agents met most
+    in the preset's own fix, in this framework's terms, where Oxlint's help said "Consider …" or named a web page:
+    `max-statements`, `max-lines`, `no-await-in-loop`, `no-continue`, `id-length`, `prefer-await-to-callbacks`,
+    `no-useless-undefined`, `prefer-top-level-await` on a Zod `.catch`, `no-await-expression-member`,
+    `no-array-reduce`, `strict-boolean-expressions`, `no-unnecessary-type-assertion`, `jsx-filename-extension`, and
+    the `no-unsafe-*` family, whose line on a value typed `error` says to fix the type error that typed it first. The
+    `AGENTS.md` block an app's sync writes opens with the lookups, `vp run docs NAME`, `--search WORDS`, `icons`, `api`
+    and `api/OPERATION`, each with what it answers, since 19 of Haiku's 24 trials parsed `openapi.json` by hand first;
+    the template's own introduction points at them. Built on 2026-12-05. Not yet: `no-await-in-loop`'s fix names no
+    helper, since none ships yet (`eachLimited` is still inside `components/security-paste.ts`); `vp lint` run alone
+    prints Oxlint's own help, as only `verify` rewrites it; a test's helper in a file that is not `*.test.ts` keeps
+    `max-statements`, since the preset tells a test by its name alone; and the stock rules met once or twice keep
+    Oxlint's help, a web page where it has none.
