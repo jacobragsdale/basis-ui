@@ -12,8 +12,12 @@ describe("the token stylesheet", () => {
   test("declares every token on each host, as the host's value, else the theme's, else the default", () => {
     for (const property of tokenProperties) {
       const name = property.slice("--px-".length);
+      // A line height is declared through its two parts, a number and a length.
       expect(tokenStyles).toMatch(
-        new RegExp(`--_px-${name}: (calc\\()?var\\(--px-${name}, var\\(--_px-theme-${name}, `, "u"),
+        new RegExp(
+          `--_px-${name}(-ratio)?: (calc\\()?var\\(--px-${name}, var\\(--_px-theme-${name}, `,
+          "u",
+        ),
       );
     }
     expect(tokenStyles).toContain("@layer parallax { [data-px-scheme] {");
@@ -31,6 +35,18 @@ describe("the token stylesheet", () => {
     );
     expect(tokenStyles).not.toContain("@property --_px-font-family");
     expect(tokenStyles).not.toContain("@property --_px-shadow");
+  });
+
+  test("reads a line height given as a number of times the small text's size, or as a length", () => {
+    expect(tokenStyles).toContain(
+      '@property --_px-line-height-small-ratio { syntax: "<number>"; inherits: false; initial-value: 0; }',
+    );
+    expect(tokenStyles).toContain(
+      '@property --_px-line-height-small-length { syntax: "<length>"; inherits: false; initial-value: 0px; }',
+    );
+    expect(tokenStyles).toContain(
+      "--_px-line-height-small: calc(var(--_px-font-size-small) * var(--_px-line-height-small-ratio) + var(--_px-line-height-small-length));",
+    );
   });
 
   test("sizes rows and the header by their tokens alone, which a theme may tie to the page's density", () => {

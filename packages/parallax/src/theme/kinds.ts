@@ -6,13 +6,16 @@ type Scheme = "light" | "dark" | "auto";
 /** A scheme as drawn. */
 type ResolvedScheme = Exclude<Scheme, "auto">;
 
-/** How a token's value is registered: colours and lengths by their syntax, so they compute to concrete values. */
-type Syntax = "color" | "length" | "family" | "weight";
+/** How a token's value is registered: colours and lengths by their syntax, so they compute to concrete values. A
+ * leading is a line's height, given as CSS's `line-height` takes one: a length, or a number of times the size of the
+ * token its `scale` names, as a theme's line height may be either. It registers as a length. */
+type Syntax = "color" | "length" | "leading" | "family" | "weight";
 
 /** The `@property` syntax each kind registers with, if any. */
 const registeredSyntax: Readonly<Record<Syntax, string | null>> = {
   color: "<color>",
   family: null,
+  leading: "<length>",
   length: "<length>",
   weight: null,
 };
@@ -27,6 +30,8 @@ interface TokenSpec {
   readonly light: string;
   readonly dark: string;
   readonly initial?: string;
+  /** For a leading, the token whose size a number given for it multiplies, such as `font-size-small`. */
+  readonly scale?: string;
 }
 
 /** A tint of one token over another, by a share in percent in each scheme. */
@@ -87,5 +92,14 @@ function same<TSyntax extends Syntax>(
   return { dark: value, light: value, property, syntax };
 }
 
-export { derived, given, registeredSyntax, same, tinted };
+/** A line's height, read as CSS's `line-height` reads one: a length, or a number of times the size of the token
+ * `scale`. Its default is derived from other tokens the same way in both schemes. */
+function leading(
+  property: string,
+  { value, initial, scale }: Derivation & { readonly scale: string },
+): TokenSpec & { readonly syntax: "leading" } {
+  return { dark: value, initial, light: value, property, scale, syntax: "leading" };
+}
+
+export { derived, given, leading, registeredSyntax, same, tinted };
 export type { ResolvedScheme, Scheme, Syntax, TokenSpec };

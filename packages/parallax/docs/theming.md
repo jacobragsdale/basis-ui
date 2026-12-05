@@ -163,8 +163,8 @@ axes and labels.
 
 ### Colours, fonts and sizes
 
-The parameter is the token's name in `defineTheme`'s `params`. A length
-parameter can be a number of pixels.
+The parameter is the token's name in `defineTheme`'s `params`. A length or
+line height parameter can be a number of pixels.
 
 | Property | Parameter | Kind | Light default | Dark default | Styles |
 |---|---|---|---|---|---|
@@ -214,7 +214,7 @@ parameter can be a number of pixels.
 | `--px-header-border` | `headerBorder` | colour | `--px-border-color` | same | Under the header. |
 | `--px-total-border` | `totalBorder` | colour | `--px-foreground` 22% in `--px-background` | `--px-foreground` 26% in `--px-background` | Over the totals row. |
 | `--px-gridline` | `gridline` | colour | `--px-foreground` 8% in `--px-background` | `--px-foreground` 11% in `--px-background` | A chart's gridlines. |
-| `--px-line-height-small` | `lineHeightSmall` | length | `--px-font-size-small` + 4 px | same | How far apart a label's lines sit, and the room a label takes where labels stack. |
+| `--px-line-height-small` | `lineHeightSmall` | line height | `--px-font-size-small` + 4 px | same | How far apart a label's lines sit, and the room a label takes where labels stack. A length, or a number of times `--px-font-size-small`, as CSS's `line-height` takes it. `basisTheme`'s is `--text-xs--line-height`, which a theme of `@basis/ui` gives either way. |
 | `--px-selection-width` | `selectionWidth` | length | `2px` | same | The focused cell's ring. `basisTheme`'s is the focus ring's, `--focus-width`. |
 | `--px-selection-radius` | `selectionRadius` | length | `2px` | same | The focused cell's ring's corners. |
 | `--px-line-width` | `lineWidth` | length | `2px` | same | A series' line in a line or area chart. |
