@@ -1,5 +1,5 @@
-/* Breadcrumb and Pagination on the navigation and layout page, with plain links and with a stand-in for a router's
- * link component, which renders an `<a>` of its own as TanStack Router's `Link` does. */
+/* Breadcrumb, Pagination and TextLink on the navigation and layout page, with plain links and with a stand-in for a
+ * router's link component, which renders an `<a>` of its own as TanStack Router's `Link` does. */
 
 import {
   Breadcrumb,
@@ -9,6 +9,7 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
+  DescriptionList,
   Pagination,
   PaginationContent,
   PaginationEllipsis,
@@ -16,10 +17,12 @@ import {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
+  TextLink,
 } from "@basis/ui";
 import type { ComponentProps, ReactElement } from "react";
 
 import { Section } from "#pages/section.tsx";
+import { focused } from "#pages/shot.ts";
 
 import { Demo } from "./demo.tsx";
 
@@ -98,6 +101,35 @@ function BlotterPagination(): ReactElement {
   );
 }
 
+/** Links in text: one in a sentence, one in a description list's value, one through the router's link. */
+function BondLinks(): ReactElement {
+  return (
+    <>
+      <p className="max-w-xl text-sm">
+        The desk rolled into the{" "}
+        <TextLink href="#bonds/US91282CRF04" {...focused}>
+          10-year note
+        </TextLink>{" "}
+        after the auction, and its hedges follow on the curves page.
+      </p>
+      <DescriptionList
+        aria-label="Trade"
+        className="max-w-md"
+        items={[
+          {
+            description: <TextLink href="#bonds/91282CRF0">91282CRF0</TextLink>,
+            term: "CUSIP",
+          },
+          { description: "Rates", term: "Desk" },
+        ]}
+      />
+      <p className="text-sm">
+        <TextLink render={<RouterLink to="bonds/US912810UE63" />}>US912810UE63</TextLink>
+      </p>
+    </>
+  );
+}
+
 function BreadcrumbSection(): ReactElement {
   return (
     <Section
@@ -124,4 +156,24 @@ function PaginationSection(): ReactElement {
   );
 }
 
-export { BlotterPagination, BreadcrumbSection, DeskBreadcrumb, PaginationSection };
+function TextLinkSection(): ReactElement {
+  return (
+    <Section
+      title="TextLink"
+      description="A link in text, such as a CUSIP in a table's cell, in the theme's look for one: the primary colour, underlined. It takes render for the router's link."
+    >
+      <Demo label="in a sentence, focused; in a description list; through the router's link">
+        <BondLinks />
+      </Demo>
+    </Section>
+  );
+}
+
+export {
+  BlotterPagination,
+  BondLinks,
+  BreadcrumbSection,
+  DeskBreadcrumb,
+  PaginationSection,
+  TextLinkSection,
+};

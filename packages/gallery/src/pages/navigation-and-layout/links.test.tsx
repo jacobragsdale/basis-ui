@@ -1,10 +1,11 @@
 import "#styles.css";
 
 import { describe, expect, test } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
-import { BlotterPagination, DeskBreadcrumb } from "./links.tsx";
-import { all, inCompactDensity, isTarget } from "./test-helpers.ts";
+import { BlotterPagination, BondLinks, DeskBreadcrumb } from "./links.tsx";
+import { all, computedColour, inCompactDensity, isTarget } from "./test-helpers.ts";
 
 describe("Breadcrumb", () => {
   test("is a navigation landmark named breadcrumb, with its links named by their text", async () => {
@@ -86,5 +87,48 @@ describe("Pagination", () => {
       const links = all(screen.container, "a");
       expect(links.filter((link) => !isTarget(link))).toStrictEqual([]);
     });
+  });
+});
+
+describe("TextLink", () => {
+  test("is a link named by its text, in a sentence and in a description list's value", async () => {
+    const screen = await render(<BondLinks />);
+    await expect
+      .element(screen.getByRole("link", { name: "10-year note" }))
+      .toHaveAttribute("href", "#bonds/US91282CRF04");
+    const trade = screen.getByRole("definition").filter({ hasText: "91282CRF0" });
+    await expect
+      .element(trade.getByRole("link", { name: "91282CRF0" }))
+      .toHaveAttribute("href", "#bonds/91282CRF0");
+  });
+
+  test("has the theme's look for a link: the primary colour, underlined", async () => {
+    const screen = await render(<BondLinks />);
+    const links = screen.getByRole("link").all();
+    const looks = links.map((link) => {
+      const style = getComputedStyle(link.element());
+      return [style.color, style.textDecorationLine];
+    });
+    expect(looks).toStrictEqual(links.map(() => [computedColour("var(--primary)"), "underline"]));
+  });
+
+  test("takes the focus from the keyboard, and draws the focus ring", async () => {
+    const screen = await render(<BondLinks />);
+    await userEvent.tab();
+    const link = screen.getByRole("link", { name: "10-year note" });
+    await expect.element(link).toHaveFocus();
+    const style = getComputedStyle(link.element());
+    expect([style.outlineStyle, style.outlineColor]).toStrictEqual([
+      "solid",
+      computedColour("var(--ring)"),
+    ]);
+  });
+
+  test("render makes it the router's link, which stays a link in the same look", async () => {
+    const screen = await render(<BondLinks />);
+    const routed = screen.getByRole("link", { name: "US912810UE63" });
+    await expect.element(routed).toHaveAttribute("href", "#bonds/US912810UE63");
+    await expect.element(routed).toHaveAttribute("data-router", "true");
+    await expect.element(routed).toHaveAttribute("data-slot", "text-link");
   });
 });
