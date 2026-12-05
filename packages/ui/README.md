@@ -1293,6 +1293,13 @@ padded column, as before.
 - **The palette's commands.** A command is found by its label or its `keywords`, listed under its `group` ("Commands"
   unless set) with its `icon`, and its `shortcut`, such as `mod+shift+r`, shows beside it, is listed by `?`, and runs
   it with the palette closed. A page is found by its title or its group.
+- **The keyboard and a screen reader.** Tab's first stop is "Skip to content", hidden until it has the focus, which
+  moves the focus to the main region, past the sidebar and the header. When the pathname changes, the focus moves to
+  the new page's heading, its `Page`'s title, or to the main region on a page with no level-1 heading, and the title
+  is spoken once in a polite live region. A page that suspends for its data takes the focus on its heading once it
+  renders. The first page shown, a change of the search parameters or the hash alone, such as a filter or a
+  selection, and a dialog that is open keep the focus where it is. Slid off the canvas, the sidebar leaves the tab
+  order and the accessibility tree; folded to its icons, it stays in both.
 - **Shortcuts and scopes.** The page shown sits in a `ShortcutScope` named by its title, so a shortcut a page's
   component declares is the page's: it goes when the page does, `?` lists it under the page's title, and it wins over
   the app's for the same keys. A shortcut declared by a component inside a `DialogContent`, `AlertDialogContent`,
@@ -1324,7 +1331,9 @@ The navigation and layout components keep shadcn's names, props and parts. Where
   reads it back on load, so the user's last choice wins over `defaultOpen`; an app passes no cookie to it. Ctrl+B, or
   Cmd+B on a Mac, toggles it, and `SidebarTrigger`'s tooltip says so. It folds to its icon rail, or slides off the
   canvas, over 150 ms, but only the sidebar's own panel moves: the space it holds in the page changes at once, so the
-  page lays out once rather than on every frame, and its grids and charts resize once. A sidebar on the
+  page lays out once rather than on every frame, and its grids and charts resize once. Slid off the canvas, it is
+  `inert`, out of the tab order and the accessibility tree, and its rail goes with it: the trigger and Ctrl+B bring
+  it back. A sidebar on the
   right comes after `SidebarInset` in the provider, so its gap sits on the right. `SidebarInset` is the page's
   `<main>`; where a layout already has one, `render={<div />}` makes it a `<div>`.
 - **Resizable.** It is @basis/ui's own build on the WAI-ARIA window splitter pattern, with no dependency, and sizes

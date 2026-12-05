@@ -9,6 +9,20 @@ anything of an app.
 
 ## Unreleased
 
+- `AppShell` is followed by the keyboard and a screen reader. Tab's first stop is "Skip to content", hidden until it
+  has the focus, which moves the focus to the main region. When the pathname changes, the focus moves to the new
+  page's level-1 heading, a `Page`'s title, which takes the focus from script with `tabIndex={-1}`, or to the main
+  region on a page with none, and the page's title is spoken once in a polite live region, an `<output>` in the main
+  region. A page that suspends takes the focus on its heading when it renders. The first page, a change of search
+  parameters or hash alone, and an open dialog keep the focus where it is.
+  What to do: give a route that shows no `Page` a level-1 heading of its own. A test that expects the focus on the
+  sidebar's link after following it finds it on the new page's heading.
+
+- A sidebar slid off the canvas, `collapsible="offcanvas"` folded, is `inert`: out of the tab order and the
+  accessibility tree, as it is out of sight. Its rail goes with it; the trigger and Ctrl+B bring the sidebar back.
+  Folded to its icons, it stays in both.
+  What to do: a test that finds a folded sidebar's links by their role finds none.
+
 - A shortcut declared with `useShortcut` by a component inside a `DialogContent`, `AlertDialogContent`,
   `SheetContent` or `DrawerContent` runs while that dialog is the one in front; before, every shortcut waited while
   any dialog was open. The page's shortcuts, and a dialog's behind another, still wait, and a dialog's shortcut and the
