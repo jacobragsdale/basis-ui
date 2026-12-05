@@ -30,6 +30,14 @@ anything of an app.
   face, as `TypographyH1` to `TypographyH4` and `SectionHeader` do. In every shipped theme that is Inter at 600, so a
   dialog's, a sheet's, a drawer's, a popover's and an empty state's title are a step bolder than their 500 before.
 
+- An app's CSS is generated from `@basis/ui`'s built components and shell alone, where Tailwind scanned the whole
+  build, the preset, the testing helpers and the declarations included, for classes: `packages/consumer`'s stylesheet
+  is 160.2 kB, 27.0 kB gzipped, where it was 161.4 kB, 27.2 kB gzipped, with no class a component uses lost.
+
+- A page loads one Latin Inter: the face with tabular figures, which parallax's canvases draw in, is the text's own
+  Latin file with the optical size axis, where it was a second file without it, 48 kB that an app's build no longer
+  emits. Its digits are the same at a canvas's sizes.
+
 - A route's test from `checkRoutes` fails on a request that only orval's generated handlers answered, since their
   made-up data proves nothing about the page, with an `ERROR` line that names the `vp run fixtures new OPERATION` to
   run. `vp dev`'s fixture mode still answers from them.

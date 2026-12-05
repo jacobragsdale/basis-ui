@@ -2,7 +2,15 @@
 // names, and parallax's chart colours from the default, and copies beside the stylesheet the font file its tabular face
 // names. Run it with `vp run @basis/ui#theme` after changing a theme's inputs or updating
 // @fontsource-variable/inter. `vp run @basis/ui#theme new NAME` starts a theme's inputs file from the default's.
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
 
 import { tabularFace, themeCss, themeNamesModule } from "#theme/css.ts";
@@ -46,13 +54,19 @@ function writeParallaxCharts(): void {
   process.stdout.write(`Wrote ${target.pathname}\n`);
 }
 
-/** Copies the tabular face's file and its licence beside the stylesheet. The tabular face is a second @font-face of
- * Inter's own file, which a stylesheet can name only by a relative URL: an app's bundler resolves none into a package.
- * So the file, and its licence, are copied from the package. */
+/** Copies the tabular face's file and its licence beside the stylesheet, and removes any other font file there. The
+ * tabular face is a second @font-face of Inter's own file, which a stylesheet can name only by a relative URL: an app's
+ * bundler resolves none into a package. So the file, and its licence, are copied from the package. */
 function copyTabularFace(): void {
   const require = createRequire(import.meta.url);
   const fonts = new URL("../src/styles/fonts/", import.meta.url);
   mkdirSync(fonts, { recursive: true });
+  for (const stale of readdirSync(fonts).filter(
+    (file) => file.endsWith(".woff2") && file !== tabularFace.file,
+  )) {
+    rmSync(new URL(stale, fonts));
+    process.stdout.write(`Removed ${new URL(stale, fonts).pathname}, which nothing names\n`);
+  }
   for (const [from, to] of [
     [tabularFace.source, tabularFace.file],
     ["@fontsource-variable/inter/LICENSE", "LICENSE"],

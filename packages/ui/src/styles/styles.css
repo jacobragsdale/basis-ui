@@ -1,11 +1,14 @@
 /* @basis/ui's stylesheet, and the whole of an app's CSS: `@import "@basis/ui/styles.css";`. It brings Tailwind, the
-   theme, and the classes @basis/ui's components use. Tailwind does not scan node_modules, so the `@source` below points
-   it at the built components wherever the package is installed. */
+   theme, and the classes @basis/ui's components use. Tailwind does not scan node_modules, so the `@source` lines below
+   point it at the built components and the shell wherever the package is installed: the modules that hold classes,
+   and not the rest of the build, whose preset, testing helpers, declarations and lint messages name classes no page
+   draws. */
 
 @import "tailwindcss";
 @import "./theme.css";
 
-@source "../../dist";
+@source "../../dist/components/**/*.mjs";
+@source "../../dist/shell/**/*.mjs";
 
 /* shadcn's base styles, which its components assume: lines and outlines take the theme's colours rather than the
    text colour, and the page sits on the theme's background. */

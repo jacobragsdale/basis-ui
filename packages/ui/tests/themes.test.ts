@@ -2,7 +2,7 @@
  * declares everything the default does, under its own `data-theme`. Only the default ships today, so the themes beside
  * it here are dummies, which `theme-selectors.test.ts` also uses. */
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
 import { describe, expect, test } from "vite-plus/test";
@@ -28,6 +28,17 @@ test("the tabular face's file, and its licence, are the package's (run `vp run @
   );
   expect(readFileSync(new URL("fonts/LICENSE", styles), "utf8")).toBe(
     readFileSync(require.resolve("@fontsource-variable/inter/LICENSE"), "utf8"),
+  );
+});
+
+test("one Latin Inter ships: the tabular face names the file the text's face loads, and nothing else is beside it", () => {
+  const require = createRequire(import.meta.url);
+  const textFaces = readFileSync(require.resolve("@fontsource-variable/inter/opsz.css"), "utf8");
+  expect(themeCss(themes)).toContain('@import "@fontsource-variable/inter/opsz.css";');
+  expect(textFaces).toContain(`url(./files/${tabularFace.file})`);
+  expect(tabularFace.source).toBe(`@fontsource-variable/inter/files/${tabularFace.file}`);
+  expect(readdirSync(new URL("fonts/", styles)).toSorted()).toStrictEqual(
+    ["LICENSE", tabularFace.file].toSorted(),
   );
 });
 

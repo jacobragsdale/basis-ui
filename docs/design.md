@@ -544,7 +544,9 @@ theme.
    are headings in all but their element, a card's, a dialog's, an alert dialog's, a sheet's, a drawer's, a popover's,
    an empty state's and a section's, take the headings' face and weight, as do the figures of `StatCard` and
    `MetricStrip`. A canvas's font cannot ask for tabular figures, so `--font-num` names Inter declared again with them
-   on, which parallax's canvases draw in.
+   on, which parallax's canvases draw in. It is the same Latin file, with the optical size axis, that the text's face
+   loads, copied beside the stylesheet, so a page loads one Latin Inter; until step 9.8 it was a second file without
+   the axis, 48 kB more, whose digits are the same as the text cut's at a canvas's sizes.
 
 The user chooses a mode (system, light or dark), a density (compact, the default by the maintainer's choice of
 2026-11-07, or comfortable), a motion (full, the default, or reduced), and a theme (step 6.5.5, 2026-11-09). Reduced
@@ -850,7 +852,14 @@ each page with a lazy import, so a page's code, and `@basis/parallax` with it, l
 review of 2026-11-09 asked for under 200 kB of JavaScript, before gzip, for `packages/consumer`'s one card, and it is
 not met: the card loads 543 kB, 176 kB gzipped, where it loaded 558 kB, 180 kB gzipped, as one module, because React
 DOM alone is 207 kB of it, and Zod, the router, Base UI and TanStack Query, which every app's shell uses, most of the
-rest; `@basis/ui`'s own part fell from 60 kB to 47 kB.
+rest; `@basis/ui`'s own part fell from 60 kB to 47 kB. Its CSS is every class `@basis/ui`'s components and shell use,
+since `@basis/ui/styles.css` points Tailwind at their built modules, whether the app renders them or not, and the
+themes' variables. Tailwind scanned the whole build until step 9.8 (2026-12-04), the preset's Node code, the testing
+helpers and the declarations' doc comments included; scanning only `dist/components` and `dist/shell` took the card's
+stylesheet from 161.4 kB, 27.2 kB gzipped, to 160.2 kB, 27.0 kB gzipped, against a budget of 30, and dropped only
+classes that no component draws. The rest is the components' classes, about 120 kB, and the three themes' variables,
+about 34 kB: an `@source` line for each module the app reaches, which the preset could write, is what would shrink it
+further.
 
 ## Gates without CI
 
