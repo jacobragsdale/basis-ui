@@ -90,6 +90,7 @@ class GridController {
     return () => {
       stop();
       this.#surface = null;
+      this.#painter.release();
       this.#draw.cancel();
       this.#snapshots.cancel();
     };
@@ -111,13 +112,14 @@ class GridController {
     this.#update();
   }
 
-  /** Takes the tokens in effect, read again whenever they may have changed. Equal tokens change nothing. */
+  /** Takes the tokens in effect, read again whenever they may have changed; equal tokens change nothing. */
   public setTokens(theme: GridTheme): void {
     const was = this.#model.theme;
     if (was !== null && sameGridTheme(was, theme)) {
       return;
     }
     this.#model.theme = theme;
+    this.#surface?.measure();
     if (was !== null && measuresDiffer(was, theme)) {
       // Widths measured in the old font, padding or header icons are wrong now: fit them again.
       this.#painter.widths.clear();
@@ -197,7 +199,7 @@ class GridController {
       hit: (x, y) => this.#hit(x, y),
       metrics: () => model.metrics,
       model,
-      note: (key) => this.#painter.note(key),
+      note: (row, column) => this.#painter.note(row, column),
       openMenu: (column) => {
         this.openMenu(column);
       },
@@ -265,10 +267,8 @@ class GridController {
 
   /** The window the view opens with: what is in view at the top, once the grid knows its size and tokens. */
   #opening(metrics: Metrics | null): Viewport | null {
-    if (this.#snapshots.current.opening !== null) {
-      return null;
-    }
-    if (metrics === null || this.#surface === null || this.#model.area.height === 0) {
+    const shown = this.#snapshots.current.opening !== null;
+    if (shown || metrics === null || this.#surface === null || this.#model.area.height === 0) {
       return null;
     }
     return windowFor(this.#model.visible(metrics), null);

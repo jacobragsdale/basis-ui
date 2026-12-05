@@ -8,7 +8,6 @@ import { selectColumn } from "#grid/geometry.ts";
 import { cellBackground, cellLines, keepCell, rowMark, unchanged } from "./cells.ts";
 import type { RowAt } from "./cells.ts";
 import { fillRect } from "./canvas.ts";
-import { cellKey } from "./scene.ts";
 import type { Pass } from "./scene.ts";
 
 /** What a checkbox shows. */
@@ -60,7 +59,7 @@ function boxAt(pass: Pass, y: number, height: number): BoxAt {
 }
 
 /** The path of a checked box's tick, or a mixed box's dash. */
-function markPath(at: BoxAt, state: CheckState): Path2D {
+function newMarkPath(at: BoxAt, state: CheckState): Path2D {
   const { size } = box;
   const path = new Path2D();
   if (state === "mixed") {
@@ -71,6 +70,21 @@ function markPath(at: BoxAt, state: CheckState): Path2D {
   path.moveTo(at.left + tick.startX * size, at.top + tick.startY * size);
   path.lineTo(at.left + tick.bottomX * size, at.top + tick.bottomY * size);
   path.lineTo(at.left + tick.endX * size, at.top + tick.endY * size);
+  return path;
+}
+
+/** The paths of ticks and dashes drawn, by state and line width, which place them: every row's box draws the same. */
+const markPaths = new Map<string, Path2D>();
+
+/** The path of a checked box's tick, or a mixed box's dash, made once for its state and line width. */
+function markPath(at: BoxAt, state: CheckState): Path2D {
+  const key = `${state} ${String(at.left)} ${String(at.top)}`;
+  const known = markPaths.get(key);
+  if (known !== undefined) {
+    return known;
+  }
+  const path = newMarkPath(at, state);
+  markPaths.set(key, path);
   return path;
 }
 
@@ -137,7 +151,7 @@ function rowCheckbox(pass: Pass, at: RowAt, selectable: boolean): void {
 /** Draws a row's cell in the checkbox column, if its state changed. Returns the cells drawn. */
 function selectCell(pass: Pass, at: RowAt): number {
   const { selectable, text } = selectState(pass, at);
-  const drawn = { key: cellKey(at.row, selectColumn), text };
+  const drawn = { column: selectColumn, text };
   if (pass.geometry.selectPx === 0 || unchanged(pass, at.row, drawn)) {
     return 0;
   }

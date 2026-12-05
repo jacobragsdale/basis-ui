@@ -8,7 +8,7 @@ import { noteCell } from "./cell-text.ts";
 import { cellBackground, cellLines, keepCell, rowMark, selectionMark, unchanged } from "./cells.ts";
 import type { RowAt } from "./cells.ts";
 import { closedPath, drawIcon, openPath } from "./icons.ts";
-import { cellKey, groupText } from "./scene.ts";
+import { groupText } from "./scene.ts";
 import type { Pass } from "./scene.ts";
 import { clipText } from "./text.ts";
 
@@ -53,14 +53,18 @@ function treeContent(pass: Pass, tree: TreeRows, at: RowAt & { readonly label: s
     x: start - metrics.padding,
   };
   // A label drawn whole has no tooltip, though a narrower column cut it before.
-  noteCell(pass, cellKey(at.row, -1), clipText(pass.pen, { ...text, ...room }) ? at.label : null);
+  noteCell(
+    pass,
+    { column: -1, row: at.row },
+    clipText(pass.pen, { ...text, ...room }) ? at.label : null,
+  );
 }
 
 /** Draws a row's cell in the group column: its expand marker and label. Returns the cells drawn. */
 function treeCell(pass: Pass, tree: TreeRows, at: RowAt): number {
   const label = groupText(tree, at.local);
   const drawn = {
-    key: cellKey(at.row, -1),
+    column: -1,
     text: treeState(tree.expanded(at.local), label) + rowMark(at) + selectionMark(pass, at, -1),
   };
   if (unchanged(pass, at.row, drawn)) {
