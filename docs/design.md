@@ -73,7 +73,12 @@ clean tree, with git. A codemod that cannot change a file is named, and the othe
 `vp run shot --compare DIR` compares an app's pictures with its baselines; `verify` and `review` do not yet run it, as
 an app keeps no baselines yet. The gallery's exist, as [Components](#components) says.
 
-`vp run verify` is the one verdict an agent or a hook asks for. It runs every stage to its end rather than stopping
+`vp run verify` is the one verdict an agent or a hook asks for, and the one command an agent runs after a change. It
+is not read-only: it first formats each file `vp fmt --list-different` names, with `vp fmt --write`, and says which in
+one line, since formatting was the stage that failed most often in the first round of agent trials, 18 runs, each
+failure a run that told the agent only to run `vp check --fix` and run verify again. Where what is checked must be
+what was written, it writes nothing: in CI, where `CI` or Azure Pipelines' `TF_BUILD` is set, and in the hooks, which
+pass `--no-format`, so a file left unformatted fails there as before. It runs every stage to its end rather than stopping
 at the first failure, so one run shows everything left to fix, and gives each failure as the stage's existing `ERROR`
 line, with the file and line where the tool gives them. Each tool is read through its own machine format: Oxlint's and
 Vitest's JSON reporters, `tsc --pretty false`'s line a diagnostic, `vp fmt --list-different`'s file a line, and the
@@ -873,8 +878,8 @@ further.
 
 Every UI repo has Node, so basis-ui uses Vite+'s own hooks: `vp config`, run from the repo's `prepare` script, installs
 them on every `vp install`. The commit hook runs `vp staged`, which formats and lint-fixes the staged files, then `vp
-run verify`'s stages that take seconds, sync, config, lint, types and suppressions, about 3 s in `packages/example`;
-the push hook runs `vp run verify`, every stage, the tests in the browser, the build and the budget among them, about
+run verify --no-format`'s stages that take seconds, sync, config, lint, types and suppressions, about 3 s in `packages/example`;
+the push hook runs `vp run verify --no-format`, every stage, the tests in the browser, the build and the budget among them, about
 18 s there. A commit hook that ran the browser suite, as `vp check` and `vp test` did, took 14 s, which is what sends
 an agent to `--no-verify`. `vp run review` writes the pull request's summary, so a
 reviewer judges screenshots and the client's diff rather than lines of agent-written code; until an app keeps

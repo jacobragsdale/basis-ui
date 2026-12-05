@@ -216,6 +216,7 @@ function reportText(
 export {
   findingOf,
   findingOfLine,
+  listed,
   reasonAndFix,
   reportOf,
   reportText,

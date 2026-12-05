@@ -8,10 +8,15 @@ description: "Check that this app is right before saying a change is done: run e
 # Verifying the app
 
 ```sh
-vp run verify                          # every stage, then one summary
+vp run verify                          # formats the app, then every stage, then one summary
 vp run verify --stage lint --stage types   # only the stages that failed
 vp run verify --json                   # {ok, stages: [{name, ok, ms, errors: [{file, line, rule, message, fix}]}]}
 ```
+
+`vp run verify` is the one command: it formats each file `vp fmt` would rewrite before it checks them, and says so in
+one line, `Formatted 2 files: src/pages/bond.tsx and src/routes.ts.`, so run no `vp check --fix` before it. In CI, and
+in the commit and push hooks, which run it with `--no-format`, it writes nothing, and a file not formatted fails its
+lint stage: there `vp check --fix` formats it.
 
 The stages run in order, each to its end: `sync` (the framework's files), `client` (the generated client against
 `openapi.json`), `fixtures`, `config`, `lint`, `types`, `tests`, `build`, `budget` (each route's kilobytes) and

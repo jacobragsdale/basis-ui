@@ -9,6 +9,13 @@ anything of an app.
 
 ## Unreleased
 
+- `vp run verify` formats the app's files before it checks them, as `vp check --fix` does, and names them in one line,
+  `Formatted 2 files: src/pages/bond.tsx and src/routes.ts.`, to stderr under `--json`. In CI, where `CI` or
+  `TF_BUILD` is set, and with `--no-format`, it writes nothing and fails a file not formatted, as before. The hooks
+  run it with `--no-format`.
+  What to do: run `vp run sync`, which writes the hooks; run `vp run verify` alone after a change, with no
+  `vp check --fix` before it.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for

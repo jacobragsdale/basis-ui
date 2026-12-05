@@ -889,9 +889,13 @@ the rest on the page as drawn.
 
 ## Checking the app: `vp run verify`
 
-`vp run verify` runs every check of the app, each stage to its end whatever an earlier one found, then prints one
-summary: a line for each stage, and under it one `ERROR` line for each failure, with its file and line where the tool
-gives them, its rule, and its fix. The stages, in order:
+`vp run verify` is the one command to run after a change. It first formats each of the app's files that `vp fmt` would
+rewrite, as `vp check --fix` does, and says so in one line, as `Formatted 3 files: src/pages/bond.tsx, src/routes.ts
+and src/sign-in.ts.`, written to stderr under `--json`. It then runs every check, each stage to its end whatever an
+earlier one found, and prints one summary: a line for each stage, and under it one `ERROR` line for each failure, with
+its file and line where the tool gives them, its rule, and its fix. In CI, where `CI` is set or Azure Pipelines sets
+`TF_BUILD`, and with `--no-format`, it writes nothing, and a file not formatted fails the lint stage with the fix,
+`vp check --fix`. It formats only when the lint stage runs. The stages, in order:
 
 | Stage          | What it checks                                                                                             |
 | -------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -899,7 +903,7 @@ gives them, its rule, and its fix. The stages, in order:
 | `client`       | `src/api/generated` against `openapi.json`, as `vp run client-check`                                       |
 | `fixtures`     | each fixture in `fixtures/` against `openapi.json`                                                         |
 | `config`       | `vite.config.ts`, `tsconfig.json`, `src/styles.css` and `package.json`'s dependencies                      |
-| `lint`         | formatting, and the lint's rules                                                                           |
+| `lint`         | formatting, which verify has done unless in CI or `--no-format`, and the lint's rules                      |
 | `types`        | `tsc --noEmit` on the whole app, the generated client included                                             |
 | `tests`        | `vp test`, in Chromium unless the app runs with no browser                                                 |
 | `build`        | `vp build`, which fails on what only the React Compiler or the bundler finds                               |
@@ -954,10 +958,11 @@ interface VerifyReport {
 
 `file`, `line` and `rule` are `null` where none is known, as for a route over its budget. When every stage runs and
 passes on a commit with nothing uncommitted, verify records it for `vp run review`. The commit hook runs `vp staged`,
-then the stages that take seconds, `vp run verify --stage sync --stage config --stage lint --stage types --stage
-suppressions`, and the push hook all of them. An app ctzd writes, which holds none of the framework's files, has
-nothing for the `sync` stage to check; its configuration is still checked. `vp run check-full`, verify's former
-name, says so and runs it.
+then the stages that take seconds, `vp run verify --no-format --stage sync --stage config --stage lint --stage types
+--stage suppressions`, and the push hook all of them, with `--no-format`: what a hook checks is what is committed, so it
+writes nothing, and a file left unformatted fails with `vp check --fix` as its fix. An app ctzd writes, which holds none
+of the framework's files, has nothing for the `sync` stage to check; its configuration is still checked. `vp run
+check-full`, verify's former name, says so and runs it.
 
 ### Verify's log
 

@@ -135,17 +135,46 @@ function lintFinding(root: string, diagnostic: Diagnostic): Finding {
   });
 }
 
+/** What `vp fmt --list-different` says: each file it would rewrite, from the app's root, and how it exited. */
+function unformattedFiles(root: string): { readonly files: readonly string[]; readonly ran: Ran } {
+  const ran = vp(root, ["fmt", "--list-different"]);
+  const files = ran.stdout
+    .split("\n")
+    .filter((line) => /^\S+$/u.test(line.trim()))
+    .map((file) => fromRoot(root, file.trim()));
+  return { files, ran };
+}
+
+/** Whether the run is in CI, by the variables CI services set: `CI`, which most do, and Azure Pipelines' `TF_BUILD`.
+ * There a file that is not formatted is a commit that is not, which only a new commit fixes. */
+function inCi(env: NodeJS.ProcessEnv = process.env): boolean {
+  const ci = env["CI"]?.trim().toLowerCase() ?? "";
+  return (ci !== "" && ci !== "false" && ci !== "0") || (env["TF_BUILD"] ?? "") !== "";
+}
+
+/** Formats each file `vp fmt` would rewrite, as `vp check --fix` does, and returns those it formatted: formatting needs
+ * no judgment, so a run never fails on it. A file `vp fmt` cannot format, as one that does not parse, is left as it is,
+ * for the lint stage to report. */
+function formatApp(root: string): readonly string[] {
+  const before = unformattedFiles(root).files;
+  if (before.length === 0) {
+    return [];
+  }
+  vp(root, ["fmt", "--write", "--no-error-on-unmatched-pattern", ...before]);
+  const left = new Set(unformattedFiles(root).files);
+  return before.filter((file) => !left.has(file));
+}
+
 /** Each file `vp fmt` would rewrite, or the one finding that `vp fmt` failed with no list to read. */
 function formatFindings(root: string): readonly Finding[] {
-  const format = vp(root, ["fmt", "--list-different"]);
-  const unformatted = format.stdout.split("\n").filter((line) => /^\S+$/u.test(line.trim()));
-  if (format.status !== 0 && unformatted.length === 0) {
-    return unread("vp fmt --check", format);
+  const { files, ran } = unformattedFiles(root);
+  if (ran.status !== 0 && files.length === 0) {
+    return unread("vp fmt --check", ran);
   }
-  return unformatted.map((file) =>
+  return files.map((file) =>
     findingOf({
-      file: fromRoot(root, file.trim()),
-      fix: "run vp check --fix, which formats it as the commit hook's vp staged does.",
+      file,
+      fix: "run vp check --fix, which formats it as the commit hook's vp staged does, and commit the change.",
       line: null,
       message: "the file is not formatted as vp fmt writes it",
       rule: null,
@@ -229,7 +258,9 @@ function withReportFile<Result>(name: string, run: (file: string) => Result): Re
 export {
   binOf,
   firstLine,
+  formatApp,
   fromRoot,
+  inCi,
   jsonIn,
   lintFindings,
   runNode,

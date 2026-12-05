@@ -16,23 +16,25 @@ line that starts with `ERROR`, gives the reason and ends with the fix.
 
 ```sh
 vp install              # once per clone: installs dependencies and the hooks in .vite-hooks/
-vp run verify           # every check, then one summary; --stage NAME for one, --json for the report
+vp run verify           # formats the app, then every check and one summary; --stage NAME for one, --json for JSON
 vp test                 # the tests in headless Chromium; BASIS_TEST_DOM=node vp test runs them in a Node DOM
 vp build                # dist/, with FILE.br and FILE.gz beside each built file over 1 KB
-vp run budget           # the build, then each route's JavaScript and CSS against its budget in vite.config.ts
+vp run budget           # the build, then each route's JavaScript and CSS, signed in, against its budget
 vp run doctor           # this machine's setup, and the fix for each problem
 ```
 
-`vp run verify` runs every stage to its end, whatever fails, then prints a line for each stage and, under it, one
-`ERROR` line for each failure, with its file and line where the tool gives them, and its fix. `vp run verify --stage
-lint --stage types` runs those stages alone, and `--json` prints the report as one line of JSON, the line that starts
-with `{`: `{ok, stages: [{name, ok, ms, errors: [{file, line, rule, message, fix}]}]}`, `file`, `line` and `rule`
-`null` where none is known. Each run is logged in the clone's git folder, and `vp run verify --log` sums up which
-stages and rules failed in how many runs.
+`vp run verify` is the one command to run after a change: it first formats each file `vp fmt` would rewrite, as
+`vp check --fix` does, and names them in one line, so run nothing before it. It then runs every stage to its end,
+whatever fails, and prints a line for each stage and, under it, one `ERROR` line for each failure, with its file and
+line where the tool gives them, and its fix. `vp run verify --stage lint --stage types` runs those stages alone, and
+`--json` prints the report as one line of JSON, the line that starts with `{`: `{ok, stages: [{name, ok, ms, errors:
+[{file, line, rule, message, fix}]}]}`, `file`, `line` and `rule` `null` where none is known. Each run is logged in the
+clone's git folder, and `vp run verify --log` sums up which stages and rules failed in how many runs.
 
 The commit hook runs `vp staged`, then the stages that take seconds: sync, config, lint, types and suppressions. The
-push hook runs `vp run verify`, every stage, the tests in the browser, the build and the budget among them. Never
-skip either with `--no-verify`: fix what each `ERROR` line says, and commit or push again.
+push hook runs `vp run verify`, every stage, the tests in the browser, the build and the budget among them. Both run it
+with `--no-format`, as CI runs it, so it writes nothing there, and a file not formatted fails: `vp check --fix` formats
+it. Never skip either with `--no-verify`: fix what each `ERROR` line says, and commit or push again.
 
 ### The framework's files
 

@@ -50,5 +50,6 @@ Look a component up before using it: `vp run docs Select` prints its purpose, pr
 
 ## Before saying it is done
 
-Run `vp run verify` (the `verify-the-app` skill), then look at the page with `vp run shot /ROUTE` (the `drive-the-app`
-skill), in both modes if colours changed.
+Run `vp run verify` (the `verify-the-app` skill), which formats the files first, so no `vp check --fix` is needed, then
+look at the page with `vp run shot /ROUTE` (the `drive-the-app` skill), which starts and stops its own `vp dev`, in both
+modes if colours changed.
