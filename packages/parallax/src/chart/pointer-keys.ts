@@ -4,6 +4,7 @@ import { panRange, zoomRange } from "./range.ts";
 import type { Scale } from "./model-types.ts";
 import type { Range } from "./range.ts";
 import type { ChartZoom } from "./zoom.ts";
+import type { DrawingEditor } from "./drawing-editor.ts";
 
 /** How far a step of the wheel or a key zooms in or out. */
 const zoomIn = 0.8;
@@ -94,5 +95,29 @@ function wheelZoom(event: WheelEvent, { at, x, full, zoom }: WheelAt): void {
   }
 }
 
-export { browsers, keyed, keys, wheeled, wheelZoom, zoomIn, zoomOut };
+/** What a key acts on: the zoom, the drawings, the data's extent and the brush. */
+interface KeyScene {
+  readonly zoom: ChartZoom;
+  readonly editor: DrawingEditor;
+  readonly extent: () => Range | null;
+  readonly clearBrush: () => boolean;
+}
+
+/** Does what a key asks of `scene`, showing `range`; returns whether it did anything. */
+function act(scene: KeyScene, action: KeyAction, range: Range): boolean {
+  if (action === "clear") {
+    return scene.editor.cancel() || scene.clearBrush();
+  }
+  if (action === "all") {
+    scene.zoom.reset();
+  } else if (action === "remove") {
+    scene.editor.remove();
+  } else {
+    scene.zoom.schedule(keyed(action, range, scene.extent()));
+    scene.zoom.settle("now");
+  }
+  return true;
+}
+
+export { act, browsers, keyed, keys, wheeled, wheelZoom, zoomIn, zoomOut };
 export type { KeyAction };

@@ -5,8 +5,7 @@
 
 import type { DrawingEditor } from "./drawing-editor.ts";
 import type { ChartModel, Point, Scale } from "./model-types.ts";
-import { browsers, keyed, keys, wheelZoom } from "./pointer-keys.ts";
-import type { KeyAction } from "./pointer-keys.ts";
+import { act, browsers, keys, wheelZoom } from "./pointer-keys.ts";
 import { panRange } from "./range.ts";
 import type { Range } from "./range.ts";
 import type { ChartZoom } from "./zoom.ts";
@@ -60,13 +59,15 @@ class ChartPointer implements EventListenerObject {
   readonly #scene: PointerScene;
   readonly #plot: HTMLElement;
   #drag: Drag | null = null;
+  /** Whether the drawing editor took the press under way, to draw, move a drawing or measure. */
+  #editorPressed = false;
   /** Whether the last press moved far enough to pan or brush, so that the click it ends in selects nothing. */
   #dragged = false;
   /** What each pointer event does. */
   readonly #pointerHandlers: Readonly<Partial<Record<string, (event: PointerEvent) => void>>> = {
     // Capture lost mid-drag, as to a remote desktop's change of focus, ends the drag as a cancel does.
     lostpointercapture: (event) => {
-      if (this.#drag !== null) {
+      if (this.#pressed()) {
         this.#cancel(event);
       }
     },
@@ -180,6 +181,7 @@ class ChartPointer implements EventListenerObject {
   /** A press the drawing editor took: the plot takes the keyboard, so Delete and Escape reach the drawing, and the
    * press's own default, which would focus the plot after a note's box has taken the focus, is stopped. */
   #tookPress(event: PointerEvent): void {
+    this.#editorPressed = true;
     event.preventDefault();
     this.#plot.focus();
   }
@@ -199,8 +201,8 @@ class ChartPointer implements EventListenerObject {
   }
 
   #move(event: PointerEvent): void {
-    // A drag whose button is no longer down missed its pointerup: it ends here, as the pointerup would have.
-    if (this.#drag !== null && event.buttons % 2 === 0) {
+    // A drag or an editor's press whose button is no longer down missed its pointerup: it ends here, as that would have.
+    if (this.#pressed() && event.buttons % 2 === 0) {
       this.#up(event);
     }
     const scene = this.#scene;
@@ -229,12 +231,18 @@ class ChartPointer implements EventListenerObject {
   #endDrag(event: PointerEvent): Drag | null {
     const drag = this.#drag;
     this.#drag = null;
+    this.#editorPressed = false;
     this.#scene.setPanning(false);
     this.#scene.zoom.flush();
     if (this.#plot.hasPointerCapture(event.pointerId)) {
       this.#plot.releasePointerCapture(event.pointerId);
     }
     return drag;
+  }
+
+  /** Whether a press is under way: a drag, or one the drawing editor took. */
+  #pressed(): boolean {
+    return this.#drag !== null || this.#editorPressed;
   }
 
   /** Ends a pan, which the layout then records, or a brush, which snaps to what it selects. */
@@ -273,26 +281,9 @@ class ChartPointer implements EventListenerObject {
     const action = browsers(event) ? undefined : keys[event.key];
     const range = this.#scene.zoom.shown();
     const mine = action !== undefined && range !== null && event.target === this.#plot;
-    if (mine && this.#act(action, range)) {
+    if (mine && act(this.#scene, action, range)) {
       event.preventDefault();
     }
-  }
-
-  /** Does what a key asks; returns whether it did anything. */
-  #act(action: KeyAction, range: Range): boolean {
-    const scene = this.#scene;
-    if (action === "clear") {
-      return scene.editor.cancel() || scene.clearBrush();
-    }
-    if (action === "all") {
-      scene.zoom.reset();
-    } else if (action === "remove") {
-      scene.editor.remove();
-    } else {
-      scene.zoom.schedule(keyed(action, range, scene.extent()));
-      scene.zoom.settle("now");
-    }
-    return true;
   }
 }
 
