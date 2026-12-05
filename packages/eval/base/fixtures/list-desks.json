@@ -1,0 +1,39 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "list_desks",
+  "recorded_at": "2026-12-04T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/desks"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": [
+      {
+        "desk": "Rates",
+        "head": "Dana Whitfield",
+        "traders": 6,
+        "limit": 5000000000
+      },
+      {
+        "desk": "Credit",
+        "head": "Omar Haddad",
+        "traders": 5,
+        "limit": 2500000000
+      },
+      {
+        "desk": "Munis",
+        "head": "Grace Lindqvist",
+        "traders": 3,
+        "limit": 1000000000
+      },
+      {
+        "desk": "Agency",
+        "head": "Tomas Reyes",
+        "traders": 4,
+        "limit": 2000000000
+      }
+    ]
+  }
+}

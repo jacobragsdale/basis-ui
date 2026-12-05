@@ -1,0 +1,949 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "desk",
+    "version": "1.0.0",
+    "description": "The fixed-income desks' API: trades, bonds and positions."
+  },
+  "paths": {
+    "/trades": {
+      "get": {
+        "summary": "Trades",
+        "description": "Every trade the desks booked this week.",
+        "operationId": "list_trades",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Trade"
+                  },
+                  "title": "Response List Trades"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Book a trade",
+        "description": "Books a trade, after the desk's checks.",
+        "operationId": "book_trade",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeTicket"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookedTrade"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trades/{trade_id}": {
+      "get": {
+        "summary": "Trade",
+        "description": "One trade.",
+        "operationId": "trade",
+        "parameters": [
+          {
+            "name": "trade_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trade Id"
+            },
+            "description": "The trade's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Trade"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "unknown-trade: No trade has that id",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bonds": {
+      "get": {
+        "summary": "Bonds",
+        "description": "The bonds the desks trade, with their prices at the close.",
+        "operationId": "list_bonds",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BondSummary"
+                  },
+                  "title": "Response List Bonds"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bonds/{cusip}": {
+      "get": {
+        "summary": "Bond",
+        "description": "A bond's terms and its price at the close.",
+        "operationId": "bond",
+        "parameters": [
+          {
+            "name": "cusip",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9A-Z]{9}$",
+              "title": "Cusip",
+              "description": "The bond's CUSIP."
+            },
+            "description": "The bond's CUSIP."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Bond"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "unknown-bond: No bond has that CUSIP",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/positions": {
+      "get": {
+        "summary": "Positions",
+        "description": "Every position the desks hold at the close, as a table, one row a position. Its columns: position_id (int32), desk (utf8: Rates, Credit, Munis or Agency), cusip (utf8), issuer (utf8), sector (utf8), face (float64, dollars), price (float64, per 100 of face), market_value (float64, dollars) and pnl_day (float64, the day's profit or loss in dollars). Each number column declares its display format in its field's metadata, under basis.format.",
+        "operationId": "positions",
+        "responses": {
+          "200": {
+            "description": "The positions, as an Arrow IPC stream",
+            "content": {
+              "application/vnd.apache.arrow.stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/desks": {
+      "get": {
+        "summary": "Desks",
+        "description": "The trading desks, their heads and limits.",
+        "operationId": "list_desks",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DeskSummary"
+                  },
+                  "title": "Response List Desks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Desk": {
+        "type": "string",
+        "enum": [
+          "Rates",
+          "Credit",
+          "Munis",
+          "Agency"
+        ],
+        "title": "Desk",
+        "description": "A trading desk."
+      },
+      "Side": {
+        "type": "string",
+        "enum": [
+          "Buy",
+          "Sell"
+        ],
+        "title": "Side"
+      },
+      "Sector": {
+        "type": "string",
+        "enum": [
+          "Treasury",
+          "Agency",
+          "Corporate",
+          "Municipal"
+        ],
+        "title": "Sector"
+      },
+      "Trade": {
+        "type": "object",
+        "title": "Trade",
+        "description": "A trade the desk booked.",
+        "additionalProperties": false,
+        "properties": {
+          "trade_id": {
+            "type": "integer",
+            "title": "Trade ID"
+          },
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade date"
+          },
+          "desk": {
+            "$ref": "#/components/schemas/Desk"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "cusip": {
+            "type": "string",
+            "title": "CUSIP",
+            "pattern": "^[0-9A-Z]{9}$"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "face": {
+            "type": "number",
+            "title": "Face",
+            "description": "The face amount traded, in dollars.",
+            "x-basis-format": {
+              "kind": "money",
+              "currency": "USD",
+              "decimals": 0
+            }
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Per 100 of face.",
+            "x-basis-format": {
+              "kind": "price32",
+              "step": "quarter"
+            }
+          },
+          "counterparty": {
+            "type": "string",
+            "title": "Counterparty"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Booked",
+              "Settled",
+              "Cancelled"
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "trade_id",
+          "trade_date",
+          "desk",
+          "side",
+          "cusip",
+          "issuer",
+          "face",
+          "price",
+          "counterparty",
+          "status"
+        ]
+      },
+      "TradeTicket": {
+        "type": "object",
+        "title": "TradeTicket",
+        "description": "A trade to book.",
+        "additionalProperties": false,
+        "properties": {
+          "cusip": {
+            "type": "string",
+            "title": "CUSIP",
+            "pattern": "^[0-9A-Z]{9}$"
+          },
+          "desk": {
+            "$ref": "#/components/schemas/Desk"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "face": {
+            "type": "number",
+            "title": "Face",
+            "description": "The face amount, in dollars.",
+            "exclusiveMinimum": 0.0
+          },
+          "rate": {
+            "type": "number",
+            "title": "Yield",
+            "description": "The yield the trade is done at, as a fraction: 0.0425 is 4.25%.",
+            "exclusiveMinimum": 0.0
+          }
+        },
+        "required": [
+          "cusip",
+          "desk",
+          "side",
+          "face",
+          "rate"
+        ]
+      },
+      "BookedTrade": {
+        "type": "object",
+        "title": "BookedTrade",
+        "description": "A trade the desk booked.",
+        "additionalProperties": false,
+        "properties": {
+          "trade_id": {
+            "type": "integer",
+            "title": "Trade ID"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          }
+        },
+        "required": [
+          "trade_id",
+          "status"
+        ]
+      },
+      "BondSummary": {
+        "type": "object",
+        "title": "BondSummary",
+        "description": "A bond the desk trades, with its price at the close.",
+        "additionalProperties": false,
+        "properties": {
+          "cusip": {
+            "type": "string",
+            "title": "CUSIP",
+            "pattern": "^[0-9A-Z]{9}$"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "sector": {
+            "$ref": "#/components/schemas/Sector"
+          },
+          "coupon_rate": {
+            "type": "number",
+            "title": "Coupon",
+            "x-basis-format": {
+              "kind": "pct",
+              "decimals": 3
+            }
+          },
+          "maturity": {
+            "type": "string",
+            "format": "date",
+            "title": "Maturity"
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "x-basis-format": {
+              "kind": "price32",
+              "step": "quarter"
+            }
+          },
+          "price_change": {
+            "type": "number",
+            "title": "Change",
+            "description": "The price's change since the close before, per 100 of face.",
+            "x-basis-format": {
+              "kind": "number",
+              "decimals": 3
+            }
+          }
+        },
+        "required": [
+          "cusip",
+          "issuer",
+          "sector",
+          "coupon_rate",
+          "maturity",
+          "price",
+          "price_change"
+        ]
+      },
+      "Bond": {
+        "type": "object",
+        "title": "Bond",
+        "description": "A bond's terms and its price at the close.",
+        "additionalProperties": false,
+        "properties": {
+          "cusip": {
+            "type": "string",
+            "title": "CUSIP",
+            "pattern": "^[0-9A-Z]{9}$"
+          },
+          "isin": {
+            "type": "string",
+            "title": "ISIN",
+            "pattern": "^[A-Z0-9]{12}$"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "sector": {
+            "$ref": "#/components/schemas/Sector"
+          },
+          "coupon_rate": {
+            "type": "number",
+            "title": "Coupon",
+            "x-basis-format": {
+              "kind": "pct",
+              "decimals": 3
+            }
+          },
+          "frequency": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              4,
+              12
+            ],
+            "title": "Coupons a year"
+          },
+          "issued": {
+            "type": "string",
+            "format": "date",
+            "title": "Issued"
+          },
+          "maturity": {
+            "type": "string",
+            "format": "date",
+            "title": "Maturity"
+          },
+          "par_outstanding": {
+            "type": "number",
+            "title": "Par outstanding",
+            "x-basis-format": {
+              "kind": "money",
+              "currency": "USD",
+              "decimals": 0
+            }
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "x-basis-format": {
+              "kind": "price32",
+              "step": "quarter"
+            }
+          },
+          "yield": {
+            "type": "number",
+            "title": "Yield",
+            "x-basis-format": {
+              "kind": "pct",
+              "decimals": 3
+            }
+          }
+        },
+        "required": [
+          "cusip",
+          "isin",
+          "issuer",
+          "sector",
+          "coupon_rate",
+          "frequency",
+          "issued",
+          "maturity",
+          "par_outstanding",
+          "price",
+          "yield"
+        ]
+      },
+      "DeskSummary": {
+        "type": "object",
+        "title": "DeskSummary",
+        "description": "A desk, its head and its limit.",
+        "additionalProperties": false,
+        "properties": {
+          "desk": {
+            "$ref": "#/components/schemas/Desk"
+          },
+          "head": {
+            "type": "string",
+            "title": "Head of desk"
+          },
+          "traders": {
+            "type": "integer",
+            "title": "Traders"
+          },
+          "limit": {
+            "type": "number",
+            "title": "Limit",
+            "description": "The most face the desk may hold, in dollars.",
+            "x-basis-format": {
+              "kind": "money",
+              "currency": "USD",
+              "decimals": 0
+            }
+          }
+        },
+        "required": [
+          "desk",
+          "head",
+          "traders",
+          "limit"
+        ]
+      },
+      "Problem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "instance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instance",
+            "description": "`urn:uuid:` and the request's id, which every log line of the request carries."
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The detail of an `HTTPException` that is not a sentence, such as a dict, as it was given."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status"
+        ],
+        "title": "Problem",
+        "description": "RFC 9457 problem details."
+      },
+      "ValidationProblem": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "instance": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instance",
+            "description": "`urn:uuid:` and the request's id, which every log line of the request carries."
+          },
+          "data": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JsonValue"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The detail of an `HTTPException` that is not a sentence, such as a dict, as it was given."
+          },
+          "errors": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/PointerError"
+                },
+                {
+                  "$ref": "#/components/schemas/ParameterError"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Errors",
+            "description": "Each field at fault, which may be none: a 422 that names no field says why in its `detail`."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "errors"
+        ],
+        "title": "ValidationProblem",
+        "description": "RFC 9457 problem details for a 422, a request basis or the handler refuses, which names each field at fault."
+      },
+      "PointerError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "pointer": {
+            "type": "string",
+            "title": "Pointer",
+            "description": "An RFC 6901 JSON Pointer to the field in the body, in URI fragment form, as `#/legs/0/rate`; `#` is the whole\nbody. `pointer` makes one."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "detail",
+          "pointer"
+        ],
+        "title": "PointerError",
+        "description": "A field of the request's body at fault."
+      },
+      "ParameterError": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "parameter": {
+            "type": "string",
+            "title": "Parameter",
+            "description": "The parameter's name, as the request gives it."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "detail",
+          "parameter"
+        ],
+        "title": "ParameterError",
+        "description": "A query, path or header parameter at fault."
+      },
+      "JsonValue": {}
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "list_bonds",
+  "recorded_at": "2026-12-04T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": [
+      {
+        "cusip": "91282CJL6",
+        "issuer": "US Treasury",
+        "currency": "USD",
+        "sector": "Treasury",
+        "coupon": 0.04125,
+        "maturity": "2033-11-15",
+        "price": 99.515625,
+        "price_change": -0.25
+      },
+      {
+        "cusip": "912810TV0",
+        "issuer": "US Treasury",
+        "currency": "USD",
+        "sector": "Treasury",
+        "coupon": 0.0475,
+        "maturity": "2053-11-15",
+        "price": 101.25,
+        "price_change": 0.5
+      },
+      {
+        "cusip": "3135G0X24",
+        "issuer": "Fannie Mae",
+        "currency": "USD",
+        "sector": "Agency",
+        "coupon": 0.01625,
+        "maturity": "2030-01-07",
+        "price": 92.40625,
+        "price_change": 0.03125
+      },
+      {
+        "cusip": "037833DX5",
+        "issuer": "Apple Inc",
+        "currency": "USD",
+        "sector": "Corporate",
+        "coupon": 0.03,
+        "maturity": "2031-08-20",
+        "price": 95.71875,
+        "price_change": -0.125
+      },
+      {
+        "cusip": "46647PCH7",
+        "issuer": "JPMorgan Chase",
+        "currency": "USD",
+        "sector": "Corporate",
+        "coupon": 0.05,
+        "maturity": "2034-07-22",
+        "price": 100.65625,
+        "price_change": 0.1875
+      },
+      {
+        "cusip": "64971XQM3",
+        "issuer": "New York City",
+        "currency": "USD",
+        "sector": "Municipal",
+        "coupon": 0.045,
+        "maturity": "2045-03-01",
+        "price": 98.875,
+        "price_change": -0.0625
+      }
+    ]
+  }
+}
