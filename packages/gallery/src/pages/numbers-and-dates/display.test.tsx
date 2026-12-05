@@ -138,7 +138,7 @@ describe("signed values", () => {
 
   test("an unsigned value takes no colour and no plus sign", async () => {
     const screen = await render(<Num value={1} data-testid="plain" />);
-    await expect.element(screen.getByTestId("plain")).toHaveTextContent("1.00");
+    await expect.poll(() => screen.getByTestId("plain").element().textContent).toBe("1");
     await expect.element(screen.getByTestId("plain")).not.toHaveAttribute("data-direction");
   });
 });

@@ -1189,7 +1189,29 @@ preset and the tests, and measures how agents of three sizes of model build an a
     prints Oxlint's own help, as only `verify` rewrites it; a test's helper in a file that is not `*.test.ts` keeps
     `max-statements`, since the preset tells a test by its name alone; and the stock rules met once or twice keep
     Oxlint's help, a web page where it has none.
-20. **9.24 Pages from the server.** All six api-v2 trials built paging over the API by hand, in 5 to 16 calls each:
+20. **9.23 When the API says no.** From the second round of 72 agent trials, where five of six amend-trade agents
+    left `ErrorAlert` for an alert of their own to offer "Load the latest version" on a 409, four of them dropping the
+    API's words, and import and cancel agents wrote the same helpers by hand. `ErrorAlert` takes `action`, `{ label,
+    onClick }`, in place of "Try again", under the API's title and detail as it wrote them, its props taking
+    `onRetry` or `action`, never both. `isApiError(error, status)` tells one status apart and types it, named from the
+    new `httpStatus`, so `httpStatus.conflict` passes the lint where 409 was a number with no name. "Building a form"
+    has "A stale version", the gallery's "A form that sends its version", tested: the form holds the version it
+    opened on among its values, a 409 shows the API's words with "Load the latest version", which loads the record and
+    resets the form to it, a save resets it to the record saved, and a refetch never replaces what the user typed,
+    since TanStack Form follows `defaultValues` only while the form is untouched; `submitTo` leaves the 409 to the
+    page and takes no handler for a status. `eachLimited(items, limit, run)` moves from the security paste to
+    `@basis/ui/utils`, giving `{ ok, item, value }` or `{ ok, item, error }` for each item in order, never stopping at
+    a failure, and the FileImport example books its rows one at a time with it and lists the refusals.
+    `cusipSchema()`, `isinSchema()` and `sedolSchema()` refuse with the parse functions' reasons. `FormEntityField`
+    takes `minLength`. `Num` and `numberText` show a whole number with no decimals, while `Formatted` and a
+    DataTable's column keep their format's decimals, or two, so a column lines up. `sumPrecise([])` is `0`, not `-0`.
+    Built on 2026-12-05. Not yet: the `no-await-in-loop` ERROR line does not name `eachLimited`, a change to the lint
+    preset; `vp run docs` does not print `ApiError`'s fields; FileImport says "Imported N rows" of the rows it handed
+    to `onImport`, though the API refused some, as it has no way to hear how many the app booked; the shell's own
+    status constants (`describe-error.ts`, `query-client.ts`) are not yet `httpStatus`'s; `StatCard` and
+    `MetricStrip` show a whole number with two decimals, as before; and the security paste still fails whole when one
+    of its searches fails, as it did, rather than naming that identifier among its problems.
+21. **9.24 Pages from the server.** All six api-v2 trials built paging over the API by hand, in 5 to 16 calls each:
     two kept the page in `useState`, out of the address, one fetched the next page in a `useEffect`, one restyled
     `PaginationPrevious` with `opacity-50` for want of a disabled state. `DataTable` takes `serverPages`, the API's
     page from 1, its size, its `total`, `onPageChange`, and optionally `stale` and `onPrefetch`: its status line
@@ -1216,7 +1238,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     off); the selection holds only the page's rows; the multiple choice's Combobox, the next largest part of a bar,
     still loads with every bar; and api-v2's check rejects a page that fetches the next page on rendering, which
     `onPrefetch` does not, but nobody has run it on the README's page.
-21. **9.25 What a test needs to know.** From the round-two agent trials, where 46 trials made 174 reads of the
+22. **9.25 What a test needs to know.** From the round-two agent trials, where 46 trials made 174 reads of the
     library's built files and 52 of them followed a `vp run docs` of the same name, which answered the name but not
     the shape. A class now prints its properties, how it is made and its methods: `vp run docs ApiError` gives
     `status`, `problem` and the `Problem` it holds, whose fields a loose Zod object and one schema extending another
@@ -1240,7 +1262,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     runs in happy-dom, so a name that only a real browser computes differently would pass it; a canvas cell is reached
     by a point read from the picture, not by its row and column; and `fixtures show` reads no Arrow body larger than
     memory holds, nor a record's body in `.fixtures/` that a newer `openapi.json` has left behind any differently.
-22. **9.26 Scaffolds for an edit, and a drill a test can find.** Round 2 of the agent trials rewrote by hand what the
+23. **9.26 Scaffolds for an edit, and a drill a test can find.** Round 2 of the agent trials rewrote by hand what the
     scaffolds wrote in five places, and met two things in `@basis/parallax`, each with a test that fails without its
     change. `vp run new form` for a PATCH or a PUT at a path with a parameter wrote a form for a new record: it now
     opens on the record, read with the GET at the same path, else the one that answers the same schema with the same

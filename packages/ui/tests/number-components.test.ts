@@ -4,15 +4,17 @@
 
 import { describe, expect, test } from "vite-plus/test";
 
+import { formattedText } from "#components/formatted-text.ts";
 import {
   bpsText,
   moneyText,
+  numShown,
   numText,
   pctText,
   price32Text,
   signedText,
 } from "#components/num-text.ts";
-import { amountSchema, parSuffixes, rateSuffixes } from "#index.ts";
+import { amountSchema, numberText, parSuffixes, rateSuffixes } from "#index.ts";
 
 describe("number text", () => {
   test.each([
@@ -43,6 +45,33 @@ describe("number text", () => {
     expect(signedText("1.25", "gain")).toBe("+1.25");
     expect(signedText("-1.25", "loss")).toBe("-1.25");
     expect(signedText("0.00", "none")).toBe("0.00");
+  });
+});
+
+describe("a whole number, as Num and numberText show it", () => {
+  test.each([
+    ["a count shows no decimals", numShown(58), "58"],
+    ["grouped", numShown(1_234_567), "1,234,567"],
+    ["a negative", numShown(-12), "-12"],
+    ["zero, -0 included", numShown(-0), "0"],
+    ["a fraction keeps two", numShown(58.5), "58.50"],
+    ["set decimals win", numShown(58, { decimals: 2 }), "58.00"],
+    ["abbreviated as before", numShown(1_500_000, { abbreviate: "M" }), "1.5M"],
+    ["past a safe integer, a double as before", numShown(2 ** 60), "1,152,921,504,606,850,000.00"],
+    ["null", numShown(null), ""],
+  ])("%s", (_name, shown, text) => {
+    expect(shown.text).toBe(text);
+  });
+
+  test("numberText writes it as Num does", () => {
+    expect(numberText(58)).toBe("58");
+    expect(numberText(3, { signed: true })).toBe("+3");
+  });
+
+  test("a display format keeps its meaning: a column shows a whole number with its format's decimals", () => {
+    expect(formattedText(58, { kind: "number" })).toBe("58.00");
+    expect(formattedText(58, { kind: "price" })).toBe("58.00");
+    expect(formattedText(58, { decimals: 0, kind: "number" })).toBe("58");
   });
 });
 

@@ -5,21 +5,17 @@
 
 import type { ZodType } from "zod";
 
+import { ApiError } from "./api-error.ts";
+import type { AnyProblem } from "./api-error.ts";
+import { httpStatus } from "./http-status.ts";
 import { NetworkError } from "./network-error.ts";
 import { problemSchema, validationProblemSchema } from "./problem.ts";
-import type { Problem, ValidationProblem } from "./problem.ts";
 
 /** The ingress routes `/api` to the API and the rest to the UI, so the browser makes no cross-origin calls. */
 const apiPrefix = "/api";
 
 /** The media type basis's contract returns datasets in. */
 const arrowStream = "application/vnd.apache.arrow.stream";
-
-/** The status of a request that fails validation, whose problem details name each field at fault. */
-const unprocessableContent = 422;
-
-/** The status of a request the API would not accept the token of, or that needs one. */
-const unauthorized = 401;
 
 /** Supplies the signed-in user's JWT, or `null` for an anonymous user. The sign-in adapter provides it. */
 type TokenSource = () => Promise<string | null>;
@@ -73,60 +69,6 @@ interface ApiResponse<TData> {
   readonly headers: Headers;
 }
 
-/** Any problem details an API answers with: a 422's, with `errors`, or another's. */
-type AnyProblem = Problem | ValidationProblem;
-
-/** What a failed call throws, so TanStack Query's `error` holds the parsed problem details. A hook's `error`, and what
- * a `mutateAsync` rejects with, is typed `unknown` or `Error` until narrowed with `isApiError`; then `status` is the
- * HTTP status and `problem` the API's problem details. Show `problem.detail`, the API's own words, to the user, and
- * branch on `status` or `problem.type`.
- * @see isApiError, fieldErrors, ErrorAlert, NetworkError
- * @example
- * ```tsx
- * import { isApiError } from "@basis/ui";
- *
- * // The status an API answers a stale version with.
- * const conflict = 409;
- *
- * // What a refused save says to the user: the API's words for a 409, nothing for any other failure,
- * // which ErrorAlert shows as it is.
- * export function refusal(error: unknown): string | undefined {
- *   if (isApiError(error) && error.status === conflict) {
- *     return error.problem.detail ?? error.problem.title;
- *   }
- *   return undefined;
- * }
- * ``` */
-class ApiError<TProblem = AnyProblem> extends Error {
-  /** The HTTP status the API answered with, such as 404, 409 or 422. */
-  public readonly status: number;
-  /** The API's problem details: `type`, `title`, `status`, `detail` and `instance`, and for a 422 `errors`, each field
-   * at fault; an operation's own problem type may add members. Print the shape with vp run docs Problem. */
-  public readonly problem: TProblem;
-
-  /** The client makes it from a failed response, so a test answers a request with a status and problem details
-   * through `mockApi` rather than making one. A test of code that reads an error makes one, as
-   * `new ApiError(409, { type: "stale-version", detail: "The trade has changed." }, "Conflict")`. */
-  public constructor(status: number, problem: TProblem, message: string) {
-    super(message);
-    this.name = "ApiError";
-    this.status = status;
-    this.problem = problem;
-  }
-}
-
-/** What a generated hook's `error` is: whatever `apiFetch` throws. orval names the operation's declared problems, but
- * any status may answer, a 502 from an ingress as well as the 422 an operation declares, and a request may never reach
- * the API, so the error is an `ApiError` of the declared problems or of any other, or another `Error`: a
- * `NetworkError`, or the `ZodError` of a response its schema refused. Narrow it with `isApiError` before reading its
- * problem, and read a 422's fields with `fieldErrors`, which reads any problem. */
-type ErrorType<TProblem> = ApiError<TProblem | AnyProblem> | Error;
-
-/** Whether `error` is the `ApiError` a generated hook fails with, holding the API's status and problem details. */
-function isApiError(error: unknown): error is ApiError {
-  return error instanceof ApiError;
-}
-
 /** `fetch`, its own failure thrown as a `NetworkError`. */
 async function send(url: string, init: RequestInit): Promise<Response> {
   try {
@@ -151,7 +93,7 @@ function headersWith(request: RequestInit, token: string | null): Headers {
 /** Whether `response` is an API's `invalid-token`: a 401 whose problem details say so. Read from a copy, so the body
  * stays for the failure it becomes. */
 async function refusesToken(response: Response): Promise<boolean> {
-  if (response.status !== unauthorized) {
+  if (response.status !== httpStatus.unauthorized) {
     return false;
   }
   try {
@@ -223,7 +165,7 @@ async function readBody(response: Response, wantsArrow: boolean): Promise<unknow
  * as a proxy's HTML error page, becomes one with no title, so that the status's own words show: over HTTP/2 there is no
  * status text to borrow. */
 function toProblem(response: Response, body: unknown): AnyProblem {
-  if (response.status === unprocessableContent) {
+  if (response.status === httpStatus.unprocessableContent) {
     const validation = validationProblemSchema.safeParse(body);
     if (validation.success) {
       return validation.data;
@@ -279,22 +221,8 @@ async function arrowResponse(url: string, init: RequestInit = {}): Promise<Respo
   }, url);
 }
 
-export {
-  ApiError,
-  apiFetch,
-  apiPrefix,
-  arrowResponse,
-  arrowStream,
-  isApiError,
-  setRequestRunner,
-  setTokenSource,
-};
-export type {
-  AnyProblem,
-  ApiRequestInit,
-  ApiResponse,
-  ErrorType,
-  RequestRunner,
-  TokenRenewal,
-  TokenSource,
-};
+export { apiFetch, apiPrefix, arrowResponse, arrowStream, setRequestRunner, setTokenSource };
+export type { ApiRequestInit, ApiResponse, RequestRunner, TokenRenewal, TokenSource };
+
+export { ApiError, isApiError } from "./api-error.ts";
+export type { AnyProblem, ErrorType } from "./api-error.ts";

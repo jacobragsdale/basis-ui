@@ -62,6 +62,28 @@ describe("the edges Math.sumPrecise defines", () => {
   });
 });
 
+describe("a sum of nothing", () => {
+  test.each([[[]], [[-0, -0]], [[-0]]])(
+    "%j is +0, where Math.sumPrecise gives -0",
+    (values: readonly number[]) => {
+      expect(exactSum(values)).toBe(-0);
+      expect(sumPrecise(values)).toBe(0);
+    },
+  );
+
+  test("is +0 where the browser has Math.sumPrecise too", () => {
+    Object.defineProperty(Math, "sumPrecise", {
+      configurable: true,
+      value: (values: Iterable<number>) => exactSum(values),
+    });
+    try {
+      expect(sumPrecise([])).toBe(0);
+    } finally {
+      Reflect.deleteProperty(Math, "sumPrecise");
+    }
+  });
+});
+
 describe("the native Math.sumPrecise", () => {
   afterEach(() => {
     Reflect.deleteProperty(Math, "sumPrecise");

@@ -15036,7 +15036,7 @@
           "type": "Negative | undefined"
         }
       ],
-      "purpose": "A number, by the formatter's defaults: a decimal at its own scale, an integer with none, a double with two.",
+      "purpose": "A number, by the formatter's defaults: a whole number with no decimals, such as a count, `58`, and any other with two, `1,234.50`, unless `decimals` says otherwise. A column whose values may be fractions sets `decimals`, or shows by its display format through Formatted, so its figures line up.",
       "use": "For a number on a page, rounded once by the formatter. For money, use Money; for a rate, Pct or Bps; for a Treasury price, Price32; for a number whose API declares its format, Formatted.",
       "with": [
         "Formatted",
@@ -15053,7 +15053,7 @@
           ]
         }
       },
-      "example": "import { Bps, Money, Num, Pct, Price32 } from \"@basis/ui\";\n\n<Num value={1234.5} decimals={2} />; // 1,234.50\n<Num value={-1250.5} signed />; // -1,250.50, in the loss colour\n<Money value={2_500_000_000} abbreviate=\"B\" />; // $2.5B\n<Pct value={0.0525} />; // 5.25%: rates are fractions\n<Bps value={0.0025} />; // 25.00 bp; decimals={0} shows 25 bp\n<Price32 value={99.515625} />; // 99-16+\n"
+      "example": "import { Bps, Money, Num, Pct, Price32 } from \"@basis/ui\";\n\n<Num value={1234.5} decimals={2} />; // 1,234.50\n<Num value={58} />; // 58: a whole number shows no decimals unless told\n<Num value={-1250.5} signed />; // -1,250.50, in the loss colour\n<Money value={2_500_000_000} abbreviate=\"B\" />; // $2.5B\n<Pct value={0.0525} />; // 5.25%: rates are fractions\n<Bps value={0.0025} />; // 25.00 bp; decimals={0} shows 25 bp\n<Price32 value={99.515625} />; // 99-16+\n"
     },
     {
       "extends": [
@@ -15168,7 +15168,7 @@
           "type": "NumericValue"
         },
         {
-          "description": "The display format the API declares for it; without one, the number shows by `Num`'s defaults.",
+          "description": "The display format the API declares for it; without one, the number shows with the formatter's two decimals, as a DataTable's numeric column does.",
           "name": "format",
           "optional": true,
           "type": "DisplayFormat | undefined"
@@ -16453,7 +16453,8 @@
       "with": [
         "amountSchema",
         "parSuffixes",
-        "isCusip",
+        "cusipSchema",
+        "eachLimited",
         "parseCsv",
         "readWorkbook",
         "workbookFile"
@@ -17599,6 +17600,12 @@
           "name": "placeholder",
           "optional": true,
           "type": "string | undefined"
+        },
+        {
+          "description": "The fewest characters the picker searches for, such as 2 for an API that refuses shorter text, saying \"Type at least 2 characters to search.\" until then; 1 unless set.",
+          "name": "minLength",
+          "optional": true,
+          "type": "number | undefined"
         }
       ],
       "purpose": "An entity an API searches for, such as a counterparty or an issuer, held as the value `itemValue` gives, `\"\"` while none is chosen unless it is `optional` or `nullable`. The picker shows the form's value: an edit form opened on a value finds its item through `find` or `search`, and `form.reset()` empties it.",
@@ -18491,29 +18498,37 @@
           "type": "unknown"
         },
         {
-          "description": "Adds a \"Try again\" button that calls it, such as a query's `refetch`.",
+          "description": "Places the alert, as with `mb-4`; its look is fixed.",
+          "name": "className",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Adds a \"Try again\" button that calls it, such as a query's `refetch`. Not with `action`.",
           "name": "onRetry",
           "optional": true,
           "type": "(() => void) | undefined"
         },
         {
-          "description": "Places the alert, as with `mb-4`; its look is fixed.",
-          "name": "className",
+          "description": "Adds a button of the page's own, `{ label, onClick }`, for a refusal that trying again would repeat, such as `{ label: \"Load the latest version\", onClick: reload }` after a 409. Not with `onRetry`.",
+          "name": "action",
           "optional": true,
-          "type": "string | undefined"
+          "type": "ErrorAlertAction | undefined"
         }
       ],
       "purpose": "A destructive Alert describing `error`, announced at once to a screen reader and named by its title.",
-      "use": "For a query's or an API's error on the page, with a retry. A failed mutation raises a toast through toastError instead, and QueryState shows every state of a query.",
+      "use": "For a query's or an API's error on the page, with a retry, or for a form's refusal above its button, with the page's own action where it has one. A failed mutation raises a toast through toastError instead, and QueryState shows every state of a query.",
       "with": [
         "describeError",
         "toastError",
         "QueryState",
         "ApiError",
+        "isApiError",
+        "httpStatus",
         "Alert"
       ],
       "variants": {},
-      "example": "import { ErrorAlert } from \"@basis/ui\";\n\n<ErrorAlert error={new Error(\"The positions could not be loaded.\")} onRetry={() => undefined} />;\n"
+      "example": "import { ApiError, ErrorAlert } from \"@basis/ui\";\n\nconst changed = new ApiError(\n  409,\n  {\n    detail: \"Version 3 is not the trade's latest: it is at version 4.\",\n    title: \"The trade has changed\",\n    type: \"stale-trade\",\n  },\n  \"The trade has changed\",\n);\n\n<>\n  <ErrorAlert error={new Error(\"The positions could not be loaded.\")} onRetry={() => undefined} />\n  <ErrorAlert\n    error={changed}\n    action={{ label: \"Load the latest version\", onClick: () => undefined }}\n  />\n</>;\n"
     },
     {
       "extends": [],
@@ -19104,7 +19119,7 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "numberText",
-      "purpose": "A number as text, for a string such as a toast's or an accessible name, by the same rule `Num` shows it with: `numberText(150000, { decimals: 0 })` is `150,000`, and `numberText(0.25, { signed: true })` is `+0.25`, as `<Num value={0.25} signed />` writes it.",
+      "purpose": "A number as text, for a string such as a toast's or an accessible name, by the same rule `Num` shows it with: `numberText(58)` is `58`, a whole number showing no decimals unless told, `numberText(1234.5)` is `1,234.50`, and `numberText(0.25, { signed: true })` is `+0.25`, as `<Num value={0.25} signed />` writes it.",
       "signature": "numberText(value: NumericValue, format: NumberTextFormat = {}): string"
     },
     {
@@ -19476,8 +19491,16 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "isApiError",
-      "purpose": "Whether `error` is the `ApiError` a generated hook fails with, holding the API's status and problem details.",
-      "signature": "isApiError(error: unknown): error is ApiError"
+      "purpose": "Whether `error` is the `ApiError` a generated hook fails with, holding the API's status and problem details, and, given `status`, one of that status, named from `httpStatus`: `isApiError(error, httpStatus.conflict)` for a 409. `isApiError(error)`, without one, is any `ApiError`.",
+      "signature": "isApiError<TStatus extends HttpStatus>(error: unknown, status: TStatus): error is ApiError & { readonly status: TStatus }",
+      "use": "To tell a refusal apart before reading `error.problem` or answering it, such as a 409 that offers the latest version through ErrorAlert's `action`. To show any error, pass it to ErrorAlert, which reads it itself.",
+      "with": [
+        "httpStatus",
+        "ApiError",
+        "ErrorAlert",
+        "describeError",
+        "fieldErrors"
+      ]
     },
     {
       "kind": "function",
@@ -19504,15 +19527,23 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "submitTo",
-      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`. A field's error from the API goes once the user changes that field, and every error from the API once the form is submitted again, so a refused form is sent again whichever field changed, or none; the schema's own errors still stop a submit. The answer to it places its own.",
+      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`; a refusal the page can answer, such as a 409 for a record changed since the form opened, gives that ErrorAlert an `action` while `isApiError(mutation.error, httpStatus.conflict)`. A field's error from the API goes once the user changes that field, and every error from the API once the form is submitted again, so a refused form is sent again whichever field changed, or none; the schema's own errors still stop a submit. The answer to it places its own.",
       "signature": "submitTo<TSchema extends z.ZodObject>(schema: TSchema, send: (data: z.output<TSchema>) => Promise<unknown>, { message = \"It was not sent.\" }: SubmitToOptions = {}): (submit: { readonly value: z.input<TSchema>; readonly formApi?: SubmittedForm | undefined; }) => Promise<SubmitErrors | undefined>",
       "use": "For every form that sends to an API, as `validators: { onChange: schema, onSubmitAsync: submitTo(schema, send) }`. For a failure placed by hand, use submitErrors.",
       "with": [
         "submitErrors",
         "errorsOnFields",
         "fieldErrors",
-        "ErrorAlert"
+        "ErrorAlert",
+        "isApiError"
       ]
+    },
+    {
+      "kind": "constant",
+      "module": "@basis/ui",
+      "name": "httpStatus",
+      "purpose": "The failure statuses basis's contract answers with, by RFC 9110's names: `httpStatus.conflict` is 409.",
+      "signature": "const httpStatus = { badRequest: 400, unauthorized: 401, forbidden: 403, notFound: 404, conflict: 409, contentTooLarge…"
     },
     {
       "kind": "function",
@@ -19723,7 +19754,7 @@
       "kind": "function",
       "module": "@basis/ui/numbers",
       "name": "sumPrecise",
-      "purpose": "The exact sum of doubles, rounded once, where adding them in turn would round at every step: `[0.1, 0.2, 0.3]` sums to 0.6, not 0.6000000000000001, and `[1e100, 1, -1e100]` to 1, not 0. NaN in, or both infinities, gives NaN.",
+      "purpose": "The exact sum of doubles, rounded once, where adding them in turn would round at every step: `[0.1, 0.2, 0.3]` sums to 0.6, not 0.6000000000000001, and `[1e100, 1, -1e100]` to 1, not 0. NaN in, or both infinities, gives NaN. A sum of nothing is 0, as a desk with no trades totals: where `Math.sumPrecise` gives -0 for an empty list, or for one of -0s, this gives +0, which `Object.is` and a test's `toBe(0)` take for 0.",
       "signature": "sumPrecise(numbers: Iterable<number>): number"
     },
     {
@@ -19961,6 +19992,21 @@
       "name": "isPresent",
       "purpose": "Whether a value is neither null nor undefined, for `filter(isPresent)` to narrow an array.",
       "signature": "isPresent<TValue>(value: TValue): value is NonNullable<TValue>"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/utils",
+      "name": "eachLimited",
+      "purpose": "Runs `run` for each item, at most `limit` at a time, starting them in the items' order, and resolves once every one has finished, with what became of each, in the items' order: `{ ok: true, item, value }`, or `{ ok: false, item, error }` for one that failed. A failure does not stop the rest, and nothing is sent twice, so a page can say \"3 booked, 2 refused\" and why. `limit` 1 runs them one after another, as an API that takes one request at a time wants. It rejects only with a `RangeError`, when `limit` is not a positive integer.",
+      "signature": "eachLimited<TItem, TValue>(items: readonly TItem[], limit: number, run: (item: TItem, index: number) => Promise<TValue>): Promise<EachResult<TItem, TValue>[]>",
+      "use": "For one request per item, such as booking each row of an import or cancelling each selected trade, where a loop's `await` fails the lint and `Promise.all` would send every request at once. For one request of all the items, send them together.",
+      "with": [
+        "partition",
+        "describeError",
+        "isApiError",
+        "FileImport"
+      ],
+      "example": "import { eachLimited } from \"@basis/ui/utils\";\n\nasync function cancel(tradeId: number): Promise<number> {\n  return Promise.resolve(tradeId);\n}\n\nconst results = await eachLimited([1001, 1002, 1003], 1, cancel);\nconst refused = results.filter((result) => !result.ok); // each with its trade id and its error\n"
     },
     {
       "kind": "function",
@@ -20241,6 +20287,36 @@
       "name": "parseSedol",
       "purpose": "Reads a SEDOL: six digits or consonants, then the check digit.",
       "signature": "parseSedol(text: string): IdentifierReading<Sedol>"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/securities",
+      "name": "cusipSchema",
+      "purpose": "Text read as a CUSIP by `parseCusip`, trimmed and in upper case, giving the `Cusip`; refused with `parseCusip`'s reason, or \"Enter a CUSIP.\" while blank.",
+      "signature": "cusipSchema(): z.ZodType<Cusip, string>",
+      "use": "For a CUSIP a form's field or a FileImport's column holds: `z.object({ cusip: cusipSchema() })`. To read one in code, use parseCusip; for text that may be any of the three identifiers, parseSecurityIdentifier.",
+      "with": [
+        "parseCusip",
+        "isinSchema",
+        "sedolSchema",
+        "FileImport",
+        "FormSecurityField"
+      ],
+      "example": "import { cusipSchema } from \"@basis/ui/securities\";\nimport { z } from \"zod\";\n\nconst ticket = z.object({ cusip: cusipSchema() });\nticket.safeParse({ cusip: \"91282CRF1\" }).error?.issues[0]?.message;\n// \"91282CRF1\" is not a CUSIP: its check digit should be 0; look for a mistyped character.\n"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/securities",
+      "name": "isinSchema",
+      "purpose": "Text read as an ISIN by `parseIsin`, trimmed and in upper case, giving the `Isin`; refused with `parseIsin`'s reason, or \"Enter an ISIN.\" while blank.",
+      "signature": "isinSchema(): z.ZodType<Isin, string>"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/securities",
+      "name": "sedolSchema",
+      "purpose": "Text read as a SEDOL by `parseSedol`, trimmed and in upper case, giving the `Sedol`; refused with `parseSedol`'s reason, or \"Enter a SEDOL.\" while blank.",
+      "signature": "sedolSchema(): z.ZodType<Sedol, string>"
     },
     {
       "kind": "function",
@@ -21312,7 +21388,7 @@
     },
     {
       "name": "@basis/ui/securities",
-      "purpose": "`@basis/ui/securities`: CUSIP, ISIN and SEDOL checks, CUSIP to ISIN, branded identifier types, so a ticker cannot pass where a CUSIP is due, and a reader for text that may be any of the three."
+      "purpose": "`@basis/ui/securities`: CUSIP, ISIN and SEDOL checks, CUSIP to ISIN, branded identifier types, so a ticker cannot pass where a CUSIP is due, Zod schemas that refuse with the checks' reasons, and a reader for text that may be any of the three."
     },
     {
       "name": "@basis/ui/testing",
@@ -29056,6 +29132,26 @@
     {
       "fields": [
         {
+          "description": "The button's text, saying what it does, such as \"Load the latest version\".",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Called when the button is pressed.",
+          "name": "onClick",
+          "optional": false,
+          "type": "() => void"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "ErrorAlertAction",
+      "purpose": "A way forward from a refusal, drawn as the alert's button."
+    },
+    {
+      "fields": [
+        {
           "description": "What went wrong, the same words every time for the same kind of problem.",
           "name": "title",
           "optional": false,
@@ -29765,6 +29861,13 @@
       "module": "@basis/ui",
       "name": "HeatDomain",
       "purpose": "How a value maps to a step: from `min` to `max` on the sequential scale, or either side of `mid` on the diverging scale, as far as the larger of `min` and `max` from it."
+    },
+    {
+      "definition": "(typeof httpStatus)[keyof typeof httpStatus]",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "HttpStatus",
+      "purpose": "One of `httpStatus`'s statuses, such as 409."
     },
     {
       "definition": "Omit< ComponentProps<\"svg\">, | \"children\" | \"color\" | \"fill\" | \"stroke\" | \"strokeLinecap\" | \"strokeLinejoin\" | \"strokeWidth\" | \"viewBox\" | \"xmlns\" >",
@@ -33058,6 +33161,40 @@
       "name": "DebouncedFunction",
       "parameters": "<TArgs extends unknown[]>",
       "purpose": ""
+    },
+    {
+      "definition": "| { readonly ok: true; readonly item: TItem; readonly value: TValue } | { readonly ok: false; readonly item: TItem; readonly error: unknown }",
+      "fields": [
+        {
+          "description": "",
+          "name": "ok",
+          "optional": false,
+          "type": "true | false"
+        },
+        {
+          "description": "",
+          "name": "item",
+          "optional": false,
+          "type": "TItem"
+        },
+        {
+          "description": "",
+          "name": "value",
+          "optional": true,
+          "type": "TValue"
+        },
+        {
+          "description": "",
+          "name": "error",
+          "optional": true,
+          "type": "unknown"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/utils",
+      "name": "EachResult",
+      "parameters": "<TItem, TValue>",
+      "purpose": "What became of one item: the value its task resolved to, or the error it failed with, beside the item."
     },
     {
       "definition": "\"leading\" | \"trailing\"",

@@ -45,7 +45,8 @@ const positionColumns: readonly DataTableColumn<Position>[] = [
     variant: "numeric",
   },
   {
-    cell: (row) => <Num value={row.change} signed />,
+    // A column of fractions sets its decimals, so a change of exactly 0 lines up with the rest as 0.00.
+    cell: (row) => <Num value={row.change} signed decimals={2} />,
     header: "Change",
     id: "change",
     value: (row) => row.change,

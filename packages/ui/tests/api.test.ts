@@ -1,12 +1,16 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
 import { z } from "zod";
 
 import {
+  ApiError,
+  NetworkError,
   apiFetch,
   arrowResponse,
   arrowStream,
   fieldErrors,
   fieldName,
+  httpStatus,
+  isApiError,
   pointerPath,
   setTokenSource,
 } from "#index.ts";
@@ -170,6 +174,34 @@ test("a 422 whose pointer is not percent-encoded as it should be names the whole
     type: "about:blank",
   };
   expect(Object.fromEntries(fieldErrors(problem))).toEqual({ "": ["Too large"] });
+});
+
+describe("isApiError", () => {
+  const conflict = new ApiError(409, { status: 409, type: "stale-trade" }, "The trade has changed");
+
+  test("narrows to an ApiError, of any status without one", () => {
+    expect(isApiError(conflict)).toBe(true);
+    expect(isApiError(new NetworkError("offline"))).toBe(false);
+    expect(isApiError(null)).toBe(false);
+  });
+
+  test("given a status, is an ApiError of that status alone", () => {
+    expect(isApiError(conflict, httpStatus.conflict)).toBe(true);
+    expect(isApiError(conflict, httpStatus.unprocessableContent)).toBe(false);
+    expect(isApiError(new NetworkError("offline"), httpStatus.conflict)).toBe(false);
+  });
+
+  test("types the status it was given, which httpStatus names", () => {
+    const error: unknown = conflict;
+    if (isApiError(error, httpStatus.conflict)) {
+      expectTypeOf(error.status).toEqualTypeOf<409>();
+      expectTypeOf(error.problem.detail).toEqualTypeOf<string | null | undefined>();
+    }
+    if (isApiError(error)) {
+      expectTypeOf(error.status).toEqualTypeOf<number>();
+    }
+    expect(httpStatus.conflict).toBe(409);
+  });
 });
 
 describe("pointerPath", () => {

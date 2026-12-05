@@ -29,6 +29,9 @@ interface EntityFieldProps<TItem> {
   readonly renderItem?: ((item: TItem) => ReactNode) | undefined;
   /** The input's text while it is empty, such as "Search counterparties". */
   readonly placeholder?: string | undefined;
+  /** The fewest characters the picker searches for, such as 2 for an API that refuses shorter text, saying "Type at
+   * least 2 characters to search." until then; 1 unless set. */
+  readonly minLength?: number | undefined;
 }
 
 /** FormEntityField's props: a field that holds an item's value, `""` while none is chosen unless it says `optional` or
@@ -81,6 +84,7 @@ function FormEntityField<TItem>({
   find,
   renderItem,
   placeholder,
+  minLength,
   ...binding
 }: FormEntityFieldProps<TItem>): ReactElement {
   const parts = useFieldParts(binding.field, id);
@@ -96,6 +100,7 @@ function FormEntityField<TItem>({
         itemLabel={itemLabel}
         renderItem={renderItem}
         placeholder={placeholder}
+        minLength={minLength}
         value={held.item}
         onValueChange={(item) => {
           held.choose(item);

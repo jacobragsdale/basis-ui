@@ -3,6 +3,7 @@
  * identifier that does not read or finds nothing. A paste of one identifier is typed as usual. */
 
 import { parseSecurityIdentifier } from "#securities/security-identifier.ts";
+import { eachLimited } from "#utils/each-limited.ts";
 import type {
   SecurityIdentifierKind,
   SecurityIdentifierOf,
@@ -50,29 +51,6 @@ async function lookUp<TItem, TKind extends SecurityIdentifierKind>(
 /** How many of a paste's searches run at once, so a long list does not send them all together. */
 const pasteSearches = 6;
 
-/** Each item through `run`, at most `limit` at a time, the results in the items' order. */
-async function eachLimited<TIn, TOut>(
-  items: readonly TIn[],
-  limit: number,
-  run: (item: TIn) => Promise<TOut>,
-): Promise<TOut[]> {
-  const results: TOut[] = [];
-  let next = 0;
-  const worker = async (): Promise<void> => {
-    while (next < items.length) {
-      const index = next;
-      next += 1;
-      const item = items[index];
-      if (item !== undefined) {
-        // oxlint-disable-next-line no-await-in-loop -- each worker runs its searches one after another, by design.
-        results[index] = await run(item);
-      }
-    }
-  };
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
-  return results;
-}
-
 /** Looks up each pasted word, at most `pasteLimit` and `pasteSearches` at a time, and gathers the securities found,
  * each once, in the order pasted. */
 async function lookUpPasted<TItem, TKind extends SecurityIdentifierKind>({
@@ -80,9 +58,16 @@ async function lookUpPasted<TItem, TKind extends SecurityIdentifierKind>({
   itemKey,
   ...lookup
 }: PasteLookup<TItem, TKind>): Promise<PasteResult<TItem>> {
-  const looked = await eachLimited(words.slice(0, pasteLimit), pasteSearches, async (word) =>
+  const settled = await eachLimited(words.slice(0, pasteLimit), pasteSearches, async (word) =>
     lookUp(word, lookup),
   );
+  // A search that failed fails the paste, as it would have alone; the picker shows its error.
+  const looked = settled.map((result) => {
+    if (!result.ok) {
+      throw result.error;
+    }
+    return result.value;
+  });
   const seen = new Set<string>();
   const found = looked.flatMap((result) => {
     if (!("item" in result) || seen.has(itemKey(result.item))) {

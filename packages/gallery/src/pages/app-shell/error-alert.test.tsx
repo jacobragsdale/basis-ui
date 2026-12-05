@@ -6,7 +6,7 @@ import { render } from "vitest-browser-react";
 
 import { AppShell } from "#pages/app-shell.tsx";
 
-import { brokenResponse, invalidOrder, notFound, unreachable } from "./failures.ts";
+import { brokenResponse, invalidOrder, notFound, staleTrade, unreachable } from "./failures.ts";
 
 describe("ErrorAlert", () => {
   test("shows a problem as an alert named by its title, with its detail and reference", async () => {
@@ -61,6 +61,27 @@ describe("ErrorAlert", () => {
     expect(retry).toHaveBeenCalledOnce();
   });
 
+  test("offers the page's own action in place of trying again, beside the API's words", async () => {
+    const reload = vi.fn<() => void>();
+    const screen = await render(
+      <ErrorAlert
+        error={staleTrade}
+        action={{ label: "Load the latest version", onClick: reload }}
+      />,
+    );
+    const alert = screen.getByRole("alert", { name: "The trade has changed" });
+    await expect
+      .element(
+        alert.getByText(
+          "Version 3 is not the trade's latest: it is at version 4, amended at 16:02.",
+        ),
+      )
+      .toBeVisible();
+    expect(alert.getByRole("button").elements()).toHaveLength(1);
+    await alert.getByRole("button", { name: "Load the latest version" }).click();
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
   test("renders nothing while there is no error", async () => {
     const screen = await render(
       <div data-testid="holder">
@@ -73,6 +94,6 @@ describe("ErrorAlert", () => {
 
   test("the page shows each kind of failure", async () => {
     const screen = await render(<AppShell />);
-    expect(screen.getByRole("alert").elements()).toHaveLength(5);
+    expect(screen.getByRole("alert").elements()).toHaveLength(6);
   });
 });

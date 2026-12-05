@@ -141,6 +141,20 @@ describe("every form field on TanStack Form", () => {
     });
   });
 
+  test("searches for a counterparty only from the characters its minLength asks for", async () => {
+    await render(<InstructionForm />);
+    const counterparty = page.getByRole("combobox", { name: "Counterparty" });
+    await userEvent.type(counterparty, "S");
+    await expect.element(page.getByText("Type at least 2 characters to search.")).toBeVisible();
+    await expect
+      .element(page.getByRole("option", { name: "Sample Capital Markets" }))
+      .not.toBeInTheDocument();
+    await userEvent.type(counterparty, "a");
+    await expect
+      .element(page.getByRole("option", { name: "Sample Capital Markets" }))
+      .toBeVisible();
+  });
+
   test("opens on the counterparty and the price it holds, the price in 32nds", async () => {
     await render(<InstructionForm start={filled} />);
     await expect

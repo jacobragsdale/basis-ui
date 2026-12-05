@@ -1,5 +1,6 @@
 /* `@basis/ui/securities`: CUSIP, ISIN and SEDOL checks, CUSIP to ISIN, branded identifier types, so a ticker cannot
- * pass where a CUSIP is due, and a reader for text that may be any of the three. */
+ * pass where a CUSIP is due, Zod schemas that refuse with the checks' reasons, and a reader for text that may be any of
+ * the three. */
 
 export {
   cusipToIsin,
@@ -14,6 +15,7 @@ export {
   type Isin,
   type Sedol,
 } from "./identifiers.ts";
+export { cusipSchema, isinSchema, sedolSchema } from "./identifier-schemas.ts";
 export {
   parseSecurityIdentifier,
   securityIdentifierKinds,

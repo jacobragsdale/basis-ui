@@ -14,10 +14,8 @@
 import { z } from "zod";
 
 import { isApiError } from "./fetch.ts";
+import { httpStatus } from "./http-status.ts";
 import { fieldErrors } from "./problem.ts";
-
-/** The status of a request the API refused, whose problem names each field at fault. */
-const unprocessableContent = 422;
 
 /** What `onSubmitAsync` returns for a failure: a form error's text, or the errors of the fields a 422 names. */
 type SubmitErrors = string | { readonly fields: Record<string, readonly string[]> };
@@ -37,7 +35,7 @@ function errorsOnFields(
   error: unknown,
   fields: FormFields,
 ): Record<string, readonly string[]> | undefined {
-  if (!isApiError(error) || error.status !== unprocessableContent) {
+  if (!isApiError(error, httpStatus.unprocessableContent)) {
     return undefined;
   }
   const known = namesOf(fields);
@@ -124,13 +122,15 @@ interface SubmitToOptions {
  * once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other
  * failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows
  * the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error :
- * null} />`. A field's error from the API goes once the user changes that field, and every error from the API once
- * the form is submitted again, so a refused form is sent again whichever field changed, or none; the schema's own
- * errors still stop a submit. The answer to it places its own.
+ * null} />`; a refusal the page can answer, such as a 409 for a record changed since the form opened, gives that
+ * ErrorAlert an `action` while `isApiError(mutation.error, httpStatus.conflict)`. A field's error from the API goes
+ * once the user changes that field, and every error from the API once the form is submitted again, so a refused form
+ * is sent again whichever field changed, or none; the schema's own errors still stop a submit. The answer to it places
+ * its own.
  *
  * @use For every form that sends to an API, as `validators: { onChange: schema, onSubmitAsync: submitTo(schema,
  * send) }`. For a failure placed by hand, use submitErrors.
- * @see submitErrors, errorsOnFields, fieldErrors, ErrorAlert */
+ * @see submitErrors, errorsOnFields, fieldErrors, ErrorAlert, isApiError */
 function submitTo<TSchema extends z.ZodObject>(
   schema: TSchema,
   send: (data: z.output<TSchema>) => Promise<unknown>,

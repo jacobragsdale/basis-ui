@@ -288,3 +288,13 @@ describe("DataTable's frame", () => {
     expect(slotIn(screen.container, "data-table-toolbar")).toBeNull();
   });
 });
+
+describe("the positions' change column", () => {
+  test("shows every change with two decimals, a change of 0 too, so the column lines up", async () => {
+    const screen = await render(<Positions />);
+    await expect.element(screen.getByRole("table")).toBeVisible();
+    const changes = columnText(screen.getByRole("table"), 5);
+    expect(changes).toContain("0.00");
+    expect(changes.every((text) => /\.\d{2}$/u.test(text))).toBe(true);
+  });
+});

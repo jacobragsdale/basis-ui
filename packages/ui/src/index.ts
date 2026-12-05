@@ -762,6 +762,7 @@ export {
   type SubmitToOptions,
   type SubmittedForm,
 } from "./api/form-errors.ts";
+export { httpStatus, type HttpStatus } from "./api/http-status.ts";
 export { isNetworkError, NetworkError } from "./api/network-error.ts";
 export {
   fieldErrorSchema,
@@ -822,7 +823,11 @@ export {
 } from "./components/timeline.tsx";
 
 // The app shell: its providers, the sign-in adapter and its fake, telemetry, and how errors are shown.
-export { ErrorAlert, type ErrorAlertProps } from "./components/error-alert.tsx";
+export {
+  ErrorAlert,
+  type ErrorAlertAction,
+  type ErrorAlertProps,
+} from "./components/error-alert.tsx";
 export { BasisApp, type BasisAppProps } from "./shell/basis-app.tsx";
 export { describeError, type ErrorDescription, type FieldProblem } from "./shell/describe-error.ts";
 export { createQueryClient } from "./shell/query-client.ts";

@@ -1,7 +1,8 @@
 /* A settlement instruction on TanStack Form, with a form field for every control the order ticket does not use: a side
- * on FormRadioField, a counterparty on FormEntityField, books on FormMultiSelectField, a price in 32nds on
- * FormPrice32Field, a cut-off on FormTimeField, an accrual period on FormDateRangeField, a statement month on
- * FormMonthField, auto-confirm on FormSwitchField and a comment on FormTextareaField. `submitTo` sends it through a
+ * on FormRadioField, a counterparty on FormEntityField, searched from its second character, books on
+ * FormMultiSelectField, a price in 32nds on FormPrice32Field, a cut-off on FormTimeField, an accrual period on
+ * FormDateRangeField, a statement month on FormMonthField, auto-confirm on FormSwitchField and a comment on
+ * FormTextareaField. `submitTo` sends it through a
  * stand-in for the API, which answers a price above 101 with a 422 naming the price, and a cut-off after 15:00 with
  * one naming the cut-off; each lands on its field. */
 
@@ -76,6 +77,7 @@ function counterpartyField(field: FormFieldApi<string>): ReactElement {
       itemLabel={(item) => item.name}
       find={findCounterparty}
       placeholder="Search counterparties"
+      minLength={2}
     />
   );
 }
