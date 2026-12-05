@@ -20,11 +20,11 @@ anything of an app.
 - A trading session that opens and closes at midnight, `opens: "00:00", closes: "00:00"`, trades all of its own day,
   so a Friday's points sit on Friday, where every instant was placed on the next trading day. A session that opens and
   closes at the same other time, such as 17:00, still opens the evening before. What to do: nothing.
-- A first load given up part way, as an unmount or a newer load of the same name gives one up, tells the views open
-  on it: they show the load's error, where they showed its partial rows as if whole. A column's list of distinct
-  values, as a filter's checklist reads it, holds at most 100,000 values. A layout link that inflates past 256 KB is
-  refused before it is read whole. An Excel export freezes no more columns than a sheet holds, and refuses a group
-  label longer than a cell as it does other text. What to do: nothing.
+- A first load whose stream fails on its way to the page, after the grid has shown its first rows, tells the views open
+  on it: they show the load's error, where they showed its partial rows as if whole. A column's list of distinct values,
+  as a filter's checklist reads it, holds at most 100,000 values. A layout link that inflates past 256 KB is refused
+  before it is read whole. An Excel export freezes no more columns than a sheet holds, and refuses a group label longer
+  than a cell as it does other text. What to do: nothing.
 - `useView`'s `handle` is `null` while the layout is invalid or its dataset cannot open, and the view opens afresh with
   the latest layout and windows once the data loads, where it kept the closed handle of its last attempt and its old
   state. What to do: a component that reads `handle` checks it for `null`, as its type already says.
