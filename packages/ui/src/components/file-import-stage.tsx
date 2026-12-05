@@ -66,18 +66,25 @@ function Reading({ fileName }: { readonly fileName: string }): ReactElement {
 function PreviewActions({
   valid,
   importing,
+  switching,
   onImport,
   onCancel,
 }: {
   readonly valid: number;
   readonly importing: boolean;
+  /** Whether another sheet is being read, whose rows will replace those shown. */
+  readonly switching: boolean;
   readonly onImport: () => void;
   readonly onCancel: () => void;
 }): ReactElement {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {/* Focusable while it waits, so the focus stays on it as it disables itself. */}
-      <Button disabled={valid === 0 || importing} focusableWhenDisabled onClick={onImport}>
+      <Button
+        disabled={valid === 0 || importing || switching}
+        focusableWhenDisabled
+        onClick={onImport}
+      >
         {importing ? <Spinner data-icon="inline-start" aria-label="Importing" /> : null}
         {`Import ${rowsText(valid)}`}
       </Button>
@@ -118,6 +125,7 @@ function Previewing<TRow>({
       <PreviewActions
         valid={stage.check.valid.length}
         importing={stage.importing}
+        switching={stage.switching}
         onImport={onImport}
         onCancel={onCancel}
       />
