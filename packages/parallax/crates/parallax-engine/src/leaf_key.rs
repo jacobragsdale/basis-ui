@@ -107,13 +107,22 @@ impl<'a> LeafKeyer<'a> {
     }
 
     /// The keys a packed key stands for, column by column.
-    pub(crate) fn unpack(&self, mut packed: u64) -> Box<[Key]> {
-        let mut keys = vec![Key::Null; self.digits.len()];
+    #[cfg(test)]
+    pub(crate) fn unpack(&self, packed: u64) -> Box<[Key]> {
+        let mut keys = Vec::new();
+        self.unpack_into(packed, &mut keys);
+        keys.into_boxed_slice()
+    }
+
+    /// Writes the keys a packed key stands for into `keys`, column by column,
+    /// reusing its room.
+    pub(crate) fn unpack_into(&self, mut packed: u64, keys: &mut Vec<Key>) {
+        keys.clear();
+        keys.resize(self.digits.len(), Key::Null);
         for (key, digit) in keys.iter_mut().zip(&self.digits).rev() {
             *key = digit.key(packed % digit.radix());
             packed /= digit.radix();
         }
-        keys.into_boxed_slice()
     }
 }
 

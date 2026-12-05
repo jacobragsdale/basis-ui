@@ -27,7 +27,6 @@ use crate::aggregate::{
 use crate::bignum::ratio_to_f64;
 use crate::bitmap::Bitmap;
 use crate::column::{Column, Decimals, Values};
-use crate::dictionary::Dictionary;
 use crate::error::ConfigError;
 use crate::filter::{CompiledFilter, Filter};
 use crate::format::{self, Format, Formatter};
@@ -339,7 +338,7 @@ impl<'a> Source<'a> {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 struct Cell {
     rows: i64,
     states: Vec<State>,
@@ -602,6 +601,14 @@ impl Siblings {
     }
 }
 
+/// Where [`Grouped::place_leaf`] is in the tree: the path to the last leaf's
+/// node, and that leaf's group keys.
+struct Placing {
+    path: Vec<u32>,
+    previous: Vec<Key>,
+    first: bool,
+}
+
 #[derive(Clone, Debug)]
 struct Grouped {
     measures: Vec<CompiledMeasure>,
@@ -824,11 +831,15 @@ fn measure_format(measure: &Measure, column: Option<&Format>) -> Format {
     }
 }
 
+/// Column-pivot keys no row has that a grouped view keeps before it forgets
+/// them, while they do not outnumber the keys that rows have.
+const SPLITS_KEPT_DEAD: usize = 64;
+
 /// The most data columns a column pivot may produce.
 pub const MAX_COLUMNS: usize = 10_000;
 
 /// The most memory a grouped view's leaves' totals may take, about: 256 MB,
-/// some 200,000 groups of three float sums or 1,500,000 of a count.
+/// some 250,000 groups of three float sums or 2,500,000 of a count.
 pub const MAX_GROUP_BYTES: usize = 256 << 20;
 
 fn column_index(table: &Table, name: &str) -> Result<usize, ConfigError> {
@@ -1143,71 +1154,9 @@ impl View {
             config_version: 1,
             load_version: table.load_version(),
         };
-        view.check_column_limit(table)?;
-        view.check_group_limit(table)?;
-        view.build(table);
+        view.check_measure_columns()?;
+        view.build(table, true)?;
         Ok(view)
-    }
-
-    /// Refuses a grouped view whose leaves' totals would take more than
-    /// [`MAX_GROUP_BYTES`], before any is built: grouping a million rows by a
-    /// near-unique column, such as a trade id, with float sums would take more
-    /// than a gigabyte, and past the engine's 4 GB it traps. A bound on the
-    /// leaves from the values each column can hold saves counting them, as a
-    /// grouping by text columns of few values allows; otherwise the leaves are
-    /// counted, stopping as soon as the limit is passed.
-    fn check_group_limit(&self, table: &Table) -> Result<(), ConfigError> {
-        let Kind::Grouped(g) = &self.kind else {
-            return Ok(());
-        };
-        let columns: Vec<usize> = g
-            .group_columns
-            .iter()
-            .chain(&g.split_columns)
-            .copied()
-            .collect();
-        if columns.is_empty() {
-            return Ok(());
-        }
-        let per_leaf = 64
-            + g.measures
-                .iter()
-                .map(CompiledMeasure::leaf_bytes)
-                .sum::<usize>();
-        let limit = MAX_GROUP_BYTES / per_leaf;
-        let bound = columns
-            .iter()
-            .map(|&c| match table.column(c).column_type() {
-                ColumnType::Boolean => 3,
-                ColumnType::Utf8 => table.column(c).dictionary().map_or(0, Dictionary::len) + 1,
-                _ => usize::MAX,
-            })
-            .fold(1, usize::saturating_mul)
-            .min(table.num_rows());
-        if bound <= limit {
-            return Ok(());
-        }
-        let mask = mask(table, &self.filters);
-        let mut seen: rustc_hash::FxHashSet<Box<[Key]>> = rustc_hash::FxHashSet::default();
-        let mut keys = Vec::with_capacity(columns.len());
-        for slot in table.live_slots() {
-            if mask.as_ref().is_some_and(|m| !m.get(slot)) {
-                continue;
-            }
-            keys.clear();
-            keys.extend(columns.iter().map(|&c| table.column(c).key(slot)));
-            if !seen.contains(keys.as_slice()) {
-                seen.insert(keys.as_slice().into());
-                if seen.len() > limit {
-                    return Err(ConfigError::TooManyGroups {
-                        groups: limit,
-                        megabytes: (limit * per_leaf) >> 20,
-                        limit_megabytes: MAX_GROUP_BYTES >> 20,
-                    });
-                }
-            }
-        }
-        Ok(())
     }
 
     /// Whether loads applied to a grouped view have grown its leaves' totals
@@ -1218,52 +1167,20 @@ impl View {
         let Kind::Grouped(g) = &self.kind else {
             return false;
         };
-        let per_leaf = 64
-            + g.measures
-                .iter()
-                .map(CompiledMeasure::leaf_bytes)
-                .sum::<usize>();
         let keys = g.split_rows.iter().filter(|&&rows| rows > 0).count();
-        g.nodes.len().saturating_mul(per_leaf) > MAX_GROUP_BYTES
+        g.nodes.len().saturating_mul(g.per_leaf()) > MAX_GROUP_BYTES
             || (keys + 1).saturating_mul(g.measures.len().max(1)) > MAX_COLUMNS
     }
 
-    /// Refuses column pivots that would produce more than [`MAX_COLUMNS`] data
-    /// columns, stopping as soon as the limit is passed.
-    fn check_column_limit(&self, table: &Table) -> Result<(), ConfigError> {
-        let Kind::Grouped(g) = &self.kind else {
-            return Ok(());
-        };
-        // The row total alone takes a column for each measure.
-        if g.measures.len() > MAX_COLUMNS {
-            return Err(ConfigError::TooManyColumns(g.measures.len(), MAX_COLUMNS));
-        }
-        if g.split_columns.is_empty() {
-            return Ok(());
-        }
-        let per_key = g.measures.len().max(1);
-        // The row total takes a key's columns too.
-        let limit = (MAX_COLUMNS / per_key).saturating_sub(1);
-        let mut seen: rustc_hash::FxHashSet<Box<[Key]>> = rustc_hash::FxHashSet::default();
-        let mut keys = Vec::with_capacity(g.split_columns.len());
-        let mask = mask(table, &self.filters);
-        for slot in table.live_slots() {
-            if mask.as_ref().is_some_and(|m| !m.get(slot)) {
-                continue;
+    /// Refuses a grouped view of more measures than [`MAX_COLUMNS`]: its row
+    /// total alone takes a column for each.
+    fn check_measure_columns(&self) -> Result<(), ConfigError> {
+        match &self.kind {
+            Kind::Grouped(g) if g.measures.len() > MAX_COLUMNS => {
+                Err(ConfigError::TooManyColumns(g.measures.len(), MAX_COLUMNS))
             }
-            keys.clear();
-            keys.extend(g.split_columns.iter().map(|&c| table.column(c).key(slot)));
-            if !seen.contains(keys.as_slice()) {
-                seen.insert(keys.as_slice().into());
-                if seen.len() > limit {
-                    return Err(ConfigError::TooManyColumns(
-                        (seen.len() + 1) * per_key,
-                        MAX_COLUMNS,
-                    ));
-                }
-            }
+            _ => Ok(()),
         }
-        Ok(())
     }
 
     /// The configuration.
@@ -1322,9 +1239,12 @@ impl View {
                         filter.prepare(table, false);
                     }
                     let mask = mask(table, &self.filters);
-                    grouped.build(table, &|slot: usize| {
-                        mask.as_ref().is_none_or(|m| m.get(slot))
-                    });
+                    let rows = mask
+                        .as_ref()
+                        .map_or_else(|| table.num_rows(), Bitmap::count_ones);
+                    let passes = |slot: usize| mask.as_ref().is_none_or(|m| m.get(slot));
+                    let built = grouped.build(table, &passes, rows, Limits::NONE);
+                    debug_assert!(built.is_ok(), "totals have one leaf and no limits");
                     grouped.invalidate();
                 }
                 flat.totals = totals;
@@ -1499,21 +1419,34 @@ impl View {
         for filter in &mut self.filters {
             filter.prepare(table, true);
         }
-        self.build(table);
+        let built = self.build(table, false);
+        debug_assert!(built.is_ok(), "a view rebuilt has no limits to pass");
     }
 
     /// Computes the view from the table, its filters prepared for it, as
-    /// compiling them prepares them.
-    fn build(&mut self, table: &Table) {
+    /// compiling them prepares them. A view `opening` has its orders compiled
+    /// for the table already, and a grouped one is refused, with its tree left
+    /// unfinished, as soon as it holds more leaves than [`MAX_GROUP_BYTES`]
+    /// allows or more column-pivot keys than [`MAX_COLUMNS`]: before any is
+    /// built, a grouping of a million rows by a near-unique column, such as a
+    /// trade id, with float sums would take more than a gigabyte, and past the
+    /// engine's 4 GB it traps. A view rebuilt after a load is not refused here:
+    /// the session asks [`View::over_limits`].
+    fn build(&mut self, table: &Table, opening: bool) -> Result<(), ConfigError> {
         self.load_version = table.load_version();
         let mask = {
             let _phase = crate::profile::span("filter");
             mask(table, &self.filters)
         };
         let passes = |slot: usize| mask.as_ref().is_none_or(|m| m.get(slot));
+        let rows = mask
+            .as_ref()
+            .map_or_else(|| table.num_rows(), Bitmap::count_ones);
         match &mut self.kind {
             Kind::Flat(flat) => {
-                flat.orders.refresh(table);
+                if !opening {
+                    flat.orders.refresh(table);
+                }
                 let sorted = {
                     let _phase = crate::profile::span("flat: sort");
                     crate::sort::sorted(table, &flat.sort, &flat.orders)
@@ -1526,7 +1459,8 @@ impl View {
                     }
                 };
                 if let Some(grouped) = &mut flat.totals {
-                    grouped.build(table, &passes);
+                    let built = grouped.build(table, &passes, rows, Limits::NONE);
+                    debug_assert!(built.is_ok(), "totals have one leaf and no limits");
                     grouped.invalidate();
                 }
                 if let Some(domains) = &mut flat.domains {
@@ -1534,11 +1468,28 @@ impl View {
                 }
             }
             Kind::Grouped(g) => {
-                g.orders.refresh(table);
-                g.build(table, &passes);
+                if !opening {
+                    g.orders.refresh(table);
+                }
+                let limits = if opening { g.limits() } else { Limits::NONE };
+                let built = g.build(table, &passes, rows, limits);
                 g.invalidate();
+                match built {
+                    Ok(()) => {}
+                    // A view of too many column keys is refused as such even
+                    // when its leaves passed their limit first, as it was when
+                    // the keys were counted first.
+                    Err(Exceeded::Leaves)
+                        if !g.split_columns.is_empty() && g.splits_exceed(table, &passes) =>
+                    {
+                        return Err(g.too_many_columns());
+                    }
+                    Err(Exceeded::Leaves) => return Err(g.too_many_groups()),
+                    Err(Exceeded::Splits) => return Err(g.too_many_columns()),
+                }
             }
         }
+        Ok(())
     }
 
     /// Applies a table change so that the view equals one rebuilt on the new table.
@@ -1573,6 +1524,7 @@ impl View {
         for s in pass_added {
             g.apply_row(current, s, 1);
         }
+        g.compact_splits();
         g.orders.refresh(table);
         g.invalidate();
     }
@@ -2227,22 +2179,51 @@ pub(crate) fn arrangement(key: &Key) -> (u8, i128) {
 
 type LeafMap = FxHashMap<Box<[Key]>, Cell>;
 
-/// What aggregating rows into leaf cells needs.
-struct Leaves<'a> {
-    measures: &'a [CompiledMeasure],
-    columns: &'a [usize],
-    table: &'a Table,
-    passes: &'a (dyn Fn(usize) -> bool + Sync),
+/// What a grouped view built more of than its limits allow: leaves past
+/// [`MAX_GROUP_BYTES`], or column-pivot keys past [`MAX_COLUMNS`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Exceeded {
+    Leaves,
+    Splits,
 }
 
-impl Leaves<'_> {
+/// The most leaves and column-pivot keys a grouped view builds.
+#[derive(Clone, Copy, Debug)]
+struct Limits {
+    leaves: usize,
+    splits: usize,
+}
+
+impl Limits {
+    /// No limit: a view rebuilt after a load, which the session checks with
+    /// [`View::over_limits`].
+    const NONE: Self = Self {
+        leaves: usize::MAX,
+        splits: usize::MAX,
+    };
+}
+
+/// What aggregating rows into leaf cells needs.
+struct Leaves<'a, 't> {
+    measures: &'a [CompiledMeasure],
+    columns: &'a [usize],
+    table: &'t Table,
+    passes: &'a (dyn Fn(usize) -> bool + Sync),
+    /// About how many rows pass, which the rows' cells reserve room for.
+    rows: usize,
+    /// The most cells it builds before it stops.
+    limit: usize,
+}
+
+impl Leaves<'_, '_> {
     fn keys(&self, slot: usize, keys: &mut Vec<Key>) {
         keys.clear();
         keys.extend(self.columns.iter().map(|&c| self.table.column(c).key(slot)));
     }
 
-    /// Adds the rows at `slots` that pass the filters into `cells`.
-    fn aggregate(&self, slots: impl Iterator<Item = usize>, cells: &mut LeafMap) {
+    /// Adds the rows at `slots` that pass the filters into `cells`, stopping
+    /// with `false` once the cells pass the limit.
+    fn aggregate(&self, slots: impl Iterator<Item = usize>, cells: &mut LeafMap) -> bool {
         let source = Source::Table(self.table);
         let mut keys = Vec::with_capacity(self.columns.len());
         let mut inputs = Vec::with_capacity(self.measures.len());
@@ -2255,16 +2236,21 @@ impl Leaves<'_> {
             if let Some(cell) = cells.get_mut(keys.as_slice()) {
                 cell.apply(self.measures, &inputs, 1);
             } else {
+                if cells.len() >= self.limit {
+                    return false;
+                }
                 let mut cell = Cell::new(self.measures, true);
                 cell.apply(self.measures, &inputs, 1);
                 cells.insert(keys.as_slice().into(), cell);
             }
         }
+        true
     }
 
     /// The cells of the rows that pass the filters, each with its packed key,
-    /// finding each row's cell by that key, unordered.
-    fn packed(&self, keyer: &LeafKeyer<'_>) -> (Vec<u64>, Vec<Cell>) {
+    /// finding each row's cell by that key, unordered; `None` once they pass
+    /// the limit.
+    fn packed(&self, keyer: &LeafKeyer<'_>) -> Option<(Vec<u64>, Vec<Cell>)> {
         if let Some(tallies) = self
             .measures
             .iter()
@@ -2284,37 +2270,54 @@ impl Leaves<'_> {
             }
             let key = keyer.pack(slot);
             fill_inputs(self.measures, source, slot, &mut inputs);
-            let at = *index.entry(key).or_insert_with(|| {
-                packed.push(key);
-                found.push(Cell::new(self.measures, true));
-                // A table's slots, and so its cells, stay below 2^32.
-                (found.len() - 1) as u32
-            });
+            let at = match index.get(&key) {
+                Some(&at) => at,
+                None => {
+                    if packed.len() >= self.limit {
+                        return None;
+                    }
+                    packed.push(key);
+                    found.push(Cell::new(self.measures, true));
+                    // A table's slots, and so its cells, stay below 2^32.
+                    let at = (found.len() - 1) as u32;
+                    index.insert(key, at);
+                    at
+                }
+            };
             found[at as usize].apply(self.measures, &inputs, 1);
         }
-        (packed, found)
+        Some((packed, found))
     }
 
     /// As [`Leaves::packed`], for measures that each add up in flat arrays: the
     /// rows are given their cells first, then each measure adds its column into an
     /// array indexed by cell in a loop of its own, so that a row touches a few
     /// small arrays, not a cell's states on the heap.
-    fn tallied(&self, keyer: &LeafKeyer<'_>, tallies: &[Tally]) -> (Vec<u64>, Vec<Cell>) {
+    fn tallied(&self, keyer: &LeafKeyer<'_>, tallies: &[Tally]) -> Option<(Vec<u64>, Vec<Cell>)> {
         let mut index: FxHashMap<u64, u32> = FxHashMap::default();
         let mut packed = Vec::new();
-        let mut rows: Vec<(u32, u32)> = Vec::new();
+        let mut rows: Vec<(u32, u32)> = Vec::with_capacity(self.rows);
         for slot in self.table.live_slots() {
             if !(self.passes)(slot) {
                 continue;
             }
             let key = keyer.pack(slot);
-            let at = *index.entry(key).or_insert_with(|| {
-                packed.push(key);
-                // A table's slots, and so its cells, stay below 2^32.
-                (packed.len() - 1) as u32
-            });
+            let at = match index.get(&key) {
+                Some(&at) => at,
+                None => {
+                    if packed.len() >= self.limit {
+                        return None;
+                    }
+                    packed.push(key);
+                    // A table's slots, and so its cells, stay below 2^32.
+                    let at = (packed.len() - 1) as u32;
+                    index.insert(key, at);
+                    at
+                }
+            };
             rows.push((slot as u32, at));
         }
+        drop(index);
         let mut counts = vec![0i64; packed.len()];
         for &(_, at) in &rows {
             counts[at as usize] += 1;
@@ -2323,6 +2326,7 @@ impl Leaves<'_> {
             .iter()
             .map(|tally| tally_states(self.table, *tally, &rows, &counts).into_iter())
             .collect();
+        drop(rows);
         let cells = counts
             .into_iter()
             .map(|rows| {
@@ -2336,7 +2340,7 @@ impl Leaves<'_> {
                 cell
             })
             .collect();
-        (packed, cells)
+        Some((packed, cells))
     }
 
     /// Whether the first rows hold at most [`FEW_LEAVES`] distinct keys.
@@ -2356,17 +2360,19 @@ impl Leaves<'_> {
     }
 
     /// Every task aggregates its own chunks; the cells are merged pairwise.
+    /// `None` once a task's cells pass the limit.
     #[cfg(not(target_arch = "wasm32"))]
-    fn merged(&self, chunks: Vec<Range<usize>>) -> LeafMap {
+    fn merged(&self, chunks: Vec<Range<usize>>) -> Option<LeafMap> {
         use rayon::iter::{IntoParallelIterator, ParallelIterator};
         chunks
             .into_par_iter()
             .map(|range| {
                 let mut cells = LeafMap::default();
-                self.aggregate(self.table.live_slots_in(range), &mut cells);
-                cells
+                self.aggregate(self.table.live_slots_in(range), &mut cells)
+                    .then_some(cells)
             })
-            .reduce_with(|mut a, b| {
+            .reduce_with(|a, b| {
+                let (mut a, b) = (a?, b?);
                 for (keys, cell) in b {
                     match a.get_mut(&keys) {
                         Some(into) => into.merge(&cell),
@@ -2375,15 +2381,16 @@ impl Leaves<'_> {
                         }
                     }
                 }
-                a
+                Some(a)
             })
-            .unwrap_or_default()
+            .unwrap_or_else(|| Some(LeafMap::default()))
     }
 
     /// Rows are sorted into partitions by key, and each partition is aggregated
-    /// by one task, so every cell is built once.
+    /// by one task, so every cell is built once. `None` once a partition's
+    /// cells pass the limit.
     #[cfg(not(target_arch = "wasm32"))]
-    fn partitioned(&self, chunks: Vec<Range<usize>>) -> Vec<LeafMap> {
+    fn partitioned(&self, chunks: Vec<Range<usize>>) -> Option<Vec<LeafMap>> {
         let sorted: Vec<Vec<Vec<u32>>> = map_ordered(chunks, |range| {
             let mut parts = vec![Vec::new(); PARTITIONS];
             let mut keys = Vec::with_capacity(self.columns.len());
@@ -2402,9 +2409,10 @@ impl Leaves<'_> {
                 .iter()
                 .flat_map(|chunk| chunk[p].iter().map(|&s| s as usize));
             // Every slot here passed the filters already; checking again is cheap.
-            self.aggregate(slots, &mut cells);
-            cells
+            self.aggregate(slots, &mut cells).then_some(cells)
         })
+        .into_iter()
+        .collect()
     }
 }
 
@@ -2424,86 +2432,89 @@ fn tally_states(table: &Table, tally: Tally, rows: &[(u32, u32)], counts: &[i64]
         }
         Tally::Exact { of } => {
             let column = table.column(of);
-            let mut sums = vec![i256::ZERO; counts.len()];
             let mut ns = vec![0i64; counts.len()];
-            let mut add = |at: u32, x: i128| {
-                let at = at as usize;
-                sums[at] = sums[at].wrapping_add(i256::from_i128(x));
-                ns[at] += 1;
+            // Fewer than 2^32 values of 64 bits each sum within 96 bits, so
+            // an i128 holds the sum of every row of a word-wide column.
+            let narrow = |values: &[i64], ns: &mut [i64]| {
+                let mut sums = vec![0i128; counts.len()];
+                for &(slot, at) in rows {
+                    if column.valid.get(slot as usize) {
+                        sums[at as usize] += i128::from(values[slot as usize]);
+                        ns[at as usize] += 1;
+                    }
+                }
+                sums
             };
             match &column.values {
-                Values::Int64(values) => {
-                    for &(slot, at) in rows {
-                        if column.valid.get(slot as usize) {
-                            add(at, i128::from(values[slot as usize]));
-                        }
-                    }
-                }
-                Values::Decimal(Decimals::Narrow(values)) => {
-                    for &(slot, at) in rows {
-                        if column.valid.get(slot as usize) {
-                            add(at, i128::from(values[slot as usize]));
-                        }
-                    }
+                Values::Int64(values) | Values::Decimal(Decimals::Narrow(values)) => {
+                    let sums = narrow(values, &mut ns);
+                    sums.into_iter()
+                        .zip(ns)
+                        .map(|(sum, n)| State::exact_narrow(sum, n))
+                        .collect()
                 }
                 Values::Decimal(Decimals::Wide(values)) => {
+                    let mut sums = vec![i256::ZERO; counts.len()];
                     for &(slot, at) in rows {
                         if column.valid.get(slot as usize) {
-                            add(at, values[slot as usize]);
+                            let at = at as usize;
+                            sums[at] =
+                                sums[at].wrapping_add(i256::from_i128(values[slot as usize]));
+                            ns[at] += 1;
                         }
                     }
+                    sums.into_iter()
+                        .zip(ns)
+                        .map(|(sum, n)| State::exact(sum, n))
+                        .collect()
                 }
                 _ => unreachable!("an exact sum's column is an integer or a decimal"),
             }
-            sums.into_iter()
-                .zip(ns)
-                .map(|(sum, n)| State::Exact {
-                    sum,
-                    squares: i256::ZERO,
-                    n,
-                    huge: 0,
-                })
-                .collect()
         }
     }
 }
 
-/// One cell for every distinct key over `columns` among the rows `passes`
-/// accepts, with the keys, sorted by [`arrangement`] key by key.
-fn leaf_cells(
-    measures: &[CompiledMeasure],
-    columns: &[usize],
-    table: &Table,
-    passes: &(dyn Fn(usize) -> bool + Sync),
-) -> Vec<(Box<[Key]>, Cell)> {
-    let leaves = Leaves {
-        measures,
-        columns,
-        table,
-        passes,
-    };
+/// The leaf cells a grouped view builds its tree from.
+enum LeafCells<'a> {
+    /// Each cell with its packed key, and the order of the cells that sorts
+    /// their keys.
+    Packed {
+        keyer: LeafKeyer<'a>,
+        packed: Vec<u64>,
+        cells: Vec<Cell>,
+        order: Vec<u32>,
+    },
+    /// Each cell with its keys, sorted by them.
+    Boxed(Vec<(Box<[Key]>, Cell)>),
+}
+
+/// One cell for every distinct key over `columns` among the rows `leaves`
+/// accepts, with the keys, sorted by [`arrangement`] key by key; or
+/// [`Exceeded::Leaves`] once there are more than its limit.
+fn leaf_cells<'t>(leaves: &Leaves<'_, 't>) -> Result<LeafCells<'t>, Exceeded> {
+    let (columns, table) = (leaves.columns, leaves.table);
     let aggregating = crate::profile::span("pivot: aggregate");
     if let Some(keyer) = LeafKeyer::new(table, columns) {
         // One pass finds every cell by its packed key, which sorts as the keys do.
-        let (packed, cells) = leaves.packed(&keyer);
+        let (packed, cells) = leaves.packed(&keyer).ok_or(Exceeded::Leaves)?;
         drop(aggregating);
         let _phase = crate::profile::span("pivot: leaf sort");
         let mut order: Vec<u32> = (0..packed.len() as u32).collect();
         order.sort_unstable_by_key(|&i| packed[i as usize]);
-        let mut cells: Vec<Option<Cell>> = cells.into_iter().map(Some).collect();
-        return order
-            .into_iter()
-            .filter_map(|i| {
-                let cell = cells[i as usize].take()?;
-                Some((keyer.unpack(packed[i as usize]), cell))
-            })
-            .collect();
+        return Ok(LeafCells::Packed {
+            keyer,
+            packed,
+            cells,
+            order,
+        });
     }
     // WebAssembly runs on one thread, so one pass over the rows does it.
     #[cfg(target_arch = "wasm32")]
     let maps = {
         let mut cells = LeafMap::default();
-        leaves.aggregate(table.live_slots(), &mut cells);
+        if !leaves.aggregate(table.live_slots(), &mut cells) {
+            return Err(Exceeded::Leaves);
+        }
         vec![cells]
     };
     #[cfg(not(target_arch = "wasm32"))]
@@ -2514,11 +2525,14 @@ fn leaf_cells(
             .map(|start| start..(start + BUILD_CHUNK).min(slots))
             .collect();
         if u32::try_from(slots).is_err() || leaves.few() {
-            vec![leaves.merged(chunks)]
+            vec![leaves.merged(chunks).ok_or(Exceeded::Leaves)?]
         } else {
-            leaves.partitioned(chunks)
+            leaves.partitioned(chunks).ok_or(Exceeded::Leaves)?
         }
     };
+    if maps.iter().map(LeafMap::len).sum::<usize>() > leaves.limit {
+        return Err(Exceeded::Leaves);
+    }
     let mut cells: Vec<(Box<[Key]>, Cell)> = maps.into_iter().flatten().collect();
     drop(aggregating);
     let _phase = crate::profile::span("pivot: leaf sort");
@@ -2532,7 +2546,7 @@ fn leaf_cells(
     }
     #[cfg(target_arch = "wasm32")]
     cells.sort_unstable_by(order);
-    cells
+    Ok(LeafCells::Boxed(cells))
 }
 
 impl Grouped {
@@ -2618,6 +2632,44 @@ impl Grouped {
         self.child_orders.get_mut().clear();
     }
 
+    /// Forgets the column-pivot keys no row has any more, once they outnumber
+    /// those that some row has, so that loads which bring new keys, such as each
+    /// day's date, do not keep every key they ever brought. The keys left are
+    /// numbered again in the order they were, and every cell follows them.
+    fn compact_splits(&mut self) {
+        let live = self.split_rows.iter().filter(|&&rows| rows != 0).count();
+        let dead = self.split_rows.len() - live;
+        if dead <= live.max(SPLITS_KEPT_DEAD) {
+            return;
+        }
+        let mut renumbered = vec![u32::MAX; self.split_rows.len()];
+        let mut next = 0;
+        for (number, &rows) in renumbered.iter_mut().zip(&self.split_rows) {
+            if rows != 0 {
+                *number = next;
+                next += 1;
+            }
+        }
+        // A cell of a key no row has holds no rows, and was removed with its
+        // last row.
+        for node in self.nodes.iter_mut().flatten() {
+            node.split.0.retain_mut(|(id, _)| {
+                *id = renumbered[*id as usize];
+                *id != u32::MAX
+            });
+        }
+        let keys = std::mem::take(&mut self.split_keys);
+        let rows = std::mem::take(&mut self.split_rows);
+        self.split_ids.clear();
+        for (keys, rows) in keys.into_iter().zip(rows).filter(|(_, rows)| *rows != 0) {
+            self.split_ids
+                .insert(keys.clone(), self.split_keys.len() as u32);
+            self.split_keys.push(keys);
+            self.split_rows.push(rows);
+        }
+        self.split_ids.shrink_to_fit();
+    }
+
     /// The id of a column-pivot key, assigned on first sight.
     fn split_id(&mut self, keys: &[Key]) -> u32 {
         if let Some(&id) = self.split_ids.get(keys) {
@@ -2631,6 +2683,37 @@ impl Grouped {
         id
     }
 
+    /// The leaf child of `node` with `key`, whose total is `cell`: created with
+    /// it, so that no empty cell is made only to be replaced, or if it exists,
+    /// given it.
+    fn leaf_child(&mut self, node: u32, key: Key, cell: Cell) -> u32 {
+        if let Some(&child) = self.node(node).children.get(&key) {
+            self.node_mut(child).total = cell;
+            return child;
+        }
+        let depth = self.node(node).depth + 1;
+        let leaf = Node {
+            key,
+            depth,
+            parent: node,
+            children: FxHashMap::default(),
+            total: cell,
+            split: Splits::default(),
+        };
+        let child = match self.free.pop() {
+            Some(id) => {
+                self.nodes[id as usize] = Some(leaf);
+                id
+            }
+            None => {
+                self.nodes.push(Some(leaf));
+                (self.nodes.len() - 1) as u32
+            }
+        };
+        self.node_mut(node).children.insert(key, child);
+        child
+    }
+
     /// The child of `node` with `key`, created if there is none.
     fn child(&mut self, node: u32, key: Key) -> u32 {
         if let Some(&child) = self.node(node).children.get(&key) {
@@ -2642,18 +2725,95 @@ impl Grouped {
         child
     }
 
+    /// Bytes a leaf takes, about: its node and its measures' states.
+    fn per_leaf(&self) -> usize {
+        64 + self
+            .measures
+            .iter()
+            .map(CompiledMeasure::leaf_bytes)
+            .sum::<usize>()
+    }
+
+    /// The most leaves and column-pivot keys the view may build.
+    fn limits(&self) -> Limits {
+        Limits {
+            leaves: MAX_GROUP_BYTES / self.per_leaf(),
+            splits: if self.split_columns.is_empty() {
+                usize::MAX
+            } else {
+                // The row total takes a key's columns too.
+                (MAX_COLUMNS / self.measures.len().max(1)).saturating_sub(1)
+            },
+        }
+    }
+
+    /// The error for more leaves than [`Grouped::limits`] allows.
+    fn too_many_groups(&self) -> ConfigError {
+        let per_leaf = self.per_leaf();
+        let limit = MAX_GROUP_BYTES / per_leaf;
+        ConfigError::TooManyGroups {
+            groups: limit,
+            megabytes: (limit * per_leaf) >> 20,
+            limit_megabytes: MAX_GROUP_BYTES >> 20,
+        }
+    }
+
+    /// The error for more column-pivot keys than [`Grouped::limits`] allows,
+    /// counted to one past the limit.
+    fn too_many_columns(&self) -> ConfigError {
+        let per_key = self.measures.len().max(1);
+        let limit = (MAX_COLUMNS / per_key).saturating_sub(1);
+        ConfigError::TooManyColumns((limit + 2) * per_key, MAX_COLUMNS)
+    }
+
+    /// Whether the rows `passes` accepts hold more column-pivot keys than the
+    /// limit, counting them only as far as that.
+    fn splits_exceed(&self, table: &Table, passes: &dyn Fn(usize) -> bool) -> bool {
+        let limit = self.limits().splits;
+        let mut seen: rustc_hash::FxHashSet<Box<[Key]>> = rustc_hash::FxHashSet::default();
+        let mut keys = Vec::with_capacity(self.split_columns.len());
+        for slot in table.live_slots() {
+            if !passes(slot) {
+                continue;
+            }
+            keys.clear();
+            keys.extend(
+                self.split_columns
+                    .iter()
+                    .map(|&c| table.column(c).key(slot)),
+            );
+            if !seen.contains(keys.as_slice()) {
+                seen.insert(keys.as_slice().into());
+                if seen.len() > limit {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     /// Builds the tree from the rows of `table` that `passes` accepts.
     ///
     /// Rows go into one cell per leaf group and column-pivot key, built in
     /// parallel over hash partitions of those keys so that each cell has one
     /// owner. Each node then merges once into its parent, children first. Every
     /// state merges exactly, so the tree equals the one adding the rows one by
-    /// one, in any order, would give.
-    fn build(&mut self, table: &Table, passes: &(dyn Fn(usize) -> bool + Sync)) {
+    /// one, in any order, would give. It stops as soon as it holds more leaves
+    /// or column-pivot keys than `limits` allows, leaving the tree unfinished.
+    /// `rows` is about how many rows pass.
+    fn build(
+        &mut self,
+        table: &Table,
+        passes: &(dyn Fn(usize) -> bool + Sync),
+        rows: usize,
+        limits: Limits,
+    ) -> Result<(), Exceeded> {
         self.nodes.clear();
         self.free.clear();
         self.split_ids.clear();
+        self.split_ids.shrink_to_fit();
         self.split_keys.clear();
+        self.split_keys.shrink_to_fit();
         self.split_rows.clear();
         self.alloc(Key::Null, 0, NO_PARENT);
         let columns: Vec<usize> = self
@@ -2662,36 +2822,42 @@ impl Grouped {
             .chain(&self.split_columns)
             .copied()
             .collect();
-        let levels = self.levels();
-        let pivoted = !self.split_columns.is_empty();
+        let leaves = Leaves {
+            measures: &self.measures,
+            columns: &columns,
+            table,
+            passes,
+            rows,
+            limit: limits.leaves,
+        };
+        let leaves = leaf_cells(&leaves)?;
+        let building = crate::profile::span("pivot: tree build");
         // Sorted by their keys, leaves sharing a path come together, so only the
         // levels that change from one leaf to the next need looking up.
-        let mut path: Vec<u32> = vec![0];
-        let mut previous: Option<Box<[Key]>> = None;
-        let leaves = leaf_cells(&self.measures, &columns, table, passes);
-        let building = crate::profile::span("pivot: tree build");
-        for (keys, cell) in leaves {
-            let (group, split) = keys.split_at(levels);
-            let shared = previous.as_ref().map_or(0, |p| {
-                p.iter().zip(group).take_while(|(a, b)| a == b).count()
-            });
-            path.truncate(shared + 1);
-            for &key in &group[path.len() - 1..] {
-                let parent = *path.last().expect("the root");
-                path.push(self.child(parent, key));
+        let mut placing = Placing {
+            path: vec![0],
+            previous: Vec::with_capacity(self.levels()),
+            first: true,
+        };
+        match leaves {
+            LeafCells::Packed {
+                keyer,
+                packed,
+                mut cells,
+                order,
+            } => {
+                let mut keys = Vec::with_capacity(columns.len());
+                for i in order {
+                    keyer.unpack_into(packed[i as usize], &mut keys);
+                    let cell = std::mem::take(&mut cells[i as usize]);
+                    self.place_leaf(&keys, cell, &mut placing, limits)?;
+                }
             }
-            let node = *path.last().expect("the root");
-            if pivoted {
-                let s = self.split_id(split);
-                self.split_rows[s as usize] += cell.rows;
-                let leaf = self.node_mut(node);
-                leaf.total.merge(&cell);
-                leaf.split.put(s, cell);
-            } else {
-                // Without a column pivot, each leaf group has exactly one cell.
-                self.node_mut(node).total = cell;
+            LeafCells::Boxed(cells) => {
+                for (keys, cell) in cells {
+                    self.place_leaf(&keys, cell, &mut placing, limits)?;
+                }
             }
-            previous = Some(keys);
         }
         drop(building);
         let _phase = crate::profile::span("pivot: merge");
@@ -2711,6 +2877,64 @@ impl Grouped {
                     .merge(cell);
             }
         }
+        Ok(())
+    }
+
+    /// Puts one leaf's cell into the tree: `keys` are its group keys, then its
+    /// column-pivot keys. Leaves come sorted by their keys.
+    fn place_leaf(
+        &mut self,
+        keys: &[Key],
+        cell: Cell,
+        placing: &mut Placing,
+        limits: Limits,
+    ) -> Result<(), Exceeded> {
+        let levels = self.levels();
+        let (group, split) = keys.split_at(levels);
+        let shared = if placing.first {
+            0
+        } else {
+            placing
+                .previous
+                .iter()
+                .zip(group)
+                .take_while(|(a, b)| a == b)
+                .count()
+        };
+        let path = &mut placing.path;
+        path.truncate(shared + 1);
+        let pivoted = !self.split_columns.is_empty();
+        let mut cell = Some(cell);
+        for (level, &key) in group.iter().enumerate().skip(path.len() - 1) {
+            let parent = *path.last().expect("the root");
+            // Without a column pivot, each leaf group has exactly one cell,
+            // which becomes its node's total.
+            let child = match cell.take_if(|_| !pivoted && level + 1 == levels) {
+                Some(leaf) => self.leaf_child(parent, key, leaf),
+                None => self.child(parent, key),
+            };
+            path.push(child);
+        }
+        let node = *path.last().expect("the root");
+        if let Some(cell) = cell {
+            if pivoted {
+                let s = self.split_id(split);
+                if self.split_keys.len() > limits.splits {
+                    return Err(Exceeded::Splits);
+                }
+                self.split_rows[s as usize] += cell.rows;
+                let leaf = self.node_mut(node);
+                leaf.total.merge(&cell);
+                leaf.split.put(s, cell);
+            } else {
+                // A view with no levels: the root is its one leaf.
+                self.node_mut(node).total = cell;
+            }
+        }
+        placing.previous.clear();
+        placing.previous.extend_from_slice(group);
+        placing.first = false;
+        Ok(())
     }
 
     fn apply_row(&mut self, source: Source<'_>, row: usize, sign: i64) {
@@ -3862,5 +4086,79 @@ fn values_to_arrow(
             (scalars_to_arrow(&ty, &scalars), ty.to_arrow())
         }
         _ => (floats(values), DataType::Float64),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use arrow_array::{ArrayRef, Float64Array, Int64Array, RecordBatch, StringArray};
+    use arrow_schema::{DataType, Field, Schema};
+
+    use super::*;
+    use crate::table::TableOptions;
+
+    /// Ten positions keyed by id, each on the day `load` names, with a price.
+    fn day(load: usize) -> RecordBatch {
+        let schema = Arc::new(Schema::new(vec![
+            Field::new("id", DataType::Int64, false),
+            Field::new("day", DataType::Utf8, false),
+            Field::new("price", DataType::Float64, true),
+        ]));
+        RecordBatch::try_new(
+            schema,
+            vec![
+                Arc::new(Int64Array::from_iter_values(0..10)) as ArrayRef,
+                Arc::new(StringArray::from_iter_values(
+                    (0..10).map(|i| format!("D{}", load + i % 2)),
+                )),
+                Arc::new(Float64Array::from_iter_values((0..10).map(f64::from))),
+            ],
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn column_keys_no_row_has_are_forgotten_as_loads_bring_new_ones() {
+        let mut table = Table::new(
+            &day(0).schema(),
+            TableOptions {
+                primary_key: Some("id".into()),
+                ..TableOptions::default()
+            },
+        )
+        .unwrap();
+        table.load(&[day(0)]).unwrap();
+        let config = ViewConfig {
+            split_by: vec!["day".into()],
+            measures: vec![Measure::new(Aggregate::Sum, "price")],
+            ..ViewConfig::default()
+        };
+        let mut view = View::new(&table, config.clone()).unwrap();
+        for load in 1..400 {
+            let (_, change) = table.load(&[day(load)]).unwrap();
+            view.apply(&table, &change);
+            let Kind::Grouped(g) = &view.kind else {
+                unreachable!()
+            };
+            assert!(
+                g.split_keys.len() <= 2 + 2 * SPLITS_KEPT_DEAD,
+                "load {load}"
+            );
+            assert_eq!(g.split_ids.len(), g.split_keys.len());
+            if load % 97 == 0 {
+                let mut fresh = View::new(&table, config.clone()).unwrap();
+                // Cells come in the order of their keys' ids, which differ.
+                let sorted = |v: &mut View| {
+                    let mut cells = v.cells(&table);
+                    cells.sort_by_key(|c| format!("{:?}", (&c.path, &c.split)));
+                    cells
+                };
+                assert_eq!(sorted(&mut view), sorted(&mut fresh), "load {load}");
+                let columns = view.num_columns(&table);
+                assert_eq!(columns, fresh.num_columns(&table));
+                let frame = |v: &mut View| v.window(&table, 0..1, 0..columns).batch;
+                assert_eq!(frame(&mut view), frame(&mut fresh), "load {load}");
+            }
+        }
     }
 }
