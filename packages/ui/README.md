@@ -1735,7 +1735,9 @@ const shown = filterRows(trades, {
   Clear all clears every filter in one entry.
 - **The rows.** `filterRows` keeps the rows every active filter keeps; each of `fields` reads its filter's field from
   a row: text, or a list of texts, for `text`; the option's value for a choice; a `Temporal.PlainDate` or ISO 8601
-  text for a range of days; a number for a range of numbers. A field with no value passes no active filter. Rows an
+  text for a range of days; a number for a range of numbers. The types hold each to its kind, `FilterCellOf`, so
+  `(row) => String(row.par)` for a range of numbers does not compile. A field with no value, `null` or `undefined`,
+  passes no active filter. Rows an
   API filters are filtered there: send it `filters.values`.
 - **Saved views and tables.** `filters.values` is a `FilterValues`, plain JSON with dates as ISO 8601 text, which a
   saved view stores as it is; `filters.setAll(view)` restores one in one history entry, clearing the filters it leaves
@@ -2155,6 +2157,10 @@ sifma.day(Temporal.PlainDate.from("2026-11-27")); // an early close at 14:00, "A
 A trade dated on a closed day is moved to the next business day before its cycle is counted, so a Saturday's trade
 settles T+0 on Monday and T+1 on Tuesday. `relativeTime` counts a day on and more by New York's calendar, "yesterday"
 for any time the day before, and `isStale` counts a threshold of weeks or months on it (`timeZone` for another).
+
+Every option of `@basis/ui/dates`, `/numbers` and `/utils`, and of `createFormatter`'s format, takes `undefined` for
+its default, as the components' props do, so an optional prop passes straight through under
+`exactOptionalPropertyTypes`: `settlementDate(tradeDate, { calendar, days })` with either `undefined`.
 
 Each calendar is its rules plus a dated list of exceptions, each with the notice behind it, since markets close on days
 no rule foresees. `publishedThrough` is the last year the publisher

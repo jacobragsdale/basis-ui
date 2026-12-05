@@ -79,7 +79,7 @@ function tenorText(tenor: Tenor): string {
 
 interface AddTenorOptions {
   /** Keep a date on the last day of its month on the last day of the month reached. Off by default. */
-  readonly endOfMonth?: boolean;
+  readonly endOfMonth?: boolean | undefined;
 }
 
 /** The date `tenor` after `date`, by the month-end rules this module states; `endOfMonth` is off by default. */

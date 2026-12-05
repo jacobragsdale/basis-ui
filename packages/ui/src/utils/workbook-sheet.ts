@@ -18,7 +18,7 @@ interface SheetRecord {
   readonly fields: readonly string[];
   /** Why a cell holds nothing a schema can read, by its index in `fields`: an Excel error such as `#N/A`, or a
    * formula Excel never calculated. Absent when no cell has a problem. */
-  readonly problems?: ReadonlyMap<number, string>;
+  readonly problems?: ReadonlyMap<number, string> | undefined;
 }
 
 /** What reading a sheet's cells needs from the rest of the workbook. */
@@ -41,7 +41,7 @@ interface CellContent {
 /** A cell's text, and why it holds nothing to read, when it does not. */
 interface CellResult {
   readonly text: string;
-  readonly problem?: string;
+  readonly problem?: string | undefined;
 }
 
 /** How many fields the sheet's records hold so far, and how many of its cells hold something: a row's empty columns

@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- `filterRows`' `fields` are typed by each filter's kind, `FilterCellOf`: a number range's field gives a number, a
+  date range's a `Temporal.PlainDate` or ISO 8601 text, and the rest text or a list of texts, each or `null` or
+  `undefined`. A field that gave another kind's value, such as a number range's `String(row.par)`, matched nothing.
+  What to do: where `vp check` now fails on a field, give the value its kind compares, such as `row.par` itself.
+
 - `RadioGroup`, `ToggleGroup`, `Tabs`, `Slider` and the radio groups of `DropdownMenu`, `ContextMenu` and `Menubar`
   take one value type, as `Select` does, so `value`, `defaultValue`, `onValueChange` and an item typed with it
   agree, where Base UI's props took any value. A radio group's, a tab's and a toggle's values are text, a slider
@@ -17,6 +22,10 @@ anything of an app.
   What to do: drop the `unknown` annotations and `typeof` checks in their handlers, which `vp check` may now call
   unnecessary; give a handler of `Tabs` a `null` case; and write a radio's, a tab's or a menu option's number value
   as text.
+
+- The options of `@basis/ui/dates`, `/numbers` and `/utils`, and `createFormatter`'s format, take `undefined` for an
+  option left to its default, as the components' props do, so an optional prop passes straight through under
+  `exactOptionalPropertyTypes`, as in `settlementDate(tradeDate, { calendar, days })`.
 
 - The default theme's look is refreshed. Its grey is calmer, a faint cool tint rather than a slate, and its light page
   sits a clear step below the white cards on it. The brand is an ink blue, less saturated than before. The sidebar

@@ -6,7 +6,7 @@ import type { CalendarOption } from "./business-days.ts";
 
 interface SettlementOptions extends CalendarOption {
   /** Business days from the trade date to settlement: 0 for same-day, 1 (the default) for T+1, 2 for T+2. */
-  readonly days?: number;
+  readonly days?: number | undefined;
 }
 
 /** The date a trade made on `tradeDate` settles: `days` business days later on the calendar. A trade dated on a day
@@ -21,9 +21,8 @@ function settlementDate(
       `A settlement cycle is a whole number of days, 0 or more, not ${String(days)}.`,
     );
   }
-  const options = calendar === undefined ? {} : { calendar };
-  const traded = businessDayOnOrAfter(tradeDate, options);
-  return days === 0 ? traded : addBusinessDays(traded, days, options);
+  const traded = businessDayOnOrAfter(tradeDate, { calendar });
+  return days === 0 ? traded : addBusinessDays(traded, days, { calendar });
 }
 
 export { settlementDate };

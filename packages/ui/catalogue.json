@@ -26882,6 +26882,14 @@
       "purpose": "What a field of a row gives a filter: its text, its option's value or values, a date, or a number."
     },
     {
+      "definition": "TDefinition extends { readonly kind: \"numberRange\"; } ? number | null | undefined : TDefinition extends { readonly kind: \"dateRange\" } ? Temporal.PlainDate | string | null | undefined : string | readonly string[] | null | undefined",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FilterCellOf",
+      "parameters": "<TDefinition extends FilterDefinition>",
+      "purpose": "What a field of a row gives a filter of its kind, `null` or `undefined` where it holds none: a number range's field a number, never its text; a date range's a `Temporal.PlainDate` or ISO 8601 text, a date's or an instant's; and a text, choice or several choices' field its text, or a list of texts."
+    },
+    {
       "definition": "| TextFilter | ChoiceFilter | MultiChoiceFilter | DateRangeFilter | NumberRangeFilter",
       "fields": [
         {
@@ -26952,12 +26960,12 @@
       "purpose": "A page's filters by name; each name is a search parameter of the page's address, in the order the bar shows them."
     },
     {
-      "definition": "{ readonly [TName in keyof TFilters]: (row: TRow) => FilterCell; }",
+      "definition": "{ readonly [TName in keyof TFilters]: (row: TRow) => FilterCellOf<TFilters[TName]>; }",
       "exported": true,
       "module": "@basis/ui",
       "name": "FilterFields",
       "parameters": "<TRow, TFilters extends FilterDefinitions>",
-      "purpose": "How each filter reads its field from a row, by the filter's name."
+      "purpose": "How each filter reads its field from a row, by the filter's name, giving what its kind compares."
     },
     {
       "definition": "| TValue | { readonly value: TValue; readonly label: string }",
@@ -27108,61 +27116,61 @@
           "description": "Digits after the decimal point. The default is a decimal's scale, 0 for integers, 1 when abbreviating, 2 for a percentage, and 2 for doubles.",
           "name": "decimals",
           "optional": true,
-          "type": "number | null"
+          "type": "number | null | undefined"
         },
         {
           "description": "Group thousands with commas; the default is yes.",
           "name": "thousands",
           "optional": true,
-          "type": "boolean | null"
+          "type": "boolean | null | undefined"
         },
         {
           "description": "Multiply by 100 and append `%`.",
           "name": "percent",
           "optional": true,
-          "type": "boolean"
+          "type": "boolean | undefined"
         },
         {
           "description": "Divide by a thousand, million or billion and append the suffix.",
           "name": "abbreviate",
           "optional": true,
-          "type": "Abbreviation | null"
+          "type": "Abbreviation | null | undefined"
         },
         {
           "description": "How the abbreviation is written; `amount` unless set.",
           "name": "suffixes",
           "optional": true,
-          "type": "SuffixStyle"
+          "type": "SuffixStyle | undefined"
         },
         {
           "description": "Show a rate, a fraction, in basis points: multiply by 10,000 and append ` bp`, so 0.0025 is `25 bp`.",
           "name": "bps",
           "optional": true,
-          "type": "boolean"
+          "type": "boolean | undefined"
         },
         {
           "description": "Show a price in 32nds, `99-16+`, to this finest step. Decimals and thousands do not apply.",
           "name": "thirtySeconds",
           "optional": true,
-          "type": "ThirtySecondsPrecision | null"
+          "type": "ThirtySecondsPrecision | null | undefined"
         },
         {
           "description": "",
           "name": "negative",
           "optional": true,
-          "type": "Negative"
+          "type": "Negative | undefined"
         },
         {
           "description": "The IANA zone instants are shown in.",
           "name": "zone",
           "optional": true,
-          "type": "string | null"
+          "type": "string | null | undefined"
         },
         {
           "description": "",
           "name": "precision",
           "optional": true,
-          "type": "TimePrecision"
+          "type": "TimePrecision | undefined"
         }
       ],
       "exported": true,
@@ -28999,7 +29007,7 @@
           "description": "Keep a date on the last day of its month on the last day of the month reached. Off by default.",
           "name": "endOfMonth",
           "optional": true,
-          "type": "boolean"
+          "type": "boolean | undefined"
         }
       ],
       "exported": true,
@@ -29013,13 +29021,13 @@
           "description": "The instant to measure from; now by default.",
           "name": "now",
           "optional": true,
-          "type": "Temporal.Instant"
+          "type": "Temporal.Instant | undefined"
         },
         {
           "description": "The zone whose calendar counts days, weeks and months, America/New_York, the display zone, by default.",
           "name": "timeZone",
           "optional": true,
-          "type": "string"
+          "type": "string | undefined"
         }
       ],
       "exported": true,
@@ -29122,7 +29130,7 @@
           "description": "",
           "name": "calendar",
           "optional": true,
-          "type": "Calendar"
+          "type": "Calendar | undefined"
         }
       ],
       "exported": true,
@@ -29234,25 +29242,25 @@
           "description": "The instant to measure from; now by default.",
           "name": "now",
           "optional": true,
-          "type": "Temporal.Instant"
+          "type": "Temporal.Instant | undefined"
         },
         {
           "description": "The zone whose calendar counts days, weeks and months, America/New_York, the display zone, by default.",
           "name": "timeZone",
           "optional": true,
-          "type": "string"
+          "type": "string | undefined"
         },
         {
           "description": "The locale to write in; US English by default.",
           "name": "locale",
           "optional": true,
-          "type": "string"
+          "type": "string | undefined"
         },
         {
           "description": "`Intl.RelativeTimeFormat`'s style; `\"short\"` by default, which writes \"4 min. ago\".",
           "name": "style",
           "optional": true,
-          "type": "Intl.RelativeTimeFormatStyle"
+          "type": "Intl.RelativeTimeFormatStyle | undefined"
         }
       ],
       "exported": true,
@@ -29298,13 +29306,13 @@
           "description": "",
           "name": "calendar",
           "optional": true,
-          "type": "Calendar"
+          "type": "Calendar | undefined"
         },
         {
           "description": "Business days from the trade date to settlement: 0 for same-day, 1 (the default) for T+1, 2 for T+2.",
           "name": "days",
           "optional": true,
-          "type": "number"
+          "type": "number | undefined"
         }
       ],
       "exported": true,
@@ -29318,13 +29326,13 @@
           "description": "The instant to measure from; now by default.",
           "name": "now",
           "optional": true,
-          "type": "Temporal.Instant"
+          "type": "Temporal.Instant | undefined"
         },
         {
           "description": "The zone whose calendar counts days, weeks and months, America/New_York, the display zone, by default.",
           "name": "timeZone",
           "optional": true,
-          "type": "string"
+          "type": "string | undefined"
         },
         {
           "description": "How old a time may be before it is stale.",
@@ -29649,13 +29657,13 @@
           "description": "Eighths of a 32nd, the finest, unless set.",
           "name": "precision",
           "optional": true,
-          "type": "ThirtySecondsPrecision"
+          "type": "ThirtySecondsPrecision | undefined"
         },
         {
           "description": "How a price between steps rounds: half away from zero unless set.",
           "name": "rounding",
           "optional": true,
-          "type": "Rounding"
+          "type": "Rounding | undefined"
         }
       ],
       "exported": true,
@@ -30442,7 +30450,7 @@
           "description": "Why a cell holds nothing a schema can read, by its index in `fields`: an Excel error such as `#N/A`, or a formula Excel never calculated. Absent when no cell has a problem.",
           "name": "problems",
           "optional": true,
-          "type": "ReadonlyMap<number, string>"
+          "type": "ReadonlyMap<number, string> | undefined"
         }
       ],
       "exported": true,
@@ -30533,13 +30541,13 @@
           "description": "Which edges call the function. Debounce calls on the trailing edge, and throttle on both, unless set.",
           "name": "edges",
           "optional": true,
-          "type": "readonly Edge[]"
+          "type": "readonly Edge[] | undefined"
         },
         {
           "description": "Aborting it cancels a pending call and stops later ones, as a component's unmount does.",
           "name": "signal",
           "optional": true,
-          "type": "AbortSignal"
+          "type": "AbortSignal | undefined"
         }
       ],
       "exported": true,

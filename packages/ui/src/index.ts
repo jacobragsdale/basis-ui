@@ -502,6 +502,7 @@ export {
 export {
   filterRows,
   type FilterCell,
+  type FilterCellOf,
   type FilterFields,
   type FilterRowsOptions,
 } from "./components/filter-rows.ts";
