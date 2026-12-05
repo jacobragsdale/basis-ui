@@ -4,15 +4,10 @@
 
 import { arrowStream } from "#api/fetch.ts";
 
-import {
-  componentName,
-  modelName,
-  objectOf,
-  pascal,
-  resolved,
-  successOf,
-} from "./api-operations.ts";
-import type { ApiDocument, ApiOperation, Schema } from "./api-operations.ts";
+import { componentName, modelName, pascal, resolved, successOf } from "./api-operations.ts";
+import type { ApiDocument, ApiOperation } from "./api-operations.ts";
+import { objectOf } from "./openapi-walk.ts";
+import type { Schema } from "./openapi-walk.ts";
 import { fieldsOf } from "./scaffold-fields.ts";
 import type { Scaffold, ScaffoldKind } from "./scaffold-plan.ts";
 import { TaskError } from "./task-error.ts";

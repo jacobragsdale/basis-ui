@@ -110,4 +110,4 @@ async function open(page: Page, url: string, wait: number): Promise<string[]> {
   return errors;
 }
 
-export { launch, open, pageFor };
+export { launch, open, pageFor, playwrightVersion };

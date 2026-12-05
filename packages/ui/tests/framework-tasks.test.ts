@@ -185,9 +185,7 @@ describe("vp run sync", () => {
   });
 
   test("refuses an argument it does not know", () => {
-    expect(run("sync", "--write").stderr).toMatch(
-      /^ERROR vp run sync takes --check at most: .+\.\n$/u,
-    );
+    expect(run("sync", "--write").stderr).toMatch(/^ERROR vp run sync takes no --write: .+\.\n$/u);
   });
 });
 

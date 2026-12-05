@@ -210,6 +210,10 @@ function completed(
   return `${[...head, body, ...own].join("\n")}\n`;
 }
 
+test("the README holds TypeScript samples, which the next test compiles", () => {
+  expect(samples().length).toBeGreaterThan(10);
+});
+
 test("every README sample compiles in an app, taking from the packages only what they export", () => {
   const all = samples();
   write(all);

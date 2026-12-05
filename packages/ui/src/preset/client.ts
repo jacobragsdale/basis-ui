@@ -9,7 +9,7 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
-import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -18,15 +18,10 @@ import { generate } from "orval";
 import { repairMocks } from "./client-mocks.ts";
 import { displayFormatsModule } from "./display-formats.ts";
 import { documentFile, generatedFolder, orvalOptions } from "./orval-options.ts";
+import { filesUnder } from "./files.ts";
 import { removeScratchLater } from "./scratch.ts";
-
-/** What a task failure throws: its message is the line, or lines, the task prints. */
-class TaskError extends Error {
-  public constructor(message: string) {
-    super(message);
-    this.name = "TaskError";
-  }
-}
+import { readArgs } from "./task-args.ts";
+import { runTask, TaskError } from "./task-error.ts";
 
 const pullUsage =
   "run vp run client-pull PATH TAG, such as vp run client-pull ../positions-api v1.4.0, or vp run client-pull URL, such as vp run client-pull https://positions.example/api/openapi.json";
@@ -145,21 +140,12 @@ async function generateInto(root: string, output: string): Promise<void> {
 }
 
 /** Every file under `folder`, by its path from there with `/` between parts, and its text. Empty if it is missing. */
-async function filesUnder(folder: string): Promise<ReadonlyMap<string, string>> {
-  if (!existsSync(folder)) {
-    return new Map();
-  }
-  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
-  const files = entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.parentPath, entry.name));
-  const texts = await Promise.all(files.map(async (file) => readFile(file, "utf8")));
-  return new Map(
-    files.map((file, index) => [
-      path.relative(folder, file).replaceAll("\\", "/"),
-      texts[index] ?? "",
-    ]),
+async function textsUnder(folder: string): Promise<ReadonlyMap<string, string>> {
+  const files = filesUnder(folder, ".");
+  const texts = await Promise.all(
+    files.map(async (file) => readFile(path.join(folder, file), "utf8")),
   );
+  return new Map(files.map((file, index) => [file, texts[index] ?? ""]));
 }
 
 /** Where `vp run client-pull SOURCE [TAG]` copies the document from, read from its arguments. */
@@ -202,11 +188,16 @@ async function restoreDocument(root: string, before: string | undefined): Promis
 }
 
 async function pull(root: string, args: readonly string[]): Promise<string> {
-  if (args.length === 0) {
+  const { positionals } = readArgs(args, {
+    flags: {},
+    task: "vp run client-pull",
+    usage: pullUsage,
+  });
+  if (positionals.length === 0) {
     await generateInto(root, path.join(root, generatedFolder));
     return `Regenerated ${generatedFolder} from ${documentFile}.`;
   }
-  const before = await copyDocument(root, args);
+  const before = await copyDocument(root, positionals);
   try {
     await generateInto(root, path.join(root, generatedFolder));
   } catch (error) {
@@ -234,8 +225,8 @@ async function differences(root: string): Promise<readonly string[]> {
   const scratch = await mkdtemp(path.join(tmpdir(), "basis-ui-client-check-"));
   try {
     await generateInto(root, scratch);
-    const expected = await filesUnder(scratch);
-    const actual = await filesUnder(path.join(root, generatedFolder));
+    const expected = await textsUnder(scratch);
+    const actual = await textsUnder(path.join(root, generatedFolder));
     const fix = `run vp run client-pull to regenerate the client from ${documentFile}, and never edit ${generatedFolder} by hand`;
     return [...new Set([...expected.keys(), ...actual.keys()])].toSorted().flatMap((file) => {
       const want = expected.get(file);
@@ -250,10 +241,9 @@ async function differences(root: string): Promise<readonly string[]> {
 }
 
 async function check(root: string, args: readonly string[]): Promise<string> {
-  if (args.length > 0) {
-    throw new TaskError(
-      "ERROR vp run client-check takes no arguments: run vp run client-check alone.",
-    );
+  const usage = "run vp run client-check alone";
+  if (readArgs(args, { flags: {}, task: "vp run client-check", usage }).positionals.length > 0) {
+    throw new TaskError(`ERROR vp run client-check takes no arguments: ${usage}.`);
   }
   if (!existsSync(path.join(root, documentFile)) && !existsSync(path.join(root, generatedFolder))) {
     return `No ${documentFile} and no ${generatedFolder}: this app calls no API, so it has no client to check.`;
@@ -265,18 +255,7 @@ async function check(root: string, args: readonly string[]): Promise<string> {
   return `${generatedFolder} matches ${documentFile}.`;
 }
 
-async function main(): Promise<void> {
-  const [task, ...args] = process.argv.slice(2);
-  const root = process.cwd();
-  try {
-    const done = task === "check" ? await check(root, args) : await pull(root, args);
-    process.stdout.write(`${done}\n`);
-  } catch (error) {
-    process.stderr.write(
-      `${error instanceof TaskError ? error.message : `ERROR the client task failed: ${String(error)}; run it again, and report the message if it repeats.`}\n`,
-    );
-    process.exitCode = 1;
-  }
-}
-
-await main();
+const [task, ...args] = process.argv.slice(2);
+await runTask(task === "check" ? "vp run client-check" : "vp run client-pull", async () =>
+  task === "check" ? check(process.cwd(), args) : pull(process.cwd(), args),
+);

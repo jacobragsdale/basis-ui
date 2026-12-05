@@ -22,15 +22,15 @@ import { doctor } from "./doctor.ts";
 import { fixturesTask } from "./fixture-new.ts";
 import { review } from "./review.ts";
 import { newTask } from "./scaffold.ts";
-import { TaskError } from "./task-error.ts";
+import { runTask, TaskError } from "./task-error.ts";
+import type { Verdict } from "./task-error.ts";
 import { suppressionsTask } from "./suppressions.ts";
 import { sync } from "./sync.ts";
 import { upgrade } from "./upgrade.ts";
 import { verify } from "./verify.ts";
-import type { Verdict } from "./verify.ts";
 
 /** A task: what it prints when it passes, or, as verify, what it prints either way and whether it failed. A failure
- * thrown as a TaskError prints its lines on stderr. */
+ * thrown as a TaskError prints its lines on stderr, as runTask does. */
 type Task = (root: string, args: readonly string[]) => Promise<Verdict | string>;
 
 /** `vp run check-full`, the name `vp run verify` had, which an app's own scripts may still call: it says so, on
@@ -56,31 +56,13 @@ const tasks: ReadonlyMap<string, Task> = new Map<string, Task>([
   ["verify", verify],
 ]);
 
-/** Prints what a task did, and fails the process when it says it failed. */
-function print(done: Verdict | string): void {
-  const { failed, text } = typeof done === "string" ? { failed: false, text: done } : done;
-  process.stdout.write(text === "" ? "" : `${text}\n`);
-  if (failed) {
-    process.exitCode = 1;
-  }
-}
-
-async function main(): Promise<void> {
-  const [name = "", ...args] = process.argv.slice(2);
-  try {
-    const task = tasks.get(name);
-    if (task === undefined) {
-      throw new TaskError(
-        `ERROR ${name} is no task of @basis/ui's: run one of ${[...tasks.keys()].join(", ")} with vp run.`,
-      );
-    }
-    print(await task(process.cwd(), args));
-  } catch (error) {
-    process.stderr.write(
-      `${error instanceof TaskError ? error.message : `ERROR vp run ${name} failed: ${String(error)}; run it again, and report the message if it repeats.`}\n`,
+const [name = "", ...args] = process.argv.slice(2);
+await runTask(`vp run ${name}`, async () => {
+  const task = tasks.get(name);
+  if (task === undefined) {
+    throw new TaskError(
+      `ERROR ${name} is no task of @basis/ui's: run one of ${[...tasks.keys()].join(", ")} with vp run.`,
     );
-    process.exitCode = 1;
   }
-}
-
-await main();
+  return task(process.cwd(), args);
+});

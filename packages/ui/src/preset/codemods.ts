@@ -6,13 +6,14 @@
  * every codemod after the first up to the second, oldest release first, and a release's own in the order of their
  * names. Each reads the app's files that git tracks, by their extensions, and returns each one's new text. */
 
-import { readFile, readdir, realpath, writeFile } from "node:fs/promises";
+import { readdir, realpath, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { z } from "zod";
 
 import { git } from "./git.ts";
+import { readOptional } from "./files.ts";
 import { compareVersions, exactVersion, ignored } from "./installed.ts";
 import { TaskError } from "./task-error.ts";
 
@@ -185,9 +186,8 @@ async function textsOf(
 ): Promise<readonly CodemodFile[]> {
   const read = await Promise.all(
     files.map(async (file) => {
-      const text =
-        texts.get(file) ?? (await readFile(path.join(root, file), "utf8").catch(ignored));
-      return text === null ? undefined : { path: file, text };
+      const text = texts.get(file) ?? (await readOptional(path.join(root, file)));
+      return text === undefined ? undefined : { path: file, text };
     }),
   );
   return read.filter((entry) => entry !== undefined);

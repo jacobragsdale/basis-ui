@@ -28,7 +28,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ButtonState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ButtonState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -132,7 +132,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -166,7 +166,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<my-px dat, ta> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "Text inside a button group, such as a unit or a prefix, on the muted surface. `render` makes it another element, such as a `<label>` for the group's input.",
@@ -185,7 +185,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, > | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A link that looks like a Button: an `<a>`, or the element `render` names, with `data-slot=\"button\"` so that it sits in a button group as a Button does, and its variant and size as `data-variant` and `data-size`.",
@@ -250,7 +250,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn</** *, CheckboxRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, CheckboxRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -712,7 +712,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<interfac, ComboboxPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -797,7 +797,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ComboboxEmptyState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxEmptyState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -830,7 +830,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ComboboxGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -869,7 +869,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<* @def, ComboboxInputState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxInputState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -935,7 +935,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<| undefin, ComboboxItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1004,7 +1004,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ComboboxGroupLabelState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxGroupLabelState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1036,7 +1036,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ComboboxListState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxListState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1075,7 +1075,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ComboboxSeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxSeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1123,7 +1123,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<boolean;, ComboboxTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1187,7 +1187,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ComboboxChipState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxChipState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1225,7 +1225,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ComboboxChipsState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxChipsState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1263,7 +1263,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<* @def, ComboboxInputState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxInputState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1536,7 +1536,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ButtonState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ButtonState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1712,7 +1712,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<the user, RadioGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, RadioGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -1828,7 +1828,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<; /**, RadioRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, RadioRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2089,7 +2089,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<default b, SelectPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SelectPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2175,7 +2175,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SelectGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SelectGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2215,7 +2215,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<* *, SelectItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SelectItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2277,7 +2277,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SelectGroupLabelState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SelectGroupLabelState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2309,7 +2309,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SelectScrollDownArrowState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SelectScrollDownArrowState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2349,7 +2349,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SelectScrollUpArrowState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SelectScrollUpArrowState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2389,7 +2389,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SelectSeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SelectSeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2437,7 +2437,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<lectTrigg, SelectTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SelectTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2491,7 +2491,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<r value t, SelectValueState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SelectValueState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2537,7 +2537,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<in a ran, SliderRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SliderRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2712,7 +2712,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<Props<'sp, SwitchRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SwitchRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2874,7 +2874,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<f `presse, ToggleState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToggleState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -2918,7 +2918,7 @@
           "from": "@base-ui/react",
           "name": "value",
           "optional": true,
-          "type": " | undefined"
+          "type": "string | undefined"
         }
       ],
       "purpose": "A toggle button, with `aria-pressed` while it is on. An icon-only toggle takes an `aria-label`.",
@@ -2968,7 +2968,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<end of th, ToolbarRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToolbarRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3040,7 +3040,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<type Sta, ToolbarButtonState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToolbarButtonState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3115,7 +3115,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ToolbarGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToolbarGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3156,7 +3156,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3196,7 +3196,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ed state, ToggleGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToggleGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3317,7 +3317,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<f `presse, ToggleState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToggleState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3416,7 +3416,7 @@
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<(false)>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<unknown>"
         },
         {
           "description": "ID of the trigger that the dialog is associated with. This is useful in conjunction with the `open` prop to create a controlled dialog. There's no need to specify this prop when the dialog is uncontrolled (that is, when the `open` prop is not set).",
@@ -3451,7 +3451,7 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "AlertDialogHandle<(false)> | undefined"
+          "type": "AlertDialogHandle<unknown> | undefined"
         }
       ],
       "purpose": "An alert dialog: a dialog that asks the user to confirm or cancel an action. Unlike Dialog, a click outside does not close it; Escape and its cancel button do, and focus returns to the trigger.",
@@ -3491,7 +3491,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ButtonState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ButtonState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3566,7 +3566,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogCloseState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogCloseState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3625,7 +3625,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<touch`, `, DialogPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3678,7 +3678,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogDescriptionState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogDescriptionState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3744,7 +3744,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogBackdropState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogBackdropState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3785,7 +3785,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogPortalState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogPortalState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3833,7 +3833,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogTitleState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogTitleState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3874,7 +3874,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<*/ id?:, DialogTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -3888,7 +3888,7 @@
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "import | undefined"
+          "type": "unknown | undefined"
         },
         {
           "description": "ID of the trigger. In addition to being forwarded to the rendered element, it is also used to specify the active trigger for the dialog in controlled mode (with the DialogRoot `triggerId` prop).",
@@ -3902,7 +3902,7 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "AlertDialogHandle<import> | undefined"
+          "type": "AlertDialogHandle<unknown> | undefined"
         }
       ],
       "purpose": "The control that opens the alert dialog; `render={<Button variant=\"destructive\" />}` makes it a button.",
@@ -3977,7 +3977,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ComboboxGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4023,7 +4023,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<* @def, ComboboxInputState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxInputState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4064,7 +4064,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ComboboxListState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ComboboxListState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4104,7 +4104,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, AutocompleteSeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, AutocompleteSeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4194,7 +4194,7 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DialogHandle<> | undefined"
+          "type": "DialogHandle<unknown> | undefined"
         },
         {
           "description": "ID of the trigger that the dialog is associated with. This is useful in conjunction with the `open` prop to create a controlled dialog. There's no need to specify this prop when the dialog is uncontrolled (that is, when the `open` prop is not set).",
@@ -4272,7 +4272,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<to calcu, AutocompleteItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, AutocompleteItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4482,7 +4482,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ticked., MenuCheckboxItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuCheckboxItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4580,7 +4580,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<nt to foc, MenuPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4664,7 +4664,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, MenuGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4712,7 +4712,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ore */, MenuItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4794,7 +4794,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, MenuGroupLabelState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuGroupLabelState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4833,7 +4833,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, MenuPortalState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPortalState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4881,7 +4881,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ed; /**, MenuRadioGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuRadioGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -4955,7 +4955,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ther the, MenuRadioItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuRadioItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5037,7 +5037,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5189,7 +5189,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<nt to foc, MenuPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5281,7 +5281,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<r the com, MenuSubmenuTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuSubmenuTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5373,7 +5373,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ContextMenuTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ContextMenuTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5449,14 +5449,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DialogHandle<> | undefined"
+          "type": "DialogHandle<unknown> | undefined"
         },
         {
           "description": "The content of the dialog. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<unknown>"
         },
         {
           "description": "ID of the trigger that the dialog is associated with. This is useful in conjunction with the `open` prop to create a controlled dialog. There's no need to specify this prop when the dialog is uncontrolled (that is, when the `open` prop is not set).",
@@ -5514,7 +5514,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogCloseState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogCloseState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5547,7 +5547,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<touch`, `, DialogPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5600,7 +5600,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogDescriptionState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogDescriptionState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5662,7 +5662,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogBackdropState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogBackdropState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5703,7 +5703,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogPortalState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogPortalState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5751,7 +5751,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogTitleState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogTitleState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5792,7 +5792,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<*/ id?:, DialogTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5806,14 +5806,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DialogHandle<that ho> | undefined"
+          "type": "DialogHandle<unknown> | undefined"
         },
         {
           "description": "A payload to pass to the dialog when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "that ho | undefined"
+          "type": "unknown | undefined"
         },
         {
           "description": "ID of the trigger. In addition to being forwarded to the rendered element, it is also used to specify the active trigger for the dialog in controlled mode (with the DialogRoot `triggerId` prop).",
@@ -5889,7 +5889,7 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DrawerHandle<opup:ju> | undefined"
+          "type": "DrawerHandle<unknown> | undefined"
         },
         {
           "description": "ID of the trigger that the drawer is associated with. This is useful in conjunction with the `open` prop to create a controlled drawer. There's no need to specify this prop when the drawer is uncontrolled (that is, when the `open` prop is not set).",
@@ -5910,7 +5910,7 @@
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<opup:ju>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<unknown>"
         },
         {
           "default": "'down'",
@@ -5965,7 +5965,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DrawerCloseState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DrawerCloseState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -5998,7 +5998,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<to do no, DrawerPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DrawerPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6045,7 +6045,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DrawerDescriptionState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DrawerDescriptionState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6100,7 +6100,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DrawerBackdropState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DrawerBackdropState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6141,7 +6141,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DrawerPortalState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DrawerPortalState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6200,7 +6200,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DrawerTitleState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DrawerTitleState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6241,7 +6241,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<string |, DrawerTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DrawerTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6255,14 +6255,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DrawerHandle<} from> | undefined"
+          "type": "DrawerHandle<unknown> | undefined"
         },
         {
           "description": "A payload to pass to the drawer when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "} from | undefined"
+          "type": "unknown | undefined"
         },
         {
           "description": "ID of the trigger. In addition to being forwarded to the rendered element, it is also used to specify the active trigger for drawers in controlled mode (with the Drawer.Root `triggerId` prop).",
@@ -6391,14 +6391,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "MenuHandle<actElem> | undefined"
+          "type": "MenuHandle<unknown> | undefined"
         },
         {
           "description": "The content of the menu. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<actElem>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<unknown>"
         }
       ],
       "purpose": "A dropdown menu: a list of actions or options behind a button. Arrow keys move through its items, typing jumps to one, Enter or a click runs it, and Escape closes the menu and returns focus to the trigger.",
@@ -6440,7 +6440,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ticked., MenuCheckboxItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuCheckboxItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6538,7 +6538,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<nt to foc, MenuPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6631,7 +6631,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, MenuGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6679,7 +6679,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ore */, MenuItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6761,7 +6761,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, MenuGroupLabelState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuGroupLabelState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6800,7 +6800,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, MenuPortalState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPortalState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -6848,7 +6848,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7000,7 +7000,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<nt to foc, MenuPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7101,7 +7101,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<r the com, MenuSubmenuTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuSubmenuTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7201,7 +7201,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<fault 100, MenuTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7230,14 +7230,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "MenuHandle<r actio> | undefined"
+          "type": "MenuHandle<unknown> | undefined"
         },
         {
           "description": "A payload to pass to the menu when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "r actio | undefined"
+          "type": "unknown | undefined"
         },
         {
           "default": "100",
@@ -7286,7 +7286,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ed; /**, MenuRadioGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuRadioGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7360,7 +7360,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ther the, MenuRadioItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuRadioItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7469,14 +7469,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "PreviewCardHandle<> | undefined"
+          "type": "PreviewCardHandle<unknown> | undefined"
         },
         {
           "description": "The content of the preview card. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<unknown>"
         },
         {
           "description": "ID of the trigger that the preview card is associated with. This is useful in conjunction with the `open` prop to create a controlled preview card. There's no need to specify this prop when the preview card is uncontrolled (that is, when the `open` prop is not set).",
@@ -7523,7 +7523,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<tate> {}, PreviewCardPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, PreviewCardPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7602,14 +7602,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "PreviewCardHandle<imitive> | undefined"
+          "type": "PreviewCardHandle<unknown> | undefined"
         },
         {
           "description": "A payload to pass to the preview card when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "imitive | undefined"
+          "type": "unknown | undefined"
         },
         {
           "default": "600",
@@ -7651,7 +7651,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<m * wh, MenubarState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenubarState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7731,7 +7731,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ticked., MenuCheckboxItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuCheckboxItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7829,7 +7829,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<nt to foc, MenuPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7922,7 +7922,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, MenuGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -7970,7 +7970,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ore */, MenuItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -8052,7 +8052,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, MenuGroupLabelState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuGroupLabelState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -8187,14 +8187,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "MenuHandle<actElem> | undefined"
+          "type": "MenuHandle<unknown> | undefined"
         },
         {
           "description": "The content of the menu. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<actElem>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<unknown>"
         }
       ],
       "purpose": "One of the bar's menus: a MenubarTrigger and its MenubarContent.",
@@ -8220,7 +8220,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, MenuPortalState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPortalState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -8268,7 +8268,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ed; /**, MenuRadioGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuRadioGroupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -8342,7 +8342,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ther the, MenuRadioItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuRadioItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -8424,7 +8424,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -8576,7 +8576,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<nt to foc, MenuPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -8677,7 +8677,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<r the com, MenuSubmenuTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuSubmenuTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -8777,7 +8777,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<fault 100, MenuTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -8806,14 +8806,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "MenuHandle<and th> | undefined"
+          "type": "MenuHandle<unknown> | undefined"
         },
         {
           "description": "A payload to pass to the menu when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "and th | undefined"
+          "type": "unknown | undefined"
         },
         {
           "default": "100",
@@ -8911,14 +8911,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "PopoverHandle<> | undefined"
+          "type": "PopoverHandle<unknown> | undefined"
         },
         {
           "description": "The content of the popover. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<unknown>"
         }
       ],
       "purpose": "A popover: a panel anchored to its trigger, for a short form or details. Escape and a click outside close it, and focus moves into it and returns to the trigger.",
@@ -8953,7 +8953,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<PopoverP, PopoverPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, PopoverPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9032,7 +9032,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, PopoverDescriptionState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, PopoverDescriptionState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9076,7 +9076,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, PopoverTitleState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, PopoverTitleState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9117,7 +9117,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<** * A, PopoverTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, PopoverTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9131,14 +9131,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "PopoverHandle<: React> | undefined"
+          "type": "PopoverHandle<unknown> | undefined"
         },
         {
           "description": "A payload to pass to the popover when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": ": React | undefined"
+          "type": "unknown | undefined"
         },
         {
           "description": "ID of the trigger. In addition to being forwarded to the rendered element, it is also used to specify the active trigger for the popover in controlled mode (with the PopoverRoot `triggerId` prop).",
@@ -9238,14 +9238,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DialogHandle<assName> | undefined"
+          "type": "DialogHandle<unknown> | undefined"
         },
         {
           "description": "The content of the dialog. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<assName>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<unknown>"
         },
         {
           "description": "ID of the trigger that the dialog is associated with. This is useful in conjunction with the `open` prop to create a controlled dialog. There's no need to specify this prop when the dialog is uncontrolled (that is, when the `open` prop is not set).",
@@ -9301,7 +9301,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogCloseState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogCloseState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9334,7 +9334,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<touch`, `, DialogPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9393,7 +9393,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogDescriptionState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogDescriptionState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9448,7 +9448,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, DialogTitleState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogTitleState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9489,7 +9489,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<*/ id?:, DialogTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, DialogTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9503,14 +9503,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DialogHandle<* @exam> | undefined"
+          "type": "DialogHandle<unknown> | undefined"
         },
         {
           "description": "A payload to pass to the dialog when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "* @exam | undefined"
+          "type": "unknown | undefined"
         },
         {
           "description": "ID of the trigger. In addition to being forwarded to the rendered element, it is also used to specify the active trigger for the dialog in controlled mode (with the DialogRoot `triggerId` prop).",
@@ -9594,14 +9594,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "TooltipHandle<n-popup> | undefined"
+          "type": "TooltipHandle<unknown> | undefined"
         },
         {
           "description": "The content of the tooltip. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<n-popup>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<unknown>"
         },
         {
           "description": "ID of the trigger that the tooltip is associated with. This is useful in conjunction with the `open` prop to create a controlled tooltip. There's no need to specify this prop when the tooltip is uncontrolled (that is, when the `open` prop is not set).",
@@ -9649,7 +9649,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ace Toolt, TooltipPopupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, TooltipPopupState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9759,7 +9759,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn</** *, TooltipTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, TooltipTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9773,14 +9773,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "TooltipHandle<depend> | undefined"
+          "type": "TooltipHandle<unknown> | undefined"
         },
         {
           "description": "A payload to pass to the tooltip when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "depend | undefined"
+          "type": "unknown | undefined"
         },
         {
           "default": "600",
@@ -9831,35 +9831,35 @@
           "from": "@base-ui/react",
           "name": "className",
           "optional": true,
-          "type": "string | ((state: AccordionRoot.State<a-s>) => string | undefined) | undefined"
+          "type": "string | ((state: AccordionRoot.State<any>) => string | undefined) | undefined"
         },
         {
           "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<: Orienta, AccordionRoot.State<a-s>> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, AccordionRoot.State<any>> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
           "from": "@base-ui/react",
           "name": "style",
           "optional": true,
-          "type": "React.CSSProperties | ((state: AccordionRoot.State<a-s>) => React.CSSProperties | undefined) | undefined"
+          "type": "React.CSSProperties | ((state: AccordionRoot.State<any>) => React.CSSProperties | undefined) | undefined"
         },
         {
           "description": "The controlled value of the item(s) that should be expanded.",
           "from": "@base-ui/react",
           "name": "value",
           "optional": true,
-          "type": "AccordionValue<a-s> | undefined"
+          "type": "AccordionValue<any> | undefined"
         },
         {
           "description": "The uncontrolled value of the item(s) that should be initially expanded.",
           "from": "@base-ui/react",
           "name": "defaultValue",
           "optional": true,
-          "type": "AccordionValue<a-s> | undefined"
+          "type": "AccordionValue<any> | undefined"
         },
         {
           "default": "false",
@@ -9897,7 +9897,7 @@
           "from": "@base-ui/react",
           "name": "onValueChange",
           "optional": true,
-          "type": "((value: AccordionValue<a-s>, eventDetails: AccordionRootChangeEventDetails) => void) | undefined"
+          "type": "((value: AccordionValue<any>, eventDetails: AccordionRootChangeEventDetails) => void) | undefined"
         },
         {
           "default": "false",
@@ -9945,7 +9945,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, AccordionPanelState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, AccordionPanelState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -9994,7 +9994,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<abled'>>, AccordionItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, AccordionItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10057,7 +10057,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, AccordionTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, AccordionTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10147,7 +10147,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<dat, nt> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A link to an earlier page: an `<a>`, or the router's link through `render`, as in `<BreadcrumbLink render={<Link to=\"/desks\" />}>Desks</BreadcrumbLink>`.",
@@ -10316,7 +10316,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<e the `op, CollapsibleRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, CollapsibleRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10385,7 +10385,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<keep the, CollapsiblePanelState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, CollapsiblePanelState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10442,7 +10442,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, CollapsibleTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, CollapsibleTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10468,7 +10468,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<-1 flex-c, me> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "One item: a `<div>`, or the element `render` names, such as a link, with its variant and size as `data-variant` and `data-size`.",
@@ -10606,7 +10606,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10658,7 +10658,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<opup comp, NavigationMenuRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, NavigationMenuRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10687,7 +10687,7 @@
           "from": "@base-ui/react",
           "name": "value",
           "optional": true,
-          "type": "ks< | null | undefined"
+          "type": "any | null | undefined"
         },
         {
           "default": "null",
@@ -10695,14 +10695,14 @@
           "from": "@base-ui/react",
           "name": "defaultValue",
           "optional": true,
-          "type": "ks< | null | undefined"
+          "type": "any | null | undefined"
         },
         {
           "description": "Callback fired when the value changes.",
           "from": "@base-ui/react",
           "name": "onValueChange",
           "optional": true,
-          "type": "((value: ks< | null, eventDetails: NavigationMenuRoot.ChangeEventDetails) => void) | undefined"
+          "type": "((value: any | null, eventDetails: NavigationMenuRoot.ChangeEventDetails) => void) | undefined"
         },
         {
           "default": "50",
@@ -10767,7 +10767,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<r-side re, NavigationMenuContentState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, NavigationMenuContentState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10808,7 +10808,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, NavigationMenuIconState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, NavigationMenuIconState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10841,7 +10841,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, NavigationMenuItemState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, NavigationMenuItemState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -10938,7 +10938,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, NavigationMenuListState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, NavigationMenuListState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -11065,7 +11065,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ops<'div', NavigationMenuPositionerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, NavigationMenuPositionerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -11106,7 +11106,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, NavigationMenuTriggerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, NavigationMenuTriggerState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -11191,7 +11191,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<page sho, Wh> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         },
         {
           "description": "Whether the link is to the page shown, which it marks with `aria-current=\"page\"` and the outline look.",
@@ -11222,7 +11222,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<page sho, Wh> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         },
         {
           "description": "Whether the link is to the page shown, which it marks with `aria-current=\"page\"` and the outline look.",
@@ -11259,7 +11259,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<page sho, Wh> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         },
         {
           "description": "Whether the link is to the page shown, which it marks with `aria-current=\"page\"` and the outline look.",
@@ -11412,7 +11412,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ether ver, ScrollAreaRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ScrollAreaRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -11460,7 +11460,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<M when th, ScrollAreaScrollbarState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ScrollAreaScrollbarState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -11509,7 +11509,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -11580,7 +11580,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<onOpenCh, au> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "The page beside the sidebar, its `<main>` or the element `render` names; with the inset variant, a raised panel.",
@@ -11655,7 +11655,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ButtonState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ButtonState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -11766,7 +11766,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, SeparatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, SeparatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -11811,7 +11811,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ort { Sid, .p> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A button beside the group's label, such as one that adds an item; name it with `aria-label` or `sr-only` text.",
@@ -11841,7 +11841,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ort { Sid, .p> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "The group's heading, hidden on the icon rail.",
@@ -11878,7 +11878,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<tton:text, :h> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         },
         {
           "description": "Shows the action only while its item is hovered or focused, from the `md` breakpoint up.",
@@ -11954,7 +11954,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<tton:text, :h> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         },
         {
           "description": "How large the link's text is drawn.",
@@ -11996,7 +11996,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, > | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         },
         {
           "description": "Marks the button as the current page's, with `data-active`.",
@@ -12050,7 +12050,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<e | undef, TabsRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, TabsRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12116,7 +12116,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<the HTML, TabsPanelState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, TabsPanelState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12163,7 +12163,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, TabsListState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, TabsListState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12228,7 +12228,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<: TabsRoo, TabsTabState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, TabsTabState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12344,7 +12344,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, AvatarRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, AvatarRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12400,7 +12400,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, AvatarFallbackState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, AvatarFallbackState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12504,7 +12504,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, > | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         },
         {
           "description": "Puts a small circle in the badge's text colour before its label, a shape beside the colour for a status. The label is the badge's children, also with `render`.",
@@ -12677,7 +12677,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<he progre, ProgressRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ProgressRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12767,7 +12767,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ProgressIndicatorState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ProgressIndicatorState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12800,7 +12800,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ProgressLabelState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ProgressLabelState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12833,7 +12833,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ProgressTrackState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ProgressTrackState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -12866,7 +12866,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ProgressValueState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ProgressValueState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -13080,7 +13080,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<pe of the, ToastRootState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToastRootState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -13136,7 +13136,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ToastActionState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToastActionState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -13177,7 +13177,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ToastCloseState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToastCloseState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -13210,7 +13210,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ToastContentState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToastContentState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -13243,7 +13243,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ToastDescriptionState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToastDescriptionState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -13276,7 +13276,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ToastPortalState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToastPortalState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -13356,7 +13356,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ToastTitleState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToastTitleState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -13389,7 +13389,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ToastViewportState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToastViewportState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -13463,7 +13463,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A short label over a title, such as its section, its dates or its kind, in small capitals' manner: small, spaced and muted, in a `<p>`.",
@@ -13482,7 +13482,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A page's title, in an `<h1>`.",
@@ -13507,7 +13507,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A section's title, in an `<h2>`, ruled off beneath.",
@@ -13526,7 +13526,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A third-level heading, in the theme's type scale.",
@@ -13545,7 +13545,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A fourth-level heading, in the theme's type scale.",
@@ -13564,7 +13564,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "Code within a sentence, such as an identifier or a command, in a `<code>`.",
@@ -13583,7 +13583,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A larger, muted paragraph that introduces a page, under its title.",
@@ -13602,7 +13602,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "A bulleted list, in a `<ul>` of `<li>` items.",
@@ -13621,7 +13621,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "Secondary text, such as a note under a figure or when its data was last current.",
@@ -13640,7 +13640,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
         }
       ],
       "purpose": "Body text, in a `<p>`.",
@@ -16265,7 +16265,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<() => un | null | undefined, string | null> | FormFieldApi<() => un | undefined, string | undefined> | FormFieldApi<() => un, string>"
+          "type": "FormFieldApi<TWritten | null | undefined, string | null> | FormFieldApi<TWritten | undefined, string | undefined> | FormFieldApi<TWritten, string>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -16341,7 +16341,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<() => un | null | undefined, string | null> | FormFieldApi<() => un | undefined, string | undefined> | FormFieldApi<() => un, string>"
+          "type": "FormFieldApi<TWritten | null | undefined, string | null> | FormFieldApi<TWritten | undefined, string | undefined> | FormFieldApi<TWritten, string>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -16404,7 +16404,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<() => un | null | undefined, string | null> | FormFieldApi<() => un | undefined, string | undefined> | FormFieldApi<() => un, string>"
+          "type": "FormFieldApi<TWritten | null | undefined, string | null> | FormFieldApi<TWritten | undefined, string | undefined> | FormFieldApi<TWritten, string>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -16586,7 +16586,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<erface S | null | undefined, string | null> | FormFieldApi<erface S | undefined, string | undefined> | FormFieldApi<erface S, string>"
+          "type": "FormFieldApi<TWritten | null | undefined, string | null> | FormFieldApi<TWritten | undefined, string | undefined> | FormFieldApi<TWritten, string>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -16808,7 +16808,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<e }, val | null | undefined, boolean | null> | FormFieldApi<e }, val | undefined, boolean | undefined> | FormFieldApi<e }, val, boolean>"
+          "type": "FormFieldApi<TWritten | null | undefined, boolean | null> | FormFieldApi<TWritten | undefined, boolean | undefined> | FormFieldApi<TWritten, boolean>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -16865,7 +16865,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<sx * im | null | undefined, DateRangeText | null> | FormFieldApi<sx * im | undefined, DateRangeText | undefined> | FormFieldApi<sx * im, DateRangeText>"
+          "type": "FormFieldApi<TWritten | null | undefined, DateRangeText | null> | FormFieldApi<TWritten | undefined, DateRangeText | undefined> | FormFieldApi<TWritten, DateRangeText>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -16953,7 +16953,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<sx * im | null | undefined, string | null> | FormFieldApi<sx * im | undefined, string | undefined> | FormFieldApi<sx * im, string>"
+          "type": "FormFieldApi<TWritten | null | undefined, string | null> | FormFieldApi<TWritten | undefined, string | undefined> | FormFieldApi<TWritten, string>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -17023,7 +17023,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<sx * im | null | undefined, string | null> | FormFieldApi<sx * im | undefined, string | undefined> | FormFieldApi<sx * im, string>"
+          "type": "FormFieldApi<TWritten | null | undefined, string | null> | FormFieldApi<TWritten | undefined, string | undefined> | FormFieldApi<TWritten, string>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -17154,7 +17154,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<TanStac | null | undefined, string | null> | FormFieldApi<TanStac | undefined, string | undefined> | FormFieldApi<TanStac, string>"
+          "type": "FormFieldApi<TWritten | null | undefined, string | null> | FormFieldApi<TWritten | undefined, string | undefined> | FormFieldApi<TWritten, string>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -17737,7 +17737,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<, ButtonState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ButtonState> | undefined"
         },
         {
           "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
@@ -19980,7 +19980,7 @@
       "kind": "function",
       "module": "@basis/ui/preset",
       "name": "basisTest",
-      "purpose": "Vitest in a real browser, headless Chromium through Playwright, or, with `browser: false` or `BASIS_TEST_DOM=node`, in a Node DOM, for a machine with no Chromium. Either way each test file first runs the setup that gives `checkRoutes` the app's fixtures.",
+      "purpose": "Vitest in a real browser, headless Chromium through Playwright, or, with `browser: false` or `BASIS_TEST_DOM=node`, in a Node DOM, for a machine with no Chromium. Either way each test file first runs the setup that gives `checkRoutes` the app's fixtures, and the one that sends a `WARNING` line to the terminal, where an agent sees it on a passing run whatever the reporter.",
       "signature": "basisTest({ browser = process.env[\"BASIS_TEST_DOM\"] !== \"node\", }: BasisTestOptions = {}): Promise<NonNullable<ViteUserConfig[\"test\"]>>"
     },
     {
@@ -20388,7 +20388,7 @@
     },
     {
       "extends": [
-        "AlertDialogRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<AlertDialogRoot.ChangeEventReason, > & {} : never"
+        "AlertDialogRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<AlertDialogRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -20435,7 +20435,7 @@
     },
     {
       "extends": [
-        "ChangeEventReason extends string ? BaseUIChangeEventDetail<ChangeEventReason, ay> & {} : never"
+        "ChangeEventReason extends string ? BaseUIChangeEventDetail<ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -20666,7 +20666,7 @@
     },
     {
       "extends": [
-        "ChangeEventReason extends string ? BaseUIChangeEventDetail<ChangeEventReason, ay> & {} : never"
+        "ChangeEventReason extends string ? BaseUIChangeEventDetail<ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -20746,7 +20746,7 @@
     },
     {
       "extends": [
-        "DialogRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<DialogRoot.ChangeEventReason, c> & {} : never"
+        "DialogRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<DialogRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -20786,7 +20786,7 @@
     },
     {
       "extends": [
-        "DrawerRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<DrawerRoot.ChangeEventReason, ay> & {} : never"
+        "DrawerRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<DrawerRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -20976,7 +20976,7 @@
     },
     {
       "extends": [
-        "MenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<MenuRoot.ChangeEventReason, n> & {} : never"
+        "MenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<MenuRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -21138,7 +21138,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<mponentPr, MenuPositionerState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, MenuPositionerState> | undefined"
         },
         {
           "description": "Style applied to the element, or a function that returns a style object based on the component's state.",
@@ -21171,7 +21171,7 @@
     },
     {
       "extends": [
-        "MenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<MenuRoot.ChangeEventReason, n> & {} : never"
+        "MenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<MenuRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -21240,7 +21240,7 @@
     },
     {
       "extends": [
-        "MenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<MenuRoot.ChangeEventReason, n> & {} : never"
+        "MenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<MenuRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -21272,7 +21272,7 @@
     },
     {
       "extends": [
-        "MenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<MenuRoot.ChangeEventReason, n> & {} : never"
+        "MenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<MenuRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -21341,7 +21341,7 @@
     },
     {
       "extends": [
-        "NavigationMenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<NavigationMenuRoot.ChangeEventReason, on> & {} : never"
+        "NavigationMenuRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<NavigationMenuRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -21417,7 +21417,7 @@
     },
     {
       "extends": [
-        "PopoverRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<PopoverRoot.ChangeEventReason, > & {} : never"
+        "PopoverRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<PopoverRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -21457,7 +21457,7 @@
     },
     {
       "extends": [
-        "PreviewCardRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<PreviewCardRoot.ChangeEventReason, c> & {} : never"
+        "PreviewCardRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<PreviewCardRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -21527,7 +21527,7 @@
     },
     {
       "extends": [
-        "SelectRootChangeEventReason extends string ? BaseUIChangeEventDetail<SelectRootChangeEventReason, **> & {} : never"
+        "SelectRootChangeEventReason extends string ? BaseUIChangeEventDetail<SelectRootChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {
@@ -21790,7 +21790,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ed state, ToggleGroupState> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, ToggleGroupState> | undefined"
         },
         {
           "description": "Style applied to the element, or a function that returns a style object based on the component's state.",
@@ -21890,7 +21890,7 @@
     },
     {
       "extends": [
-        "TooltipRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<TooltipRoot.ChangeEventReason, y> & {} : never"
+        "TooltipRoot.ChangeEventReason extends string ? BaseUIChangeEventDetail<TooltipRoot.ChangeEventReason, {}> & {} : never"
       ],
       "fields": [
         {

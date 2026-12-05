@@ -13,6 +13,9 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 
+import { readArgs } from "#preset/task-args.ts";
+import { runTask, TaskError } from "#preset/task-error.ts";
+
 import { tabularFace, themeCss, themeNamesModule } from "#theme/css.ts";
 import { defineTheme } from "#theme/inputs.ts";
 import { parallaxChartsModule } from "#theme/parallax-charts.ts";
@@ -21,22 +24,32 @@ import { defaultTheme, themes } from "#theme/themes/index.ts";
 
 const themesFolder = new URL("../src/theme/themes/", import.meta.url);
 
-/** Writes `themes/NAME.ts` from the default's inputs file, with its name and its opening comment replaced. */
-function startThemeFile(name: string | undefined): void {
-  if (name === undefined) {
-    throw new TypeError("Name the theme: vp run @basis/ui#theme new NAME");
+const usage =
+  "run vp run @basis/ui#theme to write the themes, or vp run @basis/ui#theme new NAME to start one";
+
+/** Checks `name` by defineTheme's rules, failing with its reason and the fix. */
+function checkName(name: string): void {
+  try {
+    defineTheme({ ...defaultTheme, name });
+  } catch (error) {
+    throw new TaskError(
+      `ERROR ${String(error instanceof Error ? error.message : error).replace(/\.$/u, "")}: ${usage}.`,
+    );
   }
-  // The name's rules are defineTheme's.
-  defineTheme({ ...defaultTheme, name });
+}
+
+/** Writes `themes/NAME.ts` from the default's inputs file, with its name and its opening comment replaced. */
+function startThemeFile(name: string): string {
+  checkName(name);
   const target = new URL(`${name}.ts`, themesFolder);
   if (existsSync(target) || themes.some((theme) => theme.name === name)) {
-    throw new RangeError(`A theme named "${name}" exists already, at ${target.pathname}.`);
+    throw new TaskError(
+      `ERROR a theme named "${name}" exists already, at ${target.pathname}: name the new one otherwise, as vp run @basis/ui#theme new NAME.`,
+    );
   }
   const source = readFileSync(new URL("default.ts", themesFolder), "utf8");
   writeFileSync(target, startTheme(source, defaultTheme.name, name));
-  process.stdout.write(
-    `Wrote ${target.pathname}\nAdd it to \`themes\` in ${new URL("index.ts", themesFolder).pathname}, then run vp run @basis/ui#theme.\n`,
-  );
+  return `Wrote ${target.pathname}\nAdd it to \`themes\` in ${new URL("index.ts", themesFolder).pathname}, then run vp run @basis/ui#theme.`;
 }
 
 /** Writes the themes' names, for the code that needs only those. */
@@ -88,13 +101,19 @@ function writeThemes(): void {
   copyTabularFace();
 }
 
-const [command, name, ...rest] = process.argv.slice(2);
-if (command === undefined) {
-  writeThemes();
-} else if (command === "new" && rest.length === 0) {
-  startThemeFile(name);
-} else {
-  throw new TypeError(
-    `Unknown arguments: ${process.argv.slice(2).join(" ")}. Run vp run @basis/ui#theme to write the themes, or vp run @basis/ui#theme new NAME to start one.`,
-  );
-}
+await runTask("vp run @basis/ui#theme", () => {
+  const words = readArgs(process.argv.slice(2), {
+    flags: {},
+    task: "vp run @basis/ui#theme",
+    usage,
+  }).positionals;
+  const [command, name, ...rest] = words;
+  if (command === undefined) {
+    writeThemes();
+    return "";
+  }
+  if (command === "new" && name !== undefined && rest.length === 0) {
+    return startThemeFile(name);
+  }
+  throw new TaskError(`ERROR vp run @basis/ui#theme takes no ${words.join(" ")}: ${usage}.`);
+});

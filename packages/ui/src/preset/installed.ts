@@ -1,11 +1,13 @@
-/* What the app at a root has installed, and what its package.json names, for the tasks that compare the two. */
+/* What the app at a root has installed, and what its package.json names, for the tasks that compare the two: the one
+ * place a task reads a package.json. */
 
-import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
 import { z } from "zod";
+
+import { jsonOf, readJson } from "./files.ts";
 
 const versionSchema = z.object({ version: z.string() });
 const versionsSchema = z.record(z.string(), z.string());
@@ -76,31 +78,48 @@ function compareVersions(left: string, right: string): number {
   );
 }
 
-/** The version of `name` installed for the app at `root`, or `undefined` when it is not installed. It reads the
- * package's folder in the app's node_modules first, as installed now, since Node caches what it resolved once, which
- * `vp run upgrade` changes mid-run. */
-async function installedVersion(root: string, name: string): Promise<string | undefined> {
+/** The package.json of `name` installed for the app at `root`, or `undefined` when it is not installed. It looks in the
+ * app's node_modules first, as installed now, since Node caches what it resolved once, which `vp run upgrade` changes
+ * mid-run, then where Node resolves it from the app. */
+function installedManifest(root: string, name: string): string | undefined {
+  const direct = path.join(root, "node_modules", name, "package.json");
+  if (existsSync(direct)) {
+    return direct;
+  }
   try {
-    const direct = path.join(root, "node_modules", name, "package.json");
-    const manifest = existsSync(direct)
-      ? direct
-      : createRequire(path.join(root, "package.json")).resolve(`${name}/package.json`);
-    return versionSchema.parse(JSON.parse(await readFile(manifest, "utf8"))).version;
+    return createRequire(path.join(root, "package.json")).resolve(`${name}/package.json`);
   } catch {
     return undefined;
   }
 }
 
-/** Every dependency the app's package.json names, development and optional ones included, with its version spec. */
-async function appDependencies(root: string): Promise<ReadonlyMap<string, string>> {
-  const text = await readFile(path.join(root, "package.json"), "utf8").catch(() => "{}");
-  const manifest = manifestSchema.safeParse(JSON.parse(text));
+/** The version the package.json at `file` gives, or `undefined` when it cannot be read or gives none. */
+function versionAt(file: string): string | undefined {
+  const parsed = versionSchema.safeParse(readJson(file));
+  return parsed.success ? parsed.data.version : undefined;
+}
+
+/** The version of `name` installed for the app at `root`, or `undefined` when it is not installed. */
+function installedVersion(root: string, name: string): string | undefined {
+  const manifest = installedManifest(root, name);
+  return manifest === undefined ? undefined : versionAt(manifest);
+}
+
+/** Every dependency the package.json `text` names, development and optional ones included, with its version spec. */
+function dependenciesIn(text: string | undefined): ReadonlyMap<string, string> {
+  const manifest = manifestSchema.safeParse(jsonOf(text));
   const {
     dependencies = {},
     devDependencies = {},
     optionalDependencies = {},
   } = manifest.success ? manifest.data : {};
   return new Map(Object.entries({ ...optionalDependencies, ...devDependencies, ...dependencies }));
+}
+
+/** Every dependency the app's package.json names, development and optional ones included, with its version spec. */
+function appDependencies(root: string): ReadonlyMap<string, string> {
+  const file = path.join(root, "package.json");
+  return dependenciesIn(existsSync(file) ? readFileSync(file, "utf8") : undefined);
 }
 
 /** The command that installs the Chromium Playwright `version` pins. It runs that Playwright from the feed, since it is
@@ -138,9 +157,11 @@ export {
   chromiumFailure,
   chromiumInstall,
   compareVersions,
+  dependenciesIn,
   exactVersion,
   ignored,
+  installedManifest,
   installedVersion,
-  manifestSchema,
+  versionAt,
   versionSchema,
 };

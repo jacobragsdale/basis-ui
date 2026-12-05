@@ -3,8 +3,9 @@
  * property that holds an object or a list is left out, and named in the page's opening comment. Also the code a
  * scaffold writes values in: an identifier or a property's access, and a value as a TypeScript literal. */
 
-import { componentName, objectOf, resolved } from "./api-operations.ts";
-import type { Schema } from "./api-operations.ts";
+import { componentName, resolved } from "./api-operations.ts";
+import { objectOf } from "./openapi-walk.ts";
+import type { Schema } from "./openapi-walk.ts";
 import { displayFormatsOf } from "./display-formats.ts";
 import { wordsOf } from "./schema-example.ts";
 

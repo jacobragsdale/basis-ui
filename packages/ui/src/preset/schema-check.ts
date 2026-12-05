@@ -5,8 +5,8 @@
 
 import { z } from "zod";
 
-import { objectOf } from "./api-operations.ts";
-import type { Schema } from "./api-operations.ts";
+import { objectOf } from "./openapi-walk.ts";
+import type { Schema } from "./openapi-walk.ts";
 
 const componentPrefix = "#/components/schemas/";
 

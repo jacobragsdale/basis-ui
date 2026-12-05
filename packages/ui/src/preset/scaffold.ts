@@ -13,11 +13,10 @@ import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { z } from "zod";
-
 import { camel, operationNamed, pascal, readApi } from "./api-operations.ts";
 import type { ApiDocument, ApiOperation } from "./api-operations.ts";
 import { answering, sameRequest } from "./fixture-files.ts";
+import { appDependencies } from "./installed.ts";
 import { fixtureFor, parameterValue, requestFor } from "./fixture-new.ts";
 import type { NewFixture } from "./fixture-new.ts";
 import { parameterKind } from "./scaffold-code.ts";
@@ -32,6 +31,8 @@ import { checkCallable, modelOf, shapeOf } from "./scaffold-shape.ts";
 import { formTest, viewTest } from "./scaffold-tests.ts";
 import { detailPage, tablePage } from "./scaffold-view.ts";
 import { wordsOf } from "./schema-example.ts";
+import { readArgs } from "./task-args.ts";
+import type { TaskSpec } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 
 const usage =
@@ -54,45 +55,18 @@ function isKind(kind: string): kind is ScaffoldKind {
   return kind in pages;
 }
 
-/** The flag at `at` of `rest`: the operation `--operation ID` or `--operation=ID` names, or `--force`, and how many
- * arguments it takes. */
-function flagAt(
-  rest: readonly string[],
-  at: number,
-): { readonly operation?: string; readonly force?: true; readonly width: number } {
-  const arg = rest[at] ?? "";
-  const next = rest[at + 1];
-  if (arg === "--force") {
-    return { force: true, width: 1 };
-  }
-  if (arg.startsWith("--operation=")) {
-    return { operation: arg.slice("--operation=".length), width: 1 };
-  }
-  if (arg === "--operation" && next !== undefined) {
-    return { operation: next, width: 2 };
-  }
-  throw new TaskError(`ERROR vp run new takes no ${arg}: ${usage}.`);
-}
+const needsOperation = `ERROR vp run new needs the operation the page calls, as --operation ID: ${usage}.`;
 
-/** The operation and `--force`, from what follows NAME. */
-function flagsOf(rest: readonly string[]): {
-  readonly operation: string | undefined;
-  readonly force: boolean;
-} {
-  const found: { operation: string | undefined; force: boolean } = {
-    force: false,
-    operation: undefined,
-  };
-  for (let at = 0; at < rest.length;) {
-    const { width, ...flag } = flagAt(rest, at);
-    Object.assign(found, flag);
-    at += width;
-  }
-  return found;
-}
+const spec: TaskSpec = {
+  flags: { force: {}, operation: { missing: needsOperation, value: true } },
+  most: 2,
+  task: "vp run new",
+  usage,
+};
 
 function argsOf(args: readonly string[]): NewArgs {
-  const [kind = "", name = "", ...rest] = args;
+  const read = readArgs(args, spec);
+  const [kind = "", name = ""] = read.positionals;
   if (!isKind(kind)) {
     throw new TaskError(
       `ERROR vp run new makes a page, a table or a form, ${kind === "" ? "and was given none" : `not ${kind}`}: ${usage}.`,
@@ -103,13 +77,11 @@ function argsOf(args: readonly string[]): NewArgs {
       `ERROR ${name === "" ? "the page has no name" : `${name} is not a page name vp run new takes`}: name it in lower case, with hyphens between words, such as trade-blotter, and ${usage}.`,
     );
   }
-  const { operation, force } = flagsOf(rest);
-  if (operation === undefined || operation === "") {
-    throw new TaskError(
-      `ERROR vp run new needs the operation the page calls, as --operation ID: ${usage}.`,
-    );
+  const operation = read.values("operation").at(-1);
+  if (operation === undefined) {
+    throw new TaskError(needsOperation);
   }
-  return { force, kind, name, operation };
+  return { force: read.has("force"), kind, name, operation };
 }
 
 /** The operation's path parameters, as the route names them and the API declares them. */
@@ -164,23 +136,6 @@ function planOf(root: string, api: ApiDocument, { kind, name, operation: id }: N
     routePath: [`/${name}`, ...segments].join(""),
     title: wordsOf(name),
   };
-}
-
-const manifestSchema = z.looseObject({
-  dependencies: z.record(z.string(), z.unknown()).optional(),
-  devDependencies: z.record(z.string(), z.unknown()).optional(),
-});
-
-/** Whether the app's package.json depends on TanStack Form, which a form's page imports; an app made from a template
- * older than the form scaffold lacks it. */
-function dependsOnForm(root: string): boolean {
-  try {
-    const text = readFileSync(path.join(root, "package.json"), "utf8");
-    const { dependencies = {}, devDependencies = {} } = manifestSchema.parse(JSON.parse(text));
-    return "@tanstack/react-form" in dependencies || "@tanstack/react-form" in devDependencies;
-  } catch {
-    return false;
-  }
 }
 
 /** The routes file as it is, or a failure for an app with none. */
@@ -259,7 +214,8 @@ async function newTask(root: string, args: readonly string[]): Promise<string> {
     ...(routed === undefined ? [] : [routesFile]),
   ]);
   return doneText(scaffold, files, {
-    hasForm: dependsOnForm(root),
+    // A form's page imports TanStack Form, which an app made from a template older than the form scaffold lacks.
+    hasForm: appDependencies(root).has("@tanstack/react-form"),
     others,
     routed: routed !== undefined,
   });

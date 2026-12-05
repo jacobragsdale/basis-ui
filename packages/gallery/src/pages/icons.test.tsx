@@ -69,6 +69,7 @@ describe("the icons page", () => {
     const tiles = [...screen.container.querySelectorAll("li")];
     const shown = new Set(tiles.map((tile) => tile.textContent));
     const icons = await exportedIcons();
+    expect(icons.size).toBeGreaterThan(50);
     expect(tiles).toHaveLength(icons.size);
     for (const names of icons.values()) {
       expect(

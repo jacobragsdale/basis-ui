@@ -82,6 +82,10 @@ and a change a program can make ships as a codemod. `vp run upgrade` moves the a
 the entries between, rewrites the framework's files, runs the codemods and `vp run verify`, and ends with what is
 left to do by hand, as [Upgrading](#upgrading-vp-run-upgrade) says.
 
+Every `vp run` task the preset gives reads its arguments the same way: a flag's value follows it, as `--stage lint`, or
+follows `=`, as `--stage=lint`; `--help` prints how to run the task, naming its flags, and runs nothing; and a flag the
+task does not take fails with one `ERROR` line that says the same.
+
 A component the app needs and `@basis/ui` lacks, or a fault in either package, goes to basis-ui's repo as an issue,
 with what the app needs or the `ERROR` line and the command that printed it. An app never works around the framework
 in its own files: the drift check refuses that, and the fix belongs in the package, where every app gets it.
@@ -837,7 +841,9 @@ checkRoutes(routeTree, {
 `signIn` sets the user, as `renderApp`'s does.
 
 Once every route's test has run, each `GET` fixture in `fixtures/` that no page asked for as it opened is one `WARNING`
-line in the tests' output, which fails nothing, since another test may ask for it:
+line in the tests' output, which fails nothing, since another test may ask for it. It goes to the terminal's stderr,
+past the reporter, so it shows on a passing run whatever the reporter, Vitest's `minimal` among them, which an agent's
+run picks and which hides a passing test's console; `vp run verify` passes it on to its own stderr:
 
 ```text
 WARNING fixtures/bond-US0000000000.json: no route's page asked for GET /bonds/US0000000000 as it opened: delete it if no test asks for it either, or keep it for the test that does.

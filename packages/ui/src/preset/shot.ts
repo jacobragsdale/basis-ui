@@ -35,7 +35,7 @@ import type { ShotReport } from "./shot-report.ts";
 import { linesText, shootInTurn, shootRoute, shotsFolder } from "./shot-route.ts";
 import type { Run } from "./shot-route.ts";
 import { routerPaths, routesToShoot, skippedLine } from "./shot-routes.ts";
-import { TaskError } from "./task-error.ts";
+import { runTask, TaskError, unexpectedLine } from "./task-error.ts";
 
 /** The routes to shoot: those named, and with `--all` the router's, with the paths it skipped. */
 async function routesOf(
@@ -112,12 +112,12 @@ function printed(report: ShotReport): { readonly out: string; readonly err: stri
   };
 }
 
-/** The report of a task that failed as a whole, with its one line. */
+/** The report of a task that failed as a whole, with its one line; `--help`'s text is printed, not reported. */
 function failedReport(error: unknown): ShotReport {
-  const message =
-    error instanceof TaskError
-      ? error.message
-      : `ERROR the shot task failed: ${String(error)}; run it again, and report the message if it repeats.`;
+  if (error instanceof TaskError && error.help) {
+    throw error;
+  }
+  const message = error instanceof TaskError ? error.message : unexpectedLine("vp run shot", error);
   return { ok: false, problems: [{ kind: "task", message, route: null }], shots: [], skipped: [] };
 }
 
@@ -134,20 +134,16 @@ function msysRoot(args: readonly string[]): string | undefined {
   )?.groups?.["root"];
 }
 
-async function main(): Promise<void> {
-  const args = process.argv.slice(2);
+const args = process.argv.slice(2);
+await runTask("vp run shot", async () => {
   // Through a promise, so that options that cannot be read fail as the report says, as any other failure does.
   const report = await Promise.resolve()
     .then(async () => shoot(process.cwd(), optionsOf(args, msysRoot(args))))
     .catch(failedReport);
   if (args.includes("--json")) {
-    process.stdout.write(`${JSON.stringify(report)}\n`);
-  } else {
-    const { out, err } = printed(report);
-    process.stdout.write(out);
-    process.stderr.write(err);
+    return { failed: !report.ok, text: JSON.stringify(report) };
   }
-  process.exitCode = report.ok ? 0 : 1;
-}
-
-await main();
+  const { out, err } = printed(report);
+  process.stderr.write(err);
+  return { failed: !report.ok, text: out.trimEnd() };
+});

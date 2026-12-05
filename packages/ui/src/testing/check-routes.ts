@@ -195,9 +195,7 @@ function routeTests(
   const plans = routeSamples(pathsOf(routeTree), sources, options);
   const asked = new Set<string>();
   const counts = { opened: 0, planned: plans.filter((plan) => "path" in plan).length };
-  afterAll(() => {
-    warnUnasked(sources.fixtures, { asked, ...counts });
-  });
+  afterAll(async () => warnUnasked(sources.fixtures, { asked, ...counts }));
   for (const plan of plans) {
     if ("reason" in plan) {
       test.skip(`${plan.route}, skipped as checkRoutes' skip says: ${plan.reason}`);

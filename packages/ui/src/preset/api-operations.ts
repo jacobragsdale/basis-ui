@@ -5,14 +5,11 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
-import { z } from "zod";
-
 import { distance } from "./docs-search.ts";
+import { objectOf, operationEntries } from "./openapi-walk.ts";
+import type { OperationEntry, Schema } from "./openapi-walk.ts";
 import { documentFile } from "./orval-options.ts";
 import { TaskError } from "./task-error.ts";
-
-/** A JSON Schema, as a document holds it: an object of keywords, or `true` or `false`. */
-type Schema = Readonly<Record<string, unknown>>;
 
 interface ApiParameter {
   readonly name: string;
@@ -44,15 +41,6 @@ interface ApiOperation {
 interface ApiDocument {
   readonly document: Schema;
   readonly operations: ReadonlyMap<string, ApiOperation>;
-}
-
-const recordSchema = z.record(z.string(), z.unknown());
-const methods = ["get", "put", "post", "delete", "patch"];
-
-/** `value` as an object of keywords, or `{}` when it is none. */
-function objectOf(value: unknown): Schema {
-  const parsed = recordSchema.safeParse(value);
-  return parsed.success ? parsed.data : {};
 }
 
 /** The schema `schema` stands for, its `$ref`s followed within the document. */
@@ -111,22 +99,11 @@ function listOf(value: unknown): readonly unknown[] {
   return Array.isArray(value) ? value : [];
 }
 
-/** Where an operation is: its path's template, its method, and the path item that holds it. */
-interface Place {
-  readonly template: string;
-  readonly method: string;
-  readonly item: Schema;
-}
-
 function operationOf(
   document: Schema,
-  { template, method, item }: Place,
-): ApiOperation | undefined {
-  const held = objectOf(item[method]);
-  const { operationId: id, summary } = held;
-  if (typeof id !== "string") {
-    return undefined;
-  }
+  { id, template, method, item, operation: held }: OperationEntry,
+): ApiOperation {
+  const { summary } = held;
   const declared = [...listOf(item["parameters"]), ...listOf(held["parameters"])];
   const parameters = declared.flatMap((value) => parameterOf(document, value) ?? []);
   const body = objectOf(resolved(document, held["requestBody"])["content"])["application/json"];
@@ -145,11 +122,7 @@ function operationOf(
 
 /** The document's operations by id. */
 function operationsIn(document: Schema): ReadonlyMap<string, ApiOperation> {
-  const operations = Object.entries(objectOf(document["paths"])).flatMap(([template, item]) =>
-    methods.flatMap(
-      (method) => operationOf(document, { item: objectOf(item), method, template }) ?? [],
-    ),
-  );
+  const operations = operationEntries(document).map((entry) => operationOf(document, entry));
   return new Map(operations.map((operation) => [operation.id, operation]));
 }
 
@@ -215,15 +188,5 @@ function successOf(operation: ApiOperation): ApiResponse | undefined {
   return operation.responses.find(({ status }) => /^2\d\d$/u.test(status));
 }
 
-export {
-  camel,
-  componentName,
-  modelName,
-  objectOf,
-  operationNamed,
-  pascal,
-  readApi,
-  resolved,
-  successOf,
-};
-export type { ApiDocument, ApiOperation, ApiParameter, ApiResponse, Schema };
+export { camel, componentName, modelName, operationNamed, pascal, readApi, resolved, successOf };
+export type { ApiDocument, ApiOperation, ApiParameter, ApiResponse };

@@ -124,7 +124,9 @@ describe("Typography", () => {
       </>,
     );
     const body = getComputedStyle(screen.getByText("Body").element()).fontFamily;
-    for (const heading of screen.getByRole("heading").elements()) {
+    const headings = screen.getByRole("heading").elements();
+    expect(headings).toHaveLength(4);
+    for (const heading of headings) {
       expect(getComputedStyle(heading).fontFamily).toBe(body);
       expect(getComputedStyle(heading).fontWeight).toBe("600");
     }

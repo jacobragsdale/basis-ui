@@ -125,6 +125,21 @@ anything of an app.
   Latin file with the optical size axis, where it was a second file without it, 48 kB that an app's build no longer
   emits. Its digits are the same at a canvas's sizes.
 
+- Every `vp run` task reads its arguments one way: a flag's value after the flag or after `=`, as `--stage=lint`,
+  which `vp run fixtures new --status` and `vp run docs --search` did not take; `--help`, which prints how to run the
+  task; and a flag the task does not take, which fails with one line, `ERROR vp run TASK takes no --FLAG:` and how to
+  run it. `vp run docs NAME --full` and `vp run sync --write` now fail with that line, where each had its own.
+
+- A `WARNING` line from `@basis/ui/testing`, as `checkRoutes`' list of fixtures no page asked for, goes to the
+  terminal's stderr through a setup file `basisTest()` adds, and through a browser command in Chromium, so an agent
+  sees it on a passing run: Vitest's `minimal` reporter, which it picks for an agent, hid it with the passing test's
+  console. `vp run verify` passes the lines on to its own stderr.
+
+- `vp run docs` and `catalogue.json` give each prop whose type fills in one of Base UI's default type arguments its
+  real type, as `React.ReactElement | ComponentRenderFn<HTMLProps, ButtonState> | undefined` for `render`, where 231
+  props of 196 components, `render` on most Base UI parts and a few `value`, `handle` and `className` props, showed a
+  garbled one, as `ComponentRenderFn<, ButtonState>`.
+
 - A route's test from `checkRoutes` fails on a request that only orval's generated handlers answered, since their
   made-up data proves nothing about the page, with an `ERROR` line that names the `vp run fixtures new OPERATION` to
   run. `vp dev`'s fixture mode still answers from them.

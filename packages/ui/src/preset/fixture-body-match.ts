@@ -7,7 +7,8 @@ import { fixtureProblem } from "#fixtures/load.ts";
 import { bodyMatches } from "#fixtures/body-match.ts";
 import type { LoadedFixture } from "#fixtures/record.ts";
 
-import { objectOf, resolved } from "./api-operations.ts";
+import { resolved } from "./api-operations.ts";
+import { objectOf } from "./openapi-walk.ts";
 import type { Operation } from "./fixture-document.ts";
 import { schemaIssues } from "./schema-check.ts";
 

@@ -3,8 +3,9 @@
  * format, pattern and bounds, a number by its display format's kind. The value is checked against the schema after
  * (schema-check.ts), so a schema this cannot satisfy fails with the field at fault. */
 
-import { objectOf, resolved } from "./api-operations.ts";
-import type { Schema } from "./api-operations.ts";
+import { resolved } from "./api-operations.ts";
+import { objectOf } from "./openapi-walk.ts";
+import type { Schema } from "./openapi-walk.ts";
 import { textMatching } from "./schema-text.ts";
 
 interface ExampleOptions {

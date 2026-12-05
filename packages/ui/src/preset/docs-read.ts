@@ -1,15 +1,13 @@
 /* What `vp run docs` reads, from the app's installed packages: each one's README, as pages, the whole and each of its
  * sections, its changelog, and `@basis/ui`'s catalogue. */
 
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import path from "node:path";
-
-import { z } from "zod";
 
 import { catalogueSchema } from "#catalogue/format.ts";
 import type { Catalogue } from "#catalogue/format.ts";
 
+import { readOptional } from "./files.ts";
+import { installedManifest, versionAt } from "./installed.ts";
 import { TaskError } from "./task-error.ts";
 
 /** The packages whose README is the docs, by the short name a page starts with. */
@@ -44,26 +42,9 @@ function slugOf(title: string): string {
     .replaceAll(/^-|-$/gu, "");
 }
 
-/** Where the package `name` is installed for the app at `root`, or `undefined` when it is not. */
-function manifestOf(root: string, name: string): string | undefined {
-  try {
-    return createRequire(path.join(root, "package.json")).resolve(`${name}/package.json`);
-  } catch {
-    return undefined;
-  }
-}
-
-async function readOptional(file: string): Promise<string | undefined> {
-  try {
-    return await readFile(file, "utf8");
-  } catch {
-    return undefined;
-  }
-}
-
 /** The README of the package `name`, installed for the app at `root`, or `undefined` when it is not installed. */
 async function readmeOf(root: string, name: string, short: string): Promise<Readme | undefined> {
-  const manifest = manifestOf(root, name);
+  const manifest = installedManifest(root, name);
   const text =
     manifest === undefined
       ? undefined
@@ -71,9 +52,7 @@ async function readmeOf(root: string, name: string, short: string): Promise<Read
   if (manifest === undefined || text === undefined) {
     return undefined;
   }
-  const { version } = z
-    .object({ version: z.string() })
-    .parse(JSON.parse(await readFile(manifest, "utf8")));
+  const version = versionAt(manifest) ?? "unknown";
   return {
     changelog: await readOptional(path.join(path.dirname(manifest), "CHANGELOG.md")),
     label: `${name} ${version}, node_modules/${name}/README.md`,
@@ -117,7 +96,7 @@ function pagesOfReadme(readme: Readme): Page[] {
 
 /** The installed catalogue, which `@basis/ui` ships beside its README. */
 async function catalogueOf(root: string): Promise<Catalogue> {
-  const manifest = manifestOf(root, "@basis/ui") ?? "";
+  const manifest = installedManifest(root, "@basis/ui") ?? "";
   const file = path.join(path.dirname(manifest), "catalogue.json");
   const parsed = catalogueSchema.safeParse(JSON.parse((await readOptional(file)) ?? "null"));
   if (!parsed.success) {
@@ -147,7 +126,7 @@ async function docsOf(root: string): Promise<Docs> {
     );
   }
   const installed = new Set(
-    documented.flatMap(({ name }) => (manifestOf(root, name) === undefined ? [] : [name])),
+    documented.flatMap(({ name }) => (installedManifest(root, name) === undefined ? [] : [name])),
   );
   return {
     catalogue: await catalogueOf(root),

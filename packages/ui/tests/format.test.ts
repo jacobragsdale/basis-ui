@@ -133,15 +133,28 @@ function refusalOf(format: Format): FormatErrorReason | undefined {
   return undefined;
 }
 
-describe.each(groups.map((group) => [JSON.stringify(group.format), group] as const))(
-  "the Rust formatter's fixtures, format %s",
-  (_name, group) => {
-    const formatter = createFormatter(group.format);
-    test.each(group.cases.map((item) => [input(item), item] as const))("%s", (_input, item) => {
-      expect(formatted(formatter, item)).toBe(item.text);
-    });
-  },
-);
+/** Each case as one line, `INPUT = TEXT`, so a group's cases compare as one list and a failure shows every line that
+ * differs, with its input. */
+function lines(cases: readonly Case[], text: (item: Case) => string): readonly string[] {
+  return cases.map((item) => `${input(item)} = ${text(item)}`);
+}
+
+test("the fixtures hold groups, each with cases", () => {
+  expect(groups.length).toBeGreaterThan(0);
+  expect(groups.filter((group) => group.cases.length === 0)).toStrictEqual([]);
+});
+
+describe("the Rust formatter's fixtures", () => {
+  test.each(groups.map((group) => [JSON.stringify(group.format), group] as const))(
+    "format %s",
+    (_name, group) => {
+      const formatter = createFormatter(group.format);
+      expect(lines(group.cases, (item) => formatted(formatter, item))).toStrictEqual(
+        lines(group.cases, (item) => item.text),
+      );
+    },
+  );
+});
 
 /** A number case's value as the number components take it: a double. Decimal and integer cases go through the
  * formatter's own paths, which parallax takes for Arrow's Decimal128 and integer columns, and no component takes them. */
@@ -173,27 +186,40 @@ const componentGroups = groups.flatMap((group) => {
     : [];
 });
 
-describe.each(componentGroups)(
-  "Bps and Price32 read as the grid does, format %s",
-  (_name, format, cases) => {
-    test.each(cases.map((item) => [item.text, item] as const))("%s", (_text, item) => {
-      const shown =
-        format.thirtySeconds === null
-          ? bpsText(item.value, {
-              decimals: format.decimals ?? undefined,
-              negative: format.negative,
-              thousands: format.thousands ?? undefined,
-            }).text
-          : price32Text(item.value, { precision: format.thirtySeconds }).text;
-      // Price32 writes negatives with a minus only.
-      const expected =
-        format.negative === "parentheses" && /^\(.*\)$/u.test(item.text)
-          ? `-${item.text.slice(1, -1)}`
-          : item.text;
-      expect(shown).toBe(format.thirtySeconds === null ? item.text : expected);
-    });
-  },
-);
+/** What Bps or Price32 shows for `value` in `format`. */
+function componentText(format: z.infer<typeof formatSchema>, value: NumericValue): string {
+  return format.thirtySeconds === null
+    ? bpsText(value, {
+        decimals: format.decimals ?? undefined,
+        negative: format.negative,
+        thousands: format.thousands ?? undefined,
+      }).text
+    : price32Text(value, { precision: format.thirtySeconds }).text;
+}
+
+/** What the grid writes, as Price32 writes it: with a minus only, never in parentheses. */
+function componentExpected(format: z.infer<typeof formatSchema>, text: string): string {
+  return format.thirtySeconds !== null &&
+    format.negative === "parentheses" &&
+    /^\(.*\)$/u.test(text)
+    ? `-${text.slice(1, -1)}`
+    : text;
+}
+
+describe("Bps and Price32 read as the grid does", () => {
+  test("the fixtures hold groups in basis points and in 32nds, each with cases they take", () => {
+    expect(componentGroups.length).toBeGreaterThan(0);
+    expect(componentGroups.filter((group) => group[2].length === 0)).toStrictEqual([]);
+  });
+
+  test.each(componentGroups)("format %s", (_name, format, cases) => {
+    expect(
+      cases.map(({ value }) => `${String(value)} = ${componentText(format, value)}`),
+    ).toStrictEqual(
+      cases.map(({ text, value }) => `${String(value)} = ${componentExpected(format, text)}`),
+    );
+  });
+});
 
 describe("formats that cannot be used", () => {
   test.each([

@@ -1,10 +1,9 @@
 /* Whether an app is a package of a larger pnpm workspace, as packages/example is of basis-ui's, which `vp run sync`
  * asks before it writes `pnpm-workspace.yaml`. */
 
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-import { ignored } from "./installed.ts";
+import { readOptional } from "./files.ts";
 
 /** pnpm's file for a workspace, one of the framework's files (sync.ts), which an app that is a package of a larger
  * workspace does without. */
@@ -18,8 +17,8 @@ async function workspaceAbove(
   if (parent === folder) {
     return undefined;
   }
-  const text = await readFile(path.join(parent, workspaceFile), "utf8").catch(ignored);
-  return text === null ? workspaceAbove(parent) : { folder: parent, text };
+  const text = await readOptional(path.join(parent, workspaceFile));
+  return text === undefined ? workspaceAbove(parent) : { folder: parent, text };
 }
 
 /** The globs of a pnpm workspace file's `packages` list, such as `packages/*`, and `!` before one it leaves out. */

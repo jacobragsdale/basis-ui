@@ -5,12 +5,12 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { z } from "zod";
 
-import { ignored, installedVersion } from "./installed.ts";
+import { readJson, readOptional } from "./files.ts";
+import { installedManifest } from "./installed.ts";
 
 /** One check's outcome: a line saying what it found, or an ERROR line ending with the fix. */
 interface Finding {
@@ -73,26 +73,17 @@ function satisfies(version: string, range: string): boolean {
 const enginesSchema = z.object({ engines: z.object({ node: z.string() }).optional() });
 
 /** The range of Node a package installed in the app names in its `engines`, if it names one. */
-async function nodeRange(root: string, name: string): Promise<string | undefined> {
-  const version = await installedVersion(root, name);
-  if (version === undefined) {
-    return undefined;
-  }
-  const manifest = await readFile(
-    path.join(root, "node_modules", name, "package.json"),
-    "utf8",
-  ).catch(ignored);
-  const parsed = enginesSchema.safeParse(JSON.parse(manifest ?? "{}"));
+function nodeRange(root: string, name: string): string | undefined {
+  const manifest = installedManifest(root, name);
+  const parsed = enginesSchema.safeParse(manifest === undefined ? undefined : readJson(manifest));
   return parsed.success ? parsed.data.engines?.node : undefined;
 }
 
 /** Whether the Node that runs the app's tasks is one Vite+ and @basis/ui support. Vite+ prefers a Node on the PATH to
  * its own, so an older one there, as Ubuntu's 18, runs the tasks until `vp env on`. */
-async function nodeFindings(root: string): Promise<readonly Finding[]> {
+function nodeFindings(root: string): readonly Finding[] {
   const version = process.versions.node;
-  const ranges = await Promise.all(
-    ["vite-plus", "@basis/ui"].map(async (name) => ({ name, range: await nodeRange(root, name) })),
-  );
+  const ranges = ["vite-plus", "@basis/ui"].map((name) => ({ name, range: nodeRange(root, name) }));
   const unmet = ranges.find(({ range }) => range !== undefined && !satisfies(version, range));
   return unmet === undefined
     ? [passed(`Node ${version}`)]
@@ -133,7 +124,7 @@ const untrusted = new Set([
 
 /** The registry the app installs from: `.npmrc`'s `registry`, or npm's, which pnpm uses when it names none. */
 async function registryOf(root: string): Promise<{ readonly url: string; readonly from: string }> {
-  const npmrc = await readFile(path.join(root, ".npmrc"), "utf8").catch(ignored);
+  const npmrc = await readOptional(path.join(root, ".npmrc"));
   const named = /^\s*registry\s*=\s*(?<url>\S+)\s*$/mu.exec(npmrc ?? "")?.groups?.["url"];
   return named === undefined
     ? { from: "pnpm's default, since .npmrc names none", url: "https://registry.npmjs.org/" }
@@ -193,7 +184,7 @@ function certificatesFinding(): readonly Finding[] {
 
 /** The desktop's findings around the app: Node, the certificates, and the registry. */
 async function environmentFindings(root: string): Promise<readonly Finding[]> {
-  return [...(await nodeFindings(root)), ...certificatesFinding(), await registryFinding(root)];
+  return [...nodeFindings(root), ...certificatesFinding(), await registryFinding(root)];
 }
 
 export { environmentFindings, failed, passed, satisfies };

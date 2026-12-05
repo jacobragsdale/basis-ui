@@ -20,6 +20,7 @@ import path from "node:path";
 
 import { excludeAdvice, git, refusedClone, uncommittedList } from "./git.ts";
 import { appDependencies, compareVersions, exactVersion, installedVersion } from "./installed.ts";
+import { readArgs } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 import { pinsToMove } from "./upgrade-pins.ts";
 import { clearProgress, readProgress, stoppedLine, writeProgress } from "./upgrade-progress.ts";
@@ -54,10 +55,14 @@ function optionsOf(args: readonly string[]): {
   readonly dryRun: boolean;
   readonly continuing: boolean;
 } {
-  const rest = args.filter((arg) => arg !== "--dry-run" && arg !== "--continue");
-  const [asked, ...extra] = rest;
-  const dryRun = args.includes("--dry-run");
-  const continuing = args.includes("--continue");
+  const read = readArgs(args, {
+    flags: { continue: {}, "dry-run": {} },
+    task: "vp run upgrade",
+    usage,
+  });
+  const [asked, ...extra] = read.positionals;
+  const dryRun = read.has("dry-run");
+  const continuing = read.has("continue");
   if (
     extra.length > 0 ||
     (asked !== undefined && !exactVersion.test(asked)) ||
@@ -88,15 +93,15 @@ function dirtyTree(root: string, dryRun: boolean): boolean {
 }
 
 /** The installed version of `@basis/ui`, which an upgrade moves from. */
-async function installedFrom(root: string): Promise<string> {
-  const named = await appDependencies(root);
+function installedFrom(root: string): string {
+  const named = appDependencies(root);
   const spec = named.get("@basis/ui");
   if (spec?.startsWith("workspace:") === true) {
     throw new TaskError(
       `ERROR @basis/ui is linked from this workspace (${spec}), so it moves with the workspace, not from the feed: run vp run sync when it changes, and vp run upgrade in an app that installs it from the feed.`,
     );
   }
-  const from = await installedVersion(root, "@basis/ui");
+  const from = installedVersion(root, "@basis/ui");
   if (from === undefined) {
     throw new TaskError(
       "ERROR @basis/ui is not installed here, so there is no version to upgrade from: run vp install, then vp run upgrade again.",
@@ -239,7 +244,7 @@ async function continueUpgrade(root: string): Promise<string> {
       "ERROR no upgrade stopped part-way in this clone, so there is nothing to continue: run vp run upgrade to start one.",
     );
   }
-  const installed = await installedVersion(root, "@basis/ui");
+  const installed = installedVersion(root, "@basis/ui");
   if (installed !== progress.to) {
     await clearProgress(root);
     throw new TaskError(
@@ -264,13 +269,13 @@ async function startUpgrade(
   { asked, dryRun }: { readonly asked: string | undefined; readonly dryRun: boolean },
 ): Promise<string> {
   const dirty = dirtyTree(root, dryRun);
-  const from = await installedFrom(root);
+  const from = installedFrom(root);
   const to = asked ?? latestRelease(root);
   const nothing = settled(from, to, asked);
   if (nothing !== undefined) {
     return nothing;
   }
-  const named = await appDependencies(root);
+  const named = appDependencies(root);
   const names = released.filter((name) => name === "@basis/ui" || named.has(name));
   return dryRun ? preview(root, { from, names, to }, dirty) : upgradeApp(root, { from, names, to });
 }

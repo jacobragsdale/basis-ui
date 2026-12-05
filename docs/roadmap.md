@@ -930,9 +930,9 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `request.body_match` picks among fixtures of one request by a part of its body, checked by `vp run fixtures check`,
    so the showcase books a trade and shows the desk's 422. `vp run verify` logs each run and failure in the git folder,
    `--log` sums the log up, and `vp run review` counts the runs that failed on the way. The gallery's `test` and
-   `test-node` build `@basis/ui` first. Built on 2026-12-04. Not yet: Vitest's reporter for an agent, `minimal`,
-   prints a passing test's console only when it fails, so an agent sees the `WARNING` lines only with
-   `--reporter=default`; and the showcase's route tests still need its generated data, which needs Rust.
+   `test-node` build `@basis/ui` first. Built on 2026-12-04; step 9.10 sends the `WARNING` lines past the reporter, so an
+   agent sees them on a passing run under Vitest's `minimal`. Not yet: the showcase's route tests still need its
+   generated data, which needs Rust.
 3. **9.3 Keyboard and screen reader in the shell.** `AppShell`'s "Skip to content" as Tab's first stop, and a change
    of pathname that moves the focus to the new page's heading, or its main region, and speaks the title once in a
    polite live region, past a page that suspends and never from an open dialog; the sidebar `inert` while it is off
@@ -1016,3 +1016,21 @@ preset and the tests, and measures how agents of three sizes of model build an a
    does not preload Inter, since the file's name is the app's build's and the preset is step 9.10's; an `@source` line
    for each module an app reaches, which would cut more of its CSS; and the screenshots of the changed titles and
    `desk`'s rows, which step 9.13 records.
+10. **9.10 The preset and the tests' structure.** Every task reads its arguments with one parser over `parseArgs`, so
+    `--flag=value`, `--help` and an unknown flag's `ERROR` line, which names the flags it takes, are the same in each;
+    one `TaskError` and one `runTask` print the line and set the exit code, for the tasks, the client's and the shot's
+    scripts and the library's own. One reader of a `package.json` and its version, one `readOptional` and one listing
+    of a folder's files replace their copies, and one walk over `openapi.json`'s operations serves the scaffolds,
+    `vp run fixtures`, the client's generation and `vp run review`. `doctor`'s Playwright-not-installed branch, which
+    the tasks' script never reached, is gone, and fixture mode waits with the library's own `debounce`. The
+    catalogue reads a type argument's default from the file that declares it, so 231 props, `render` on most Base UI
+    parts among them, show their real type, and a test holds every type in it to TypeScript that parses. The format
+    oracle compares each fixture group as one list, 48 tests where it had 5,437; the gallery's render matrix shows each
+    section alone once, or in each mode and density where its markup differs, flushed with `act` rather than slept on,
+    13 tests in 7 s where 52 took 59 s; and a loop over a query's results first asserts how many there are. A
+    `WARNING` line from `@basis/ui/testing` goes to the terminal's stderr, through a browser command in Chromium, so
+    an agent sees it on a passing run, and `vp run verify` passes it on. Built on 2026-12-04. Not yet: the duplicates
+    in files other steps own (saved views' `canonical`, the shell's `wait`, the debounces of `FilterBar`'s draft,
+    `DataTable`'s toolbar and `EntitySearch`, the 15-digit limit of `AmountInput` and the filter's text), which each
+    need a definition removed; the head script's preload of Inter, which 9.8 left to this step and which needs the
+    app's build's file name; and splitting the render matrix by page and sharing its walk with `density.test.tsx`.

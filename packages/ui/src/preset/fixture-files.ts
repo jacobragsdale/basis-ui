@@ -2,7 +2,7 @@
  * `fixtures/`, each folder's files in the order of their names, every file checked as a fixture record and against the
  * app's `openapi.json`. Each problem is one `ERROR` line that ends with its fix. */
 
-import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import path from "node:path";
 
@@ -12,6 +12,7 @@ import type { FixtureRecord, FixtureSource, LoadedFixture } from "#fixtures/reco
 
 import { documentProblems, operationsOf, pathParameters } from "./fixture-document.ts";
 import type { FixtureRequest, NewFixture } from "./fixture-new.ts";
+import { filesUnder, readJson } from "./files.ts";
 import { ignored } from "./installed.ts";
 import { documentFile } from "./orval-options.ts";
 import { TaskError } from "./task-error.ts";
@@ -24,13 +25,7 @@ interface ReadFixtures {
 
 /** Each `.json` file in `folder`, at any depth, by its name from the app's root, with `/` between its parts. */
 function jsonFiles(root: string, folder: string): string[] {
-  const directory = path.join(root, folder);
-  if (!existsSync(directory)) {
-    return [];
-  }
-  return readdirSync(directory, { encoding: "utf8", recursive: true })
-    .filter((name) => name.endsWith(".json"))
-    .map((name) => [folder, ...name.split(path.sep)].join("/"));
+  return filesUnder(root, folder).filter((file) => file.endsWith(".json"));
 }
 
 /** A line for each fixture whose `body_file` is not on disk. */
@@ -65,16 +60,6 @@ function readSource(
     fixtures: loaded.fixtures,
     problems: [...unreadable, ...loaded.problems, ...missingBodyFiles(root, loaded.fixtures)],
   };
-}
-
-/** A file's JSON, or `undefined` when it holds none. */
-function readJson(file: string): unknown {
-  try {
-    const value: unknown = JSON.parse(readFileSync(file, "utf8"));
-    return value;
-  } catch {
-    return undefined;
-  }
 }
 
 /** What is wrong with the fixtures by the app's `openapi.json`, if it has one. */
@@ -143,12 +128,7 @@ function readFixtures(
 /** `vp run verify`'s check of the fixtures in git, `fixtures/`, as `vp dev` checks them, so one that a newer
  * `openapi.json` has left behind fails the push rather than only the next `vp dev`. The records in `.fixtures/`, which
  * git ignores and each desktop holds its own of, are `vp dev`'s to check. */
-async function checkFixtures(root: string, args: readonly string[]): Promise<string> {
-  if (args.length > 0) {
-    throw new TaskError(
-      "ERROR the fixture check takes no arguments: run it as vp run verify does, with none.",
-    );
-  }
+async function checkFixtures(root: string): Promise<string> {
   const { fixtures, problems } = readFixtures(root, { records: false });
   if (problems.length > 0) {
     throw new TaskError(problems.join("\n"));
