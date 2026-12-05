@@ -139,9 +139,42 @@ describe("the preset's lint against Vitest's browser API outside a browser-only 
   );
 });
 
+const oneLetter = `declare function searchCounterparties(options: {
+  readonly query: { readonly q: string };
+}): Promise<unknown>;
+const text = "north";
+export const found = searchCounterparties({ query: { q: text } });
+const t = text;
+export const { length: n } = text;
+export function named(s: string): string {
+  return s + t;
+}
+`;
+
+/** The one-letter probe's line holding `text`, counted from 1. */
+function oneLetterLine(text: string): number {
+  return oneLetter.split("\n").findIndex((source) => source.includes(text)) + 1;
+}
+
+/** The lines of the one-letter probe that `eslint(id-length)` reports, counted from 1. */
+function idLengthLines(): number[] {
+  writeFileSync(new URL("one-letter.ts", probeFolder), oneLetter);
+  return lintDiagnostics(".lint-probe/one-letter.ts")
+    .filter(({ code }) => code === "eslint(id-length)")
+    .flatMap(({ labels }) => labels.map(({ span }) => span.line));
+}
+
 describe("the app's limits, loosened for app code on 2026-11-09", () => {
   test("pass the table page that failed basis-ui's own six limits with no fault in it", () => {
     expect(lintDiagnostics("src/positions.tsx")).toStrictEqual([]);
+  });
+
+  test("pass an API's one-letter key, which an app cannot rename, and refuse a one-letter variable or parameter", () => {
+    expect(idLengthLines().toSorted((first, second) => first - second)).toStrictEqual([
+      oneLetterLine("const t = text"),
+      oneLetterLine("length: n"),
+      oneLetterLine("named(s: string)"),
+    ]);
   });
 });
 

@@ -1,5 +1,5 @@
-/* What the navigation and layout page's tests share: the compact density, an element's size, a wide window, and the
- * sidebar's cookie. */
+/* What the navigation and layout page's tests share: the compact density, an element's size, a wide window, the
+ * sidebar's cookie, and a colour as the browser computes it. */
 
 import { page } from "vite-plus/test/browser";
 
@@ -49,6 +49,16 @@ function only(root: ParentNode, selector: string): HTMLElement {
   return element;
 }
 
+/** A CSS colour, such as `var(--primary)`, as the browser computes it on an element. */
+function computedColour(value: string): string {
+  const probe = document.createElement("div");
+  probe.style.color = value;
+  document.body.append(probe);
+  const { color } = getComputedStyle(probe);
+  probe.remove();
+  return color;
+}
+
 /** Makes the window as wide as a desktop's, above the `md` breakpoint where the sidebar is a sheet. */
 async function atDesktopWidth(): Promise<void> {
   await page.viewport(desktop.width, desktop.height);
@@ -76,6 +86,7 @@ export {
   all,
   atDesktopWidth,
   atPhoneWidth,
+  computedColour,
   forgetSidebar,
   inCompactDensity,
   isTarget,

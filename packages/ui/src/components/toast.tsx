@@ -9,7 +9,10 @@
  *   already keeps WCAG 2.2's 24 px target in the compact density.
  *
  * Base UI does the rest: the viewport is a polite live region named "Notifications", F6 moves focus into it, hovering
- * or focusing it pauses the timers, and Escape closes the focused toast. */
+ * or focusing it pauses the timers, and Escape closes the focused toast. A screen reader announces a toast from that
+ * region, or a high-priority one from Base UI's own alert, while the toast itself is a dialog, not modal, named by its
+ * title: a container the keyboard enters to reach its buttons, which a status or an alert, holding no controls, is
+ * not. So `getByRole("dialog")` finds a toast too, and the README tells a test to name the dialog it means. */
 
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
 import { cn } from "cn";
