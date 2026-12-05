@@ -3,14 +3,19 @@
  * `ERROR` line for each thing wrong, ending with its fix, when the page
  *
  * - asks for something nothing answers, in fixture mode's own words;
+ * - is answered by orval's generated handler, whose made-up data proves nothing about the page;
  * - reports an error to telemetry: a failed query or mutation, or an error its route or the error boundary caught;
  * - raises an error toast through `toastError`;
  * - writes an error to the console;
  * - never finishes loading;
  * - or breaks a rule of axe's (axe.ts).
  *
+ * A route with a parameter and no sample fails too, unless `skip` names it with a reason. Once every route's test has
+ * run, each fixture of a GET that no page asked for is listed in a `WARNING` line, which fails nothing.
+ *
  * ctzd's agents take no screenshots, so this is their look at every page. The fixtures come from `fixtures/`
- * (fixture-sources.ts); `.fixtures/`, whose records differ from one desktop to the next, is never read. */
+ * (fixture-sources.ts); `.fixtures/`, whose records differ from one desktop to the next, is never read. It does not
+ * read what a page shows, nor press anything: a test of the page's own does. */
 
 import { render } from "@testing-library/react";
 import type { QueryClient } from "@tanstack/react-query";
@@ -36,15 +41,20 @@ import { settled } from "./page-load.ts";
 import { nothingFound, recordingTelemetry, reportedLines } from "./page-report.ts";
 import type { Found } from "./page-report.ts";
 import { routeSamples } from "./route-samples.ts";
-import type { RouteParams, RouteSample } from "./route-samples.ts";
+import type { RouteParams, RouteSample, RouteSkips } from "./route-samples.ts";
 import { testRouter } from "./test-router.ts";
 import type { TestRouterOptions } from "./test-router.ts";
+import { warnUnasked } from "./unasked-fixtures.ts";
 
 interface CheckRoutesOptions {
   /** A sample for each route with a parameter that no fixture gives, such as
-   * `{ "/bonds/$security": { security: "US91282CRF04" } }`. A route without one is skipped, with a line that says
-   * so. */
+   * `{ "/bonds/$security": { security: "US91282CRF04" } }`. A route without one fails, with a line that says how to
+   * give one. */
   readonly params?: RouteParams;
+  /** Each route with a parameter that cannot be opened in a test, by its path as the router writes it, with the
+   * reason, such as `{ "/runs/$run": "a run's id is made by the API as the run starts" }`. Its test is skipped, named
+   * with the reason; a route named here that has a sample, or no parameter, fails, as does one with no reason. */
+  readonly skip?: RouteSkips;
   /** The sign-in adapter: `anonymousSignIn()` unless set, or `fakeSignIn()` for a signed-in user. */
   readonly signIn?: SignIn;
   /** The app's own router options, as its `router.ts` gives `createRouter`, but the route tree and the history: its
@@ -70,11 +80,15 @@ interface PageCheck {
   readonly signIn?: SignIn | undefined;
   readonly router?: TestRouterOptions | undefined;
   readonly limitMs?: number;
+  /** Where the file of each fixture that answered the page is added, if anywhere. */
+  readonly asked?: Set<string>;
 }
 
-/** Starts keeping what the page reports: its requests nothing answers, through fixture mode's telemetry, its error
- * toasts and its console errors. Returns the function that stops it. */
-function watch({ sources, api }: PageCheck, found: Found): () => void {
+/** Starts keeping what the page reports: its requests nothing answers, or a generated handler answers, through fixture
+ * mode's telemetry, its error toasts and its console errors. Returns the function that stops it, and adds the fixtures
+ * that answered the page to `check.asked`. */
+function watch(check: PageCheck, found: Found): () => void {
+  const { sources, api } = check;
   api.use(
     ...fixtureHandlers({
       fixtures: sources.fixtures,
@@ -93,6 +107,9 @@ function watch({ sources, api }: PageCheck, found: Found): () => void {
     stopToasts();
     logs.mockRestore();
     api.reset();
+    for (const file of found.files) {
+      check.asked?.add(file);
+    }
   };
 }
 
@@ -142,7 +159,7 @@ async function routeProblems(check: PageCheck): Promise<readonly string[]> {
     const busy = await settled(page.router, page.queryClient, limitMs);
     const violations = await axeViolations(document);
     return [
-      ...reportedLines(path, found),
+      ...reportedLines(path, found, check.sources.operations),
       ...loadingLines(path, busy, limitMs),
       ...violations.map((violation) => `ERROR ${path}: ${violationText(violation)}`),
     ];
@@ -175,9 +192,15 @@ function routeTests(
   { sources, api }: { readonly sources: RouteSources; readonly api: MockApi },
   options: CheckRoutesOptions,
 ): void {
-  for (const plan of routeSamples(pathsOf(routeTree), sources, options.params)) {
-    if ("line" in plan) {
-      test.skip(plan.line);
+  const plans = routeSamples(pathsOf(routeTree), sources, options);
+  const asked = new Set<string>();
+  const counts = { opened: 0, planned: plans.filter((plan) => "path" in plan).length };
+  afterAll(() => {
+    warnUnasked(sources.fixtures, { asked, ...counts });
+  });
+  for (const plan of plans) {
+    if ("reason" in plan) {
+      test.skip(`${plan.route}, skipped as checkRoutes' skip says: ${plan.reason}`);
     } else if ("problem" in plan) {
       test(plan.route, () => {
         fail([plan.problem]);
@@ -185,6 +208,7 @@ function routeTests(
     } else {
       const check = {
         api,
+        asked,
         path: plan.path,
         router: options.router,
         routeTree,
@@ -194,7 +218,11 @@ function routeTests(
       test(
         testName(plan),
         async () => {
-          fail(await routeProblems(check));
+          try {
+            fail(await routeProblems(check));
+          } finally {
+            counts.opened += 1;
+          }
         },
         testMs,
       );
@@ -208,10 +236,12 @@ function routeTests(
  * telemetry, raises as a toast or writes to the console, a page that never finishes loading, and each rule of axe's it
  * breaks.
  *
- * A route with a parameter, such as `/bonds/$security`, opens at the sample `params` gives it, or else at a fixture's
+ * A request answered by orval's generated handler fails its route too, with the command that writes its fixture. A
+ * route with a parameter, such as `/bonds/$security`, opens at the sample `params` gives it, or else at a fixture's
  * value for it: one whose path it matches, as `GET /bonds/US91282CRF04` does, or whose operation takes a path
- * parameter of the same name. Without either it is skipped, the test's name saying how to give one. Call it once, at
- * the top of a test file.
+ * parameter of the same name. Without either it fails, with a line that says how to give one, unless `skip` names it
+ * with a reason. Once every route has run, each fixture of a GET no page asked for is listed in a `WARNING` line. Call
+ * it once, at the top of a test file.
  *
  * @example
  * ```ts

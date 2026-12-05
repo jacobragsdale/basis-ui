@@ -727,6 +727,25 @@ An app's tests run in headless Chromium (`vp test`), and on a machine with no br
 which works in both: Testing Library's `render`, `screen`, `within`, `waitFor` and `userEvent`, `renderApp` for the app
 at an address, `workbookFile` for an Excel workbook to upload, `mockApi` for the API, which starts MSW's service worker in Chromium and its Node server otherwise, `checkRoutes` for every route on the app's fixtures, and `expectAccessible` for axe's check of what a test rendered.
 
+`mockApi`'s `requests` lists each request the app made to `/api` since the last `reset`: its method, its path without
+`/api`, its query and its body, parsed as JSON, each read before the request was answered. So "the button sends this"
+is one assertion once the page shows the answer:
+
+```ts
+expect(api.requests).toContainEqual({
+  body: { face: 5_000_000 },
+  method: "POST",
+  path: "/trades",
+  query: {},
+});
+```
+
+A request to `/api` that no handler takes is answered `501`, and fails the test that made it once it ends:
+
+```text
+ERROR mockApi has no handler for GET /api/positions?desk=US, so it was answered 501: answer each request the test makes, with mockApi(handler) or api.use(handler), such as the generated client's get<Operation>MockHandler from #api/mocks.ts.
+```
+
 ```ts
 import { mockApi, renderApp, screen } from "@basis/ui/testing";
 import { afterAll, afterEach, expect, test } from "vite-plus/test";
@@ -756,8 +775,13 @@ alternative, not pixels.
 ### Every route on its fixtures: `checkRoutes`
 
 `checkRoutes(routeTree)` makes one test for each route of the router. Each test renders the route in `BasisApp`, its
-requests answered from `fixtures/` as `vp dev`'s fixture mode answers them, then by the generated client's handlers.
-It needs no browser. The template's `src/routes.test.ts` is the whole file:
+requests answered from `fixtures/` as `vp dev`'s fixture mode answers them. It needs no browser.
+
+A route's test proves that its page opens on the app's fixtures: every request it makes as it opens is answered by a
+fixture, and nothing fails, raises an error toast, logs an error, keeps loading or breaks axe's rules. It does not read
+the page's content, so a page that shows the wrong figures passes, and it presses nothing, so a form's submit, a
+dialog or a second tab is not under test. A test of the app's own, with `renderApp` and `mockApi`, checks what the page
+shows and what a button sends. The template's `src/routes.test.ts` is the whole file:
 
 ```ts
 import { checkRoutes } from "@basis/ui/testing";
@@ -771,6 +795,8 @@ A route's test fails with one `ERROR` line, naming the page and ending with the 
 
 ```text
 ERROR /trades: No fixture or generated handler answers GET /trades: add a fixture of it to fixtures/, or run vp run client-pull if the API has gained the route.
+ERROR /positions: GET /positions?desk=US was answered by orval's generated handler, whose made-up data proves nothing about the page: run vp run fixtures new positions, then make its request GET /positions?desk=US, as the page asks, with values like the API's.
+ERROR /books/$book: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a GET its page makes, or name a sample in checkRoutes' params, as checkRoutes(routeTree, { params: { "/books/$book": { name: "VALUE" } } }).
 ERROR /bonds/US0000000000: reported an error from its query /bonds/US0000000000, the API answered 404 No bond has that ISIN (No bond has the ISIN US0000000000.): answer the request with a fixture that succeeds, or name another sample in checkRoutes' params.
 ERROR /boom: reported an error from its route, whose error component caught it, Error: The page broke.: fix the code that threw.
 ERROR /toast: raised an error toast as it opened, "Something went wrong: The save failed.": a page opens without one, so answer what it asks with a fixture that succeeds, or fix the code that raised it.
@@ -779,7 +805,9 @@ ERROR /forever: was still loading after 10 s, with the query /forever in flight:
 ERROR /list: axe list at ul, <ul><p>Positions</p></ul>: <ul> and <ol> must only directly contain <li>, <script> or <template> elements (…): fix all of the following: List element has direct children that are not allowed: p
 ```
 
-The first is a request nothing answers, in fixture mode's words. The next two are errors reported to telemetry: a
+The first is a request nothing answers, in fixture mode's words. The second is a request only orval's generated handlers
+answered: `vp dev` shows their made-up data, but a route's test fails on it, since a page that opens on it proves
+nothing. The third is a route with a parameter and no sample, below. The next two are errors reported to telemetry: a
 failed query or mutation, or what a route's error component or the error boundary caught. Then come an error toast
 raised with `toastError`, an error written to the console, a page still loading after 10 seconds, and an axe
 violation. A page counts as loaded once its route has resolved and no query or mutation has been in flight for 100 ms.
@@ -796,8 +824,24 @@ or to choose another:
 checkRoutes(routeTree, { params: { "/books/$book": { book: "RATES" } } });
 ```
 
-A route with no sample is skipped, and the skipped test's name says how to give it one. `signIn` sets the user, as
-`renderApp`'s does.
+A route with no sample fails, with the line above. A route whose page cannot be opened in a test at all is named in
+`skip`, with the reason, which the skipped test's name shows; `skip` refuses a route that is not the router's, a reason
+that is empty, and a route that has a sample, which is checked instead:
+
+```ts
+checkRoutes(routeTree, {
+  skip: { "/admin/$tenant": "Opens only for a tenant the sign-in gives, which no fixture holds." },
+});
+```
+
+`signIn` sets the user, as `renderApp`'s does.
+
+Once every route's test has run, each `GET` fixture in `fixtures/` that no page asked for as it opened is one `WARNING`
+line in the tests' output, which fails nothing, since another test may ask for it:
+
+```text
+WARNING fixtures/bond-US0000000000.json: no route's page asked for GET /bonds/US0000000000 as it opened: delete it if no test asks for it either, or keep it for the test that does.
+```
 
 Both build the router from the route tree on a memory history. `router` gives them the app's own options, as its
 `router.ts` gives `createRouter`, so that a `context`, a `basepath` or a search serializer is under test; a function

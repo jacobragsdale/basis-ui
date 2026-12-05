@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import type { DayCount, ValidationProblem } from "#api/client.ts";
 import { getConventionsMockHandler, getConventionsMockHandler422 } from "#api/mocks.ts";
-import { renderApp, worker } from "#test-support.tsx";
+import { api, renderApp } from "#test-support.tsx";
 
 const conventions: DayCount[] = [
   { convention: "30/360", year_days: 360 },
@@ -28,7 +28,7 @@ function claimsOf(token: string): unknown {
 
 describe("the conventions page", () => {
   test("lists the conventions the API returns, with the days each counts in a year", async () => {
-    worker.use(getConventionsMockHandler(conventions));
+    api.use(getConventionsMockHandler(conventions));
     const { screen } = await renderApp("/");
     await expect
       .element(screen.getByRole("heading", { name: "Day count conventions" }))
@@ -39,7 +39,7 @@ describe("the conventions page", () => {
   });
 
   test("opens with the filters its address holds, and keeps only their rows", async () => {
-    worker.use(getConventionsMockHandler(conventions));
+    api.use(getConventionsMockHandler(conventions));
     const { screen } = await renderApp("/?convention=act");
     const filters = screen.getByRole("search", { name: "Convention filters" });
     await expect.element(filters.getByRole("searchbox", { name: "Convention" })).toHaveValue("act");
@@ -51,7 +51,7 @@ describe("the conventions page", () => {
   });
 
   test("filters the table by a choice, and clears it from its chip", async () => {
-    worker.use(getConventionsMockHandler(conventions));
+    api.use(getConventionsMockHandler(conventions));
     const { screen } = await renderApp("/");
     await expect.element(screen.getByRole("cell", { name: "30/360" })).toBeVisible();
     await screen.getByRole("combobox", { name: "Days in a year" }).click();
@@ -64,7 +64,7 @@ describe("the conventions page", () => {
 
   test("asks the API under /api, with the signed-in user's token", async () => {
     const requests: { readonly authorization: string | null; readonly path: string }[] = [];
-    worker.use(
+    api.use(
       getConventionsMockHandler(({ request }) => {
         requests.push({
           authorization: request.headers.get("authorization"),
@@ -82,7 +82,7 @@ describe("the conventions page", () => {
   });
 
   test("shows a problem the API answers, with the fields it names and its reference", async () => {
-    worker.use(getConventionsMockHandler422(unknownParameter));
+    api.use(getConventionsMockHandler422(unknownParameter));
     const { screen, reports } = await renderApp("/");
     const alert = screen.getByRole("alert", { name: "The request is not valid" });
     await expect.element(alert).toBeVisible();
@@ -92,17 +92,17 @@ describe("the conventions page", () => {
   });
 
   test("asks again when the user tries again after an error", async () => {
-    worker.use(getConventionsMockHandler422(unknownParameter));
+    api.use(getConventionsMockHandler422(unknownParameter));
     const { screen } = await renderApp("/");
     await expect.element(screen.getByRole("alert")).toBeVisible();
-    worker.use(getConventionsMockHandler(conventions));
+    api.use(getConventionsMockHandler(conventions));
     await screen.getByRole("button", { name: "Try again" }).click();
     await expect.element(screen.getByRole("cell", { name: "ACT/360" })).toBeVisible();
     await expect.element(screen.getByRole("alert")).not.toBeInTheDocument();
   });
 
   test("says when a response breaks the API's document, and reports it", async () => {
-    worker.use(
+    api.use(
       http.get("*/conventions", () =>
         HttpResponse.json([{ convention: "ACT/ACT", year_days: 365 }]),
       ),

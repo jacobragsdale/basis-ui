@@ -5,10 +5,11 @@ import type { RenderResult } from "vitest-browser-react";
 import type { Bond, Settlement, SettlementRequest } from "#api/client.ts";
 import {
   getBondMockHandler,
+  getConventionsMockHandler,
   getRecordSettlementMockHandler,
   getRecordSettlementMockHandler422,
 } from "#api/mocks.ts";
-import { renderApp, worker } from "#test-support.tsx";
+import { api, renderApp } from "#test-support.tsx";
 
 const request: SettlementRequest = {
   face: 1_000_000,
@@ -49,14 +50,7 @@ async function leaveForTheStart(screen: RenderResult): Promise<void> {
 
 describe("the settlement form", () => {
   test("records a settlement the API accepts, says so, and opens its bond", async () => {
-    const sent: unknown[] = [];
-    worker.use(
-      getBondMockHandler(bond),
-      getRecordSettlementMockHandler(async ({ request: posted }) => {
-        sent.push(await posted.clone().json());
-        return settlement;
-      }),
-    );
+    api.use(getBondMockHandler(bond), getRecordSettlementMockHandler(settlement));
     const { screen, reports } = await renderApp("/settlements/new");
     await record(screen, request);
     const notifications = screen.getByRole("region", { name: "Notifications" });
@@ -64,12 +58,14 @@ describe("the settlement form", () => {
       .element(notifications.getByText("Recorded the settlement of US91282CRF04"))
       .toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "Bond US91282CRF04" })).toBeVisible();
-    expect(sent).toStrictEqual([request]);
+    expect(api.requests.filter(({ method }) => method === "POST")).toStrictEqual([
+      { body: request, method: "POST", path: "/settlements", query: {} },
+    ]);
     expect(reports.events).toStrictEqual(["settlement.recorded"]);
   });
 
   test("puts each error a 422 names on the field its pointer names, and raises no toast", async () => {
-    worker.use(
+    api.use(
       getRecordSettlementMockHandler422({
         errors: [{ detail: "Input should be greater than 0", pointer: "#/face" }],
         instance: "urn:uuid:019a5c3e-0000-7000-8000-000000000422",
@@ -93,7 +89,7 @@ describe("the settlement form", () => {
   });
 
   test("shows a 422 that names no field above the button, with its detail", async () => {
-    worker.use(
+    api.use(
       getRecordSettlementMockHandler422({
         detail: "US91282CRF04 matures on 2036-05-15, and the settlement date is 2036-06-02",
         errors: [],
@@ -120,13 +116,7 @@ describe("the settlement form", () => {
   });
 
   test("checks each field by the document's schema, and sends nothing until they pass", async () => {
-    let sent = 0;
-    worker.use(
-      getRecordSettlementMockHandler(() => {
-        sent += 1;
-        return settlement;
-      }),
-    );
+    api.use(getRecordSettlementMockHandler(settlement));
     const { screen } = await renderApp("/settlements/new");
     const security = screen.getByLabelText("ISIN");
     await security.fill("us91282crf04");
@@ -136,7 +126,7 @@ describe("the settlement form", () => {
     await expect
       .element(screen.getByLabelText("Face amount"))
       .toHaveAttribute("aria-invalid", "true");
-    expect(sent).toBe(0);
+    expect(api.requests.filter(({ method }) => method === "POST")).toStrictEqual([]);
   });
 
   test("asks before a page with changes is left, and Stay keeps them", async () => {
@@ -150,6 +140,8 @@ describe("the settlement form", () => {
   });
 
   test("leaves a page with changes once told to", async () => {
+    // The start page it leaves for lists the conventions.
+    api.use(getConventionsMockHandler([{ convention: "ACT/360", year_days: 360 }]));
     const { screen } = await renderApp("/settlements/new");
     await screen.getByLabelText("ISIN").fill("US91282CRF04");
     await leaveForTheStart(screen);

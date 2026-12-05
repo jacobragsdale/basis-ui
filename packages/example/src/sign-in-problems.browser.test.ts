@@ -9,7 +9,7 @@ import type { RenderResult } from "vitest-browser-react";
 
 import type { Bond, DayCount, Settlement } from "#api/client.ts";
 import { getBondMockHandler } from "#api/mocks.ts";
-import { renderApp, worker } from "#test-support.tsx";
+import { api, renderApp } from "#test-support.tsx";
 
 const conventions: DayCount[] = [{ convention: "ACT/365F", year_days: 365 }];
 
@@ -91,7 +91,7 @@ function notification(screen: RenderResult, text: string): ReturnType<RenderResu
 describe("an invalid-token 401", () => {
   test("signs the user out through the adapter, says the session expired, and asks again anonymously", async () => {
     const authorizations: (string | null)[] = [];
-    worker.use(
+    api.use(
       http.get("*/conventions", ({ request }) => {
         const authorization = request.headers.get("authorization");
         authorizations.push(authorization);
@@ -113,7 +113,7 @@ describe("an invalid-token 401", () => {
 
   test("the toast's Sign in again signs the user in again, and the page asks with their new token", async () => {
     const schemes: (string | null)[] = [];
-    worker.use(
+    api.use(
       http.get("*/conventions", ({ request }) => {
         const scheme = request.headers.get("authorization")?.split(" ")[0] ?? null;
         schemes.push(scheme);
@@ -133,7 +133,7 @@ describe("an invalid-token 401", () => {
   });
 
   test("a mutation it refuses signs the user out too, with the sign-in toast and no error toast", async () => {
-    worker.use(
+    api.use(
       http.get("*/conventions", () => HttpResponse.json(conventions)),
       http.post("*/settlements", invalidToken),
     );
@@ -151,7 +151,7 @@ describe("an invalid-token 401", () => {
 
 describe("a sign-in-required 401", () => {
   test("asks the anonymous user to sign in, and shows the page once they do", async () => {
-    worker.use(
+    api.use(
       http.get("*/bonds/:security", ({ request }) =>
         request.headers.get("authorization") === null ? signInRequired() : HttpResponse.json(bond),
       ),
@@ -170,7 +170,7 @@ describe("a sign-in-required 401", () => {
 describe("an app with no sign-in", () => {
   test("asks anonymously, with no token, and shows the page", async () => {
     const authorizations: (string | null)[] = [];
-    worker.use(
+    api.use(
       http.get("*/bonds/:security", ({ request }) => {
         authorizations.push(request.headers.get("authorization"));
         return HttpResponse.json(bond);
@@ -185,7 +185,7 @@ describe("an app with no sign-in", () => {
   });
 
   test("says a page can't load when the API asks for a user, and offers no sign-in", async () => {
-    worker.use(http.get("*/bonds/:security", () => signInRequired()));
+    api.use(http.get("*/bonds/:security", () => signInRequired()));
     const { signIn, calls } = countedSignIn(anonymousSignIn());
     const { screen } = await renderApp("/bonds/US91282CRF04", signIn);
     await expect.element(notification(screen, "This page can't load")).toBeVisible();
@@ -197,7 +197,7 @@ describe("an app with no sign-in", () => {
 describe("a keys-unavailable 503", () => {
   test("is asked again, with the user's token, and the user stays signed in", async () => {
     const authorizations: (string | null)[] = [];
-    worker.use(
+    api.use(
       http.get("*/bonds/:security", ({ request }) => {
         authorizations.push(request.headers.get("authorization"));
         return authorizations.length === 1 ? keysUnavailable() : HttpResponse.json(bond);
@@ -216,7 +216,7 @@ describe("a keys-unavailable 503", () => {
 
   test("shows its problem once the retries are spent, and still never signs the user out", async () => {
     let calls = 0;
-    worker.use(
+    api.use(
       http.get("*/conventions", () => {
         calls += 1;
         return keysUnavailable();
@@ -239,7 +239,7 @@ describe("a keys-unavailable 503", () => {
 
   test("sends a mutation again, since basis refused it before any handler ran", async () => {
     let posts = 0;
-    worker.use(
+    api.use(
       getBondMockHandler(bond),
       http.post("*/settlements", () => {
         posts += 1;

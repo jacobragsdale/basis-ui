@@ -8,7 +8,7 @@ import { describe, expect, test } from "vite-plus/test";
 import type { RenderResult } from "vitest-browser-react";
 
 import type { DayCount } from "#api/client.ts";
-import { renderApp, worker } from "#test-support.tsx";
+import { api, renderApp } from "#test-support.tsx";
 
 const conventions: DayCount[] = [{ convention: "ACT/365F", year_days: 365 }];
 
@@ -83,7 +83,7 @@ describe("windowsSignIn in the shell", () => {
   test("an invalid-token is renewed and its request sent again, without a word to the user", async () => {
     const fake = endpoint();
     const sent: (string | null)[] = [];
-    worker.use(
+    api.use(
       conventionsRefusing((authorization) => {
         sent.push(authorization);
         return authorization === `Bearer ${fake.issued[0] ?? ""}`;
@@ -101,7 +101,7 @@ describe("windowsSignIn in the shell", () => {
 
   test("an endpoint that refuses says the session has ended, with Sign in again, and the menu has no sign-out", async () => {
     const fake = endpoint();
-    worker.use(
+    api.use(
       conventionsRefusing((authorization) => {
         fake.refusing = true;
         return authorization !== null;
@@ -115,7 +115,7 @@ describe("windowsSignIn in the shell", () => {
   });
 
   test("the user menu offers no sign-out to a user the adapter would sign in again at once", async () => {
-    worker.use(conventionsRefusing(() => false));
+    api.use(conventionsRefusing(() => false));
     const fake = endpoint();
     const signIn = windowsSignIn({ fetch: fake.fetch, storage: memoryStorage(), tokenUrl });
     const { screen } = await renderApp("/", signIn);

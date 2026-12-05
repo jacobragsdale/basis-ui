@@ -810,11 +810,17 @@ A test sees a page without a browser: `checkRoutes(routeTree)` in `@basis/ui/tes
 router in `BasisApp`, in happy-dom, its requests answered as `vp dev` answers them. The fixture-mode plugin gives a
 test the fixtures in `fixtures/`, never `.fixtures/`, through a setup file `basisTest()` adds, so the app's test is
 one line. A route's test fails with an `ERROR` line for each request nothing answers, in fixture mode's words; each
+request only orval's generated handlers answered, whose made-up data proves nothing about the page, with the
+`vp run fixtures new` that gives it a fixture; each
 error reported to telemetry, raised as an error toast or written to the console; a page that never finishes
 loading; and each axe violation. A route with a parameter opens at a value a fixture gives it: one whose path the
 route matches, or one whose operation's path parameter shares the route's parameter's name, as `vp run new` names
-them. `params` names a sample where none does, and a route without one is skipped with a line that says how to give
-it one. `expectAccessible()` runs the same axe check in any test. A test leaves out the rules that measure the page as
+them. `params` names a sample where none does, and a route without one fails with a line that says how to give it one;
+`skip` names a route whose page cannot be opened in a test, with the reason. A `GET` fixture no page asked for is a
+`WARNING` line, not a failure, since another test may ask for it. A route's test proves the page opens on fixtures; it
+reads none of its content and presses nothing, which the app's own tests do, with `mockApi`, whose `requests` lists
+what the app sent and which fails a test on a request no handler takes.
+`expectAccessible()` runs the same axe check in any test. A test leaves out the rules that measure the page as
 drawn, which need its layout and its stylesheet: colour contrast, a link told apart by colour, target size and
 scrolling regions. It also leaves out those that read `index.html`. It does so in Chromium as in happy-dom, so a test
 gives the same verdict with a browser or without; `vp run shot` checks those rules on the page as drawn. What a test

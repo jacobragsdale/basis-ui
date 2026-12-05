@@ -1,7 +1,8 @@
 /* What answers the requests of the pages `checkRoutes` opens: the app's fixtures in `fixtures/`, then orval's
  * generated handlers, as the fixture-mode plugin makes them for `vp test` (src/preset/fixture-mode.ts) and the setup
- * file `basisTest()` adds leaves a loader of them (fixtures-setup.ts); and the values each fixture's path gives its
- * operation's path parameters, from which a route's sample may come. */
+ * file `basisTest()` adds leaves a loader of them (fixtures-setup.ts); the values each fixture's path gives its
+ * operation's path parameters, from which a route's sample may come; and the document's operations, which name what a
+ * generated handler answered. */
 
 import type { RequestHandler } from "msw";
 
@@ -10,12 +11,14 @@ import type { LoadedFixture } from "#fixtures/record.ts";
 
 import { fixturesKey } from "./fixtures-key.ts";
 import { isRecord, quoted } from "./page-report.ts";
+import type { RouteOperation } from "./page-report.ts";
 import type { SampleSources } from "./route-samples.ts";
 
-/** What answers a route's requests, and where its sample may come from. */
+/** What answers a route's requests, where its sample may come from, and the operations that name a generated answer. */
 interface RouteSources extends SampleSources {
   readonly fixtures: readonly LoadedFixture[];
   readonly generated: readonly RequestHandler[];
+  readonly operations?: readonly RouteOperation[];
 }
 
 type Loaded =
@@ -39,12 +42,25 @@ function parametersOf(value: unknown): Readonly<Record<string, Readonly<Record<s
   );
 }
 
+/** The operations the plugin's module holds, each with a string id, method and template. */
+function operationsOf(value: unknown): readonly RouteOperation[] {
+  return (Array.isArray(value) ? value : []).flatMap((item: unknown) => {
+    if (!isRecord(item)) {
+      return [];
+    }
+    const { id, method, template } = item;
+    return typeof id === "string" && typeof method === "string" && typeof template === "string"
+      ? [{ id, method, template }]
+      : [];
+  });
+}
+
 /** The fixtures, problems and generated handlers the plugin's module holds. */
 async function sourcesIn(module: unknown): Promise<Loaded> {
   if (!isRecord(module)) {
     throw new TypeError("its fixtures module is not the one the fixture-mode plugin makes");
   }
-  const { fixtures, parameters, problems, generated } = module;
+  const { fixtures, parameters, problems, generated, operations } = module;
   if (!Array.isArray(fixtures) || !Array.isArray(problems) || typeof generated !== "function") {
     throw new TypeError("its fixtures module is not the one the fixture-mode plugin makes");
   }
@@ -55,6 +71,7 @@ async function sourcesIn(module: unknown): Promise<Loaded> {
       // The plugin's module holds what loadFixtureFiles gave, so its fixtures are fixture mode's own.
       fixtures: fixtures.filter((fixture): fixture is LoadedFixture => isRecord(fixture)),
       generated: generatedHandlers(isRecord(handlers) ? handlers : {}),
+      operations: operationsOf(operations),
       parameters: parametersOf(parameters),
     },
   };

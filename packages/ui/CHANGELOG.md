@@ -9,10 +9,30 @@ anything of an app.
 
 ## Unreleased
 
+- A route's test from `checkRoutes` fails on a request that only orval's generated handlers answered, since their
+  made-up data proves nothing about the page, with an `ERROR` line that names the `vp run fixtures new OPERATION` to
+  run. `vp dev`'s fixture mode still answers from them.
+  What to do: run `vp run fixtures new OPERATION` for each request the `ERROR` lines name, and make its request and
+  body look like the API's.
+
+- A route with a parameter and no sample fails its test with an `ERROR` line, where it was skipped. `checkRoutes`
+  takes `skip`, each route whose page cannot be opened in a test with the reason, which the skipped test's name shows.
+  What to do: add a fixture of a `GET` the route's page makes, or name a sample in `checkRoutes`' `params`; only a
+  page that cannot be opened in a test goes in `skip: { "/route/$param": "why" }`.
+
+- `mockApi` answers a request to `/api` that no handler takes with a `501`, and fails the test that made it with an
+  `ERROR` line naming it, where the request went on to a server that was not there. Its `requests` lists each request
+  the app made to `/api` since the last `reset`, method, path, query and parsed body, so a test asserts what a button
+  sent without a handler of its own to record it.
+  What to do: answer each request a test's page makes, with `mockApi(handler)` or `api.use(handler)`.
+
 - A fixture can name a part of the request's JSON body as `request.body_match`: it answers only a request whose body
   holds each of its keys with an equal value, and wins over a fixture of the same request without one. So one
   `POST` can answer a success and another body a 422. `vp run fixtures check` checks that it names fields the
   operation's body declares, with values its schema accepts.
+
+- Once every route's test has run, each `GET` fixture no page asked for as it opened is a `WARNING` line in the
+  tests' output, which fails nothing.
 
 - A phone's layout, for an app people open on their phones. `AppShell` takes `phoneTabs`, three to five
   `{ to, label, icon, holds? }`, and below 768 pixels they take the sidebar's place as a tab bar across the foot of the

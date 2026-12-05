@@ -97,10 +97,14 @@ nothing.
 - Tests are written with `@basis/ui/testing`, so they run in Chromium and in a Node DOM. A test that needs a real
   browser, such as one of layout or canvas, is named `*.browser.test.tsx`, and runs only in Chromium.
 - `src/routes.test.ts` calls `checkRoutes(routeTree)`: one test for each route, rendered on the fixtures in
-  `fixtures/` as `vp dev` answers them, failing with an `ERROR` line on a request nothing answers, an error the page
-  reports, raises as a toast or logs, and what axe finds. A route with a parameter opens at a fixture's value for it,
-  or at the sample `checkRoutes(routeTree, { params })` names, and is skipped without one. `expectAccessible()` runs
-  the same axe check in any test. Colour contrast and target sizes need the page drawn: `vp run shot` checks them.
+  `fixtures/` as `vp dev` answers them, failing with an `ERROR` line on a request nothing answers or only the
+  generated handlers answer, an error the page reports, raises as a toast or logs, and what axe finds. A route with a
+  parameter opens at a fixture's value for it, or at the sample `checkRoutes(routeTree, { params })` names, and fails
+  without one; `{ skip: { ROUTE: "reason" } }` names one whose page cannot be opened in a test. A `GET` fixture no
+  page asked for is a `WARNING` line. A route's test reads none of the page's content and presses nothing: a test of
+  the page's own does, with `mockApi`, whose `requests` lists what the app sent, and which fails a test on a request
+  to `/api` no handler takes. `expectAccessible()` runs the same axe check in any test. Colour contrast and target
+  sizes need the page drawn: `vp run shot` checks them.
 - `.fixtures/` holds records exported from an API's run store, which hold client data: it is never committed.
 
 ### Review

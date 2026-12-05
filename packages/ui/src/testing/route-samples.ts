@@ -8,9 +8,13 @@
  *    does, as `vp run new` names a route's parameters, so `/bond-terms/$security` opens at the `security` of a fixture
  *    of `GET /bonds/{security}`.
  *
- * A path no sample is found for is skipped, with a line that says how to give one. */
+ * A path no sample is found for fails, with an `ERROR` line that says how to give one, unless `checkRoutes`' `skip`
+ * names it, with the reason it is not opened. */
 
 import type { LoadedFixture } from "#fixtures/record.ts";
+
+import { skipPlans } from "./route-skips.ts";
+import type { RouteSkip, RouteSkips } from "./route-skips.ts";
 
 /** Each route's sample, by its path as the router writes it, such as
  * `{ "/bonds/$security": { security: "US91282CRF04" } }`. A splat, `$`, takes its value as `_splat`. */
@@ -31,13 +35,7 @@ interface RouteSample {
   readonly from?: string;
 }
 
-/** A route that is not opened, with the line that says so. */
-interface RouteSkip {
-  readonly route: string;
-  readonly line: string;
-}
-
-/** A route whose given sample cannot be used, with the line that says why. */
+/** A route that cannot be opened, or a skip that cannot be kept, with the `ERROR` line that says why. */
 interface RouteProblem {
   readonly route: string;
   readonly problem: string;
@@ -205,15 +203,15 @@ function parameterNames(route: string): readonly string[] {
   });
 }
 
-/** The line a route skipped for want of a sample reads as. */
-function skippedLine(route: string): string {
+/** The line a route with a parameter and no sample fails with. */
+function unsampledLine(route: string): string {
   const names = parameterNames(route);
   const values = names.map((name) => `${name}: "VALUE"`).join(", ");
   const example =
     names.length === 0
       ? ""
       : `, as checkRoutes(routeTree, { params: { ${JSON.stringify(route)}: { ${values} } } })`;
-  return `skipped ${route}, which takes a parameter no fixture in fixtures/ gives: add a fixture of a GET its page makes, or name a sample in checkRoutes' params${example}.`;
+  return `ERROR ${route}: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a GET its page makes, or name a sample in checkRoutes' params${example}.`;
 }
 
 /** The plan for a route with a parameter: at the sample `given` names, or a line saying it names none it can open. */
@@ -229,26 +227,32 @@ function givenPlan(route: string, given: Readonly<Record<string, string>>): Rout
   return { from: "checkRoutes' params", path, route };
 }
 
-/** The page each of the router's `paths` is opened at, or why it is not. */
+/** The plan for a route: at itself, at the sample `params` or a fixture gives it, or why it cannot be opened. */
+function routePlan(route: string, sources: SampleSources, params: RouteParams): RoutePlan {
+  if (!takesParameters(route)) {
+    return { path: route, route };
+  }
+  const given = params[route];
+  if (given !== undefined) {
+    return givenPlan(route, given);
+  }
+  const sample = fromFixtures(route, sources);
+  return sample === undefined
+    ? { problem: unsampledLine(route), route }
+    : { from: sample.file, path: sample.path, route };
+}
+
+/** The page each of the router's `paths` is opened at, or why it is not, then each route `skip` names, skipped with its
+ * reason or failing when the skip cannot be kept. */
 function routeSamples(
   paths: readonly string[],
   sources: SampleSources,
-  params: RouteParams = {},
+  { params = {}, skip = {} }: { readonly params?: RouteParams; readonly skip?: RouteSkips } = {},
 ): readonly RoutePlan[] {
-  return routePaths(paths).map((route): RoutePlan => {
-    if (!takesParameters(route)) {
-      return { path: route, route };
-    }
-    const given = params[route];
-    if (given !== undefined) {
-      return givenPlan(route, given);
-    }
-    const sample = fromFixtures(route, sources);
-    return sample === undefined
-      ? { line: skippedLine(route), route }
-      : { from: sample.file, path: sample.path, route };
-  });
+  const plans = routePaths(paths).map((route) => routePlan(route, sources, params));
+  return skipPlans(plans, skip);
 }
 
-export { routePaths, routeSamples, skippedLine };
-export type { RouteParams, RoutePlan, RouteProblem, RouteSample, RouteSkip, SampleSources };
+export { routePaths, routeSamples, unsampledLine };
+export type { RouteParams, RoutePlan, RouteProblem, RouteSample, SampleSources };
+export type { RouteSkips } from "./route-skips.ts";

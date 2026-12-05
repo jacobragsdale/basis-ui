@@ -2,7 +2,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import type { Bond } from "#api/client.ts";
 import { getBondMockHandler, getBondMockHandler404 } from "#api/mocks.ts";
-import { renderApp, worker } from "#test-support.tsx";
+import { api, renderApp } from "#test-support.tsx";
 
 const bond: Bond = {
   convention: "30/360",
@@ -16,7 +16,7 @@ const bond: Bond = {
 describe("a bond's page", () => {
   test("shows the bond's terms, asking for it by its ISIN", async () => {
     const paths: string[] = [];
-    worker.use(
+    api.use(
       getBondMockHandler(({ request }) => {
         paths.push(new URL(request.url).pathname);
         return bond;
@@ -31,7 +31,7 @@ describe("a bond's page", () => {
   });
 
   test("shows the API's 404 for a bond it does not hold", async () => {
-    worker.use(
+    api.use(
       getBondMockHandler404({
         detail: "the warehouse has no bond US0000000000",
         instance: "urn:uuid:019a5c3e-0000-7000-8000-000000000404",
@@ -47,7 +47,7 @@ describe("a bond's page", () => {
   });
 
   test("links to the form that records a settlement", async () => {
-    worker.use(getBondMockHandler(bond));
+    api.use(getBondMockHandler(bond));
     const { screen } = await renderApp("/bonds/US91282CRF04");
     await expect
       .element(screen.getByRole("main").getByRole("link", { name: "Record a settlement" }))
