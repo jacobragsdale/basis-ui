@@ -57,7 +57,9 @@ what the app sent and which fails a test on a request no handler takes.
 `expectAccessible()` runs the same axe check in any test. A test leaves out the rules that measure the page as
 drawn, which need its layout and its stylesheet: colour contrast, a link told apart by colour, target size and
 scrolling regions. It also leaves out those that read `index.html`. It does so in Chromium as in happy-dom, so a test
-gives the same verdict with a browser or without; `vp run shot` checks those rules on the page as drawn. What a test
+gives the same verdict with a browser or without; `vp run shot` checks those rules on the page as drawn. happy-dom
+lacks the browser's rule that hides an element marked `hidden`, so the check adds it while axe runs there, and an
+empty tooltip waiting to show is hidden in both. What a test
 checks is the most of WCAG an agent breaks: names, labels, roles, ARIA, landmarks, headings, lists, tables, ids and
 focus.
 

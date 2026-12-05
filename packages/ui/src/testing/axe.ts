@@ -7,7 +7,12 @@
  *
  * The rules that read the page's own document, its title, language and viewport, are left to `vp run shot` too, since
  * a test's document is the test runner's, never the app's index.html. A check of one element rather than the whole
- * document also leaves out `region`, since a component a test renders alone sits in no landmark. */
+ * document also leaves out `region`, since a component a test renders alone sits in no landmark.
+ *
+ * A Node DOM, happy-dom, lacks the browser's own rule that hides an element marked `hidden`, so axe read such an
+ * element as shown: parallax's chart and grid tooltips, `hidden` and empty until the pointer rests on a point or a
+ * cut cell, failed `aria-tooltip-name` there and never in Chromium. Where the document does not hide them, the check
+ * adds that rule while axe runs, and takes it away after, so a test's verdict is a browser's. */
 
 import type axeCore from "axe-core";
 import type { AxeResults, ElementContext, RunOptions } from "axe-core";
@@ -37,6 +42,41 @@ const layoutRules = [
 /** The rules that hold a whole page, its content in landmarks, which an element alone is not. */
 const pageRules = ["region"];
 
+/** The browser's own rule for an element marked `hidden`, which happy-dom does not apply. */
+const hiddenRule = '[hidden]:not([hidden="until-found"]) { display: none; }';
+
+/** Whether `document` hides an element marked `hidden`, as every browser does and happy-dom does not. */
+function hidesHidden(document: Document): boolean {
+  const probe = document.createElement("div");
+  probe.hidden = true;
+  document.body.append(probe);
+  const hidden = document.defaultView?.getComputedStyle(probe).display === "none";
+  probe.remove();
+  return hidden;
+}
+
+/** axe's results on `context`, with the browser's rule for `hidden` added while axe runs where the DOM lacks it, and
+ * taken away after. */
+async function runHidingAsBrowsersDo(
+  axe: typeof axeCore,
+  context: Document | Element,
+  options: RunOptions,
+): Promise<AxeResults> {
+  const target: ElementContext = context;
+  const document = context instanceof Element ? context.ownerDocument : context;
+  if (hidesHidden(document)) {
+    return axe.run(target, options);
+  }
+  const style = document.createElement("style");
+  style.textContent = hiddenRule;
+  document.head.append(style);
+  try {
+    return await axe.run(target, options);
+  } finally {
+    style.remove();
+  }
+}
+
 /** axe-core, loaded once, and only by a test that checks. */
 const loaded: { axe?: Promise<typeof axeCore> } = {};
 
@@ -65,8 +105,7 @@ async function axeViolations(context: Document | Element = document): Promise<Ax
     rules: Object.fromEntries(off.map((rule) => [rule, { enabled: false }])),
     runOnly: { type: "tag", values: axeTags },
   };
-  const target: ElementContext = context;
-  const results: AxeResults = await axe.run(target, options);
+  const results = await runHidingAsBrowsersDo(axe, context, options);
   return results.violations.flatMap((violation) =>
     violation.nodes
       .filter(

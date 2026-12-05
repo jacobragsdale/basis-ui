@@ -13,6 +13,10 @@ anything of an app.
   client such as `searchCounterparties({ query: { q: text } })` passes an app's lint. A one-letter variable or
   parameter, a destructured key renamed to one among them, still fails, as before. What to do: nothing; a search
   written with a longer key to pass the lint may take the API's own name again.
+- `checkRoutes` and `expectAccessible` in a Node DOM (`BASIS_TEST_DOM=node`) read an element marked `hidden` as
+  hidden, as a browser does. happy-dom lacks the browser's rule for `hidden`, so axe read one as shown: a page with a
+  parallax chart or grid failed `aria-tooltip-name` on its tooltip, empty and hidden until the pointer rests on a
+  point, in the Node DOM alone. What to do: nothing.
 - The README's `EntityPicker` and `SecurityPicker` examples, and the pickers' own, pass an app's lint: they read the
   search's answer as `const found = await ...; return found.data;`, since `(await ...).data` breaks
   `unicorn(no-await-expression-member)`, and the issuer search takes `name`, since a one-letter key such as `q` breaks
