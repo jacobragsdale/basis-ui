@@ -15261,16 +15261,16 @@
           "type": "string"
         },
         {
-          "description": "The columns, left to right.",
+          "description": "The columns, left to right. Their ids are the only columns an item may name.",
           "name": "columns",
           "optional": false,
-          "type": "readonly BoardColumn[]"
+          "type": "readonly BoardColumn<TColumn>[]"
         },
         {
           "description": "The lanes, top to bottom; a board without lanes is one row of cells.",
           "name": "lanes",
           "optional": true,
-          "type": "readonly BoardLane[] | undefined"
+          "type": "readonly BoardLane<TLane>[] | undefined"
         },
         {
           "description": "The cards, in the order each cell lists them. An item whose column or lane is not on the board is not shown.",
@@ -15279,28 +15279,28 @@
           "type": "readonly TItem[]"
         },
         {
-          "description": "What a card shows.",
+          "description": "What a card shows. It runs again only for a card whose item, focus, selection or drag changed, so keep it stable, as the React Compiler makes a function that captures nothing new.",
           "name": "renderCard",
           "optional": false,
           "type": "(item: TItem) => ReactNode"
         },
         {
-          "description": "A card's short name, such as its id and title, which its \"Move to\" menu and a drag are named by. The card's own accessible name is its text.",
+          "description": "A card's short name, such as its id and title, which its \"Move to\" menu, a drag and what a move says are named by. The card's own accessible name is its text.",
           "name": "cardLabel",
           "optional": false,
           "type": "(item: TItem) => string"
         },
         {
-          "description": "Moves a card to another cell; without it the board is read only.",
+          "description": "Moves a card to another cell; without it the board is read only. The board says the move, and puts the focus on the card, once the card is drawn in its new cell.",
           "name": "onMove",
           "optional": true,
-          "type": "((item: TItem, to: BoardMove) => void) | undefined"
+          "type": "| ((item: TItem, to: BoardMove<NoInfer<TColumn>, NoInfer<TLane>>) => void) | undefined"
         },
         {
-          "description": "Whether a card may go to a cell; every cell unless set.",
+          "description": "Whether a card may go to a cell: `true`, or `false` or a sentence saying why not, which the board says when a drag or a key is refused. A refused cell takes no drop and is left out of the menu. Every cell unless set.",
           "name": "canMove",
           "optional": true,
-          "type": "((item: TItem, to: BoardMove) => boolean) | undefined"
+          "type": "| ((item: TItem, to: BoardMove<NoInfer<TColumn>, NoInfer<TLane>>) => boolean | string) | undefined"
         },
         {
           "description": "The card chosen, by id, which is drawn as selected.",
@@ -15324,7 +15324,7 @@
           "description": "What an empty cell says; nothing unless set.",
           "name": "empty",
           "optional": true,
-          "type": "((column: BoardColumn, lane: BoardLane | undefined) => ReactNode) | undefined"
+          "type": "| (( column: BoardColumn<NoInfer<TColumn>>, lane: BoardLane<NoInfer<TLane>> | undefined, ) => ReactNode) | undefined"
         },
         {
           "description": "Places the board, as with `flex-1`; its look is fixed.",
@@ -15341,7 +15341,7 @@
         "Sheet"
       ],
       "variants": {},
-      "example": "import { Board } from \"@basis/ui\";\n\nconst columns = [\n  { id: \"todo\", title: \"To do\" },\n  { id: \"doing\", title: \"Doing\" },\n  { id: \"done\", title: \"Done\" },\n];\nconst items = [\n  { column: \"todo\", id: \"1\", title: \"Settle the batch\" },\n  { column: \"doing\", id: \"2\", title: \"Retry the feed\" },\n];\n\n<Board\n  aria-label=\"Work\"\n  columns={columns}\n  items={items}\n  cardLabel={(item) => item.title}\n  renderCard={(item) => item.title}\n  onMove={() => undefined}\n/>;\n"
+      "example": "import { Board } from \"@basis/ui\";\n\n// The columns' ids are the board's: an item in any other column does not compile, and onMove gets them.\nconst columns = [\n  { id: \"todo\", title: \"To do\" },\n  { id: \"doing\", title: \"Doing\" },\n  { id: \"done\", title: \"Done\" },\n] as const;\nconst items = [\n  { column: \"todo\", id: \"1\", title: \"Settle the batch\" },\n  { column: \"doing\", id: \"2\", title: \"Retry the feed\" },\n] as const;\n\n<Board\n  aria-label=\"Work\"\n  columns={columns}\n  items={items}\n  cardLabel={(item) => item.title}\n  renderCard={(item) => item.title}\n  canMove={(item, to) => to.column !== \"done\" || item.column === \"doing\" || \"Finish it in Doing first.\"}\n  onMove={() => undefined}\n/>;\n"
     },
     {
       "extends": [],
@@ -26067,7 +26067,7 @@
           "description": "The column's key, which each item's `column` names.",
           "name": "id",
           "optional": false,
-          "type": "string"
+          "type": "TColumn"
         },
         {
           "description": "The column's heading.",
@@ -26085,6 +26085,7 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "BoardColumn",
+      "parameters": "<TColumn extends string = string>",
       "purpose": "One column of the board, such as a state."
     },
     {
@@ -26099,13 +26100,13 @@
           "description": "The column the item is in.",
           "name": "column",
           "optional": false,
-          "type": "string"
+          "type": "TColumn"
         },
         {
           "description": "The lane it is in, on a board with lanes.",
           "name": "lane",
           "optional": true,
-          "type": "string | undefined"
+          "type": "TLane | undefined"
         },
         {
           "description": "A heading the cell draws above the first card of each run of cards that share it, such as \"On hold\".",
@@ -26117,27 +26118,8 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "BoardItem",
-      "purpose": "What a board shows of an item: its id and the cell it is in."
-    },
-    {
-      "fields": [
-        {
-          "description": "",
-          "name": "column",
-          "optional": false,
-          "type": "string"
-        },
-        {
-          "description": "",
-          "name": "lane",
-          "optional": false,
-          "type": "string | undefined"
-        }
-      ],
-      "exported": false,
-      "module": "@basis/ui",
-      "name": "BoardKey",
-      "purpose": "A cell's address: its column, and its lane on a board with lanes."
+      "parameters": "<TColumn extends string = string, TLane extends string = string>",
+      "purpose": "What a board shows of an item: its id and the cell it is in. `TColumn` and `TLane` are the board's ids, so an item whose column is not on the board does not compile."
     },
     {
       "fields": [
@@ -26145,10 +26127,10 @@
           "description": "The lane's key, which each item's `lane` names.",
           "name": "id",
           "optional": false,
-          "type": "string"
+          "type": "TLane"
         },
         {
-          "description": "The lane's name, for the menu and the cells' accessible names.",
+          "description": "The lane's name, for the menu, the cells' accessible names and what a move says.",
           "name": "title",
           "optional": false,
           "type": "string"
@@ -26163,27 +26145,29 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "BoardLane",
+      "parameters": "<TLane extends string = string>",
       "purpose": "One lane across the columns, such as a person."
     },
     {
       "fields": [
         {
-          "description": "",
+          "description": "The column the card goes to.",
           "name": "column",
           "optional": false,
-          "type": "string"
+          "type": "TColumn"
         },
         {
-          "description": "",
+          "description": "The lane it goes to on a board with lanes, its own unless the move changes it; `undefined` without lanes.",
           "name": "lane",
           "optional": false,
-          "type": "string | undefined"
+          "type": "TLane | undefined"
         }
       ],
       "exported": true,
       "module": "@basis/ui",
       "name": "BoardMove",
-      "purpose": "Where a card was moved to: a column, and on a board with lanes a lane."
+      "parameters": "<TColumn extends string = string, TLane extends string = string>",
+      "purpose": "A cell's address, which a card is moved to: its column, and its lane on a board with lanes."
     },
     {
       "fields": [

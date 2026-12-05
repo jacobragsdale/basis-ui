@@ -1637,8 +1637,8 @@ Pass `today` to fix the date the pickers count from, as a test does.
 
 ## Showing and taking data
 
-`DataTable`, `FilterBar`, `EntityPicker`, `SecurityPicker` and `FileImport` are the firm's components for small
-tables, filtering a page's rows, searching for an entity, and importing a CSV file.
+`DataTable`, `FilterBar`, `EntityPicker`, `SecurityPicker`, `FileImport` and `Board` are the firm's components for
+small tables, filtering a page's rows, searching for an entity, importing a CSV file, and work laid out by stage.
 
 ### DataTable
 
@@ -1978,6 +1978,70 @@ const positionRow = z.object({
 - **Testing.** `workbookFile` from `@basis/ui/testing` writes a workbook for a test, as Excel lays one out, so no .xlsx
   is committed: `await workbookFile({ Positions: [["CUSIP", "Par"], ["037833100", 1_000_000]] })` is a `File` to upload
   to the input labelled "CSV or Excel file".
+
+### Board
+
+`Board` lays work out by stage: cards in columns, such as tickets by state, and optionally in a lane per person or
+desk across them. Its column and lane ids are its own types, inferred from `columns` and `lanes`, so an item in a
+column the board does not have does not compile, and `onMove` and `canMove` hand the app its own union:
+
+```tsx
+import { Board } from "@basis/ui";
+import type { BoardColumn, BoardItem, BoardLane } from "@basis/ui";
+
+type State = "todo" | "doing" | "review" | "done";
+type Person = "avery" | "blake";
+
+interface Ticket extends BoardItem<State, Person> {
+  readonly title: string;
+}
+
+const states: readonly BoardColumn<State>[] = [
+  { id: "todo", title: "To do" },
+  { id: "doing", title: "Doing" },
+  { id: "review", title: "In review" },
+  { id: "done", title: "Done" },
+];
+const people: readonly BoardLane<Person>[] = [
+  { id: "avery", title: "Avery" },
+  { id: "blake", title: "Blake" },
+];
+// The app's tickets, as its API's query gives them.
+const tickets: readonly Ticket[] = ticketsQuery.data ?? [];
+
+<Board
+  aria-label="Tickets"
+  columns={states}
+  lanes={people}
+  items={tickets}
+  cardLabel={(ticket) => `${ticket.id} ${ticket.title}`}
+  renderCard={(ticket) => <TicketCard ticket={ticket} />}
+  canMove={(ticket, to) =>
+    to.column !== "done" || ticket.column === "review" || "Only a ticket in review is done."
+  }
+  onMove={(ticket, to) => moveTicket.mutate({ id: ticket.id, state: to.column, person: to.lane })}
+/>;
+```
+
+- **Ids.** Columns written in place, or typed as `BoardColumn<State>`, make `State` the board's columns. Columns that
+  come from data, typed `BoardColumn` with a `string` id, take any item. On a board without lanes a move's `lane` is
+  `undefined`, and an item's `lane` is ignored.
+- **Moving.** A card moves three ways, each through `onMove(item, { column, lane })`: dragged onto another cell with
+  the browser's drag and drop; Ctrl with Left or Right to the next column, or with Up or Down to the next lane; or the
+  board's "Move to" menu, opened by the button beside the card, or from the card by the context-menu key or
+  Shift+F10, which lists every other column and lane. Without `onMove` the board is read only.
+- **Refusing.** `canMove` returns `true`, or `false` or a sentence saying why not. A refused cell takes no drop and is
+  left out of the menu, and a refused drag or key is said: "1 Settle was not moved to Done: Only a ticket in review is
+  done."
+- **Focus and what is said.** The board is one tab stop: the focused card, and its menu button after it. The arrow
+  keys move the focus, Home and End to a cell's ends, Enter opens the card (`onOpen`, also a double click) and Space
+  chooses it (`onSelect`, also a click; `selected` draws it). After a move by a key or the menu, once the card is drawn
+  in its new cell, the focus is on it, and a polite status line says "Moved NAME to COLUMN", with "in LANE" on a board
+  with lanes. An app that moves the card when its API answers keeps the focus and the words until then.
+- **Cost.** A card is drawn again only when its item, focus, selection or drag changes, so keep `renderCard` and
+  `cardLabel` stable, as the React Compiler does for a function that captures nothing new, and give a changed item a
+  new object. Each card is laid out only in view (`content-visibility`), with no motion or shadow. An item's `section`
+  heads a run of cards in a cell, such as an on-hold strip.
 
 ## Seeing a page: `vp run shot`
 
