@@ -529,7 +529,10 @@ impl Column {
             Values::Int64(v) | Values::Timestamp(v) => v.shrink_to_fit(),
             Values::Float64(v) => v.shrink_to_fit(),
             Values::Decimal(v) => v.shrink_to_fit(),
-            Values::Utf8 { codes, .. } => codes.shrink_to_fit(),
+            Values::Utf8 { codes, dictionary } => {
+                codes.shrink_to_fit();
+                dictionary.shrink_to_fit();
+            }
             Values::Date32(v) => v.shrink_to_fit(),
         }
         self.valid.shrink_to_fit();

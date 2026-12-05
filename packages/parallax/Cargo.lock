@@ -1356,6 +1356,7 @@ dependencies = [
  "arrow-schema",
  "arrow-select",
  "duckdb",
+ "hashbrown 0.17.1",
  "jiff",
  "libm",
  "num-bigint 0.4.8",
