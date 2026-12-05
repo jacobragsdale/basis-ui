@@ -3,6 +3,7 @@
 import { mapValues } from "@basis/ui/utils";
 
 import { chartColors } from "./charts.ts";
+import { pixels } from "./lengths.ts";
 import type { ChartColors } from "./charts.ts";
 import { tokenNames } from "./define.ts";
 import { specs } from "./tokens.ts";
@@ -13,6 +14,8 @@ import type { TokenName } from "./tokens.ts";
  * family, and whether that font had loaded when they were read. */
 type Theme = Readonly<Record<TokenName, string>> & {
   readonly font: string;
+  /** `letterSpacing` in pixels of `fontSize`, as a canvas's `letterSpacing` takes it. */
+  readonly tracking: string;
   /** Whether `font`'s face had loaded. A canvas draws and measures in a fallback face until it has, so text measured
    * before it loaded is measured again once it has. */
   readonly fontLoaded: boolean;
@@ -36,13 +39,23 @@ function loaded(fonts: FontFaceSet, font: string): boolean {
   return false;
 }
 
+/** A letter spacing as CSS writes one, `-0.006em` or `0.5px`, in pixels of text `fontSize` high; none for any other,
+ * such as `normal`. */
+function trackingOf(letterSpacing: string, fontSize: string): string {
+  const unit = /(?<unit>em|px)$/u.exec(letterSpacing.trim())?.groups?.["unit"];
+  const amount = unit === undefined ? 0 : pixels(letterSpacing, 0);
+  const tracking = unit === "em" ? amount * pixels(fontSize, 0) : amount;
+  return `${String(tracking)}px`;
+}
+
 /** A theme of every token, from a value for each, and whether its font has loaded in `fonts`, which starts loading
  * it if not: a canvas never asks for a face until it draws, and a face asked for by the first frame arrives after it.
  * Without `fonts`, the font counts as loaded. */
 function themeOf(value: (name: TokenName) => string, fonts?: FontFaceSet): Theme {
   const tokens = mapValues(specs, (_spec, name) => value(name));
   const font = `${tokens.fontSize} ${tokens.fontFamily}`;
-  return { ...tokens, font, fontLoaded: fonts === undefined || loaded(fonts, font) };
+  const tracking = trackingOf(tokens.letterSpacing, tokens.fontSize);
+  return { ...tokens, font, fontLoaded: fonts === undefined || loaded(fonts, font), tracking };
 }
 
 /** The defaults of a scheme as plain values, as `readTheme` returns them before the stylesheet applies. */
@@ -115,6 +128,7 @@ function measuresDiffer(was: Theme, now: Theme): boolean {
   return (
     was.font !== now.font ||
     was.fontLoaded !== now.fontLoaded ||
+    was.tracking !== now.tracking ||
     was.cellPadding !== now.cellPadding ||
     was.iconSize !== now.iconSize
   );

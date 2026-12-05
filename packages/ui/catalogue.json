@@ -26732,6 +26732,12 @@
           "type": "string"
         },
         {
+          "description": "`letterSpacing` in pixels of `fontSize`, as a canvas's `letterSpacing` takes it.",
+          "name": "tracking",
+          "optional": false,
+          "type": "string"
+        },
+        {
           "description": "Whether `font`'s face had loaded. A canvas draws and measures in a fallback face until it has, so text measured before it loaded is measured again once it has.",
           "name": "fontLoaded",
           "optional": false,

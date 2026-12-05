@@ -251,12 +251,12 @@ class GridModel {
     return fitted ?? this.widthOf(column);
   }
 
-  /** What fitting columns measures with, once the tokens are read. */
+  /** What fitting columns measures with, once the tokens are read: text in the theme's letter spacing, as it draws. */
   #ruler(context: CanvasRenderingContext2D | null, widths: Ruler["widths"]): Ruler | null {
     const { theme, metrics } = this;
     return theme === null || metrics === null || context === null
       ? null
-      : { context, metrics, theme, widths };
+      : { context, metrics, theme, widths: widths.track(theme.tracking) };
   }
 
   /** The layout's widths, with the one being dragged. */

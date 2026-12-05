@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { describe, expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 
+import { TextWidths } from "#grid/paint/text.ts";
 import { ParallaxProvider } from "#react/provider.tsx";
 import { useParallaxTheme } from "#react/use-theme.ts";
 import { readTheme } from "#theme/read.ts";
@@ -72,6 +73,18 @@ function widths(font: string, ...texts: readonly string[]): readonly number[] {
   return texts.map((text) => context.measureText(text).width);
 }
 
+/** The width of `text` as the grid measures and draws it, in its font and letter spacing. */
+function gridWidth(theme: Theme, text: string): number {
+  const context = document.createElement("canvas").getContext("2d");
+  if (context === null) {
+    throw new Error("No 2D context.");
+  }
+  const pen = new TextWidths();
+  pen.track(theme.tracking);
+  pen.use(context, theme.font);
+  return pen.measure(context, text);
+}
+
 describe("digits on the canvas", () => {
   test("are tabular in the grid's and the pivot's font, so a column of numbers lines up", async () => {
     const theme = await basisTokens();
@@ -109,8 +122,10 @@ describe("digits on the canvas", () => {
     }
     expect(shown.textContent).toBe(ones);
     expect(getComputedStyle(shown).fontSize).toBe(theme.fontSize);
-    const [canvas = 0] = widths(theme.font, ones);
-    expect(shown.getBoundingClientRect().width).toBeCloseTo(canvas, 0);
+    // The DOM's text-sm has a letter spacing, which the grid's text takes too: ten digits in it are 0.83 px narrower
+    // than without it. A width in the DOM is a whole number of layout units, 1/64 px.
+    expect(getComputedStyle(shown).letterSpacing).not.toBe("normal");
+    expect(shown.getBoundingClientRect().width).toBeCloseTo(gridWidth(theme, ones), 1);
   });
 
   test("counts as loading until its face has arrived, which reading the theme sets off", async () => {

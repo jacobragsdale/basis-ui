@@ -312,7 +312,9 @@ move about it, and whose active descendant is the focused cell, read as its
 column's title and its text. A live region says the selection's size, and the
 totals row is said as text. The canvas draws in the theme's tokens, which
 `basisTheme` takes from `@basis/ui`'s, in either mode, its rows, header and
-padding the size of `@basis/ui`'s controls in the page's density, and reads them
+padding the size of `@basis/ui`'s controls in the page's density, its text in
+a table's size and letter spacing, so its numbers are as wide as the DOM's
+beside it, and reads them
 again when the theme, the mode, the density or the fonts change. Its toolbar, menus and status bar are
 `@basis/ui`'s components, in `@basis/ui`'s theme.
 

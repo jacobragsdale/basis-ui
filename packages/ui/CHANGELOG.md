@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- The grid draws its text in `--text-sm`'s letter spacing, as the DOM's text of that size has it, so its digits are
+  as wide as a table's numbers beside it, which they were not by 0.83 px over ten digits once `@basis/ui`'s text
+  sizes took letter spacing. Parallax's theme has a token for it, `--px-letter-spacing` (`letterSpacing`), in `em` of
+  `--px-font-size` or a length, which `basisTheme` sets to `--text-sm--letter-spacing`. Columns fitted to their values
+  are a pixel or so narrower.
 - A grid in a page without its stylesheet, as an app's page test that imports no CSS, no longer grows without
   bound: its canvas sat in the box whose height it was sized to, so each resize made both taller. It now keeps no
   height and shows one line where its rows would be, `ERROR The grid is unstyled, …: import the app's

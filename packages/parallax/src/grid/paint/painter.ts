@@ -175,6 +175,7 @@ class GridPainter {
   /** Draws as `plan` says, counting it. */
   #paint(plan: Plan, draw: Draw): Painted {
     this.#stats.began(plan.kind);
+    this.widths.track(draw.scene.theme.tracking);
     this.widths.use(draw.context, draw.scene.theme.font);
     Object.assign(draw.context, { textBaseline: "middle" });
     if (plan.kind === "copy") {
