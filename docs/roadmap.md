@@ -967,3 +967,15 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `--edge` or `--border` and `--ring`, since in the default theme each would change pixels, as the column line's 239,
    239, 239 in light to `--edge`'s 217, 220, 224, and the ring's 0, 88, 173 to `--ring`'s 76, 131, 201; so in the
    `high-contrast` theme the grid's lines stay faint until the screenshots are recorded again for it.
+6. **9.8 Theme and CSS.** Every row a theme sets, the `md` control's height that parallax's grid takes and each of
+   `tableRows`, is a multiple of 4 pixels, whole device pixels at 125 %, 150 % and 175 %, and `checkTheme` refuses one
+   that is not with the nearest that is; `desk`'s compact `md` and `sm` went from 26 and 25 to 24. A parallax unit test
+   holds the grid's scroll copy in each theme at each scaling. Letter spacing is the theme's: `fonts.headingTracking`
+   and `fonts.capsTracking` give `tracking-heading` and `tracking-caps`, Tailwind's `tracking-*` are removed, and
+   `basis/theme-classes` refuses one in app code. The titles of Card, Dialog, AlertDialog, Sheet, Drawer, Popover and
+   Empty, and StatCard's and MetricStrip's figures, take the heading weight, and the titles the heading face. The
+   stylesheet scans `dist/components` and `dist/shell` alone, 1.2 kB less CSS for `packages/consumer`, and the tabular
+   face is the text's own Latin Inter file, so a page loads one. Built on 2026-12-04. Not yet: the preset's head script
+   does not preload Inter, since the file's name is the app's build's and the preset is step 9.10's; an `@source` line
+   for each module an app reaches, which would cut more of its CSS; and the screenshots of the changed titles and
+   `desk`'s rows, which step 9.13 records.
