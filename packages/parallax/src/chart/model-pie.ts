@@ -117,15 +117,18 @@ function sliceMarks(
   { data, shown }: { readonly data: CategoryData; readonly shown: readonly Slice[] },
   geometry: Omit<PieGeometry, "out">,
 ): Mark[] {
+  // Each slice is a share of the largest before it is a share of the sum, which past the largest double would be
+  // infinite and leave every slice none.
+  const largest = Math.max(0, ...shown.map(({ amount }) => amount));
   let sum = 0;
   for (const { amount } of shown) {
-    sum += amount;
+    sum += amount / largest;
   }
   const hovered = input.hovered ?? null;
   let angle = -Math.PI / 2;
   return shown.map(({ label, i, amount }) => {
     const start = angle;
-    angle += (amount / sum) * 2 * Math.PI;
+    angle += (amount / largest / sum) * 2 * Math.PI;
     // The slice under the pointer moves out from the centre, along its middle.
     const out = i === hovered && shown.length > 1 ? pop : 0;
     return sliceMark(input, { at: { end: angle, i, label, start }, data }, { ...geometry, out });
