@@ -14,6 +14,7 @@ import type { GridTheme } from "#theme/read.ts";
 import type { GridParts } from "./dom.ts";
 import { drillAt, toggleAt } from "./groups.ts";
 import { hitAt } from "./hit.ts";
+import { InputChanges } from "./input-changes.ts";
 import type { Hit } from "./hit.ts";
 import type { GridHost } from "./host.ts";
 import { GridModel } from "./model.ts";
@@ -25,7 +26,6 @@ import { Snapshots } from "./snapshot.ts";
 import { RowChecks } from "./row-checks.ts";
 import type { GridSnapshot } from "./snapshot.ts";
 import { GridSurface } from "./surface.ts";
-import type { RowSelectionInputs } from "./row-selection.ts";
 import type { GridInputs } from "./types.ts";
 import { frameToShow, missingWindow, rowsDiffer, windowFor } from "./window.ts";
 
@@ -34,7 +34,7 @@ class GridController {
   readonly #painter = new GridPainter();
   readonly #snapshots = new Snapshots(() => this.#handle);
   #inputs: GridInputs | null = null;
-  #layoutJson: string | null = null;
+  readonly #changes = new InputChanges();
   #surface: GridSurface | null = null;
   #handle: ViewHandle | null = null;
   /** The next frame's drawing. */
@@ -44,7 +44,7 @@ class GridController {
   #focusSearch: (() => boolean) | null = null;
   readonly #rows = new RowChecks({
     handle: (): ViewHandle | null => this.#handle,
-    inputs: (): RowSelectionInputs | null => this.#inputs?.rowSelection ?? null,
+    inputs: (): GridInputs["rowSelection"] => this.#inputs?.rowSelection ?? null,
     model: this.#model,
     say: (message: string): void => {
       this.say(message);
@@ -100,12 +100,10 @@ class GridController {
   public setInputs(inputs: GridInputs): void {
     const { layout, fields, measureMenus } = inputs;
     // A layout is checked again on every render, so it is the same layout when its JSON is.
-    const json = layout === null ? null : JSON.stringify(layout);
-    const changed = json !== this.#layoutJson || fields !== this.#model.fields;
+    const { changed, moved } = this.#changes.take(layout, fields);
     this.#inputs = inputs;
-    this.#layoutJson = json;
     Object.assign(this.#model, changed ? { fields, layout, measureMenus } : { measureMenus });
-    this.#rows.take(inputs, changed);
+    this.#rows.take(inputs, moved);
     if (changed) {
       this.#fit();
     }
