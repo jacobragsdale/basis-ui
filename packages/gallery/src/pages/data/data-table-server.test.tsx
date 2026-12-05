@@ -3,7 +3,7 @@ import "#styles.css";
 import { createQueryClient } from "@basis/ui";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
-import { beforeEach, describe, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
@@ -55,6 +55,12 @@ function searchOf(router: Router): unknown {
 beforeEach(async () => {
   requests.length = 0;
   await page.viewport(1280, 800);
+});
+
+// A test that pressed Next leaves the pointer where the next test draws it, and a button drawn under a pointer at
+// rest is entered, which fetches a page no test asked for: so each test takes the pointer off the page as it ends.
+afterEach(async () => {
+  await userEvent.unhover(document.body);
 });
 
 describe("DataTable of the API's pages", () => {
