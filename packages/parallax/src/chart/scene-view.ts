@@ -6,6 +6,7 @@ import { DevicePixels } from "#canvas/device-pixels.ts";
 
 import { categoryAt } from "./interaction.ts";
 import type { DrawingEditor } from "./drawing-editor.ts";
+import { asOfLine } from "./as-of.ts";
 import type { ChartModel, LegendEntry, Point } from "./model-types.ts";
 import type { ChartOverlay } from "./overlay.ts";
 import type { Range } from "./range.ts";
@@ -14,7 +15,7 @@ import { isDrawable } from "./scene-inputs.ts";
 import type { SceneModel } from "./scene-model.ts";
 import { bandOf, flag, measuredOf, paintCanvas, writeText } from "./scene-paint.ts";
 import type { SceneElements } from "./scene.ts";
-import { asOfLine, chartSummary, chartWords } from "./summary.ts";
+import { chartSummary, chartWords } from "./summary.ts";
 import { hiddenLabels } from "./series-keys.ts";
 import { chartSync } from "./sync.ts";
 import type { ChartZoom } from "./zoom.ts";
@@ -99,7 +100,7 @@ class SceneView {
     this.#over(model, parts);
     this.#cursor(elements.plot, model);
     if (model !== null && this.#undescribed(model, parts.zoom.zoomed())) {
-      this.#words(parts);
+      this.#words(parts, model);
       this.#noteLegend(model);
     }
   }
@@ -162,7 +163,7 @@ class SceneView {
       : pointer.x;
   }
 
-  #words(parts: RenderParts): void {
+  #words(parts: RenderParts, model: ChartModel): void {
     const scene = this.#model;
     const { chart } = scene;
     if (chart === null) {
@@ -173,6 +174,7 @@ class SceneView {
       categories: scene.categories,
       chart,
       frame: scene.frame,
+      refused: model.marks.length === 0 ? model.empty : null,
       unplaced: isDrawable(chart) ? editor.shown().length - editor.shapes().length : 0,
       zoomed: parts.zoom.zoomed(),
     };
