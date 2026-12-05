@@ -129,7 +129,9 @@ describe("Combobox", () => {
   test("its buttons stay at least 24 px across in the compact density", async () => {
     await inCompactDensity(async () => {
       const screen = await render(<IssuerCombobox showClear />);
-      for (const button of screen.getByRole("button").all()) {
+      const buttons = screen.getByRole("button").all();
+      expect(buttons).toHaveLength(1);
+      for (const button of buttons) {
         const [width, height] = sizeOf(button.element());
         expect(width).toBeGreaterThanOrEqual(24);
         expect(height).toBeGreaterThanOrEqual(24);

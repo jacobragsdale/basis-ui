@@ -52,7 +52,9 @@ describe("Slider", () => {
 
   test("each thumb is a 24 px target in either density", async () => {
     const screen = await render(<Slider defaultValue={[2, 10]} aria-label="Range" />);
-    for (const thumb of screen.container.querySelectorAll('[data-slot="slider-thumb"]')) {
+    const thumbs = screen.container.querySelectorAll('[data-slot="slider-thumb"]');
+    expect(thumbs).toHaveLength(2);
+    for (const thumb of thumbs) {
       expect(sizeOf(thumb)).toStrictEqual([24, 24]);
     }
     await inCompactDensity(async () => {
