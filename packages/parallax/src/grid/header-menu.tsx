@@ -214,7 +214,7 @@ function HeaderMenu({
     <div data-slot="grid-header-menu" className="flex flex-col gap-1 text-sm">
       <SortItems {...part} finish={finish} />
       <Separator />
-      <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Filter</p>
+      <p className="text-xs font-medium tracking-caps text-muted-foreground uppercase">Filter</p>
       <ColumnFilter
         layout={layout}
         column={column}

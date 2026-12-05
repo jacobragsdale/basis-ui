@@ -13463,7 +13463,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "A short label over a title, such as its section, its dates or its kind, in small capitals' manner: small, spaced and muted, in a `<p>`.",
@@ -13482,7 +13482,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "A page's title, in an `<h1>`.",
@@ -13507,7 +13507,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "A section's title, in an `<h2>`, ruled off beneath.",
@@ -13526,7 +13526,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "A third-level heading, in the theme's type scale.",
@@ -13545,7 +13545,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "A fourth-level heading, in the theme's type scale.",
@@ -13564,7 +13564,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "Code within a sentence, such as an identifier or a command, in a `<code>`.",
@@ -13583,7 +13583,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "A larger, muted paragraph that introduces a page, under its title.",
@@ -13602,7 +13602,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "A bulleted list, in a `<ul>` of `<li>` items.",
@@ -13621,7 +13621,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "Secondary text, such as a note under a figure or when its data was last current.",
@@ -13640,7 +13640,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ght\",, ei> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<\"h3\">): R, u> | undefined"
         }
       ],
       "purpose": "Body text, in a `<p>`.",

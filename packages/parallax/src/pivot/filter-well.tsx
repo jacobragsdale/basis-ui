@@ -127,7 +127,7 @@ function FilterWell(props: FilterWellProps): ReactNode {
   const shown = chipsOf(layout, chips.added);
   return (
     <section className="flex flex-col gap-1">
-      <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Filters</h3>
+      <h3 className="text-xs font-medium tracking-caps text-muted-foreground uppercase">Filters</h3>
       <DragList
         label="Filters"
         ordered

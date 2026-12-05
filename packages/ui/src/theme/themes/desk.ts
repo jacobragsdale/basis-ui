@@ -106,8 +106,11 @@ const theme = defineTheme({
     },
   },
   /** Each density's control sizes, in whole pixels, a little shorter than the default's: every height still clears
-   * the 24-pixel target, and each size is taller than the one before it. Beside 11- and 13-pixel text, a 12-pixel icon
-   * reaches the capitals. */
+   * the 24-pixel target, and no size is shorter than the one before it. Beside 11- and 13-pixel text, a 12-pixel icon
+   * reaches the capitals. The medium height is a grid's row, a multiple of 4 so that a row is whole device pixels at
+   * 125 % and 175 %: compact's is 24, the target, where its 12-pixel icon and 4-pixel gap already sat it, and a step
+   * below comfortable's 28 and the default's compact 28, so the theme's grid stays the denser; its small and extra
+   * small sizes, which cannot be shorter, share the 24 and differ by their text and padding. */
   controls: {
     comfortable: {
       xs: { gap: 4, height: 24, icon: 12, inset: 8, insetBesideIcon: 6 },
@@ -117,8 +120,8 @@ const theme = defineTheme({
     },
     compact: {
       xs: { gap: 4, height: 24, icon: 12, inset: 6, insetBesideIcon: 4 },
-      sm: { gap: 4, height: 25, icon: 12, inset: 6, insetBesideIcon: 4 },
-      md: { gap: 4, height: 26, icon: 12, inset: 8, insetBesideIcon: 6 },
+      sm: { gap: 4, height: 24, icon: 12, inset: 6, insetBesideIcon: 4 },
+      md: { gap: 4, height: 24, icon: 12, inset: 8, insetBesideIcon: 6 },
       lg: { gap: 6, height: 28, icon: 14, inset: 8, insetBesideIcon: 6 },
     },
   },
@@ -129,13 +132,17 @@ const theme = defineTheme({
   /** Both faces are bundled with `@basis/ui`, so text renders alike on every desktop. `num` is the sans face with
    * tabular figures as its default, for text a canvas draws, such as parallax's grids and axes: a canvas's font cannot
    * ask for `tabular-nums`, so `--font-num` names a face that has them on. The DOM's numbers keep the sans stack and
-   * ask with `tabular-nums`. `display`, the headings' face, is the sans: headings here take no face of their own. */
+   * ask with `tabular-nums`. `display`, the headings' face, is the sans: headings here take no face of their own.
+   * Headings are tracked tighter than their size, as Tailwind's `tracking-tight`, and small capitals wider, as its
+   * `tracking-widest`. */
   fonts: {
     mono: '"JetBrains Mono Variable", ui-monospace, monospace',
     num: '"Inter Tabular", "Inter Variable", ui-sans-serif, system-ui, sans-serif',
     sans: '"Inter Variable", ui-sans-serif, system-ui, sans-serif',
     display: '"Inter Variable", ui-sans-serif, system-ui, sans-serif',
     headingWeight: "600",
+    headingTracking: "-0.025em",
+    capsTracking: "0.1em",
   },
   hues: {
     /** Amber's solid is amber, with dark text on it, in both modes, as the default's. */

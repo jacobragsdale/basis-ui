@@ -8,14 +8,17 @@
    cannot ask for them, draws digits of one width. Chrome honours the descriptor from version 139, and parallax's
    browser tests measure that it does. Text outside these characters falls through to Inter Variable, the next face in
    the stack, whose other files hold no figures. The file is a copy of the package's, which `vp run @basis/ui#theme`
-   makes, since a stylesheet can name a file in a package only by a relative URL. */
+   makes, since a stylesheet can name a file in a package only by a relative URL. It is the same file, byte for byte,
+   as Inter Variable's Latin one above, so an app's build emits it once, under one name, and a page loads one Latin
+   Inter: at a canvas's sizes, 14 pixels and under, its optical size is the text cut's, whose digits are the ones drawn
+   before. */
 @font-face {
   font-family: "Inter Tabular";
   font-style: normal;
   font-display: swap;
   font-weight: 100 900;
   font-feature-settings: "tnum";
-  src: url("./fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  src: url("./fonts/inter-latin-opsz-normal.woff2") format("woff2-variations");
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
@@ -347,6 +350,8 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-weight-heading: 600;
+  --tracking-heading: -0.025em;
+  --tracking-caps: 0.1em;
   --default-transition-duration: 120ms;
   --transition-duration-popup: 100ms;
   --transition-duration-panel: 150ms;
@@ -361,13 +366,13 @@
   --control-xs-inset-icon: 0.25rem;
   --control-xs-indent: 1.25rem;
   --control-sm-gap: 0.25rem;
-  --control-sm-height: 1.5625rem;
+  --control-sm-height: 1.5rem;
   --control-sm-icon: 0.75rem;
   --control-sm-inset: 0.375rem;
   --control-sm-inset-icon: 0.25rem;
   --control-sm-indent: 1.25rem;
   --control-md-gap: 0.25rem;
-  --control-md-height: 1.625rem;
+  --control-md-height: 1.5rem;
   --control-md-icon: 0.75rem;
   --control-md-inset: 0.5rem;
   --control-md-inset-icon: 0.375rem;
@@ -647,6 +652,8 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-weight-heading: 600;
+  --tracking-heading: -0.025em;
+  --tracking-caps: 0.1em;
   --default-transition-duration: 120ms;
   --transition-duration-popup: 100ms;
   --transition-duration-panel: 150ms;
@@ -911,13 +918,15 @@
   --table-row-relaxed-height: 2.75rem;
 }
 
-/* Only the theme's own values exist: Tailwind's palette, its blur utilities and most of its shadows are removed, so a
-   class that uses them is an unknown class and fails the lint. Citrix desktops draw on the CPU, where blur is slow.
-   Each scale is named for its use: `duration-popup` and `duration-panel`, `z-raised`, `z-popup` and `z-notice`,
-   `rounded-pill` and `opacity-disabled`. */
+/* Only the theme's own values exist: Tailwind's palette, its blur utilities, most of its shadows and its letter
+   spacings are removed, so a class that uses them is an unknown class and fails the lint. Citrix desktops draw on the
+   CPU, where blur is slow, and a text size's letter spacing is the theme's, with `tracking-heading` and
+   `tracking-caps` the only others. Each scale is named for its use: `duration-popup` and `duration-panel`,
+   `z-raised`, `z-popup` and `z-notice`, `rounded-pill` and `opacity-disabled`. */
 @theme {
   --color-*: initial;
   --blur-*: initial;
+  --tracking-*: initial;
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
@@ -955,6 +964,8 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-weight-heading: 600;
+  --tracking-heading: -0.025em;
+  --tracking-caps: 0.1em;
   --default-transition-duration: 120ms;
   --transition-duration-popup: 100ms;
   --transition-duration-panel: 150ms;

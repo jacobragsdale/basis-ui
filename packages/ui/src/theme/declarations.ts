@@ -123,6 +123,8 @@ function scaleDeclarations(theme: ThemeInputs): string {
     `  --font-mono: ${theme.fonts.mono};`,
     `  --font-display: ${theme.fonts.display};`,
     `  --font-weight-heading: ${theme.fonts.headingWeight};`,
+    `  --tracking-heading: ${theme.fonts.headingTracking};`,
+    `  --tracking-caps: ${theme.fonts.capsTracking};`,
     `  --default-transition-duration: ${theme.motion.control};`,
     `  --transition-duration-popup: ${theme.motion.popup};`,
     `  --transition-duration-panel: ${theme.motion.panel};`,

@@ -1,7 +1,8 @@
 /* `basis/theme-classes`: what a plain element's classes may not do, where @shadcn/lint's rules look only at a
  * component's or let a class pass that Tailwind can generate (docs/design.md, The toolchain, at its strictest): a
- * `dark:` variant, `!important`, a selector that styles other elements, a filter, black or white, and a class built
- * at run time. Each message is one line that starts with `ERROR` and ends with its fix. lint-plugin.ts registers it. */
+ * `dark:` variant, `!important`, a selector that styles other elements, a filter, black or white, a letter spacing,
+ * and a class built at run time. Each message is one line that starts with `ERROR` and ends with its fix.
+ * lint-plugin.ts registers it. */
 
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
@@ -29,6 +30,7 @@ function partsOf(token: string): readonly string[] {
 
 const filters =
   /^-?(?:grayscale|invert|sepia|brightness|contrast|saturate|hue-rotate|blur|backdrop|filter)(?:-|$)/u;
+const tracking = /^-?tracking-/u;
 const blackOrWhite =
   /^(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|outline|fill|stroke|divide|decoration|caret|accent|placeholder|from|via|to)-(?:black|white)(?:\/.*)?$/u;
 
@@ -69,6 +71,11 @@ const classRules: readonly {
   {
     breaks: ({ bare }) => blackOrWhite.test(bare),
     message: (token) => rawColour.replace("{{className}}", token),
+  },
+  {
+    breaks: ({ bare }) => tracking.test(bare),
+    message: (token) =>
+      `ERROR "${token}" sets a letter spacing, which @basis/ui's theme gives each text size and each heading: drop it, and for a heading or a label in capitals use the component whose look it is, as TypographyH2 or TypographyEyebrow, which vp run docs --search heading finds.`,
   },
 ];
 

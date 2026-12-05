@@ -98,6 +98,7 @@ function Page({ kind }: { readonly kind: "bad" | "good" }): ReactElement {
       <Panel className="dark:bg-background" />
       <div className={stripe} />
       <div className={fromHook} />
+      <h2 className="text-lg tracking-tight hover:tracking-heading">Positions</h2>
     </section>
   );
 }
@@ -123,6 +124,8 @@ const darkMode = (token: string): string =>
   `ERROR "${token}" sets a look for dark mode, and every token of @basis/ui's theme already follows the user's mode: drop the dark: variant and write the token alone, as bg-muted, which is right in both.`;
 const filter = (token: string): string =>
   `ERROR "${token}" is a filter, which a Citrix desktop draws on the CPU, standing in for a colour the theme has a token for: use text-muted-foreground or bg-muted for something dimmed, and opacity-disabled for something off.`;
+const spacing = (token: string): string =>
+  `ERROR "${token}" sets a letter spacing, which @basis/ui's theme gives each text size and each heading: drop it, and for a heading or a label in capitals use the component whose look it is, as TypographyH2 or TypographyEyebrow, which vp run docs --search heading finds.`;
 const cannotRead =
   'ERROR these classes come from another module or a function\'s result, where neither the lint nor Tailwind can read them: write them in this file, whole, inline or in a constant or an object of classes, and choose between them with a condition, as cn("p-2", wide && "p-4") with cn from @basis/ui.';
 
@@ -170,6 +173,13 @@ describe("basis/theme-classes on a class written away from its element", () => {
 
   test("reads the classes an app's own component is given, as a plain element's", () => {
     expect(at(rule, "<Panel className=")).toStrictEqual([darkMode("dark:bg-background")]);
+  });
+
+  test("refuses a letter spacing, which is the theme's, sending a heading to the component that gives it", () => {
+    expect(at(rule, '<h2 className="text-lg tracking-tight')).toStrictEqual([
+      spacing("tracking-tight"),
+      spacing("hover:tracking-heading"),
+    ]);
   });
 
   test("refuses classes from another module or a function's result, naming where to write them", () => {

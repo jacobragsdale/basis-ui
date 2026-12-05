@@ -67,6 +67,35 @@ anything of an app.
   before Tabbing to its menu button, or press Shift+F10 on it; Ctrl with an arrow no longer moves the focus on a board
   with `onMove`; and a page with a board has one more `status` role.
 
+- `checkTheme` refuses a theme whose row is not a multiple of 4 pixels in either density: the `md` control's height,
+  which parallax's grid takes for its rows, and each of `tableRows`. A row of 26 pixels is 32.5 device pixels at
+  Windows' 125 % scaling, where the grid repaints every row on each scrolled frame rather than copying its canvas.
+  The `desk` theme's compact `md` and `sm` controls are 24 pixels, where they were 26 and 25, so its compact grid's
+  rows are 24. `ThemeInputs`' `fonts` takes two letter spacings, `headingTracking` and `capsTracking`.
+  What to do: in a theme file of your own, such as one the gallery's theme studio exported, set each row the `ERROR`
+  line names to the multiple of 4 it gives, and add `headingTracking: "-0.025em"` and `capsTracking: "0.1em"` to its
+  `fonts`, the shipped themes' values.
+
+- Letter spacing is the theme's: Tailwind's `tracking-*` utilities are removed, so `tracking-tight` and its kind are
+  unknown classes, and `basis/theme-classes` refuses a `tracking-*` class on a plain element with an `ERROR` line.
+  Headings take the theme's `tracking-heading`, and an eyebrow and a menu's shortcut `tracking-caps`, -0.025em and
+  0.1em in every shipped theme, as before.
+  What to do: drop each `tracking-*` class the lint names; for a heading or a label in capitals, use `TypographyH1` to
+  `TypographyH4` or `TypographyEyebrow`, whose spacing is the theme's.
+
+- The titles of `Card`, `Dialog`, `AlertDialog`, `Sheet`, `Drawer`, `Popover` and `Empty`, and the figures of
+  `StatCard` and `MetricStrip`, take the theme's heading weight, `--font-weight-heading`, and the titles its heading
+  face, as `TypographyH1` to `TypographyH4` and `SectionHeader` do. In every shipped theme that is Inter at 600, so a
+  dialog's, a sheet's, a drawer's, a popover's and an empty state's title are a step bolder than their 500 before.
+
+- An app's CSS is generated from `@basis/ui`'s built components and shell alone, where Tailwind scanned the whole
+  build, the preset, the testing helpers and the declarations included, for classes: `packages/consumer`'s stylesheet
+  is 160.2 kB, 27.0 kB gzipped, where it was 161.4 kB, 27.2 kB gzipped, with no class a component uses lost.
+
+- A page loads one Latin Inter: the face with tabular figures, which parallax's canvases draw in, is the text's own
+  Latin file with the optical size axis, where it was a second file without it, 48 kB that an app's build no longer
+  emits. Its digits are the same at a canvas's sizes.
+
 - A route's test from `checkRoutes` fails on a request that only orval's generated handlers answered, since their
   made-up data proves nothing about the page, with an `ERROR` line that names the `vp run fixtures new OPERATION` to
   run. `vp dev`'s fixture mode still answers from them.

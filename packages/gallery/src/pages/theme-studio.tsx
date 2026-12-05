@@ -21,7 +21,8 @@ function Verdict({ problems }: { readonly problems: readonly ThemeProblem[] }): 
       <Alert variant="success" aria-live="polite">
         <AlertTitle>Passes checkTheme</AlertTitle>
         <AlertDescription>
-          Every contrast, fill and chart series holds, in both modes.
+          Every contrast, fill and chart series holds, in both modes, and every row is whole device
+          pixels, in both densities.
         </AlertDescription>
       </Alert>
     );

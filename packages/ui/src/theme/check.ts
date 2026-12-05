@@ -1,7 +1,7 @@
 // `checkTheme`: what every theme must hold, measured on its inputs, and for each failure the nearest value of one input
-// that passes (levers.ts). A pure function with no Node API, so the gallery's studio can run it in the page as the
-// inputs change. The repo's `vp check` runs it on every shipped theme, through the lint rule in
-// scripts/check-themes-plugin.ts.
+// that passes (levers.ts, and check-lengths.ts for the rows' heights). A pure function with no Node API, so the
+// gallery's studio can run it in the page as the inputs change. The repo's `vp check` runs it on every shipped theme,
+// through the lint rule in scripts/check-themes-plugin.ts.
 
 import {
   blend,
@@ -14,6 +14,8 @@ import {
 } from "culori";
 import type { Color } from "culori";
 
+import { checkLengths } from "./check-lengths.ts";
+import type { LengthProblem } from "./check-lengths.ts";
 import { colourOf } from "./colours.ts";
 import type { Mode, ThemeInputs } from "./inputs.ts";
 import { fixOf, leverOf } from "./levers.ts";
@@ -29,8 +31,8 @@ import {
   texts,
 } from "./pairs.ts";
 
-/** One thing a theme fails: its mode, the two tokens measured, the one a fix moves first, and the line to show. */
-interface ThemeProblem {
+/** One colour a theme fails: its mode, the two tokens measured, the one a fix moves first, and the line to show. */
+interface ColourProblem {
   readonly theme: string;
   readonly mode: Mode;
   readonly tokens: readonly [moved: string, against: string];
@@ -38,6 +40,9 @@ interface ThemeProblem {
    * one input that passes. */
   readonly message: string;
 }
+
+/** One thing a theme fails: a colour in one mode, or a row's height in one density. Each has its line to show. */
+type ThemeProblem = ColourProblem | LengthProblem;
 
 /** A check's floor, and what needs it, for the failure to say. */
 interface Floor {
@@ -115,7 +120,7 @@ interface Apart extends Floor {
 
 /** The checks of one theme in one mode, and the problems they find. */
 class ModeCheck {
-  public readonly problems: ThemeProblem[] = [];
+  public readonly problems: ColourProblem[] = [];
   readonly #theme: ThemeInputs;
   readonly #mode: Mode;
 
@@ -258,9 +263,9 @@ function checkSigned(check: ModeCheck): void {
 }
 
 /** Everything `theme` fails, in both modes: text on what it sits on, outlines and focus rings, fills and their states,
- * the chart series, and gain and loss. An empty list is a pass. */
+ * the chart series, and gain and loss; then, in both densities, each row's height. An empty list is a pass. */
 function checkTheme(theme: ThemeInputs): readonly ThemeProblem[] {
-  return modes.flatMap((mode) => {
+  const colours = modes.flatMap((mode) => {
     const check = new ModeCheck(theme, mode);
     checkContrast(check);
     checkFills(check);
@@ -268,6 +273,7 @@ function checkTheme(theme: ThemeInputs): readonly ThemeProblem[] {
     checkSigned(check);
     return check.problems;
   });
+  return [...colours, ...checkLengths(theme)];
 }
 
 /** What the theme in `file`, a path whose last part is its name, fails among `shipped`, as lines: a file `themes` does

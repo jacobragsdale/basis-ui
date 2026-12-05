@@ -230,7 +230,10 @@ function StatCard({
         {loading ? null : (
           <p
             data-slot="stat-card-value"
-            className={cn("font-semibold tabular-nums", size === "sm" ? "text-lg" : "text-2xl")}
+            className={cn(
+              "font-(--font-weight-heading) tabular-nums",
+              size === "sm" ? "text-lg" : "text-2xl",
+            )}
           >
             {value}
           </p>

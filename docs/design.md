@@ -429,7 +429,7 @@ every shipped theme into the one stylesheet, `theme.css`, whose committed copy a
 produce. The inputs are each hue's angle, chroma and curve (each step's lightness in both modes and its share of the
 chroma, so a bright hue need not sit at a dark one's lightness), the neutral's tint, the step each surface takes in each
 mode (the elevation steps), the pressed primary, the veil's alpha, `gain` and `loss`, the chart palettes (categorical,
-sequential and diverging), the fonts for text, code, numbers and headings with the headings' weight, the type scale with each step's tracking, the radius and its multiples, the
+sequential and diverging), the fonts for text, code, numbers and headings with the headings' weight and letter spacing, and the letter spacing of small capitals, the type scale with each step's tracking, the radius and its multiples, the
 spacing unit, the control lengths and the table row heights of each density, the two shadows in each mode, the focus ring and the durations.
 Which ramp step each token takes, the step's job, is the library's, the same in every theme; so are WCAG 2.2's target
 size, the stacking order, the pill's radius, the bundled faces, and reduced motion, which stops every transition in
@@ -493,8 +493,14 @@ theme.
    compact suits the rows of data more than the cards and forms around them; an icon is 12 pixels beside `text-xs` and 14 or 16 beside `text-sm`. The
    rule for an icon or a check is that its glyph reaches the capitals beside it: lucide draws in 20 of its 24 units
    and Inter's capitals are 0.727 em, so the box is at least 0.873 em; its stroke is 1.75 units, where lucide's 2 reads
-   heavier than the text (step 6.5.7). The heights are the default's: `desk`'s are 24, 25, 26 and 28 compact and 24,
-   26, 28 and 32 comfortable. They are variables, read as
+   heavier than the text (step 6.5.7). The heights are the default's: `desk`'s are 24, 24, 24 and 28 compact and 24,
+   26, 28 and 32 comfortable. A row's height, the `md` control's, which parallax's grid takes for its rows, and each of
+   a table's, is a multiple of 4 pixels in every theme and density, so that it is whole device pixels at Windows' 125 %,
+   150 % and 175 % scaling: the grid scrolls by copying its canvas only then, and paints every row again otherwise,
+   which a desktop that draws on the CPU feels on every frame (step 9.8, 2026-12-04). `desk`'s compact row was 26 and
+   is 24, the target, which its 12-pixel icon and 4-pixel gap already suited, a step below its comfortable 28 and the
+   default's compact 28, so its grid stays the denser; its `xs` and `sm`, which cannot be shorter, share the 24 and
+   differ by their text and padding. They are variables, read as
    `h-(--control-md-height)` and `size-(--control-md-icon)`, rather than named utilities, because `cn` merges an app's
    `h-9` over a variable and would keep both of two named classes; a gallery test measures every control in both
    densities for whole pixels and the rule. The stylesheet's base is the compact density, the default, and
@@ -531,8 +537,17 @@ theme.
    JetBrains Mono for code, until the firm's fonts replace them. Inter is bundled with its optical size axis (step
    8.1, 2026-11-28), so a heading at 24 pixels and up takes Inter's display cut, tighter and finer, with no face of
    its own to name, and each step of the type scale takes Inter's own tracking, open below 12 pixels and tighter as the
-   size grows. A canvas's font cannot ask for tabular figures, so
-   `--font-num` names Inter declared again with them on, which parallax's canvases draw in.
+   size grows. A heading takes the theme's `tracking-heading` in its size's place, and small text set apart in capitals,
+   an eyebrow or a menu's shortcut, `tracking-caps`: -0.025em and 0.1em in every shipped theme, Tailwind's
+   `tracking-tight` and `tracking-widest`, which the components wrote until step 9.8 (2026-12-04) made them inputs. They
+   are the only letter spacings a component sets: the theme removes Tailwind's, so a `tracking-*` class is unknown,
+   and `basis/theme-classes` refuses one in app code, sending a heading to its Typography component. The titles that
+   are headings in all but their element, a card's, a dialog's, an alert dialog's, a sheet's, a drawer's, a popover's,
+   an empty state's and a section's, take the headings' face and weight, as do the figures of `StatCard` and
+   `MetricStrip`. A canvas's font cannot ask for tabular figures, so `--font-num` names Inter declared again with them
+   on, which parallax's canvases draw in. It is the same Latin file, with the optical size axis, that the text's face
+   loads, copied beside the stylesheet, so a page loads one Latin Inter; until step 9.8 it was a second file without
+   the axis, 48 kB more, whose digits are the same as the text cut's at a canvas's sizes.
 
 The user chooses a mode (system, light or dark), a density (compact, the default by the maintainer's choice of
 2026-11-07, or comfortable), a motion (full, the default, or reduced), and a theme (step 6.5.5, 2026-11-09). Reduced
@@ -574,8 +589,8 @@ function of a theme's inputs with no Node API, so that the studio of step 6.5.8 
 runs it on each file in `src/theme/themes` and reports each failure at the file's `defineTheme` call, in every
 `vp check`, the commit hook's and CI's, for a few milliseconds. A failure is one line that names the mode, the token,
 what it sits on or the pair, the figure and the floor, and ends with the nearest value of one input that passes: a
-lightness on a hue's curve, a surface's step, `gain`'s or `loss`'s lightness, or a chart colour's hex. In both modes it
-holds:
+lightness on a hue's curve, a surface's step, `gain`'s or `loss`'s lightness, a chart colour's hex, or a row's height.
+In both modes it holds:
 
 - text, `foreground`, `muted-foreground`, `primary`, each status's colour, `gain` and `loss`, at 5.5:1 on every surface
   and fill it can sit on: the page's surfaces, the sidebar, and the fills under a row or an item that is hovered,
@@ -595,7 +610,9 @@ holds:
   tells apart, as parallax's legend and tooltip do, while a scatter or a heatmap puts any two side by side. That
   validator finds no order of its eight colours that keeps every pair apart, so the default's are re-stepped: each
   moved by the least that passes, which takes light yellow to a dark gold;
-- `gain` and `loss` 0.1 apart in lightness, and 8 apart under each simulation.
+- `gain` and `loss` 0.1 apart in lightness, and 8 apart under each simulation;
+- and in both densities, every row's height, the `md` control's and each of a table's, a multiple of 4 pixels, ending
+  with the nearest multiple that passes, never under the 24-pixel target (step 9.8, 2026-12-04).
 
 Tests hold the rest:
 
@@ -836,7 +853,14 @@ each page with a lazy import, so a page's code, and `@basis/parallax` with it, l
 review of 2026-11-09 asked for under 200 kB of JavaScript, before gzip, for `packages/consumer`'s one card, and it is
 not met: the card loads 543 kB, 176 kB gzipped, where it loaded 558 kB, 180 kB gzipped, as one module, because React
 DOM alone is 207 kB of it, and Zod, the router, Base UI and TanStack Query, which every app's shell uses, most of the
-rest; `@basis/ui`'s own part fell from 60 kB to 47 kB.
+rest; `@basis/ui`'s own part fell from 60 kB to 47 kB. Its CSS is every class `@basis/ui`'s components and shell use,
+since `@basis/ui/styles.css` points Tailwind at their built modules, whether the app renders them or not, and the
+themes' variables. Tailwind scanned the whole build until step 9.8 (2026-12-04), the preset's Node code, the testing
+helpers and the declarations' doc comments included; scanning only `dist/components` and `dist/shell` took the card's
+stylesheet from 161.4 kB, 27.2 kB gzipped, to 160.2 kB, 27.0 kB gzipped, against a budget of 30, and dropped only
+classes that no component draws. The rest is the components' classes, about 120 kB, and the three themes' variables,
+about 34 kB: an `@source` line for each module the app reaches, which the preset could write, is what would shrink it
+further.
 
 ## Gates without CI
 
