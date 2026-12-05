@@ -203,7 +203,8 @@ function checkFilters(filters: FilterDefinitions): void {
 
 /** A page's filters, checked, with each choice's options kept as the literal values the page wrote, so the route's
  * search parameters and `FilterValues` take only those. Define them once, outside any component, and give them to
- * `filterSearchSchema` for the route and to `useFilters` for the page.
+ * `filterSearchSchema` for the route and to `useFilters` for the page. Their module, which the route's file imports,
+ * takes only types from the generated client: write the options out, `satisfies readonly Desk[]`.
  *
  * @use For the filters of a page's table, grid or list, kept in the address. Throws one ERROR line for a choice with
  * no options, an empty option or one listed twice.

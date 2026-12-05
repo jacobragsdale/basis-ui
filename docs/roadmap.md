@@ -1046,3 +1046,19 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `useMemo` 12 in `@basis/ui`'s source, 8 in parallax's and 2 in the gallery's, `useCallback` 5 and 4, `memo` 3 in
     `@basis/ui`'s and `useContext` 2 in the gallery's, with no `forwardRef` or React imported whole; its two
     `<X.Provider>` tags are Base UI's, which the rule passes.
+12. **9.17 Checks that measure and fix.** From 18 agent trials. `vp run verify` formats the app's files before it
+    checks them and names them in one line, since formatting was the stage that failed most; in CI and in the hooks,
+    which pass `--no-format`, it writes nothing. `vp run shot` starts and stops its own `vp dev`, as the skills, the
+    template's `AGENTS.md` and the README now say; `vp dev` records its process and port, and `vp run dev-stop` stops
+    exactly that process, so an agent that started one for Playwright never stops a server by name. `vp run budget`
+    weighed the shell alone: the production build's sign-in failed in the headless browser, so no route rendered and
+    every route of the template weighed 243.5 kB. It now answers the token request with a stand-in user's, answers
+    `/api` from `fixtures/`, fails a route whose page never showed, weighs every route of the router, holding one
+    with no budget to the app's largest, and names a failing route's largest scripts and what grew since it last
+    passed. True weights in JavaScript, gzipped, against the old reading: the template's `/` 245.7 (242.5),
+    `/bonds/US91282CRF04` 255.4 (242.5), `/conventions` 249.7 (242.5); the showcase's `/book` 321.8, `/import` 308.2,
+    `/curves`, `/positions`, `/pnl-explain`, `/probe`, `/relative-value` and `/` 491.7 to 498.2, `/blotter` 535.5 and
+    `/bonds/ATL000A02` 522.7, against 256.7 for each; the example's 375.9 and the consumer's 176.6, single-chunk apps
+    whose reading was right. A shot passes a page whose only console errors are the API's 4xx answers to a query or a
+    mutation, which `BasisApp` reports and the page shows, and quotes the first error that does fail it. The filters'
+    docs say the route's file imports only types from the generated client. Built on 2026-12-05.

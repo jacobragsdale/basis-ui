@@ -9,6 +9,18 @@ anything of an app.
 
 ## Unreleased
 
+- `vp run budget` weighs each route as a signed-in user opens it. It answered no sign-in, so in an app whose
+  production build signs in, as the template's does, the app showed its error page and every route weighed the shell
+  alone: 243.5 kB for each of the template's routes, whose pages load up to 255. It now answers the token request
+  `src/sign-in.ts` makes to another origin with a stand-in user's token, answers `/api` from `fixtures/` as fixture
+  mode does, and fails a route whose page never showed with an `ERROR` line quoting what it showed. It weighs every
+  route of the router: one the budget does not name is held to the largest budget the app gives, and over it the line
+  names what to add, so a new page needs no step. A route over its budget names its three largest scripts and what grew
+  since it last passed, kept in `node_modules/.cache/basis-ui/budget.json`.
+  What to do: budgets were set from wrong weights in every app that signs in, so `vp run budget` will fail after the
+  upgrade on routes that did not grow. Run it, and set each route's budget a little over the weight it prints, where
+  the page needs all it loads; a route it names with no budget passes under the largest, or takes the line it gives.
+
 - `vp run verify` formats the app's files before it checks them, as `vp check --fix` does, and names them in one line,
   `Formatted 2 files: src/pages/bond.tsx and src/routes.ts.`, to stderr under `--json`. In CI, where `CI` or
   `TF_BUILD` is set, and with `--no-format`, it writes nothing and fails a file not formatted, as before. The hooks

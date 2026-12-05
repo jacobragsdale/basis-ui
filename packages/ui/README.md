@@ -563,7 +563,8 @@ Next, run:
 It never overwrites a file: run it again with `--force` to replace the page, its test and its fixture. An operation the
 document lacks fails with the closest ids it has, and one a scaffold cannot make that kind of page from, such as a
 table of one object, a dataset route, whose rows are parallax's grid's, or an operation that requires query parameters,
-fails with what to do instead. Give the new route a budget in `vite.config.ts` for `vp run budget`.
+fails with what to do instead. `vp run budget` weighs the new route with the others, held to the largest budget the app
+gives until it has one of its own.
 
 ## Running the app in fixture mode
 
@@ -907,7 +908,7 @@ its file and line where the tool gives them, its rule, and its fix. In CI, where
 | `types`        | `tsc --noEmit` on the whole app, the generated client included                                             |
 | `tests`        | `vp test`, in Chromium unless the app runs with no browser                                                 |
 | `build`        | `vp build`, which fails on what only the React Compiler or the bundler finds                               |
-| `budget`       | each route of `basisPreset({ budget })` against its budget, as `vp run budget`                             |
+| `budget`       | each route of the app against its budget, as `vp run budget`                                               |
 | `suppressions` | the comments that turn a check off, read from every file's comments                                        |
 
 ```sh
@@ -1895,13 +1896,18 @@ filtered view survives a reload, opens from a link, and Back and Forward step th
 a module of their own, give the route their schema, and give the bar `useFilters`:
 
 ```tsx
-// src/pages/trades-filters.ts
+// src/pages/trades-filters.ts, which src/routes.ts imports: types only from the generated client
 import { defineFilters, parSuffixes } from "@basis/ui";
+import type { Desk } from "#api/client.ts";
 
 const tradeFilters = defineFilters({
   issuer: { kind: "text", label: "Issuer" },
   book: { kind: "choice", label: "Book", options: [{ value: "rates", label: "Rates" }, "Credit"] },
-  desks: { kind: "multiChoice", label: "Desks", options: ["UST", "Agency", "IG"] },
+  desks: {
+    kind: "multiChoice",
+    label: "Desks",
+    options: ["UST", "Agency", "IG"] satisfies readonly Desk[],
+  },
   settles: { kind: "dateRange", label: "Settles" },
   par: { kind: "numberRange", label: "Par", suffixes: parSuffixes },
 });
@@ -1926,6 +1932,9 @@ const shown = filterRows(trades, {
 <FilterBar filters={filters} />;
 ```
 
+- **The route's file imports only types from the generated client.** It loads with every page, so the filters'
+  module writes a choice's options out, `satisfies readonly Desk[]` with `import type`: a value import, as
+  `Desk.options`, puts the client in the entry, which `vp run budget` then names as what grew.
 - **Kinds.** `text` is a search box, matched ignoring case; `choice` a Select with "Any"; `multiChoice` a combobox
   whose choices are chips; `dateRange` a `DateRangePicker`, with `calendar`, `min`, `max` and `presets`; and
   `numberRange` two `AmountInput`s, with `suffixes`, either end left open. `defineFilters` keeps each choice's options
@@ -2251,18 +2260,37 @@ grid, pivot and charts, and `verify-the-app` to run and read `vp run verify`.
 
 ## Weighing the build: `vp run budget`
 
-`vp run budget` builds the app, serves `dist/`, opens each route that `basisPreset({ budget })` names in headless
-Chromium, and weighs the JavaScript and CSS the route loaded, gzipped: its lazy chunks and workers included, and nothing
-from a cache. A budget is two numbers of kilobytes per route, `js` and `css`, and a route with path parameters is named
-by an example, such as `"/bonds/US91282CRF04"`. It prints one line a route, and a route over its budget fails the task
-with an `ERROR` line that says what to load lazily:
+`vp run budget` builds the app, serves `dist/` with `/api` answered from `fixtures/` as fixture mode answers it, opens
+each route in headless Chromium as a signed-in user opens it, and weighs the JavaScript and CSS the route loaded,
+gzipped, once its page shows and its requests stop: its lazy chunks and workers included, and nothing from a cache.
+The production build signs in, so the task answers the token request `src/sign-in.ts` makes to another origin with a
+stand-in user's token. A budget is two numbers of kilobytes per route, `js` and `css`, and a route with path
+parameters is named by an example, such as `"/bonds/US91282CRF04"`. It prints one line a route:
 
 ```sh
 $ vp run budget
-/  JS 174.0 of 180 kB, CSS 22.4 of 25 kB, gzipped
+/                    JS 245.7 of 255 kB, CSS 28.5 of 30 kB, gzipped
+/bonds/US91282CRF04  JS 255.4 of 265 kB, CSS 28.5 of 30 kB, gzipped
+/conventions         JS 249.7 of 260 kB, CSS 28.5 of 30 kB, gzipped
+/settings            JS 247.1 of 265 kB, CSS 28.5 of 30 kB, gzipped, by the app's largest budget, as it has none of its own
 ```
 
-A route that its data never reaches still loads its code, since the task answers `/api` with 404. Split a page that
+- **Every route of the router is weighed.** Those the budget names first, then each other path of the app's router,
+  held to the largest budget the app gives, so a new page needs no step; one with a parameter is opened at a value a
+  fixture gives, and one no fixture gives a value to fails with the line to add.
+- **A route over its budget** fails with an `ERROR` line that names its three largest scripts, the entry, which every
+  route loads, marked, and what grew since the route last passed, which the task keeps in
+  `node_modules/.cache/basis-ui/budget.json`. When the entry grew, the cause is most often a value import in
+  `src/routes.ts`, as a filter's options read from the generated client, and the line says to move it.
+
+  ```text
+  ERROR /bonds loads 284.3 kB of JavaScript gzipped, over its budget of 260 kB; its largest scripts are assets/index-*.js 226.7 kB (the entry, which every route loads), assets/client-*.js 38.7 kB and assets/page-crumb-*.js 16.8 kB; since it last passed, on 2026-12-04, assets/client-*.js is new at 38.7 kB: load what the page does not show at first through a lazy import, ...
+  ```
+
+- **A page that never shows** fails: a route whose router never settled, whose route errored, or which found no
+  router, fails with an `ERROR` line quoting what the page shows, since its weight would be the shell's alone.
+
+Split a page that
 loads much of what it does not show at first, such as a chart behind a tab, through a lazy import; the template's
 routes load each page with `lazyRouteComponent`, so `@basis/parallax` loads only on the pages that use it. `@basis/ui`
 is built as one module for each of its own and declares only its stylesheets as side effects, so an app's bundle holds

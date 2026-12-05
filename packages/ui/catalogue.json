@@ -18735,7 +18735,7 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "defineFilters",
-      "purpose": "A page's filters, checked, with each choice's options kept as the literal values the page wrote, so the route's search parameters and `FilterValues` take only those. Define them once, outside any component, and give them to `filterSearchSchema` for the route and to `useFilters` for the page.",
+      "purpose": "A page's filters, checked, with each choice's options kept as the literal values the page wrote, so the route's search parameters and `FilterValues` take only those. Define them once, outside any component, and give them to `filterSearchSchema` for the route and to `useFilters` for the page. Their module, which the route's file imports, takes only types from the generated client: write the options out, `satisfies readonly Desk[]`.",
       "signature": "defineFilters<const TFilters extends FilterDefinitions>(filters: TFilters): TFilters",
       "use": "For the filters of a page's table, grid or list, kept in the address. Throws one ERROR line for a choice with no options, an empty option or one listed twice.",
       "with": [
@@ -18763,7 +18763,7 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "filterSearchSchema",
-      "purpose": "The Zod schema of the filters as search parameters, for the route's `validateSearch`, so the router types them. Each parameter is optional, and a value the filter cannot take is read as absent. Extend it with the route's other parameters: `filterSearchSchema(tradeFilters).extend({ selected: z.string().optional() })`. Throws one ERROR line for filters `defineFilters` would refuse.",
+      "purpose": "The Zod schema of the filters as search parameters, for the route's `validateSearch`, so the router types them. Each parameter is optional, and a value the filter cannot take is read as absent. Extend it with the route's other parameters: `filterSearchSchema(tradeFilters).extend({ selected: z.string().optional() })`. Throws one ERROR line for filters `defineFilters` would refuse. The route's file loads with every page, so the filters it imports take only types from the generated client: write a choice's options out, as `[\"UST\", \"IG\"] satisfies readonly Desk[]` with `import type { Desk }`, since a value import, as `Desk.options`, puts the client in the entry every route loads.",
       "signature": "filterSearchSchema<const TFilters extends FilterDefinitions>(filters: TFilters): FilterSearchSchema<TFilters>",
       "use": "For the route of a page with a FilterBar, as its `validateSearch`. Its output type is the page's `FilterValues`.",
       "with": [

@@ -25,8 +25,8 @@ vp run shot /bonds/US91282CRF04 --all --json            # with a page for /bonds
 `--theme` takes `default`, `desk` or `high-contrast`, as `vp run shot /positions --theme desk`. The theme, mode and
 density are set through the preferences cookie, as the user menu sets them.
 
-It uses the `vp dev` already running, or starts one in fixture mode and stops it after, and writes five files to
-`.shots/` for each route, named after it, with `-dark`, `-comfortable` and `--SELECTOR` added when asked for:
+It starts `vp dev` in fixture mode and stops it after, or uses this app's `vp dev` if one is running, and writes five
+files to `.shots/` for each route, named after it, with `-dark`, `-comfortable` and `--SELECTOR` added when asked for:
 
 - `positions.png`: the page. Read it, as an image.
 - `positions.aria.yml`: the accessibility tree: roles, names and text. Check headings, labels and that the data is

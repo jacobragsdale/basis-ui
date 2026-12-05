@@ -2,86 +2,39 @@
  *
  *   vp run budget
  *
- * It serves the app's `dist/` on a free port, opens each route its budget names in headless Chromium, each in a fresh
- * browser context so nothing comes from a cache, and weighs what the route loaded: every JavaScript and CSS file of
- * the build the page asked for, its workers' and lazy chunks' included, by the `.gz` file `vp build` wrote beside it, or
- * gzipped here when the file is too small to have one. It prints one line a route, and an `ERROR` line for each route
- * over its budget, which fails the task. A request to `/api` is answered 404: a page's chunks load whether or not its
- * data does. */
+ * It serves the app's `dist/` on a free port, with `/api` answered from the app's `fixtures/` (budget-serve.ts), and
+ * opens each route in headless Chromium, each in a fresh browser context so nothing comes from a cache, signed in as a
+ * stand-in user (budget-page.ts), as the production build signs a user in. It weighs what the route loaded once its
+ * page showed and its requests went quiet: every JavaScript and CSS file of the build the page asked for, its lazy
+ * chunks' and workers' included, by the `.gz` file `vp build` wrote beside it, or gzipped here when the file is too
+ * small to have one.
+ *
+ * The routes are those the app's budget names, then each other route of the app's router, held to the largest budget
+ * the app gives, so a new page needs no step to be weighed; a route with a parameter is opened at a fixture's value, as
+ * `checkRoutes` opens it. It prints one line a route, and fails with an `ERROR` line for each route over its budget,
+ * naming its largest files and what grew since it last passed (budget-record.ts), and for each whose page never showed,
+ * whose weight would be the shell's alone. */
 
-import { once } from "node:events";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { createServer } from "node:http";
-import type { IncomingMessage, Server, ServerResponse } from "node:http";
-import type { AddressInfo } from "node:net";
 import path from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { gzipSync } from "node:zlib";
 
-import type { Browser } from "playwright";
+import type { Browser, BrowserContext } from "playwright";
 
-import { budgetOf, verdict } from "./budget-options.ts";
+import { routeSamples } from "#testing/route-samples.ts";
+
+import { budgetOf, kindOf, verdict } from "./budget-options.ts";
 import type { Budget, RouteWeight } from "./budget-options.ts";
+import { answerSignIn, notShownLine, shownState } from "./budget-page.ts";
+import type { Shown } from "./budget-page.ts";
+import { entryScripts, readPassed, recordPassed } from "./budget-record.ts";
+import { fileFor, serveBuild } from "./budget-serve.ts";
+import { fixtureParameters, readFixtures } from "./fixture-files.ts";
+import { launch, open } from "./shot-page.ts";
+import { patternOf } from "./shot-routes.ts";
 import { readArgs } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
-import { launch, open } from "./shot-page.ts";
-
-const contentTypes: Readonly<Record<string, string>> = {
-  ".css": "text/css",
-  ".html": "text/html",
-  ".js": "text/javascript",
-  ".json": "application/json",
-  ".mjs": "text/javascript",
-  ".svg": "image/svg+xml",
-  ".wasm": "application/wasm",
-  ".woff2": "font/woff2",
-};
-
-const ok = 200;
-const notFound = 404;
-
-/** The file under `dist` that `url` names, `index.html` for a route the app's router serves, or `undefined`. */
-function fileFor(dist: string, url: string): string | undefined {
-  const pathname = decodeURIComponent(new URL(url, "http://localhost").pathname);
-  if (pathname.startsWith("/api/") || pathname === "/api") {
-    return undefined;
-  }
-  const file = path.join(dist, pathname);
-  if (!file.startsWith(dist)) {
-    return undefined;
-  }
-  if (existsSync(file) && statSync(file).isFile()) {
-    return file;
-  }
-  return path.extname(pathname) === "" ? path.join(dist, "index.html") : undefined;
-}
-
-/** The port a server listening on TCP was given. */
-function portOf(address: AddressInfo | string | null): number {
-  if (address === null || typeof address === "string") {
-    throw new TaskError(
-      "ERROR the budget's server got no port to serve dist/ on: run vp run budget again, and report the message if it repeats.",
-    );
-  }
-  return address.port;
-}
-
-/** A static server for `dist` on a free port. */
-async function serveDist(
-  dist: string,
-): Promise<{ readonly server: Server; readonly origin: string }> {
-  const server = createServer((request: IncomingMessage, response: ServerResponse) => {
-    const file = fileFor(dist, request.url ?? "/");
-    if (file === undefined) {
-      response.writeHead(notFound).end();
-      return;
-    }
-    const type = contentTypes[path.extname(file)] ?? "application/octet-stream";
-    response.writeHead(ok, { "content-type": type }).end(readFileSync(file));
-  });
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  return { origin: `http://127.0.0.1:${String(portOf(server.address()))}`, server };
-}
 
 /** A file's size gzipped: its `.gz` beside it when the build wrote one, else gzipped now at the build's level. */
 function gzippedSize(file: string): number {
@@ -91,19 +44,16 @@ function gzippedSize(file: string): number {
     : gzipSync(readFileSync(file), { level: 9 }).length;
 }
 
-/** The JavaScript and CSS among `files`, gzipped, in bytes. */
-function weigh(route: string, files: Iterable<string>): RouteWeight {
-  let js = 0;
-  let css = 0;
-  for (const file of files) {
-    const extension = path.extname(file);
-    if (extension === ".js" || extension === ".mjs") {
-      js += gzippedSize(file);
-    } else if (extension === ".css") {
-      css += gzippedSize(file);
-    }
-  }
-  return { css, js, route };
+/** The JavaScript and CSS among `files` of `dist`, gzipped, in bytes, each and in all. */
+function weigh(route: string, dist: string, files: Iterable<string>): RouteWeight {
+  const loaded = [...files].flatMap((file) =>
+    kindOf(file) === undefined
+      ? []
+      : [{ bytes: gzippedSize(file), file: path.relative(dist, file).replaceAll("\\", "/") }],
+  );
+  const total = (kind: "css" | "js"): number =>
+    loaded.filter(({ file }) => kindOf(file) === kind).reduce((sum, { bytes }) => sum + bytes, 0);
+  return { css: total("css"), files: loaded, js: total("js"), route };
 }
 
 /** Where the build is served, and the folder it is served from. */
@@ -112,65 +62,186 @@ interface Served {
   readonly dist: string;
 }
 
-/** What opening `route` loads, in a fresh context of its own: every file of the build the page or its workers ask
- * for. */
-async function weighRoute(
-  browser: Browser,
+/** A route weighed, and how its page came out. */
+interface Weighed {
+  readonly weight: RouteWeight;
+  readonly shown: Shown;
+}
+
+/** How long the page's requests must have stopped for it to count as quiet, at most how long that is waited for, and
+ * how often it is looked at. */
+const quietMs = 500;
+const quietLimitMs = 10_000;
+const pollMs = 50;
+
+/** Every file of the build the context's pages and workers ask for, and a wait until none is in flight. */
+function recordFiles(
+  context: BrowserContext,
   { origin, dist }: Served,
-  route: string,
-): Promise<RouteWeight> {
+): { readonly files: ReadonlySet<string>; readonly quiet: () => Promise<void> } {
   const files = new Set<string>();
-  const context = await browser.newContext();
+  const activity = { inFlight: 0, last: performance.now() };
   context.on("request", (request) => {
+    activity.inFlight += 1;
+    activity.last = performance.now();
     const url = new URL(request.url());
     const file = url.origin === origin ? fileFor(dist, url.pathname) : undefined;
     if (file !== undefined) {
       files.add(file);
     }
   });
+  const settled = (): void => {
+    activity.inFlight = Math.max(0, activity.inFlight - 1);
+    activity.last = performance.now();
+  };
+  context.on("requestfinished", settled);
+  context.on("requestfailed", settled);
+  const quiet = async (waited = 0): Promise<void> => {
+    const still = activity.inFlight === 0 && performance.now() - activity.last >= quietMs;
+    if (still || waited >= quietLimitMs) {
+      return;
+    }
+    await sleep(pollMs);
+    await quiet(waited + pollMs);
+  };
+  return { files, quiet };
+}
+
+/** What opening `route` loads, in a fresh context of its own, signed in, once its page shows and its requests stop:
+ * every file of the build the page or its workers ask for. */
+async function weighRoute(browser: Browser, served: Served, route: string): Promise<Weighed> {
+  const context = await browser.newContext();
   try {
-    await open(await context.newPage(), `${origin}${route}`, 0);
+    await answerSignIn(context, served.origin);
+    const { files, quiet } = recordFiles(context, served);
+    const page = await context.newPage();
+    await open(page, `${served.origin}${route}`, 0);
+    const shown = await shownState(page);
+    await quiet();
+    return { shown, weight: weigh(route, served.dist, files) };
   } finally {
     await context.close();
   }
-  return weigh(route, files);
 }
 
-/** What opening each route of `budget` loads, against the build in `dist` served on a free port. */
-async function weighRoutes(dist: string, budget: Budget): Promise<RouteWeight[]> {
-  const { server, origin } = await serveDist(dist);
+/** How many routes are weighed at once: each page runs the app, parallax's engine among it. */
+const atOnce = 3;
+
+/** `weigh` of each of `routes`, `atOnce` at a time, in their order. */
+async function inTurn(
+  routes: readonly string[],
+  weighOne: (route: string) => Promise<Weighed>,
+): Promise<readonly Weighed[]> {
+  if (routes.length === 0) {
+    return [];
+  }
+  const now = await Promise.all(routes.slice(0, atOnce).map(async (route) => weighOne(route)));
+  return [...now, ...(await inTurn(routes.slice(atOnce), weighOne))];
+}
+
+/** The router's paths the budget names no page of: each with the page it is opened at, or the line that says it cannot
+ * be opened, a path with a parameter no fixture gives a value. */
+function unnamedRoutes(
+  root: string,
+  paths: readonly string[],
+  budget: Budget,
+): { readonly pages: readonly string[]; readonly problems: readonly string[] } {
+  const named = Object.keys(budget).map(
+    (route) => new URL(route, "http://budget.invalid").pathname,
+  );
+  const unnamed = paths.filter(
+    (routePath) =>
+      routePath.startsWith("/") && !named.some((page) => patternOf(routePath).test(page)),
+  );
+  const { fixtures } = readFixtures(root, { records: false });
+  const plans = routeSamples(unnamed, { fixtures, parameters: fixtureParameters(root, fixtures) });
+  return {
+    pages: plans.flatMap((plan) => ("path" in plan ? [plan.path] : [])),
+    problems: plans.flatMap((plan) =>
+      "problem" in plan
+        ? [
+            `ERROR ${plan.route} has no budget, and no fixture in fixtures/ gives its parameter a value, so it was not weighed: give one of its pages a budget in vite.config.ts, as "${plan.route.replaceAll(/\$[^/]*/gu, "VALUE")}": { css: 30, js: 300 }, with the kilobytes it may load.`,
+          ]
+        : [],
+    ),
+  };
+}
+
+/** Each route weighed: those the budget names, then the router's others. */
+async function weighApp(
+  root: string,
+  served: Served,
+  budget: Budget,
+): Promise<{ readonly weighed: readonly Weighed[]; readonly problems: readonly string[] }> {
+  const browser = await launch("budget");
   try {
-    const browser = await launch("budget");
-    try {
-      return await Promise.all(
-        Object.keys(budget).map(async (route) => weighRoute(browser, { dist, origin }, route)),
-      );
-    } finally {
-      await browser.close();
-    }
+    const weighOne = async (route: string): Promise<Weighed> => weighRoute(browser, served, route);
+    const named = await inTurn(Object.keys(budget), weighOne);
+    const paths = named.flatMap(({ shown }) => (shown.kind === "shown" ? shown.paths : []));
+    const unnamed = unnamedRoutes(root, [...new Set(paths)], budget);
+    return {
+      problems: unnamed.problems,
+      weighed: [...named, ...(await inTurn(unnamed.pages, weighOne))],
+    };
   } finally {
-    // Closed whatever happens, the browser's launch included, so a failure ends the task rather than its server
-    // holding it open.
-    server.close();
+    await browser.close();
   }
 }
 
-/** Weighs each route of the budget the arguments carry against the app's build, and says how each did. */
-async function budgetTask(root: string, args: readonly string[]): Promise<string> {
-  const usage =
-    'give each route a budget in vite.config.ts, as basisPreset({ budget: { "/": { css: 30, js: 180 } } }), then run vp run budget';
-  const budget = budgetOf(readArgs(args, { flags: {}, task: "vp run budget", usage }).positionals);
+/** The lines of the routes `found` weighed against `budget`, each route's page that never showed and each route that
+ * could not be opened, and whether any failed; the routes that passed are recorded as their last pass. */
+function judge(
+  root: string,
+  budget: Budget,
+  {
+    weighed,
+    problems,
+  }: { readonly weighed: readonly Weighed[]; readonly problems: readonly string[] },
+): { readonly failed: boolean; readonly lines: readonly string[] } {
+  const notShown = weighed.flatMap(({ shown, weight }) => notShownLine(weight.route, shown) ?? []);
+  const shownWeights = weighed.flatMap(({ shown, weight }) =>
+    shown.kind === "shown" ? [weight] : [],
+  );
+  const history = {
+    entries: entryScripts(readFileSync(path.join(root, "dist/index.html"), "utf8")),
+    passed: readPassed(root),
+  };
+  const judged = verdict(shownWeights, budget, history);
+  recordPassed(root, judged.passed);
+  return {
+    failed: judged.over || notShown.length > 0 || problems.length > 0,
+    lines: [...judged.lines, ...notShown, ...problems],
+  };
+}
+
+/** The app's build, or the failure that says there is none to weigh. */
+function builtDist(root: string): string {
   const dist = path.join(root, "dist");
   if (!existsSync(path.join(dist, "index.html"))) {
     throw new TaskError(
       "ERROR dist/index.html is missing, so there is no build to weigh: run vp build, then vp run budget again.",
     );
   }
-  const { lines, over } = verdict(await weighRoutes(dist, budget), budget);
-  if (over) {
+  return dist;
+}
+
+/** Weighs each route of the app against its budget, from the budget the arguments carry, and says how each did. */
+async function budgetTask(root: string, args: readonly string[]): Promise<string> {
+  const usage =
+    'give each route a budget in vite.config.ts, as basisPreset({ budget: { "/": { css: 30, js: 180 } } }), then run vp run budget';
+  const budget = budgetOf(readArgs(args, { flags: {}, task: "vp run budget", usage }).positionals);
+  const dist = builtDist(root);
+  const { server, origin } = await serveBuild(root, dist);
+  // Closed whatever happens, the browser's launch included, so a failure ends the task rather than its server holding
+  // it open.
+  const found = await weighApp(root, { dist, origin }, budget).finally(() => {
+    server.close();
+  });
+  const { failed, lines } = judge(root, budget, found);
+  if (failed) {
     throw new TaskError(lines.join("\n"));
   }
   return lines.join("\n");
 }
 
-export { budgetTask, fileFor };
+export { budgetTask };

@@ -66,7 +66,8 @@ nothing.
 
 - A page is a route in `src/routes.ts`; its `staticData` title and icon put it in the sidebar, the breadcrumbs and the
   command palette. Its component loads with `lazyRouteComponent`, so a page's code, and `@basis/parallax` with it,
-  loads only when the page opens; give a new route a budget in `vite.config.ts` for `vp run budget`.
+  loads only when the page opens. `vp run budget` weighs every route of the router, and holds one without a budget in
+  `vite.config.ts` to the largest the app gives; when a route needs more, it names the line to add.
 - `vp run new table|page|form NAME --operation ID` starts a page from an operation in `openapi.json`: the page, its
   test, a fixture and its route, which pass `vp run verify` as written. `vp run fixtures new OPERATION [--status 404]`
   writes a fixture whose body the schema accepts, and `vp run fixtures check` checks every fixture against it.
