@@ -54,6 +54,22 @@ describe(visibleRows, () => {
   test("hides a branch's children while its parent is closed, though it stays expanded", () => {
     expect(valuesOf(["ig"])).toStrictEqual(["rates", "credit"]);
   });
+
+  test("places each row among its parent's children, or among the roots, as its place and their count", () => {
+    expect(
+      visibleRows(books, new Set(["credit", "ig"])).map(
+        ({ node, position, siblings }) =>
+          `${node.value} ${String(position)} of ${String(siblings)}`,
+      ),
+    ).toStrictEqual([
+      "rates 1 of 2",
+      "credit 2 of 2",
+      "ig 1 of 2",
+      "ig-fin 1 of 2",
+      "ig-util 2 of 2",
+      "hy 2 of 2",
+    ]);
+  });
 });
 
 describe(pathTo, () => {

@@ -9,9 +9,10 @@ import { cva } from "#vendor/cva/cva.ts";
  * outline on the card's white with its border; `destructive` is the quiet red, for an action in a row, and
  * `destructive-solid` the full red, as weighty as the primary, for the confirmation of something that cannot be
  * undone. Each size takes the theme's control lengths for its density, in whole pixels; `xs` and `sm` also carry `min-h-target` and `min-w-target`, so a button stays at least 24 px across, WCAG
- * 2.2's minimum target size, whatever a theme sets. */
+ * 2.2's minimum target size, whatever a theme sets. A button disabled with Base UI's `focusableWhenDisabled` is
+ * `aria-disabled` rather than `disabled`, and looks the same. */
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-disabled aria-invalid:border-destructive aria-invalid:outline-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-sm font-medium whitespace-nowrap transition-colors outline-none select-none focus-visible:border-ring focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring active:not-aria-[haspopup]:translate-y-px disabled:pointer-events-none disabled:opacity-disabled aria-disabled:pointer-events-none aria-disabled:opacity-disabled aria-invalid:border-destructive aria-invalid:outline-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0",
   {
     variants: {
       variant: {

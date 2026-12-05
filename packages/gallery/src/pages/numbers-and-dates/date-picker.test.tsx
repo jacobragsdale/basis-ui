@@ -53,6 +53,18 @@ describe("DatePicker", () => {
     expect(onValueChange.mock.lastCall?.[0]?.toString()).toBe("2026-11-11");
   });
 
+  test("a month's step pressed to the latest month keeps the focus, and says it is disabled", async () => {
+    const screen = await render(<MaturityField max={Temporal.PlainDate.from("2026-12-20")} />);
+    await userEvent.click(screen.getByRole("button", { name: "Choose a date" }));
+    await focusIsOn(day("Thursday, November 12, 2026"));
+    const next = page.getByRole("button", { name: "Next month" });
+    next.element().focus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(page.getByText("December 2026")).toBeVisible();
+    await expect.element(next).toHaveAttribute("aria-disabled", "true");
+    await expect.element(next).toHaveFocus();
+  });
+
   test("holds its earliest date", async () => {
     const screen = await render(<MaturityField min={today} />);
     const input = screen.getByRole("textbox", { name: "Maturity" });

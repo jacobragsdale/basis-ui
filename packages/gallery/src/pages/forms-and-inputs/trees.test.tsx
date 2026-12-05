@@ -45,6 +45,21 @@ describe("Tree", () => {
       .not.toBeInTheDocument();
   });
 
+  test("says where each row sits among its parent's children, or among the roots", async () => {
+    const screen = await render(<Tree aria-label="Books" nodes={books} defaultValue="agency" />);
+    const tree = screen.getByRole("tree", { name: "Books" });
+    const place = (name: string): readonly (string | null)[] => {
+      const row = tree.getByRole("treeitem", { name }).element();
+      return [row.getAttribute("aria-posinset"), row.getAttribute("aria-setsize")];
+    };
+    await expect.element(tree.getByRole("treeitem", { name: "Agencies" })).toBeVisible();
+    expect([place("Rates"), place("Agencies"), place("Credit")]).toStrictEqual([
+      ["1", "2"],
+      ["2", "2"],
+      ["2", "2"],
+    ]);
+  });
+
   test("Down moves a row, and Right expands a branch, then moves into it", async () => {
     const screen = await render(<Tree aria-label="Books" nodes={books} />);
     await userEvent.click(screen.getByRole("treeitem", { name: "Rates" }));

@@ -89,6 +89,23 @@ describe("MonthPicker", () => {
       <StatementField defaultValue={month("2026-03")} min={month("2026-02")} />,
     );
     await userEvent.click(screen.getByRole("button", { name: "Statement month" }));
-    await expect.element(page.getByRole("button", { name: "Previous year" })).toBeDisabled();
+    await expect
+      .element(page.getByRole("button", { name: "Previous year" }))
+      .toHaveAttribute("aria-disabled", "true");
+  });
+
+  test("a year's step pressed to the bound keeps the focus, and says it is disabled", async () => {
+    const screen = await render(
+      <StatementField defaultValue={month("2026-10")} max={month("2027-06")} />,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Statement month" }));
+    const next = page.getByRole("button", { name: "Next year" });
+    await focusIsOn(page.getByRole("button", { name: "Oct 2026" }));
+    next.element().focus();
+    // Pressed again at the bound, it does nothing, and the popover stays open round it.
+    await userEvent.keyboard("{Enter}{Enter}");
+    await expect.element(page.getByRole("button", { name: "Oct 2027" })).toBeVisible();
+    await expect.element(next).toHaveAttribute("aria-disabled", "true");
+    await expect.element(next).toHaveFocus();
   });
 });

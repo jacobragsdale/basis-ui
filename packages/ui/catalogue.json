@@ -3416,7 +3416,7 @@
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<ger ren>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<(false)>"
         },
         {
           "description": "ID of the trigger that the dialog is associated with. This is useful in conjunction with the `open` prop to create a controlled dialog. There's no need to specify this prop when the dialog is uncontrolled (that is, when the `open` prop is not set).",
@@ -3451,7 +3451,7 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "AlertDialogHandle<ger ren> | undefined"
+          "type": "AlertDialogHandle<(false)> | undefined"
         }
       ],
       "purpose": "An alert dialog: a dialog that asks the user to confirm or cancel an action. Unlike Dialog, a click outside does not close it; Escape and its cancel button do, and focus returns to the trigger.",
@@ -5453,14 +5453,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DialogHandle<opover-> | undefined"
+          "type": "DialogHandle<> | undefined"
         },
         {
           "description": "The content of the dialog. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<opover->"
+          "type": "React.ReactNode | PayloadChildRenderFunction<>"
         },
         {
           "description": "ID of the trigger that the dialog is associated with. This is useful in conjunction with the `open` prop to create a controlled dialog. There's no need to specify this prop when the dialog is uncontrolled (that is, when the `open` prop is not set).",
@@ -5810,14 +5810,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DialogHandle<a * co> | undefined"
+          "type": "DialogHandle<that ho> | undefined"
         },
         {
           "description": "A payload to pass to the dialog when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "a * co | undefined"
+          "type": "that ho | undefined"
         },
         {
           "description": "ID of the trigger. In addition to being forwarded to the rendered element, it is also used to specify the active trigger for the dialog in controlled mode (with the DialogRoot `triggerId` prop).",
@@ -5893,7 +5893,7 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DrawerHandle<opup:it> | undefined"
+          "type": "DrawerHandle<opup:ju> | undefined"
         },
         {
           "description": "ID of the trigger that the drawer is associated with. This is useful in conjunction with the `open` prop to create a controlled drawer. There's no need to specify this prop when the drawer is uncontrolled (that is, when the `open` prop is not set).",
@@ -5914,7 +5914,7 @@
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction<opup:it>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<opup:ju>"
         },
         {
           "default": "'down'",
@@ -6259,14 +6259,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DrawerHandle<\"react\"> | undefined"
+          "type": "DrawerHandle<} from> | undefined"
         },
         {
           "description": "A payload to pass to the drawer when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "\"react\" | undefined"
+          "type": "} from | undefined"
         },
         {
           "description": "ID of the trigger. In addition to being forwarded to the rendered element, it is also used to specify the active trigger for drawers in controlled mode (with the Drawer.Root `triggerId` prop).",
@@ -9250,14 +9250,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DialogHandle</>> | undefined"
+          "type": "DialogHandle<assName> | undefined"
         },
         {
           "description": "The content of the dialog. This can be a regular React node or a render function that receives the `payload` of the active trigger.",
           "from": "@base-ui/react",
           "name": "children",
           "optional": true,
-          "type": "React.ReactNode | PayloadChildRenderFunction</>>"
+          "type": "React.ReactNode | PayloadChildRenderFunction<assName>"
         },
         {
           "description": "ID of the trigger that the dialog is associated with. This is useful in conjunction with the `open` prop to create a controlled dialog. There's no need to specify this prop when the dialog is uncontrolled (that is, when the `open` prop is not set).",
@@ -9515,14 +9515,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "DialogHandle<Header,> | undefined"
+          "type": "DialogHandle<* @exam> | undefined"
         },
         {
           "description": "A payload to pass to the dialog when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "Header, | undefined"
+          "type": "* @exam | undefined"
         },
         {
           "description": "ID of the trigger. In addition to being forwarded to the rendered element, it is also used to specify the active trigger for the dialog in controlled mode (with the DialogRoot `triggerId` prop).",
@@ -11592,7 +11592,7 @@
           "from": "@base-ui/react",
           "name": "render",
           "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<da, ue> | undefined"
+          "type": "React.ReactElement | ComponentRenderFn<onOpenCh, au> | undefined"
         }
       ],
       "purpose": "The page beside the sidebar, its `<main>` or the element `render` names; with the inset variant, a raised panel.",
@@ -14964,7 +14964,7 @@
           "type": "ReactNode"
         }
       ],
-      "purpose": "The layout of an app's pages: the sidebar built from the routes, in their groups, a header with the breadcrumbs, the environment banner, Ctrl+K's command palette and `?`'s list of shortcuts. Make it the root route's component, and put each route's content in a Page.",
+      "purpose": "The layout of an app's pages: the sidebar built from the routes, in their groups, a header with the breadcrumbs, the environment banner, Ctrl+K's command palette and `?`'s list of shortcuts. Make it the root route's component, and put each route's content in a Page. Its first stop for Tab is \"Skip to content\", and a change of page moves the focus to the new page's heading, its Page's title, and speaks the title.",
       "use": "For the layout of an app's pages: make it the root route's component, and give each page a Page. Put the app's own parts in its slots, `header`, `sidebarHeader` and `sidebarFooter`. An app that needs another layout builds one from the parts it holds, such as AppSidebar and RouteBreadcrumbs.",
       "with": [
         "BasisApp",
@@ -17101,7 +17101,7 @@
       "module": "@basis/ui",
       "name": "MasterDetailList",
       "props": [],
-      "purpose": "A list of records to select from, each a MasterDetailItem; the up and down arrows, Home and End move the focus between them.",
+      "purpose": "A list of records to select from, each a MasterDetailItem, which is one stop for Tab: the current item, or the first while none is current. The up and down arrows, Home and End move the focus between the items.",
       "variants": {}
     },
     {
@@ -17843,7 +17843,7 @@
       "kind": "hook",
       "module": "@basis/ui",
       "name": "useShortcut",
-      "purpose": "Declares a keyboard shortcut while the component is shown: `useShortcut(\"mod+k\", \"Open the command palette\", open)`. Inside a `ShortcutProvider`, which `AppShell` holds; it does nothing outside one. Inside a `ShortcutScope`, such as the one AppShell holds round the page shown, it belongs to that scope, and wins over a shortcut outside it that takes the same keys, so a page's shortcuts are its own.",
+      "purpose": "Declares a keyboard shortcut while the component is shown: `useShortcut(\"mod+k\", \"Open the command palette\", open)`. Inside a `ShortcutProvider`, which `AppShell` holds; it does nothing outside one. Inside a `ShortcutScope`, such as the one AppShell holds round the page shown, it belongs to that scope, and wins over a shortcut outside it that takes the same keys, so a page's shortcuts are its own. Declared by a component inside a dialog's or sheet's content, it runs while that dialog is in front, and the page's wait.",
       "signature": "useShortcut(keys: string, description: string, run: () => void): void"
     },
     {

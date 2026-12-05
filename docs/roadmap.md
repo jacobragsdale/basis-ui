@@ -922,3 +922,12 @@ preset and the tests, and measures how agents of three sizes of model build an a
    card and stat titles. Board, the Workbench family, the sidebar's sheet below `md`, `Drawer`, `Resizable`'s handle and
    `data-default-preferences` stay. Built on 2026-12-04. Not yet: the gallery's whole-page baselines, whose theme
    picker and feedback page changed, are recorded again in step 9.13.
+2. **9.3 Keyboard and screen reader in the shell.** `AppShell`'s "Skip to content" as Tab's first stop, and a change
+   of pathname that moves the focus to the new page's heading, or its main region, and speaks the title once in a
+   polite live region, past a page that suspends and never from an open dialog; the sidebar `inert` while it is off
+   the canvas; `MasterDetailList` one stop for Tab; `Tree`'s rows' `aria-posinset` and `aria-setsize`; the date grid's
+   and `MonthPicker`'s step buttons focusable when disabled; and shortcut layers, by which a shortcut declared inside
+   a dialog's, alert dialog's, sheet's or drawer's content runs while it is in front and the page's wait. Built on
+   2026-12-04. Not yet: the table's page steps and `FileImport`'s, which step 9.5 makes focusable when disabled;
+   the `?` overlay opened from inside a dialog, which `?`, the app's own key, cannot be while one is open; and a
+   preference that turns the single-key shortcuts off, the maintainer's to decide.

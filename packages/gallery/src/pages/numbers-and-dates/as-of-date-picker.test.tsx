@@ -104,7 +104,10 @@ describe("AsOfDatePicker's grid", () => {
     await render(<AsOfField defaultValue={date("2026-11-10")} />);
     await openGrid();
     await keysTo("{PageDown}", "Thursday, November 12, 2026");
-    await expect.element(page.getByRole("button", { name: "Next month" })).toBeDisabled();
+    // Disabled, and still focusable, so a step button never drops the focus out of the popover.
+    await expect
+      .element(page.getByRole("button", { name: "Next month" }))
+      .toHaveAttribute("aria-disabled", "true");
   });
 
   test("a key held at the latest date leaves the month buttons their focus", async () => {

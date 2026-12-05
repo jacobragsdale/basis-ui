@@ -1045,7 +1045,8 @@ or `25bp`, is `AmountInput`'s. `Toolbar` is a row of actions, `ToolbarButton`s, 
 `Tree` chooses a node of a hierarchy, such as a book under its desk: its `nodes` are `TreeNode`s, each a value unique
 in the tree, its words and its children. It is the WAI-ARIA tree view: Up and Down move a row, Home and End to the
 ends, Right expands a branch or moves into it, Left collapses it or moves to its parent, and Enter or Space chooses;
-`selectable="leaves"` makes a branch expand where a leaf is chosen. `TreeSelect` is the same tree in a popover from a
+`selectable="leaves"` makes a branch expand where a leaf is chosen. A screen reader hears where each row sits among
+its parent's children, as "2 of 5", from its `aria-posinset` and `aria-setsize`. `TreeSelect` is the same tree in a popover from a
 button that shows the chosen node's path, "Credit / Investment grade / Financials", for a form; it opens on the chosen
 node with the branches above it expanded, and choosing closes it.
 
@@ -1533,7 +1534,8 @@ opening on today.
 
 `MonthPicker` holds a `Temporal.PlainYearMonth`, such as a statement's month: its button opens the year, with the year
 before and after, and its twelve months; the arrows move a month, or a quarter up and down, Enter chooses, and months
-outside `min` and `max` are disabled.
+outside `min` and `max` are disabled. A button that steps a year, or in the date pickers' grid a month or a year, is
+disabled at the limit but keeps the focus, marked `aria-disabled`, so the focus that pressed it stays in the popover.
 
 `DateRangePicker` holds a `DateRange` from `@basis/ui/dates`, and offers presets beside the same grid: month, quarter
 and year to date, the prior month, quarter and year, each from its period's first business day to a business day, and

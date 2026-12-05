@@ -30,6 +30,18 @@ anything of an app.
   page. The `?` list shows what runs on the page, without a dialog's.
   What to do: a dialog that listens for its own keys, such as `mod+s` to save, may declare them with `useShortcut`.
 
+- `MasterDetailList` is one stop for Tab: its current item, or its first while none is current. The arrows, Home and
+  End move between the items as before.
+  What to do: a test that tabs from one item to the next moves with the arrow keys.
+
+- `Tree`'s rows carry `aria-posinset` and `aria-setsize`, their place among their parent's children, so a screen
+  reader says "2 of 5".
+
+- The date pickers' month and year steps and `MonthPicker`'s year steps stay focusable when they disable themselves at
+  a limit, through Base UI's `focusableWhenDisabled`, so the focus that pressed one stays in the popover. They are
+  `aria-disabled` rather than `disabled`, and a Button disabled that way looks disabled.
+  What to do: a test that expects such a step `toBeDisabled()` expects `aria-disabled="true"`.
+
 - The default theme's look is refreshed. Its grey is calmer, a faint cool tint rather than a slate, and its light page
   sits a clear step below the white cards on it. The brand is an ink blue, less saturated than before. The sidebar
   recedes: the page's grey in light mode, below the cards in dark. Both shadows are layered, tinted with the neutral in
