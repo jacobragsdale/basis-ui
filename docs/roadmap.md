@@ -933,3 +933,14 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `test-node` build `@basis/ui` first. Built on 2026-12-04. Not yet: Vitest's reporter for an agent, `minimal`,
    prints a passing test's console only when it fails, so an agent sees the `WARNING` lines only with
    `--reporter=default`; and the showcase's route tests still need its generated data, which needs Rust.
+3. **9.5 Data components.** `FilterBar` keeps the focus as a clear removes the button pressed, and says `resultCount`
+   in a status line; `FileImport` keeps one element round its stages, moves the focus to the preview's summary, a
+   status line, and back to "Choose a file", and loads the workbook reader as a chunk of its own only for a workbook;
+   `DataTable` says its rows in a status line on every table, the sort too, keeps its page buttons focusable, scrolls a
+   focused row clear of its sticky head, types its column ids from its columns, and takes `selectionActions`, the
+   buttons for every selected row at once; `EntityPicker` says how many results arrived; and the tests a review found
+   missing, of SavedViews' rename, default and refused changes, DataTable's error over rows it holds, and FileImport's
+   "Choose another file". Built on 2026-12-04. Not yet: `DataTable`'s `useControllable` stays, since `useControlled`
+   neither starts again from the default when the app lets go of a part nor tells the app of a change to the same
+   value; the gallery's data page baselines, which gain the footer and the bulk actions' section, are recorded again
+   in step 9.13.

@@ -9,6 +9,44 @@ anything of an app.
 
 ## Unreleased
 
+- `DataTable`'s column ids are typed. Columns written in place give the table their ids as a union, and a sort or a
+  hidden column, its default and its change, names only those: `defaultSorting={[{ id: "prce" }]}` no longer
+  compiles, and `onSortingChange` and `onHiddenColumnsChange` hand back those ids. `DataTableColumn`, `DataTableSort`
+  and `DataTableProps` take the id's type as a last, optional parameter; columns held as `DataTableColumn<Row>[]`, or
+  built from data, keep `string` ids and take any.
+  What to do: where a page holds a table's sort or hidden columns in state typed `DataTableSort[]` or `string[]` and
+  writes its columns in place, type the state by the ids, as `useState<readonly DataTableSort<"par" | "cusip">[]>`,
+  or give the columns the type `DataTableColumn<Row>[]`. Fix any id the compiler now refuses: it names no column.
+
+- `DataTable` says what changed. Under its rows, a status line says which rows show, on every table now, not only a
+  paged one: `Rows 26–50 of 120` paged, and `120 rows`, or `8 of 120 rows` while a filter hides some, unpaged. A screen
+  reader reads it out as a filter, a sort or a page changes the rows, with the sort in words only it reads. The page
+  buttons stay focusable at the end they would pass, marked `aria-disabled` rather than `disabled`, so the focus stays
+  on "Next page" at the last page. The rows scroll with a padding of the sticky heading row's height for the table's
+  density, so a row the focus moves to is never under it.
+  What to do: re-record any screenshot baselines of a page with a DataTable, which now has a footer line. A test that
+  asks for the page buttons to be disabled asks for `aria-disabled="true"`, and a test that finds an unnamed `status`
+  on a page with a DataTable names the one it means.
+
+- `DataTable` takes `selectionActions`, a function of the selected rows the filters keep, on every page, and their ids,
+  that returns the actions on all of them at once, as `rowActions` returns a row's, such as "Approve 3" and "Cancel
+  3", shown as buttons in the toolbar beside the count while any row is selected. They go once the selection is
+  empty, with the focus left on the count. It works with the table's own selection and the app's.
+
+- `FilterBar` keeps the focus when a clear removes the button pressed: on the next chip's button, else the one before,
+  else the cleared filter's control; "Clear all" leaves it on the first cleared filter's control. It takes
+  `resultCount`, the rows the filters keep, shown as a status line, `12 results`, that a screen reader reads out as it
+  changes.
+
+- `FileImport` keeps one element round its stages and moves the focus with them: the preview's summary, now a status
+  line, takes it as the preview opens, and "Choose a file" on the way back, after "Choose another file" or an import.
+  "Import N rows" keeps the focus while it waits, marked `aria-disabled`. The workbook reader loads as a chunk of its
+  own only when a workbook is chosen, so a page that imports only CSV never fetches it.
+  What to do: a test that asks for the waiting import button to be disabled asks for `aria-disabled="true"`.
+
+- `EntityPicker`'s status line says how many results a search found, `3 results`, as well as "Searching…" and "No
+  matches", so a screen reader hears that results arrived. `SecurityPicker` says it too.
+
 - A route's test from `checkRoutes` fails on a request that only orval's generated handlers answered, since their
   made-up data proves nothing about the page, with an `ERROR` line that names the `vp run fixtures new OPERATION` to
   run. `vp dev`'s fixture mode still answers from them.

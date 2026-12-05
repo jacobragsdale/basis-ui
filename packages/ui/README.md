@@ -1661,6 +1661,31 @@ const columns: readonly DataTableColumn<Position>[] = [
   unless set), and one to the heading, which selects every row the filter shows, on every page. Shift with a click
   selects a range, and Space toggles the focused row's. `onSelectionChange` hears the selected rows and their ids, and
   again when new data, such as a refetch's, drops or replaces a selected row; hold the ids, which outlast a refetch.
+- **Bulk actions.** `selectionActions` lists what can be done to every selected row at once, such as approving them,
+  as `rowActions` lists a row's: each a `label`, an `onSelect`, and `variant: "destructive"` or `disabled` when they
+  apply. They are buttons in the toolbar beside the count while any row is selected, and go once none is. It is given
+  the selected rows the filters keep, on every page, in the table's order, and their ids, with the selection the
+  table's or the app's. An action that empties the selection, as a cancel that takes the rows away does, leaves the
+  focus on the count. The gallery's "DataTable's bulk actions" approves and cancels trades:
+
+  ```tsx
+  <DataTable
+    label="Trades to approve"
+    columns={columns}
+    data={trades}
+    getRowId={(row: Trade) => row.id}
+    selectable
+    selectionActions={(rows, ids) => [
+      { label: `Approve ${rows.length}`, onSelect: () => approve.mutate(ids) },
+      {
+        label: `Cancel ${rows.length}`,
+        onSelect: () => cancel.mutate(ids),
+        variant: "destructive",
+      },
+    ]}
+  />
+  ```
+
 - **Toolbar.** The text filter matches the text each cell shows, ignoring case: a number as its format writes it, as
   `5,000,000` or `99-16+`, and a column with a `cell` of its own by its `text`, so a column whose cell shows `Buy` for
   `B` declares `text: (row) => (row.side === "B" ? "Buy" : "Sell")`. It filters once typing pauses, 200 ms, or at once
@@ -1670,13 +1695,21 @@ const columns: readonly DataTableColumn<Position>[] = [
   `-` or `@` as text, not a formula. They write other text as RFC 4180 does, since other programs read it: Excel
   reads a CUSIP such as `037833100` as the number 37833100, while parallax's grid's Excel export keeps it as text.
 - **Pages.** A table shows 50 rows a page unless `pageSize` says otherwise, and shows its pages once it holds more rows
-  than a page, or is given a page size. A new sort or filter goes back to the first page.
+  than a page, or is given a page size. A new sort or filter goes back to the first page. The button to the page
+  beyond the last stays focusable while disabled, so the focus stays where the user pressed it.
+- **Status line.** Under the rows, a status line says which rows show: `Rows 26–50 of 120` on a paged table, and
+  `120 rows`, or `8 of 120 rows` while a filter hides some, on one that is not. A screen reader reads it out as a
+  filter, a sort or a page changes the rows, the sort in words that only it reads, such as `sorted by Par,
+  descending`.
 - **Rows.** `rowActions` lists a row's actions in a menu at its end, asked for when the menu opens. `onRowClick` hears a
   click on a row, but not on a link, button or checkbox in it, nor the end of a drag that selects text; it is a
   pointer's shortcut, so keep a link or an action in the row for the keyboard. Given a height, as with
-  `className="h-96"` or in a `Page` that fills the window, the table's rows scroll under a header that stays in view.
-- **States.** `loading` shows placeholder rows and marks the table busy; an `error` shows over the table, or alone
-  while there are no rows; an empty table says so, in `empty`'s words when set.
+  `className="h-96"` or in a `Page` that fills the window, the table's rows scroll under a header that stays in view,
+  with a scroll padding of the header's height for the table's `density`, so a row the focus moves to is never under
+  it.
+- **States.** `loading` shows placeholder rows and marks the table busy; an `error` shows over the table, above the
+  rows it still holds, as when a refetch fails, or alone while there are no rows; an empty table says so, in `empty`'s
+  words when set.
 - **The row cap.** A DataTable draws its page's rows into the page. Past its cap, 2,000 rows unless `rowCap` says
   otherwise, it draws nothing, shows one error that names the cap and says to use parallax's `<Grid>`, and reports
   the error to telemetry. Data that size belongs in the grid, which draws only the rows on screen. At the cap, with the
@@ -1688,7 +1721,9 @@ a table that holds its own: `sorting`, `onSortingChange` and `defaultSorting`; `
 `defaultFilter`, the text filter's; `hiddenColumns`, `onHiddenColumnsChange` and `defaultHiddenColumns`; `page`,
 `onPageChange` and `defaultPage`, from 0, a page past the last showing the last; and `selectedIds`,
 `onSelectionChange` and `defaultSelectedIds`. A table that holds a part shows the app's value and tells it of each
-change, so a saved view, a link or a test can set it:
+change, so a saved view, a link or a test can set it. Columns written in place type their ids: a sort or a hidden
+column, its default and its change name only those ids, so `defaultSorting={[{ id: "prce" }]}` does not compile.
+Columns held in a variable of `DataTableColumn<Row>[]`, or built from data, have `string` ids and take any:
 
 ```tsx
 import { DataTable } from "@basis/ui";
@@ -1780,7 +1815,11 @@ const shown = filterRows(trades, {
   go to the address once typing pauses, or at once on Enter or leaving the field, and each use of the field is one
   entry, so Back undoes the typing in one step.
 - **Chips.** Each active filter shows a chip in words, such as `Par: at least 5,000,000`, whose button clears it;
-  Clear all clears every filter in one entry.
+  Clear all clears every filter in one entry. Clearing keeps the focus in the bar: on the next chip's button, else
+  the one before, else the cleared filter's own control; after Clear all, on the first cleared filter's control.
+- **The count.** `resultCount`, the number of rows the filters keep, shows as a status line under the bar, `12
+  results`, which a screen reader reads out each time it changes: `<FilterBar filters={filters}
+  resultCount={shown.length} />`.
 - **The rows.** `filterRows` keeps the rows every active filter keeps; each of `fields` reads its filter's field from
   a row: text, or a list of texts, for `text`; the option's value for a choice; a `Temporal.PlainDate` or ISO 8601
   text for a range of days; a number for a range of numbers. A field with no value passes no active filter. Rows an
@@ -1862,7 +1901,8 @@ other read does, a text searched a moment ago answers at once, and only the last
 `QueryClientProvider` above it, which `BasisApp` is. `queryKey` puts the searches under the generated client's key
 for the route; unless set, each picker keeps its own. `validate` refuses a text before it is sent, with the reason the
 picker shows. The popup's status line says what the picker is doing, politely to a screen reader: waiting for text,
-searching, why the text cannot be searched, the error, or that nothing matched. The arrow keys move through the results
+searching, why the text cannot be searched, the error, how many results arrived, as `3 results`, or that nothing
+matched. The arrow keys move through the results
 and Enter chooses one; `multiple` chooses several, shown as chips, each with a button that removes it.
 
 `SecurityPicker` is an EntityPicker whose text is a CUSIP, an ISIN or a SEDOL (`kinds` narrows them). It reads the
@@ -1931,8 +1971,12 @@ const positionRow = z.object({
 - **Other spreadsheets.** An .xls of Excel 97-2003, a binary .xlsb, an OpenDocument .ods and a workbook protected with
   a password are refused with how to save them as an .xlsx, since reading them would take a dependency of megabytes. A CSV's text is
   read as UTF-8, as Excel's "CSV UTF-8" saves it, or as Windows-1252, as its plain "CSV" does.
-- **Importing.** While `onImport`'s promise is pending the button waits; if it rejects, its error shows over the
-  preview, which stays for another try.
+- **Importing.** While `onImport`'s promise is pending the button waits, keeping the focus; if it rejects, its error
+  shows over the preview, which stays for another try.
+- **Focus and loading.** The import keeps one element round its stages, and the focus follows them: the preview's
+  summary, `positions.csv: 120 rows, 118 ready to import, 2 with problems.`, is a status line that takes the focus as
+  the preview opens, and "Choose a file" takes it again on the way back. The workbook reader loads, as a chunk of its
+  own, only when a workbook is chosen, so a page that imports CSV never fetches it.
 - **Testing.** `workbookFile` from `@basis/ui/testing` writes a workbook for a test, as Excel lays one out, so no .xlsx
   is committed: `await workbookFile({ Positions: [["CUSIP", "Par"], ["037833100", 1_000_000]] })` is a `File` to upload
   to the input labelled "CSV or Excel file".

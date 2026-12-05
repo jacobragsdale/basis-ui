@@ -15371,19 +15371,19 @@
           "description": "The sort, by column `id`, ascending unless `desc` is set, held by the app; the table holds it unless set.",
           "name": "sorting",
           "optional": true,
-          "type": "readonly DataTableSort[] | undefined"
+          "type": "readonly DataTableSort<NoInfer<TColumnId>>[] | undefined"
         },
         {
           "description": "The sort it starts with when the table holds it; the data's order unless set.",
           "name": "defaultSorting",
           "optional": true,
-          "type": "readonly DataTableSort[] | undefined"
+          "type": "readonly DataTableSort<NoInfer<TColumnId>>[] | undefined"
         },
         {
           "description": "Hears the sort a heading asks for, with `desc` on each column.",
           "name": "onSortingChange",
           "optional": true,
-          "type": "((sorting: readonly DataTableSort[]) => void) | undefined"
+          "type": "| ((sorting: readonly DataTableSort<NoInfer<TColumnId>>[]) => void) | undefined"
         },
         {
           "description": "The text filter's text, held by the app; the table holds it unless set.",
@@ -15407,19 +15407,19 @@
           "description": "The ids of the columns hidden, held by the app; the table holds them unless set.",
           "name": "hiddenColumns",
           "optional": true,
-          "type": "readonly string[] | undefined"
+          "type": "readonly NoInfer<TColumnId>[] | undefined"
         },
         {
           "description": "The columns hidden when the table holds them; none unless set.",
           "name": "defaultHiddenColumns",
           "optional": true,
-          "type": "readonly string[] | undefined"
+          "type": "readonly NoInfer<TColumnId>[] | undefined"
         },
         {
           "description": "Hears the ids of the columns hidden after the columns menu hides or shows one.",
           "name": "onHiddenColumnsChange",
           "optional": true,
-          "type": "((hidden: readonly string[]) => void) | undefined"
+          "type": "((hidden: readonly NoInfer<TColumnId>[]) => void) | undefined"
         },
         {
           "description": "The page showing, from 0, held by the app; the table holds it unless set. A page past the last shows the last.",
@@ -15464,10 +15464,10 @@
           "type": "string"
         },
         {
-          "description": "The columns, in order: each one's `id`, `header` and `value`, and `cell` when its value's text is not enough.",
+          "description": "The columns, in order: each one's `id`, `header` and `value`, and `cell` when its value's text is not enough. Their ids, written in place, type the ids a sort or a hidden column may name.",
           "name": "columns",
           "optional": false,
-          "type": "readonly DataTableColumn<TRow>[]"
+          "type": "readonly DataTableColumn<TRow, TColumnId>[]"
         },
         {
           "description": "The rows, or `undefined` while there are none yet, as a query's `data` is before it loads, which shows the loading rows unless `loading` is false or there is an `error`.",
@@ -15504,6 +15504,12 @@
           "name": "selectable",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "What can be done to every selected row at once, such as approving them, as buttons in the toolbar beside the count while any row is selected, gone once none is. Given the selected rows the filters keep, on every page, in the table's order, and their ids. Needs `selectable`.",
+          "name": "selectionActions",
+          "optional": true,
+          "type": "| ((rows: readonly TRow[], ids: readonly string[]) => readonly DataTableRowAction[]) | undefined"
         },
         {
           "description": "A FilterBar's filters, the values `useFilters` gives and how each reads its field, as `filterRows` takes them: the table shows the rows they keep, and keeps the selection of rows they hide.",
@@ -15994,6 +16000,12 @@
           "type": "ReactNode"
         },
         {
+          "description": "How many rows the filters keep, said in a status line under the controls, as \"12 results\", which a screen reader reads out each time it changes; no line unless set.",
+          "name": "resultCount",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
           "description": "Classes that place it: margin, width, and flex or grid placement. Its look comes from its props, never from classes.",
           "name": "className",
           "optional": true,
@@ -16011,7 +16023,7 @@
         "Page"
       ],
       "variants": {},
-      "example": "import { DataTable, FilterBar, defineFilters, filterRows, filterSearchSchema, useFilters } from \"@basis/ui\";\nimport { createRootRoute, createRoute } from \"@tanstack/react-router\";\n\n// Once, outside any component: the filters, each by its search parameter.\nconst tradeFilters = defineFilters({\n  issuer: { kind: \"text\", label: \"Issuer\" },\n  book: { kind: \"choice\", label: \"Book\", options: [\"Rates\", \"Credit\"] },\n  settles: { kind: \"dateRange\", label: \"Settles\" },\n  par: { kind: \"numberRange\", label: \"Par\" },\n});\n\n// The route types its search parameters by the filters.\nexport const tradesRoute = createRoute({\n  getParentRoute: () => createRootRoute(),\n  path: \"/trades\",\n  validateSearch: filterSearchSchema(tradeFilters),\n});\n\n// In the page's component: the filters from the address, and the rows they keep.\nconst trades = [{ book: \"Rates\", id: \"t1\", issuer: \"Treasury\", par: 5_000_000, settles: \"2026-11-10\" }];\nconst filters = useFilters(tradeFilters);\nconst shown = filterRows(trades, {\n  fields: { book: (row) => row.book, issuer: (row) => row.issuer, par: (row) => row.par, settles: (row) => row.settles },\n  filters: tradeFilters,\n  values: filters.values,\n});\n\n<>\n  <FilterBar filters={filters} />\n  <DataTable\n    label=\"Trades\"\n    columns={[{ header: \"Issuer\", id: \"issuer\", value: (row: (typeof trades)[number]) => row.issuer }]}\n    data={shown}\n    getRowId={(row) => row.id}\n  />\n</>;\n"
+      "example": "import { DataTable, FilterBar, defineFilters, filterRows, filterSearchSchema, useFilters } from \"@basis/ui\";\nimport { createRootRoute, createRoute } from \"@tanstack/react-router\";\n\n// Once, outside any component: the filters, each by its search parameter.\nconst tradeFilters = defineFilters({\n  issuer: { kind: \"text\", label: \"Issuer\" },\n  book: { kind: \"choice\", label: \"Book\", options: [\"Rates\", \"Credit\"] },\n  settles: { kind: \"dateRange\", label: \"Settles\" },\n  par: { kind: \"numberRange\", label: \"Par\" },\n});\n\n// The route types its search parameters by the filters.\nexport const tradesRoute = createRoute({\n  getParentRoute: () => createRootRoute(),\n  path: \"/trades\",\n  validateSearch: filterSearchSchema(tradeFilters),\n});\n\n// In the page's component: the filters from the address, and the rows they keep.\nconst trades = [{ book: \"Rates\", id: \"t1\", issuer: \"Treasury\", par: 5_000_000, settles: \"2026-11-10\" }];\nconst filters = useFilters(tradeFilters);\nconst shown = filterRows(trades, {\n  fields: { book: (row) => row.book, issuer: (row) => row.issuer, par: (row) => row.par, settles: (row) => row.settles },\n  filters: tradeFilters,\n  values: filters.values,\n});\n\n<>\n  <FilterBar filters={filters} resultCount={shown.length} />\n  <DataTable\n    label=\"Trades\"\n    columns={[{ header: \"Issuer\", id: \"issuer\", value: (row: (typeof trades)[number]) => row.issuer }]}\n    data={shown}\n    getRowId={(row) => row.id}\n  />\n</>;\n"
     },
     {
       "extends": [
@@ -26231,13 +26243,13 @@
       "purpose": "A CSS custom property's name, such as `--fill`."
     },
     {
-      "definition": "DataTableTextColumn<TRow> | DataTableNumericColumn<TRow>",
+      "definition": "| DataTableTextColumn<TRow, TId> | DataTableNumericColumn<TRow, TId>",
       "fields": [
         {
           "description": "The column's key in the table's sort, visibility and filter, unique among its columns.",
           "name": "id",
           "optional": false,
-          "type": "string"
+          "type": "TId"
         },
         {
           "description": "The heading, which also heads the column in a copy or an export.",
@@ -26309,8 +26321,8 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "DataTableColumn",
-      "parameters": "<TRow>",
-      "purpose": "One of a DataTable's columns: `{ id, header, value }`, with `variant: \"numeric\"` for numbers."
+      "parameters": "<TRow, TId extends string = string>",
+      "purpose": "One of a DataTable's columns: `{ id, header, value }`, with `variant: \"numeric\"` for numbers. `TId` is its id's type, `string` unless the table infers the ids its columns are written with."
     },
     {
       "fields": [
@@ -26318,7 +26330,7 @@
           "description": "The column's key in the table's sort, visibility and filter, unique among its columns.",
           "name": "id",
           "optional": false,
-          "type": "string"
+          "type": "TId"
         },
         {
           "description": "The heading, which also heads the column in a copy or an export.",
@@ -26384,7 +26396,7 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "DataTableNumericColumn",
-      "parameters": "<TRow>",
+      "parameters": "<TRow, TId extends string = string>",
       "purpose": "A column of numbers, aligned right in tabular figures, as Table's `variant=\"numeric\"` cells are."
     },
     {
@@ -26417,7 +26429,7 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "DataTableRowAction",
-      "purpose": "An action on one row, listed in the row's actions menu."
+      "purpose": "An action on one row, listed in the row's actions menu, or on every selected row, a button in the toolbar while any is selected (`selectionActions`)."
     },
     {
       "fields": [
@@ -26425,7 +26437,7 @@
           "description": "",
           "name": "id",
           "optional": false,
-          "type": "string"
+          "type": "TId"
         },
         {
           "description": "",
@@ -26437,7 +26449,8 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "DataTableSort",
-      "purpose": "A column a table sorts by, as `defaultSorting` lists them: ascending unless `desc`."
+      "parameters": "<TId extends string = string>",
+      "purpose": "A column a table sorts by, as `defaultSorting` lists them: ascending unless `desc`. `TId` is the table's column ids, so a sort names only a column the table has."
     },
     {
       "fields": [
@@ -26445,19 +26458,19 @@
           "description": "The sort, by column `id`, ascending unless `desc` is set, held by the app; the table holds it unless set.",
           "name": "sorting",
           "optional": true,
-          "type": "readonly DataTableSort[] | undefined"
+          "type": "readonly DataTableSort<NoInfer<TColumnId>>[] | undefined"
         },
         {
           "description": "The sort it starts with when the table holds it; the data's order unless set.",
           "name": "defaultSorting",
           "optional": true,
-          "type": "readonly DataTableSort[] | undefined"
+          "type": "readonly DataTableSort<NoInfer<TColumnId>>[] | undefined"
         },
         {
           "description": "Hears the sort a heading asks for, with `desc` on each column.",
           "name": "onSortingChange",
           "optional": true,
-          "type": "((sorting: readonly DataTableSort[]) => void) | undefined"
+          "type": "| ((sorting: readonly DataTableSort<NoInfer<TColumnId>>[]) => void) | undefined"
         },
         {
           "description": "The text filter's text, held by the app; the table holds it unless set.",
@@ -26481,19 +26494,19 @@
           "description": "The ids of the columns hidden, held by the app; the table holds them unless set.",
           "name": "hiddenColumns",
           "optional": true,
-          "type": "readonly string[] | undefined"
+          "type": "readonly NoInfer<TColumnId>[] | undefined"
         },
         {
           "description": "The columns hidden when the table holds them; none unless set.",
           "name": "defaultHiddenColumns",
           "optional": true,
-          "type": "readonly string[] | undefined"
+          "type": "readonly NoInfer<TColumnId>[] | undefined"
         },
         {
           "description": "Hears the ids of the columns hidden after the columns menu hides or shows one.",
           "name": "onHiddenColumnsChange",
           "optional": true,
-          "type": "((hidden: readonly string[]) => void) | undefined"
+          "type": "((hidden: readonly NoInfer<TColumnId>[]) => void) | undefined"
         },
         {
           "description": "The page showing, from 0, held by the app; the table holds it unless set. A page past the last shows the last.",
@@ -26535,8 +26548,8 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "DataTableStateProps",
-      "parameters": "<TRow>",
-      "purpose": "The parts of a DataTable's state an app may hold, each with the change that tells it and a default."
+      "parameters": "<TRow, TColumnId extends string = string>",
+      "purpose": "The parts of a DataTable's state an app may hold, each with the change that tells it and a default. A sort and the hidden columns name columns by `TColumnId`, the ids the table's columns are written with, which these never widen: `NoInfer` keeps a misspelt id from joining them."
     },
     {
       "fields": [
@@ -26544,7 +26557,7 @@
           "description": "The column's key in the table's sort, visibility and filter, unique among its columns.",
           "name": "id",
           "optional": false,
-          "type": "string"
+          "type": "TId"
         },
         {
           "description": "The heading, which also heads the column in a copy or an export.",
@@ -26610,7 +26623,7 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "DataTableTextColumn",
-      "parameters": "<TRow>",
+      "parameters": "<TRow, TId extends string = string>",
       "purpose": "A column of text, or of anything but numbers."
     },
     {

@@ -1,65 +1,15 @@
 import "#styles.css";
 
-import { SavedViews, browserViewStore } from "@basis/ui";
 import type { SavedViewList, SavedViewStore } from "@basis/ui";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
 import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
-import { WithQueryClient } from "./with-query-client.tsx";
-
-interface Sort {
-  readonly by: string;
-}
-
-function parseSort(state: unknown): Sort | undefined {
-  return typeof state === "object" &&
-    state !== null &&
-    "by" in state &&
-    typeof state.by === "string"
-    ? { by: state.by }
-    : undefined;
-}
-
-/** A store of its own for each test, in a storage of its own, seeded with `json` when given. */
-function storeWith(json?: string): ReturnType<typeof browserViewStore<Sort>> {
-  const key = `test.${String(Math.random())}`;
-  if (json !== undefined) {
-    localStorage.setItem(`basis-ui-views:${key}`, json);
-  }
-  return browserViewStore({ key, parse: parseSort });
-}
-
-/** The sort page's parts. */
-function SortParts({ store }: { readonly store: SavedViewStore<Sort> }): ReactElement {
-  const [sort, setSort] = useState<Sort>({ by: "issuer" });
-  return (
-    <>
-      <p>Sorted by {sort.by}</p>
-      <button
-        type="button"
-        onClick={() => {
-          setSort({ by: "par" });
-        }}
-      >
-        Sort by par
-      </button>
-      <SavedViews label="Views" store={store} state={sort} onApply={setSort} />
-    </>
-  );
-}
-
-/** A page whose state is a sort, shown as text, with its views and a button that changes it. */
-function SortPage({ store }: { readonly store: SavedViewStore<Sort> }): ReactElement {
-  return (
-    <WithQueryClient>
-      <SortParts store={store} />
-    </WithQueryClient>
-  );
-}
+import { SortPage, SortParts } from "./saved-views-sort-page.tsx";
+import { seeded, storeWith } from "./saved-views-test-helpers.ts";
+import type { Sort } from "./saved-views-test-helpers.ts";
 
 /** The sort page under the test's own query client, which it can tell to load the views again, as a window's
  * focus would. */
@@ -92,14 +42,6 @@ function heldStore(list: Promise<SavedViewList<Sort>>): SavedViewStore<Sort> {
     setDefault: async () => Promise.resolve(),
   };
 }
-
-const seeded = JSON.stringify({
-  defaultId: "fund",
-  views: [
-    { id: "book", name: "By book", state: { by: "book" } },
-    { id: "fund", name: "By fund", state: { by: "fund" } },
-  ],
-});
 
 describe("SavedViews", () => {
   test("applies the default view once the views load, and names it", async () => {
