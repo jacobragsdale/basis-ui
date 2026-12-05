@@ -1,0 +1,25 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "cancel_trade",
+  "recorded_at": "2026-12-04T21:00:00Z",
+  "request": {
+    "method": "POST",
+    "path": "/trades/1006/cancel"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "trade_id": 1006,
+      "trade_date": "2026-12-03",
+      "desk": "Credit",
+      "side": "Buy",
+      "cusip": "46647PCH7",
+      "issuer": "JPMorgan Chase",
+      "face": 7500000,
+      "price": 100.65625,
+      "counterparty": "Fabrikam Partners",
+      "status": "Cancelled"
+    }
+  }
+}

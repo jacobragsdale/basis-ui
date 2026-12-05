@@ -115,4 +115,105 @@ function columnHeaders(): readonly string[] {
   return screen.queryAllByRole("columnheader").map((header) => header.textContent ?? "");
 }
 
-export { choose, columnHeaders, expectShown, openFromSidebar, patience, shownAsItself };
+/** The table rows that hold `text`, in a table or a grid of the page's own, header rows left out. */
+function rowsWith(text: string): readonly HTMLElement[] {
+  return screen
+    .queryAllByRole("row")
+    .filter(
+      (row) =>
+        within(row).queryAllByRole("columnheader").length === 0 &&
+        (row.textContent ?? "").includes(text),
+    );
+}
+
+/** The open dialog, an alert dialog or a plain one, but not a toast, which is a dialog that is not modal. */
+function openDialog(): HTMLElement | null {
+  const dialogs = [...screen.queryAllByRole("alertdialog"), ...screen.queryAllByRole("dialog")];
+  return dialogs.find((dialog) => dialog.getAttribute("aria-modal") !== "false") ?? null;
+}
+
+/** Words on a dialog's button that close it without acting. */
+const dismissive = /^\s*(?:cancel|close|no|back|keep\b.*|don'?t\b.*|not now|dismiss)\s*$/iu;
+
+/** Confirms the dialog: the button whose name says it acts (`confirm`), never one that only dismisses it. */
+async function confirmDialog(dialog: HTMLElement, confirm: RegExp): Promise<void> {
+  const user = userEvent.setup();
+  const buttons = within(dialog)
+    .getAllByRole("button")
+    .filter((button) => !dismissive.test(button.textContent ?? ""));
+  const chosen = buttons.find((button) => confirm.test(button.textContent ?? ""));
+  if (chosen === undefined) {
+    throw new Error(`The dialog has no button that confirms, as ${String(confirm)}.`);
+  }
+  await user.click(chosen);
+}
+
+/** The smallest element whose text holds `text`. */
+function smallestHolding(text: string): HTMLElement | undefined {
+  const holding = [...document.body.querySelectorAll<HTMLElement>("*")].filter((element) =>
+    (element.textContent ?? "").replaceAll(/\s+/gu, " ").includes(text),
+  );
+  return holding.find(
+    (element) => ![...element.children].some((child) => holding.includes(child as HTMLElement)),
+  );
+}
+
+/** Whether a message holding `text` names one of `names` near it: the closest element around the message that holds
+ * a name holds no table, grid or list of rows, so the name is the message's, not a row's elsewhere on the page. A
+ * table row that holds both counts, as a row of refusals does. */
+function messageNames(text: string, names: readonly string[]): boolean {
+  let around: HTMLElement | null = smallestHolding(text) ?? null;
+  while (around !== null && around !== document.body) {
+    const said = around.textContent ?? "";
+    if (names.some((name) => said.includes(name))) {
+      return around.querySelector("table, [role=grid], [role=table], [role=row]") === null;
+    }
+    around = around.parentElement;
+  }
+  return false;
+}
+
+/** The one text input labelled `label`, not a checkbox or a button. */
+function input(label: RegExp): HTMLInputElement {
+  const found = screen
+    .getAllByLabelText(label)
+    .filter(
+      (element): element is HTMLInputElement =>
+        element instanceof HTMLInputElement &&
+        !["checkbox", "radio", "file"].includes(element.type),
+    );
+  const [first] = found;
+  if (first === undefined) {
+    throw new Error(`No text input is labelled ${String(label)}.`);
+  }
+  return first;
+}
+
+/** Whether `error` sits beside `field` alone: the nearest element holding both holds no other text input. */
+function besideItsField(field: HTMLElement, error: string): boolean {
+  let around: HTMLElement | null = field.parentElement;
+  while (around !== null && !(around.textContent ?? "").includes(error)) {
+    around = around.parentElement;
+  }
+  if (around === null) {
+    return false;
+  }
+  return (
+    around.querySelectorAll("input:not([type=hidden]), textarea, [role=combobox]").length === 1
+  );
+}
+
+export {
+  besideItsField,
+  choose,
+  columnHeaders,
+  confirmDialog,
+  expectShown,
+  input,
+  messageNames,
+  openDialog,
+  openFromSidebar,
+  patience,
+  rowsWith,
+  shownAsItself,
+};
