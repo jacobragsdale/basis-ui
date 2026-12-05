@@ -1,8 +1,8 @@
-/* The React Compiler fails the build on a component that breaks the rules of React, with a message that says what
- * broke and links React's docs, but not always what to write instead: "Calling setState during render may trigger an
- * infinite loop". In an app agents write nobody reads the code, so every failure names its fix (docs/design.md, The
- * idea). This wraps the compiler's Babel plugin so its errors open with an `ERROR` line that does, by the rule broken,
- * and keep the compiler's own text and code frame below it. */
+/* The React Compiler fails the build on a component that breaks the rules of React, with a message that says what broke
+ * and links React's docs, but not always what to write instead: "Calling setState during render may trigger an infinite
+ * loop". In an app agents write nobody reads the code, so every failure names its fix (docs/design/scope.md, The idea).
+ * This wraps the compiler's Babel plugin so its errors open with an `ERROR` line that does, by the rule broken, and
+ * keep the compiler's own text and code frame below it. */
 
 /** The fix for each kind of compiler error, by a phrase its message starts with. */
 const fixes: readonly (readonly [phrase: string, fix: string])[] = [

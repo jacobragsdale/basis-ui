@@ -1,5 +1,5 @@
 /* `@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a
- * laptop with no browser (docs/design.md, Consumers). It is Testing Library's API, `renderApp` for the app at an
+ * laptop with no browser (docs/design/scope.md, Consumers). It is Testing Library's API, `renderApp` for the app at an
  * address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer
  * it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures
  * at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for

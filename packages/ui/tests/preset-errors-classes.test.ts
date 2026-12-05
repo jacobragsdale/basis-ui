@@ -1,7 +1,7 @@
-/* `basis/theme-classes` judged both ways (docs/design.md, The toolchain, at its strictest): an ordinary page, whose
- * classes are chosen with `cn` by comparisons, by a status map and by a helper, passes the app's whole lint with no
- * finding; and each way the review of 2026-11-13 found to slip a class past it now fails, reported where the class is
- * written. The probe runs `vp lint` in packages/consumer, configured as ctzd configures an app. */
+/* `basis/theme-classes` judged both ways (docs/design/toolchain.md, The toolchain, at its strictest): an ordinary page,
+ * whose classes are chosen with `cn` by comparisons, by a status map and by a helper, passes the app's whole lint with
+ * no finding; and each way the review of 2026-11-13 found to slip a class past it now fails, reported where the class
+ * is written. The probe runs `vp lint` in packages/consumer, configured as ctzd configures an app. */
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 

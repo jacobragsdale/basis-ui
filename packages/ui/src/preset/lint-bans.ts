@@ -1,12 +1,12 @@
-/* What the preset's lint refuses in an app, each with a message that names the fix (docs/design.md, The idea): the
- * libraries @basis/ui replaces and those the design decided against, the generated files outside the client layer,
+/* What the preset's lint refuses in an app, each with a message that names the fix (docs/design/scope.md, The idea):
+ * the libraries @basis/ui replaces and those the design decided against, the generated files outside the client layer,
  * `fetch` and the browser's other ways out to the network, display rounding and date formatting, and Vitest's browser
  * API outside a browser-only test, and React's APIs that React 19 and the React Compiler made obsolete. lint.ts and
  * lint-plugin.ts apply them. */
 
-/* The libraries @basis/ui's utilities and icons replace, so that no app adds them back (docs/design.md, Utilities
- * and Dependencies and the supply chain), and the HTTP client that would bypass the generated one. Each message names
- * what to use instead. */
+/* The libraries @basis/ui's utilities and icons replace, so that no app adds them back (docs/design/numbers.md,
+ * Utilities, and docs/design/toolchain.md, Dependencies and the supply chain), and the HTTP client that would bypass
+ * the generated one. Each message names what to use instead. */
 const bannedImports = [
   ...["lodash", "lodash-es", "underscore", "es-toolkit", "remeda", "radash"].map((name) => ({
     message:
@@ -33,7 +33,7 @@ const bannedImports = [
       "ERROR feature code calls the API only through the generated client: import the operation's hook from src/api/client.ts.",
     name: "axios",
   },
-  /* The libraries the design decided against (docs/design.md, Decided against), each with what replaces it; the
+  /* The libraries the design decided against (docs/decisions.md, Decided against), each with what replaces it; the
    * drift check refuses them in package.json too (dependencies.ts). */
   {
     message:
@@ -56,7 +56,7 @@ const bannedImports = [
   })),
 ];
 /* Display rounding, which only the number components and parallax do, once, by the formatter's rule
- * (docs/design.md, Numbers). Each message names the component to use instead. */
+ * (docs/design/numbers.md, Numbers). Each message names the component to use instead. */
 const showWithComponents =
   "show it with Num, Money, Pct, Bps or Price32 from @basis/ui, or as text with numberText(value, { decimals }), which round once for display by the formatter's rule";
 const showDates =
@@ -95,7 +95,7 @@ const bannedRounding = [
   },
 ];
 
-/* A test runs both in Chromium and in a Node DOM (docs/design.md, Consumers), so it is written with
+/* A test runs both in Chromium and in a Node DOM (docs/design/scope.md, Consumers), so it is written with
  * @basis/ui/testing; Vitest's browser API, which only Chromium runs, belongs only in a `*.browser.test.tsx` file. */
 const browserOnly =
   "ERROR a test runs with and without a browser: write it with render, screen and userEvent from @basis/ui/testing, or, if it needs a real browser for layout, focus or pixels, name its file *.browser.test.tsx.";

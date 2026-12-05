@@ -1,5 +1,9 @@
 # Contributing to parallax
 
+[How parallax is designed](docs/design.md) explains its architecture. basis-ui's decisions about it, such as running
+only in the browser and its limits, are in [basis-ui's design](../../docs/design.md): read that map, then
+[its page for parallax](../../docs/design/parallax.md).
+
 ## Build and test
 
 Prerequisites:

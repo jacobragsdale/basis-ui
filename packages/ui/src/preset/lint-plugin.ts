@@ -1,11 +1,11 @@
 /* The preset's own lint rules, as the Oxlint JS plugin `basis`, for the checks no stock rule makes or whose stock rule
- * could not say what an app should do (docs/design.md, The toolchain, at its strictest): `fetch` and the browser's
- * other network APIs, which `eslint/no-restricted-globals` followed with advice to shadow them; a number with no name,
- * which an app may write inside JSX; rounding by hand to decimals; a comment that turns a check off; Radix's `asChild`,
- * which Base UI's `render` replaces; and a plain element's classes (lint-classes.ts), the network (lint-fetch.ts), and
- * React's APIs that React 19 and the React Compiler made obsolete, `<Ctx.Provider>` among them (lint-react.ts). Each
- * message is one line that starts with `ERROR` and ends with its fix. lint.ts
- * applies them, to app code only. */
+ * could not say what an app should do (docs/design/toolchain.md, The toolchain, at its strictest): `fetch` and the
+ * browser's other network APIs, which `eslint/no-restricted-globals` followed with advice to shadow them; a number with
+ * no name, which an app may write inside JSX; rounding by hand to decimals; a comment that turns a check off; Radix's
+ * `asChild`, which Base UI's `render` replaces; and a plain element's classes (lint-classes.ts), the network
+ * (lint-fetch.ts), and React's APIs that React 19 and the React Compiler made obsolete, `<Ctx.Provider>` among them
+ * (lint-react.ts). Each message is one line that starts with `ERROR` and ends with its fix. lint.ts applies them, to
+ * app code only. */
 
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import type { ESTree, SourceCode } from "vite-plus/lint/plugins";

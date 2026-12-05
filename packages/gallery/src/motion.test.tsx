@@ -25,9 +25,9 @@ import { afterEach, describe, expect, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
-/* Motion for a desktop drawn on the CPU and sent as screen changes (docs/design.md, The theme): controls fade their
- * colours and nothing else, rows and days the pointer crosses change at once, a change of mode, density or motion is
- * drawn in one frame, and the `motion` preference stops what `prefers-reduced-motion` stops. */
+/* Motion for a desktop drawn on the CPU and sent as screen changes (docs/design/theme.md, The theme): controls fade
+ * their colours and nothing else, rows and days the pointer crosses change at once, a change of mode, density or motion
+ * is drawn in one frame, and the `motion` preference stops what `prefers-reduced-motion` stops. */
 
 const root = document.documentElement;
 const shown: Preferences = {

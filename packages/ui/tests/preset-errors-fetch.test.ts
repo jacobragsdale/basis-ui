@@ -1,7 +1,8 @@
-/* `basis/no-fetch`, the ban on `apiFetch` and `basis/no-hand-rounding` judged both ways (docs/design.md, The
+/* `basis/no-fetch`, the ban on `apiFetch` and `basis/no-hand-rounding` judged both ways (docs/design/toolchain.md, The
  * toolchain, at its strictest): code that reads the browser's global object for other things, names its own values
  * `send`, and divides a floored page index, passes; each way the review of 2026-11-13 found to reach the network past
- * the generated client, or to round to decimals by hand, now fails, with the line that names the fix. The probe runs `vp lint` in packages/consumer, configured as ctzd configures an app. */
+ * the generated client, or to round to decimals by hand, now fails, with the line that names the fix. The probe runs
+ * `vp lint` in packages/consumer, configured as ctzd configures an app. */
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 

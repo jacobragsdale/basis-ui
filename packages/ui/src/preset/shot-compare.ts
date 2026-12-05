@@ -1,7 +1,7 @@
 /* `vp run shot --compare DIR`: each picture against the baseline of the same name in DIR, pixel for pixel, with the
  * comparator Playwright's `toHaveScreenshot` uses, as the gallery's shots run it (threshold 0, no pixel allowed). A
  * picture that differs gets a diff beside it, NAME.diff.png, the changed pixels in red over a faded copy. Baselines are
- * made and compared in WSL, as docs/design.md says, since text draws differently on each operating system. */
+ * made and compared in WSL, as docs/design/testing.md says, since text draws differently on each operating system. */
 
 import { existsSync } from "node:fs";
 import { readFile, rm, writeFile } from "node:fs/promises";

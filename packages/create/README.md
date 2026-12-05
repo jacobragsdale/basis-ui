@@ -12,7 +12,7 @@ and prints the commands that come next: `vp install`, `vp run doctor`, `vp dev`.
 ends with its fix. `vp dlx` fetches `@basis/create` from the registry the `.npmrc` names for the `@basis` scope, which
 waits for roadmap step 1.8; until then, `vp dlx PATH/basis-create-VERSION.tgz positions-ui` runs it from a tarball.
 It is not `vp create @basis:app`: Vite+ 1.5.0 rewrites every app it makes into a configuration the app's own drift
-check refuses (`docs/design.md`, "A UI repo"). The app it makes is `templates/app`:
+check refuses (`docs/design/tasks.md`, "A UI repo"). The app it makes is `templates/app`:
 
 - the preset's configuration with exactly the lines `@basis/ui`'s README shows, and `AppShell` with a home page;
 - a sample API: `openapi.json` is basis's example document, `src/api/generated/` its client, and `src/sample/` and

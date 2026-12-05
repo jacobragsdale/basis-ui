@@ -1,8 +1,8 @@
-/* The doors the drift check closes (docs/design.md, A UI repo): `.gitignore`, `src/styles.css`, `tsconfig.json` and
- * `vite.config.ts` held to the framework's lines, and package.json to the packages an app may use, by `vp run sync
- * --check`; and verify's suppressions stage, which reads src/ as text, since a comment that turns every rule off
- * hides from the lint. Each failure is held by the exact text of its ERROR line. The tasks run as the preset runs
- * them, Node on src/preset/tasks.ts, in a temporary app with this package linked in as `node_modules/@basis/ui`. */
+/* The doors the drift check closes (docs/design/tasks.md, A UI repo): `.gitignore`, `src/styles.css`, `tsconfig.json`
+ * and `vite.config.ts` held to the framework's lines, and package.json to the packages an app may use, by `vp run sync
+ * --check`; and verify's suppressions stage, which reads src/ as text, since a comment that turns every rule off hides
+ * from the lint. Each failure is held by the exact text of its ERROR line. The tasks run as the preset runs them, Node
+ * on src/preset/tasks.ts, in a temporary app with this package linked in as `node_modules/@basis/ui`. */
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";

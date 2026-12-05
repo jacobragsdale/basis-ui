@@ -1,6 +1,6 @@
 /* The framework's lines in an app's own configuration, which the drift check, `vp run sync --check`, holds the app to
- * (docs/design.md, A UI repo): `src/styles.css` imports @basis/ui's stylesheet, and @basis/parallax's when the app
- * depends on it, and declares nothing of its own, so no app adds a colour, a utility or a class; `tsconfig.json`
+ * (docs/design/tasks.md, A UI repo): `src/styles.css` imports @basis/ui's stylesheet, and @basis/parallax's when the
+ * app depends on it, and declares nothing of its own, so no app adds a colour, a utility or a class; `tsconfig.json`
  * extends the strict tsconfig and loosens nothing; and `vite.config.ts` is the preset, its plugins and its tests, with
  * the app's own budget and, for a machine with no browser, `basisTest({ browser: false })`. `vp run sync` writes the
  * first two, and the third when it is missing, since only the app knows its budget. sync.ts applies them. */
