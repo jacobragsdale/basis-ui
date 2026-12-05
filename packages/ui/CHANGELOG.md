@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- The README's `EntityPicker` and `SecurityPicker` examples, and the pickers' own, pass an app's lint: they read the
+  search's answer as `const found = await ...; return found.data;`, since `(await ...).data` breaks
+  `unicorn(no-await-expression-member)`, and the issuer search takes `name`, since a one-letter key such as `q` breaks
+  `id-length`. The README's settlement form names its ISIN's length rather than writing 12. What to do: write a search
+  as the examples do.
 - `vp run new` writes what agents in trials rewrote. A table's test finds the first row by a cell no other row shows,
   where it failed with "Found multiple elements" on a fixture of several rows of one desk. A label keeps a schema's
   `title` as written, `CUSIP` where it wrote `Cusip`, and one made from a name writes identifiers and codes in

@@ -6,7 +6,10 @@
  *
  *   <SecurityPicker
  *     id="security"
- *     search={async (identifier, signal) => (await findSecurities({ [identifier.kind]: identifier.value }, { signal })).data}
+ *     search={async (identifier, signal) => {
+ *       const found = await findSecurities({ [identifier.kind]: identifier.value }, { signal });
+ *       return found.data;
+ *     }}
  *     itemKey={(security) => security.cusip}
  *     itemLabel={(security) => security.description}
  *   />

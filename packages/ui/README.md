@@ -1312,7 +1312,11 @@ import { z } from "zod";
 
 // The body's schema as orval generates it, here by hand, with the amount's own: in an app,
 // `SettlementRequest.extend({ face: amountSchema() })`. Its shape names the fields a 422 may land on.
-const settlementForm = z.object({ security_id: z.string().length(12), face: amountSchema() });
+const isinLength = 12;
+const settlementForm = z.object({
+  security_id: z.string().length(isinLength),
+  face: amountSchema(),
+});
 // Typed by the schema's input, so `face` holds an amount, which starts empty.
 const empty: z.input<typeof settlementForm> = { face: null, security_id: "" };
 const form = useForm({
@@ -2118,7 +2122,10 @@ import { searchIssuers } from "#api/client.ts";
   <FieldLabel htmlFor="issuer">Issuer</FieldLabel>
   <EntityPicker
     id="issuer"
-    search={async (text, signal) => (await searchIssuers({ q: text }, { signal })).data}
+    search={async (text, signal) => {
+      const found = await searchIssuers({ name: text }, { signal });
+      return found.data;
+    }}
     itemKey={(issuer) => issuer.id}
     itemLabel={(issuer) => issuer.name}
     onValueChange={setIssuer}
@@ -2146,9 +2153,10 @@ handed only those kinds, typed so: `kinds={["cusip"]}` hands it a `SecurityIdent
 ```tsx
 <SecurityPicker
   id="security"
-  search={async (identifier, signal) =>
-    (await findSecurities({ [identifier.kind]: identifier.value }, { signal })).data
-  }
+  search={async (identifier, signal) => {
+    const found = await findSecurities({ [identifier.kind]: identifier.value }, { signal });
+    return found.data;
+  }}
   itemKey={(security) => security.cusip}
   itemLabel={(security) => security.description}
 />
