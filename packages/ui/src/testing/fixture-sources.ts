@@ -1,8 +1,8 @@
-/* What answers the requests of the pages `checkRoutes` opens: the app's fixtures in `fixtures/`, then orval's
- * generated handlers, as the fixture-mode plugin makes them for `vp test` (src/preset/fixture-mode.ts) and the setup
- * file `basisTest()` adds leaves a loader of them (fixtures-setup.ts); the values each fixture's path gives its
- * operation's path parameters, from which a route's sample may come; and the document's operations, which name what a
- * generated handler answered. */
+/* What answers the requests of the pages `checkRoutes` opens, and what `fixtureBody` reads: the app's fixtures in
+ * `fixtures/`, then orval's generated handlers, as the fixture-mode plugin makes them for `vp test`
+ * (src/preset/fixture-mode.ts) and the setup file `basisTest()` adds leaves a loader of them (fixtures-setup.ts); the
+ * values each fixture's path gives its operation's path parameters, from which a route's sample may come; and the
+ * document's operations, which name what a generated handler answered. */
 
 import type { RequestHandler } from "msw";
 
@@ -77,14 +77,21 @@ async function sourcesIn(module: unknown): Promise<Loaded> {
   };
 }
 
+/** Who asks for the fixtures, and what for, as the lines that say there are none name them. */
+interface Asker {
+  readonly name: string;
+  readonly purpose: string;
+}
+
+const routeChecks: Asker = { name: "checkRoutes", purpose: "to answer the routes with" };
+
 /** The app's fixtures and generated handlers, and what is wrong with them; or the line that says why there are
- * none. */
-async function loadSources(): Promise<Loaded> {
+ * none, naming `asker`: `checkRoutes`, unless another helper reads them. */
+async function loadSources(asker: Asker = routeChecks): Promise<Loaded> {
   const loader: unknown = Reflect.get(globalThis, fixturesKey);
   if (typeof loader !== "function") {
     return {
-      missing:
-        "ERROR checkRoutes found no fixtures to answer the routes with, since this test run has not the setup basisTest() adds: write test: await basisTest() in vite.config.ts, beside plugins: basisPlugins(), as @basis/ui's README shows.",
+      missing: `ERROR ${asker.name} found no fixtures ${asker.purpose}, since this test run has not the setup basisTest() adds: write test: await basisTest() in vite.config.ts, beside plugins: basisPlugins(), as @basis/ui's README shows.`,
     };
   }
   try {
@@ -92,10 +99,10 @@ async function loadSources(): Promise<Loaded> {
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return {
-      missing: `ERROR checkRoutes could not load the app's fixtures (${quoted(reason)}): write plugins: basisPlugins() in vite.config.ts, as @basis/ui's README shows, whose fixture-mode plugin makes them.`,
+      missing: `ERROR ${asker.name} could not load the app's fixtures (${quoted(reason)}): write plugins: basisPlugins() in vite.config.ts, as @basis/ui's README shows, whose fixture-mode plugin makes them.`,
     };
   }
 }
 
 export { loadSources };
-export type { RouteSources };
+export type { Asker, RouteSources };

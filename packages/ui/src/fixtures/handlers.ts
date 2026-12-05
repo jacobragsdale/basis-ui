@@ -293,5 +293,5 @@ function fixtureHandlers({
   ];
 }
 
-export { fixtureHandlers, servedBodyFiles };
+export { fixtureHandlers, responseOf, servedBodyFiles };
 export type { BodyFiles, FixtureHandlersOptions };

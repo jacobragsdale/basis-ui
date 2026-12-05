@@ -729,7 +729,9 @@ fixtures, generated, telemetry })`, the handler that answers in fixture mode's o
 An app's tests run in headless Chromium (`vp test`), and on a machine with no browser in a Node DOM, happy-dom
 (`BASIS_TEST_DOM=node vp test`, or `test: await basisTest({ browser: false })`). Write them with `@basis/ui/testing`,
 which works in both: Testing Library's `render`, `screen`, `within`, `waitFor` and `userEvent`, `renderApp` for the app
-at an address, `workbookFile` for an Excel workbook to upload, `mockApi` for the API, which starts MSW's service worker in Chromium and its Node server otherwise, `checkRoutes` for every route on the app's fixtures, and `expectAccessible` for axe's check of what a test rendered.
+at an address, `workbookFile` for an Excel workbook to upload, `mockApi` for the API, which starts MSW's service worker
+in Chromium and its Node server otherwise, `fixtureBody` for a committed fixture's body to answer it with,
+`checkRoutes` for every route on the app's fixtures, and `expectAccessible` for axe's check of what a test rendered.
 
 `mockApi`'s `requests` lists each request the app made to `/api` since the last `reset`: its method, its path without
 `/api`, its query and its body, parsed as JSON, each read before the request was answered. So "the button sends this"
@@ -775,6 +777,33 @@ A test that needs a real browser, for layout, focus or pixels, goes in a file na
 Vitest's browser API (`vitest-browser-react`, `expect.element`) and which the Node run leaves out. The lint refuses that
 API in every other test, with the fix in its message. Under a Node DOM, parallax's charts and grids render their text
 alternative, not pixels.
+
+### A dataset from its fixture: `fixtureBody`
+
+A page on an Arrow dataset is tested on the rows the app's committed fixture holds, the ones `vp dev` shows.
+`fixtureBody(name)` reads the fixture in `fixtures/` by its file's name, as fixture mode reads it, and gives its body
+as a Blob of its media type, for the generated client's handler of the route, `get<Operation>MockHandler`:
+
+```ts
+import { fixtureBody, mockApi } from "@basis/ui/testing";
+
+import { getCouponsMockHandler, getPositionsMockHandler } from "#api/mocks.ts";
+
+const api = await mockApi(
+  getCouponsMockHandler(await fixtureBody("bond-US91282CRF04-coupons.json")),
+  getPositionsMockHandler(await fixtureBody("positions.json")),
+);
+```
+
+A fixture's `body_base64` is read in Chromium and in a Node DOM alike. Its `body_file`, which `vp dev` serves, is read
+only in Chromium, so a test that needs one is named `*.browser.test.tsx`, as a test of a parallax grid is, which draws
+on a canvas. A name no fixture has, a body file in a Node DOM, and a test run without `basisTest()`'s setup each fail
+with an `ERROR` line:
+
+```text
+ERROR fixtureBody found no fixture position.json: name a file in fixtures/ by its name, such as positions.json, trades.json.
+ERROR fixtureBody reads fixtures/trades.json's body_file only in Chromium, where vp dev serves it: name the test *.browser.test.tsx, or hold the body in the fixture as body_base64.
+```
 
 ### Every route on its fixtures: `checkRoutes`
 

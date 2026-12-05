@@ -27,6 +27,14 @@ anything of an app.
   What to do: where a page kept a typed dataset's layout out of state, or cast it, because the setter did not
   compile, keep it in `useState<LayoutFor<Row>>` and pass the setter.
 
+- A test answers a dataset route from a committed fixture in one line: `fixtureBody(name)`, from
+  `@basis/ui/testing`, reads the fixture in `fixtures/` by its file's name as fixture mode reads it, its `body_base64`
+  bytes, or its `body_file` in Chromium, and gives them as a Blob for the generated client's handler, as
+  `await mockApi(getPositionsMockHandler(await fixtureBody("positions.json")))`. A name no fixture has, a body file
+  in a Node DOM and a test run without basisTest()'s setup each fail with an `ERROR` line that says what to do.
+  What to do: where a test read a fixture with `import.meta.glob` or a JSON import and decoded its base64 itself,
+  hand the generated handler `await fixtureBody(...)` instead.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for

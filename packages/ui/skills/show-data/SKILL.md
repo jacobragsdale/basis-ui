@@ -52,6 +52,35 @@ const [layout, setLayout] = useState<LayoutFor<Position>>({
   scatter, heatmap, histogram, candlestick, OHLC, pie, donut or waterfall, with indicators and panes. It takes its
   parent's height, so give the parent one, such as a card's `h-80`; a tile-sized chart names its marks in a legend.
 - **As of**: pass `asOf`, the date the data is for, so the status bar never shows the browser's load time.
+- **A page test** answers the dataset's route with its committed fixture, `fixtureBody` and the generated handler,
+  and reads a figure from the focused cell, which the grid says as text since its canvas has none. A grid draws only
+  in Chromium, so name the file `*.browser.test.tsx`. For a page whose layout groups by `desk` with a sum of
+  `market_value`, titled `Market value`, over a fixture whose Credit positions sum to 202.25:
+
+  ```tsx
+  import { fixtureBody, mockApi, renderApp, screen, userEvent, waitFor } from "@basis/ui/testing";
+  import { expect, test } from "vite-plus/test";
+
+  import { getPositionsMockHandler } from "#api/mocks.ts";
+  import { routeTree } from "#routes.ts";
+
+  await mockApi(getPositionsMockHandler(await fixtureBody("positions.json")));
+
+  test("the positions page totals each desk's market value", async () => {
+    renderApp(routeTree, "/positions");
+    const grid = await screen.findByRole("grid", { name: "Positions" });
+    // The total's row, then Credit's and Rates'.
+    await waitFor(() => {
+      expect(grid.getAttribute("aria-rowcount")).toBe("3");
+    });
+    grid.focus();
+    // The first key selects the total's group cell; down to Credit's, then right to its market value.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowRight}");
+    await waitFor(() => {
+      expect(screen.getByRole("gridcell").textContent).toBe("Market value: 202.25");
+    });
+  });
+  ```
 
 The canvases follow the user's theme, mode and density from `@basis/ui`. Look at the page with `vp run shot` after
 the first rows load (`--wait 2000`), and run `vp run verify`.

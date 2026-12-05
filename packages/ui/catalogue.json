@@ -19867,6 +19867,13 @@
     {
       "kind": "function",
       "module": "@basis/ui/testing",
+      "name": "fixtureBody",
+      "purpose": "The body of one of the app's committed fixtures, by its file's name in `fixtures/`, as fixture mode answers with it: an Arrow stream's bytes from `body_base64`, or from `body_file` in Chromium, as a Blob of the fixture's media type. Give it to the generated client's handler for the operation, whose name is `get<Operation>MockHandler`, so a test answers a dataset route with the fixture's rows in one line: ```ts const api = await mockApi(getPositionsMockHandler(await fixtureBody(\"positions.json\"))); ``` It throws an `ERROR` line, saying what to do, for a name no fixture has, for a body file outside Chromium, and for a test run without basisTest()'s setup.",
+      "signature": "fixtureBody(name: string): Promise<Blob>"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/testing",
       "name": "mockApi",
       "purpose": "The API, answered by `handlers` (such as the generated client's mocks) in whichever run the test is in: MSW's service worker in Chromium, its Node server in a Node DOM. Start it once per file, outside the tests, and `reset` it after each test. `requests` lists what the app sent to `/api`, each body read before it was answered, so a test asserts what a button sent once the page shows the answer: ```ts expect(api.requests).toContainEqual({ method: \"POST\", path: \"/trades\", query: {}, body: { face: 5_000_000 } }); ``` A request to `/api` that no handler takes is answered `501`, and the test it was made in fails, with an `ERROR` line naming it.",
       "signature": "mockApi(...handlers: RequestHandler[]): Promise<MockApi>"
@@ -20325,7 +20332,7 @@
     },
     {
       "name": "@basis/ui/testing",
-      "purpose": "`@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
+      "purpose": "`@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
     },
     {
       "name": "@basis/ui/fixtures",
