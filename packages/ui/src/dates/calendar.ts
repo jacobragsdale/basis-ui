@@ -175,7 +175,11 @@ function createCalendar(definition: CalendarDefinition): Calendar {
   );
 
   function rulesFor(year: number): ReadonlyMap<string, Irregular> {
-    const written = years.get(year) ?? writeYear(year, definition.rules);
+    const cached = years.get(year);
+    if (cached !== undefined) {
+      return cached;
+    }
+    const written = writeYear(year, definition.rules);
     years.set(year, written);
     return written;
   }

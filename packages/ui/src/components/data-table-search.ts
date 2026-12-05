@@ -25,6 +25,19 @@ function textsOf<TRow>(
   );
 }
 
+/** The texts kept for the rows of a table with these columns, made the first time they are asked for. */
+function rowsKept<TRow>(
+  columns: readonly DataTableColumn<TRow>[],
+): WeakMap<object, ReadonlyMap<string, string>> {
+  const cached = kept.get(columns);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const byRow = new WeakMap<object, ReadonlyMap<string, string>>();
+  kept.set(columns, byRow);
+  return byRow;
+}
+
 /** A row's texts, from those kept when the row is an object. */
 function keptTexts<TRow>(
   columns: readonly DataTableColumn<TRow>[],
@@ -33,9 +46,12 @@ function keptTexts<TRow>(
   if (typeof row !== "object" || row === null) {
     return textsOf(columns, row);
   }
-  const byRow = kept.get(columns) ?? new WeakMap<object, ReadonlyMap<string, string>>();
-  kept.set(columns, byRow);
-  const texts = byRow.get(row) ?? textsOf(columns, row);
+  const byRow = rowsKept(columns);
+  const cached = byRow.get(row);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const texts = textsOf(columns, row);
   byRow.set(row, texts);
   return texts;
 }

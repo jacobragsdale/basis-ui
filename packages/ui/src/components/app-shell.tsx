@@ -27,7 +27,6 @@ import type { PaletteCommand } from "./command-palette.tsx";
 import { useDocumentTitle } from "./document-title.ts";
 import { EnvironmentBanner } from "./environment-banner.tsx";
 import { PageCrumbContext } from "./page-crumb.ts";
-import type { PageCrumb } from "./page-crumb.ts";
 import { RouteBreadcrumbs } from "./route-breadcrumbs.tsx";
 import { useRouteFocus } from "./route-focus.ts";
 import { ShortcutProvider, ShortcutScope } from "./shortcuts.tsx";
@@ -145,10 +144,18 @@ function ShellPage({
   );
 }
 
-/** The page's breadcrumb, which a Page sets and RouteBreadcrumbs shows. */
-function usePageCrumbState(): PageCrumb {
+/** Holds the page's breadcrumb, which a Page sets and RouteBreadcrumbs shows, so a page that sets it renders the
+ * breadcrumbs and the page's scope again, and not the shell round them: the sidebar and the command palette. */
+function PageCrumbProvider({ children }: { readonly children: ReactNode }): ReactElement {
   const [crumb, setCrumb] = useState<string | undefined>();
-  return useMemo(() => ({ crumb, setCrumb }), [crumb]);
+  const pageCrumb = useMemo(() => ({ crumb, setCrumb }), [crumb]);
+  return <PageCrumbContext value={pageCrumb}>{children}</PageCrumbContext>;
+}
+
+/** Keeps the tab's title to the page shown, from a leaf of its own, so a change of title renders nothing else. */
+function DocumentTitle({ appName }: { readonly appName: string }): null {
+  useDocumentTitle(appName);
+  return null;
 }
 
 /** The environment across the top: production's labelled bar, or a stripe for the rest, which the sidebar's badge
@@ -210,14 +217,13 @@ function AppShell({
   sidebarSections,
   children,
 }: AppShellProps): ReactElement {
-  const pageCrumb = usePageCrumbState();
   const mainId = useId();
   const main = useRef<HTMLElement>(null);
-  useDocumentTitle(appName);
   return (
     <TooltipProvider delay={tooltipDelay}>
       <ShortcutProvider>
-        <PageCrumbContext value={pageCrumb}>
+        <DocumentTitle appName={appName} />
+        <PageCrumbProvider>
           <div data-slot="app-shell" className="flex h-svh flex-col">
             <SkipLink mainId={mainId} main={main} />
             {environment === undefined ? null : <EnvironmentTop environment={environment} />}
@@ -238,7 +244,7 @@ function AppShell({
             </SidebarProvider>
           </div>
           <CommandPalette commands={commands} />
-        </PageCrumbContext>
+        </PageCrumbProvider>
       </ShortcutProvider>
     </TooltipProvider>
   );
