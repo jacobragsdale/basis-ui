@@ -96,10 +96,16 @@ describe("files not committed", () => {
     );
   });
 
-  test("verify's record names them, and .git/info/exclude", async () => {
+  test("verify's record names them, and .git/info/exclude, when only files git does not track stop it", async () => {
     write(".vscode/settings.json", "{}\n");
     await expect(recordCheck(app)).resolves.toBe(
-      "Not recorded for vp run review: the worktree has changes not committed (.vscode/settings.json), so no commit holds what passed; keep a file git should never see, as an editor's, in .git/info/exclude.",
+      "Not recorded for vp run review: git sees files not committed (.vscode/settings.json); commit them, or keep a file git should never see, as an editor's, in .git/info/exclude, then run vp run verify again.",
     );
+  });
+
+  test("verify's record says nothing while a tracked file has changes, as during work under way", async () => {
+    write("package.json", "{}\n");
+    write(".vscode/settings.json", "{}\n");
+    await expect(recordCheck(app)).resolves.toBeUndefined();
   });
 });

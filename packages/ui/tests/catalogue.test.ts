@@ -74,6 +74,22 @@ describe("what the component catalogue lists", () => {
     expect(catalogue.icons.length).toBeGreaterThan(0);
   });
 
+  test("lists every icon by group, under its current name with its older aliases, and no type among them", () => {
+    const grouped = catalogue.iconGroups.flatMap(({ icons }) =>
+      icons.flatMap((icon) => [icon.name, ...icon.aliases]),
+    );
+    expect(grouped.toSorted()).toStrictEqual(catalogue.icons);
+    expect(catalogue.icons).not.toContain("IconProps");
+    const sorting = catalogue.iconGroups
+      .find(({ name }) => name === "Arrows and chevrons")
+      ?.icons.find(({ lucide }) => lucide === "arrow-down-wide-narrow");
+    expect(sorting).toStrictEqual({
+      aliases: ["SortDescIcon"],
+      lucide: "arrow-down-wide-narrow",
+      name: "ArrowDownWideNarrowIcon",
+    });
+  });
+
   test("lists the props a component takes from Base UI, with their docs and defaults", () => {
     const select = component("Select");
     const names = select?.props.map((prop) => prop.name);

@@ -196,25 +196,42 @@ a `<script>` before `</head>`.
 
 `vp run docs` prints the docs of the `@basis/ui` and `@basis/parallax` the app has installed, so what it says is true of
 the code the app runs. They come from this README and from `@basis/ui/catalogue.json`, the catalogue of everything the
-two packages export, which is read from their source and checked against it in every release.
+two packages export, which is read from their source and checked against it in every release; and, for the app's own
+API, from its `openapi.json` and its generated client.
 
 ```sh
 vp run docs                        # the pages, the modules, and each family's main component
 vp run docs Select                 # one component: what it is for, when to use it, what goes with it, its props and an example
 vp run docs numberText             # a hook or function, with its signature; a type, with its fields; or a module, such as dates
-vp run docs --search "date range"  # the components, functions, types and pages whose name or purpose holds the words
+vp run docs icons                  # every icon, by group, an older name in brackets after the one it stands for
+vp run docs ArrowUpDownIcon        # one icon, by its name or an older one: that it exists, and how to import it
+vp run docs api                    # the operations in the app's openapi.json: id, method, path and summary
+vp run docs api/list_trades        # one operation: parameters, body, responses, and the client's hook and mocks
+vp run docs --search "date range"  # whatever holds every word: names, purposes, props, sections, icons, operations
 vp run docs ui/calling-the-api     # a section of this README; calling-the-api alone finds it too
+vp run docs "Writing a fixture"    # a section or subsection by its heading
 vp run docs Select --json          # any of the above as JSON
 ```
 
-A component lists the props it declares and the ones it takes from Base UI, with their defaults, and the element whose
-props it also takes, such as a `<div>`'s. A name the docs do not have fails with the names closest to it.
+A component lists the props it declares and the ones it takes from Base UI, each with its type and its whole
+description, with their defaults, and the element whose props it also takes, such as a `<div>`'s; a type lists its
+fields the same way. An operation lists its parameters, its request body's and each success's schema one level down,
+a `$ref` by its name with each enum it names spelled out, and each error by its schema's name; then the generated
+client's hook, request function, types and mock handlers for it, as far as `src/api/generated/` holds them.
+
+A search reads each entry's name, what it is for and when to use it, its own props' names and descriptions, each
+section and subsection of the READMEs, each icon's names and each operation's summary, and ranks a match in a name
+first, then in a prop's name, a heading, what an entry is for, and last in other text. A result found through a prop
+shows that prop, and a page the line that holds the words. Icons it finds are named in one line after the other
+results. A name the docs do not have, or a search nothing matches, fails with the closest things they have: the
+nearest icons for a name ending in `Icon`, else the entries whose names hold it or are a few letters from it, and the
+page that mentions it most.
 
 The catalogue, as JSON, holds for each module what it is for; for each component its family, what it is for, when to
 use it (`use`) and what goes with it (`with`), its props with their types, docs and defaults, its variants, and one
 example for each family, which compiles in an app set up as this README says; each hook, function, class and constant
-with its signature; each type that any of those names, with its fields; and the icons, by name. An agent that cannot run
-the task reads the file.
+with its signature; each type that any of those names, with its fields; and the icons, by name in `icons` and by group
+in `iconGroups`, each with lucide's name for it and its older names. An agent that cannot run the task reads the file.
 
 ## Starting the app
 
@@ -1929,7 +1946,10 @@ const shown = filterRows(trades, {
 - **The address.** Each filter is the search parameter of its name, in the router's JSON, as
   `?book=rates&par={"min":5000000}`. `filterSearchSchema` is a Zod object, so `.extend({...})` adds the route's other parameters, and the router types
   them for `useSearch`, `Link` and `navigate`. A value a filter cannot take, from a stale link, opens as no filter
-  rather than an error. A change keeps the route's other parameters and the page's scroll.
+  rather than an error. A change keeps the route's other parameters and the page's scroll. `src/routes.ts` loads with
+  the first page, not in a lazy chunk as each route's component does, so whatever the filters' module imports weighs
+  on every route: write a choice's options out in it, rather than reading them from the generated client's values,
+  and import the client's types with `import type`.
 - **History.** A choice, a set of options, a range of days or a chip's clear is one history entry. Text and numbers
   go to the address once typing pauses, or at once on Enter or leaving the field, and each use of the field is one
   entry, so Back undoes the typing in one step.
@@ -2359,7 +2379,8 @@ in the muted colour beside its value, or above it with `layout="above"`, in one,
 
 `@basis/ui` exports a set of lucide's icons under lucide-react's names with the `Icon` suffix: each icon's current
 name, such as `TriangleExclamationPointIcon`, and its older aliases, such as `TriangleAlertIcon` and
-`AlertTriangleIcon`. `@basis/ui/catalogue.json` lists every one under `icons`. An app installs no icon package.
+`AlertTriangleIcon`. `vp run docs icons` lists every one by group, `vp run docs NAME` says whether one exists and how
+to import it, and `vp run docs --search arrow` finds them by a word of their names. An app installs no icon package.
 
 - **Size.** A component sizes the icons inside it, as Button and Badge do. Beside text in a Button or Badge, an icon
   takes `data-icon="inline-start"` or `data-icon="inline-end"`, which adjusts the padding on that side. Outside a

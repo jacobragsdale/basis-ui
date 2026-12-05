@@ -253,7 +253,7 @@ describe("vp run review", () => {
   test("records no check while the worktree has uncommitted changes", async () => {
     write("notes.txt", "uncommitted\n");
     expect(await recordCheck(app)).toMatch(
-      /^Not recorded for vp run review: the worktree has changes not committed/u,
+      /^Not recorded for vp run review: git sees files not committed \(notes\.txt\)/u,
     );
   });
 });

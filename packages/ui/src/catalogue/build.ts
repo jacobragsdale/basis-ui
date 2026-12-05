@@ -17,6 +17,7 @@ import { exportedNames, headerOf, publicModules } from "./exports.ts";
 import type { ExportedName, Listed, PublicModule } from "./exports.ts";
 import type { Catalogue, CatalogueComponent, CatalogueFunction, CatalogueProp } from "./format.ts";
 import { functionEntry, guidance } from "./functions.ts";
+import { iconGroups } from "./icons.ts";
 import { valueDeclaration } from "./modules.ts";
 import { componentProps } from "./props.ts";
 import type { References } from "./references.ts";
@@ -139,8 +140,9 @@ function componentEntry(
   };
 }
 
+/** Whether an export is an icon: a component drawn in src/vendor/lucide, not the type of an icon's props. */
 function isIcon(entry: ExportedName): boolean {
-  return entry.entity?.file.path.startsWith("src/vendor/lucide/") === true;
+  return !entry.isType && entry.entity?.file.path.startsWith("src/vendor/lucide/") === true;
 }
 
 /** Each module's components and functions, in the order its entry exports them, its icons left out. */
@@ -169,13 +171,16 @@ function buildCatalogue(): Catalogue {
   const listed = publicModules.map((module) => ({ module, names: exportedNames(module) }));
   const { components, functions } = entriesOf(listed, references);
   const icons = listed.flatMap(({ names }) =>
-    names.filter((name) => isIcon(name)).map(({ name }) => name),
+    names
+      .filter((name) => isIcon(name))
+      .map(({ entity, name }) => ({ file: entity?.file.path ?? "", name })),
   );
   return {
     components,
     format: "basis-ui-catalogue/2",
     functions,
-    icons: icons.toSorted(),
+    iconGroups: iconGroups(icons),
+    icons: icons.map(({ name }) => name).toSorted(),
     modules: publicModules.map((module) => ({
       name: module.name,
       purpose: module.purpose ?? headerOf(module),

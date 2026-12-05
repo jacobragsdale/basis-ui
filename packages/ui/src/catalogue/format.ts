@@ -77,11 +77,28 @@ const moduleSchema = z.object({
   purpose: z.string(),
 });
 
+/** One of lucide's drawings, as `@basis/ui` exports it: under lucide-react's current name, such as
+ * `TriangleExclamationPointIcon`, and its older aliases, such as `AlertTriangleIcon`. */
+const iconSchema = z.object({
+  aliases: z.array(z.string()),
+  /** lucide's own name for the drawing, such as `triangle-exclamation-point`. */
+  lucide: z.string(),
+  name: z.string(),
+});
+
+/** A group of icons an agent scans for one, such as `Arrows and chevrons`. */
+const iconGroupSchema = z.object({
+  icons: z.array(iconSchema),
+  name: z.string(),
+});
+
 const catalogueSchema = z.object({
   components: z.array(componentSchema),
   format: z.literal("basis-ui-catalogue/2"),
   functions: z.array(functionSchema),
-  /** The icons `@basis/ui` exports, each a component taking an SVG element's props. */
+  /** The icons `@basis/ui` exports, by group, each under its current name and its older aliases. */
+  iconGroups: z.array(iconGroupSchema),
+  /** Every name an icon `@basis/ui` exports is under, each a component taking an SVG element's props. */
   icons: z.array(z.string()),
   modules: z.array(moduleSchema),
   package: z.literal("@basis/ui"),
@@ -91,6 +108,8 @@ const catalogueSchema = z.object({
 type Catalogue = z.infer<typeof catalogueSchema>;
 type CatalogueComponent = z.infer<typeof componentSchema>;
 type CatalogueFunction = z.infer<typeof functionSchema>;
+type CatalogueIcon = z.infer<typeof iconSchema>;
+type CatalogueIconGroup = z.infer<typeof iconGroupSchema>;
 type CatalogueModule = z.infer<typeof moduleSchema>;
 type CatalogueProp = z.infer<typeof propSchema>;
 type CatalogueType = z.infer<typeof typeSchema>;
@@ -101,6 +120,8 @@ export type {
   Catalogue,
   CatalogueComponent,
   CatalogueFunction,
+  CatalogueIcon,
+  CatalogueIconGroup,
   CatalogueModule,
   CatalogueProp,
   CatalogueType,

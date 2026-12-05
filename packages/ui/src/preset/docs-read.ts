@@ -18,12 +18,14 @@ const documented = [
 
 const fence = "```";
 const sectionHeading = /^## (?<title>.+)$/u;
+const subsectionHeading = /^### (?<title>.+)$/u;
 
-/** A page: a README whole, one of its sections, or a changelog. */
+/** A page: a README whole, one of its `## ` sections or `### ` subsections, or a changelog. */
 interface Page {
   readonly id: string;
   readonly title: string;
   readonly text: string;
+  readonly part: "readme" | "section" | "subsection" | "changelog";
 }
 
 /** An installed package's README and changelog, with its version and where it is. */
@@ -61,19 +63,45 @@ async function readmeOf(root: string, name: string, short: string): Promise<Read
   };
 }
 
-/** Each `## ` section of a README, a heading inside a code block left alone, as a page. */
-function sectionsOf(readme: Readme): readonly Page[] {
-  const pages: { id: string; title: string; lines: string[] }[] = [];
+/** Each heading `heading` matches, one inside a code block left alone, with its lines, up to the next line `ends`
+ * matches. */
+function headedParts(
+  lines: readonly string[],
+  heading: RegExp,
+  ends: RegExp,
+): { title: string; lines: string[] }[] {
+  const parts: { title: string | undefined; lines: string[] }[] = [];
   let inCode = false;
-  for (const line of readme.text.split("\n")) {
+  for (const line of lines) {
     inCode = line.trimStart().startsWith(fence) ? !inCode : inCode;
-    const title = inCode ? undefined : sectionHeading.exec(line)?.groups?.["title"];
-    if (title !== undefined) {
-      pages.push({ id: `${readme.short}/${slugOf(title)}`, lines: [], title });
+    const title = inCode ? undefined : heading.exec(line)?.groups?.["title"];
+    if (title !== undefined || (!inCode && ends.test(line))) {
+      parts.push({ lines: [], title });
     }
-    pages.at(-1)?.lines.push(line);
+    parts.at(-1)?.lines.push(line);
   }
-  return pages.map(({ id, lines, title }) => ({ id, text: lines.join("\n").trimEnd(), title }));
+  return parts.flatMap(({ lines: held, title }) =>
+    title === undefined ? [] : [{ lines: held, title }],
+  );
+}
+
+/** Each `## ` section of a README as a page, and each `### ` subsection in it as a page of its own, as
+ * `ui/running-the-app-in-fixture-mode/writing-a-fixture`. */
+function sectionsOf(readme: Readme): readonly Page[] {
+  const pages: Page[] = [];
+  for (const { lines, title } of headedParts(
+    readme.text.split("\n"),
+    sectionHeading,
+    sectionHeading,
+  )) {
+    const id = `${readme.short}/${slugOf(title)}`;
+    pages.push({ id, part: "section", text: lines.join("\n").trimEnd(), title });
+    for (const sub of headedParts(lines, subsectionHeading, /^#{2,3} /u)) {
+      const text = sub.lines.join("\n").trimEnd();
+      pages.push({ id: `${id}/${slugOf(sub.title)}`, part: "subsection", text, title: sub.title });
+    }
+  }
+  return pages;
 }
 
 function pagesOfReadme(readme: Readme): Page[] {
@@ -83,12 +111,18 @@ function pagesOfReadme(readme: Readme): Page[] {
       : [
           {
             id: `${readme.short}/changelog`,
+            part: "changelog" as const,
             text: readme.changelog.trimEnd(),
             title: "What changed, version by version",
           },
         ];
   return [
-    { id: readme.short, text: readme.text.trimEnd(), title: "The whole README" },
+    {
+      id: readme.short,
+      part: "readme" as const,
+      text: readme.text.trimEnd(),
+      title: "The whole README",
+    },
     ...sectionsOf(readme),
     ...changelog,
   ];
@@ -109,6 +143,8 @@ async function catalogueOf(root: string): Promise<Catalogue> {
 
 /** What the docs read: the installed READMEs, their pages, and the catalogue. */
 interface Docs {
+  /** The app's root, where its own API document is. */
+  readonly root: string;
   readonly readmes: readonly Readme[];
   readonly pages: readonly Page[];
   readonly catalogue: Catalogue;
@@ -133,8 +169,9 @@ async function docsOf(root: string): Promise<Docs> {
     installed,
     pages: readmes.flatMap((readme) => pagesOfReadme(readme)),
     readmes,
+    root,
   };
 }
 
-export { docsOf };
+export { docsOf, slugOf };
 export type { Docs, Page, Readme };

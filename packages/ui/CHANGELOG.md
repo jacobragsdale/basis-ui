@@ -9,6 +9,25 @@ anything of an app.
 
 ## Unreleased
 
+- `vp run docs` looks up what agents asked of it and did not find. `vp run docs icons` lists every icon by group, an
+  older name in brackets after the one it stands for; `vp run docs ArrowUpDownIcon` says that an icon exists and how
+  to import it, by its name or an older one, and a name `@basis/ui` lacks fails with the nearest ones; and
+  `vp run docs --search arrow` names the icons a word finds. `vp run docs api` lists the operations of the app's
+  `openapi.json`, and `vp run docs api/ID`, or the id alone, prints one: its parameters, its request body's and each
+  response's schema one level down, and the generated client's hook, types and mock handlers for it. The view of one
+  entry prints each prop's and field's type and description whole, where it cut them at about 60 characters. A
+  search also reads the props' names and descriptions, each README section's text and each `###` subsection, which
+  `vp run docs "Writing a fixture"` prints by its heading, and ranks a prop's name above a mention in text, so
+  `--search signed` finds `Num`'s `signed`; one that finds nothing names the entries that hold some of its words.
+  The catalogue gains `iconGroups`, each icon's group, lucide's name for it and its older names, and its `icons` no
+  longer lists `IconProps`, a type. What to do: look icons, props and operations up with `vp run docs` rather than in
+  `node_modules` or by reading `openapi.json` with a script.
+- Every task's command, which Vite+ prints before the task's output, names its script by its path through the app's
+  `node_modules/@basis/ui`, 45 characters, where it named its absolute path in pnpm's store, over 200. Vite+
+  still prints `⊘ cache disabled` after it, which no setting turns off. `vp run verify` prints the line that it did
+  not record the commit for `vp run review` only when files git does not track are all that stop it, and says to
+  commit them or exclude them; while tracked files have changes, as during work, it prints nothing of it.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for

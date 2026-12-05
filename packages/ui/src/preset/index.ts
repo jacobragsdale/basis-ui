@@ -17,6 +17,7 @@ import { headScriptPlugin } from "./head-script.ts";
 import { installedManifest } from "./installed.ts";
 import { precompressPlugin } from "./precompress.ts";
 import { lint } from "./lint.ts";
+import { scriptArgument } from "./task-command.ts";
 import { fixturesSetup, warningCommands, warningSetup } from "./test-setup.ts";
 
 type Task = NonNullable<NonNullable<ViteUserConfig["run"]>["tasks"]>[string];
@@ -45,15 +46,17 @@ const tasksScript = fileURLToPath(
   new URL(import.meta.url.endsWith(".ts") ? "tasks.ts" : "tasks.mjs", import.meta.url),
 );
 
-/** A framework task, never cached, since each reads the repo, git or the machine as they are now. */
+/** A framework task, never cached, since each reads the repo, git or the machine as they are now. Its script is named
+ * by its short path through the app's node_modules where it can be (task-command.ts), since Vite+ echoes the command
+ * before every task's output. */
 function frameworkTask(name: string): Task {
-  return { cache: false, command: `node "${tasksScript}" ${name}` };
+  return { cache: false, command: `node ${scriptArgument(tasksScript)} ${name}` };
 }
 
 /** A client task: `pull` or `check`, as src/preset/client.ts describes them. Neither is cached, since `pull` reads a
  * repo or a network and `check` must compare the files as they are. */
 function clientTask(verb: "check" | "pull"): Task {
-  return { cache: false, command: `node "${clientScript}" ${verb}` };
+  return { cache: false, command: `node ${scriptArgument(clientScript)} ${verb}` };
 }
 
 /** The live API `vp dev` calls, from `BASIS_API_URL`, such as `http://127.0.0.1:8000`, or `undefined` for fixture
@@ -90,7 +93,7 @@ function budgetTask(budget: Budget): Task {
   const routes = budgetArgs(budget).map((arg) => `"${arg}"`);
   return {
     cache: false,
-    command: ["vp build", `node "${tasksScript}" budget ${routes.join(" ")}`],
+    command: ["vp build", `node ${scriptArgument(tasksScript)} budget ${routes.join(" ")}`],
   };
 }
 
@@ -98,7 +101,10 @@ function budgetTask(budget: Budget): Task {
  * `check-full`, its former name, which says so and runs it. Whatever follows `vp run verify` is appended. */
 function verifyTask(name: "check-full" | "verify", budget: Budget): Task {
   const routes = budgetArgs(budget).map((arg) => ` --budget "${arg}"`);
-  return { cache: false, command: `node "${tasksScript}" ${name}${routes.join("")}` };
+  return {
+    cache: false,
+    command: `node ${scriptArgument(tasksScript)} ${name}${routes.join("")}`,
+  };
 }
 
 /** The checks, formatting, staged-file checks and tasks every UI repo shares, and the proxy to a live API. */
@@ -122,7 +128,7 @@ function basisPreset({ budget = {} }: BasisPresetOptions = {}): BasisPreset {
         new: frameworkTask("new"),
         review: frameworkTask("review"),
         // Never cached: it pictures the app as it is now. src/preset/shot.ts says what it writes.
-        shot: { cache: false, command: `node "${shotScript}"` },
+        shot: { cache: false, command: `node ${scriptArgument(shotScript)}` },
         sync: frameworkTask("sync"),
         upgrade: frameworkTask("upgrade"),
         verify: verifyTask("verify", budget),
