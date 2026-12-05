@@ -175,7 +175,7 @@ function AlertDialogTitle({ className, ...props }: AlertDialogPrimitive.Title.Pr
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
-      className={cn("text-base font-medium", className)}
+      className={cn("font-display text-base font-(--font-weight-heading)", className)}
       {...props}
     />
   );

@@ -180,13 +180,18 @@ interface ThemeInputs {
   readonly charts: Charts;
   /** Font stacks: text, code, the face with tabular figures that a canvas draws numbers in, and the face headings take,
    * `font-display`, which a theme sets to its sans unless its headings have a face of their own. `headingWeight` is
-   * the weight headings take, `font-(--font-weight-heading)`, as a CSS font weight. */
+   * the weight headings and titles take, `font-(--font-weight-heading)`, as a CSS font weight. The two letter spacings
+   * are the only ones a component sets in place of its text size's own, as CSS: `headingTracking`, a heading's,
+   * `tracking-heading`, and `capsTracking`, that of small text set apart in capitals, such as an eyebrow or a menu's
+   * shortcut, `tracking-caps`. Tailwind's own tracking utilities are removed. */
   readonly fonts: {
     readonly sans: string;
     readonly mono: string;
     readonly num: string;
     readonly display: string;
     readonly headingWeight: string;
+    readonly headingTracking: string;
+    readonly capsTracking: string;
   };
   /** The type scale. */
   readonly type: Readonly<Record<TypeStep, TypeSize>>;

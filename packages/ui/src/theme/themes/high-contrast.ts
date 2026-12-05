@@ -129,13 +129,17 @@ const theme = defineTheme({
   /** Both faces are bundled with `@basis/ui`, so text renders alike on every desktop. `num` is the sans face with
    * tabular figures as its default, for text a canvas draws, such as parallax's grids and axes: a canvas's font cannot
    * ask for `tabular-nums`, so `--font-num` names a face that has them on. The DOM's numbers keep the sans stack and
-   * ask with `tabular-nums`. `display`, the headings' face, is the sans: headings here take no face of their own. */
+   * ask with `tabular-nums`. `display`, the headings' face, is the sans: headings here take no face of their own.
+   * Headings are tracked tighter than their size, as Tailwind's `tracking-tight`, and small capitals wider, as its
+   * `tracking-widest`. */
   fonts: {
     mono: '"JetBrains Mono Variable", ui-monospace, monospace',
     num: '"Inter Tabular", "Inter Variable", ui-sans-serif, system-ui, sans-serif',
     sans: '"Inter Variable", ui-sans-serif, system-ui, sans-serif',
     display: '"Inter Variable", ui-sans-serif, system-ui, sans-serif',
     headingWeight: "600",
+    headingTracking: "-0.025em",
+    capsTracking: "0.1em",
   },
   hues: {
     /** Amber's solid is amber, with dark text on it, as the default's; its text is a deep orange. */

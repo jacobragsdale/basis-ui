@@ -428,7 +428,7 @@ every shipped theme into the one stylesheet, `theme.css`, whose committed copy a
 produce. The inputs are each hue's angle, chroma and curve (each step's lightness in both modes and its share of the
 chroma, so a bright hue need not sit at a dark one's lightness), the neutral's tint, the step each surface takes in each
 mode (the elevation steps), the pressed primary, the veil's alpha, `gain` and `loss`, the chart palettes (categorical,
-sequential and diverging), the fonts for text, code, numbers and headings with the headings' weight, the type scale with each step's tracking, the radius and its multiples, the
+sequential and diverging), the fonts for text, code, numbers and headings with the headings' weight and letter spacing, and the letter spacing of small capitals, the type scale with each step's tracking, the radius and its multiples, the
 spacing unit, the control lengths and the table row heights of each density, the two shadows in each mode, the focus ring and the durations.
 Which ramp step each token takes, the step's job, is the library's, the same in every theme; so are WCAG 2.2's target
 size, the stacking order, the pill's radius, the bundled faces, and reduced motion, which stops every transition in
@@ -530,8 +530,15 @@ theme.
    JetBrains Mono for code, until the firm's fonts replace them. Inter is bundled with its optical size axis (step
    8.1, 2026-11-28), so a heading at 24 pixels and up takes Inter's display cut, tighter and finer, with no face of
    its own to name, and each step of the type scale takes Inter's own tracking, open below 12 pixels and tighter as the
-   size grows. A canvas's font cannot ask for tabular figures, so
-   `--font-num` names Inter declared again with them on, which parallax's canvases draw in.
+   size grows. A heading takes the theme's `tracking-heading` in its size's place, and small text set apart in capitals,
+   an eyebrow or a menu's shortcut, `tracking-caps`: -0.025em and 0.1em in every shipped theme, Tailwind's
+   `tracking-tight` and `tracking-widest`, which the components wrote until step 9.8 (2026-12-04) made them inputs. They
+   are the only letter spacings a component sets: the theme removes Tailwind's, so a `tracking-*` class is unknown,
+   and `basis/theme-classes` refuses one in app code, sending a heading to its Typography component. The titles that
+   are headings in all but their element, a card's, a dialog's, an alert dialog's, a sheet's, a drawer's, a popover's,
+   an empty state's and a section's, take the headings' face and weight, as do the figures of `StatCard` and
+   `MetricStrip`. A canvas's font cannot ask for tabular figures, so `--font-num` names Inter declared again with them
+   on, which parallax's canvases draw in.
 
 The user chooses a mode (system, light or dark), a density (compact, the default by the maintainer's choice of
 2026-11-07, or comfortable), a motion (full, the default, or reduced), and a theme (step 6.5.5, 2026-11-09). Reduced

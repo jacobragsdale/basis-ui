@@ -150,13 +150,15 @@ function scales(theme: ThemeInputs): string {
   const colourMappings = Object.keys(tokensOf(theme))
     .map((name) => `  --color-${name}: var(--${name});`)
     .join("\n");
-  return `/* Only the theme's own values exist: Tailwind's palette, its blur utilities and most of its shadows are removed, so a
-   class that uses them is an unknown class and fails the lint. Citrix desktops draw on the CPU, where blur is slow.
-   Each scale is named for its use: \`duration-popup\` and \`duration-panel\`, \`z-raised\`, \`z-popup\` and \`z-notice\`,
-   \`rounded-pill\` and \`opacity-disabled\`. */
+  return `/* Only the theme's own values exist: Tailwind's palette, its blur utilities, most of its shadows and its letter
+   spacings are removed, so a class that uses them is an unknown class and fails the lint. Citrix desktops draw on the
+   CPU, where blur is slow, and a text size's letter spacing is the theme's, with \`tracking-heading\` and
+   \`tracking-caps\` the only others. Each scale is named for its use: \`duration-popup\` and \`duration-panel\`,
+   \`z-raised\`, \`z-popup\` and \`z-notice\`, \`rounded-pill\` and \`opacity-disabled\`. */
 @theme {
   --color-*: initial;
   --blur-*: initial;
+  --tracking-*: initial;
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;

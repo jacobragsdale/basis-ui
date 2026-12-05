@@ -9,6 +9,18 @@ anything of an app.
 
 ## Unreleased
 
+- Letter spacing is the theme's: Tailwind's `tracking-*` utilities are removed, so `tracking-tight` and its kind are
+  unknown classes, and `basis/theme-classes` refuses a `tracking-*` class on a plain element with an `ERROR` line.
+  Headings take the theme's `tracking-heading`, and an eyebrow and a menu's shortcut `tracking-caps`, -0.025em and
+  0.1em in every shipped theme, as before.
+  What to do: drop each `tracking-*` class the lint names; for a heading or a label in capitals, use `TypographyH1` to
+  `TypographyH4` or `TypographyEyebrow`, whose spacing is the theme's.
+
+- The titles of `Card`, `Dialog`, `AlertDialog`, `Sheet`, `Drawer`, `Popover` and `Empty`, and the figures of
+  `StatCard` and `MetricStrip`, take the theme's heading weight, `--font-weight-heading`, and the titles its heading
+  face, as `TypographyH1` to `TypographyH4` and `SectionHeader` do. In every shipped theme that is Inter at 600, so a
+  dialog's, a sheet's, a drawer's, a popover's and an empty state's title are a step bolder than their 500 before.
+
 - A route's test from `checkRoutes` fails on a request that only orval's generated handlers answered, since their
   made-up data proves nothing about the page, with an `ERROR` line that names the `vp run fixtures new OPERATION` to
   run. `vp dev`'s fixture mode still answers from them.

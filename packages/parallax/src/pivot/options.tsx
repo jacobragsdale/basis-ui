@@ -117,7 +117,7 @@ function TopN({ layout, onChange }: OptionsProps): ReactNode {
 function Options({ layout, onChange }: OptionsProps): ReactNode {
   return (
     <section aria-label="Options" className="flex flex-col gap-1.5">
-      <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Options</h3>
+      <h3 className="text-xs font-medium tracking-caps text-muted-foreground uppercase">Options</h3>
       <OpenLevels layout={layout} onChange={onChange} />
       <TopN layout={layout} onChange={onChange} />
     </section>

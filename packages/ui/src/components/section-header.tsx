@@ -59,7 +59,7 @@ function SectionHeader({
     >
       <div className="flex min-w-0 flex-col gap-0.5">
         <div className="flex items-baseline gap-2">
-          <Heading className="min-w-0 font-display text-base font-(--font-weight-heading) tracking-tight">
+          <Heading className="min-w-0 font-display text-base font-(--font-weight-heading) tracking-heading">
             {title}
           </Heading>
           {count === undefined ? null : (

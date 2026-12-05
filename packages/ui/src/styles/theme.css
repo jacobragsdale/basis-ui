@@ -347,6 +347,8 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-weight-heading: 600;
+  --tracking-heading: -0.025em;
+  --tracking-caps: 0.1em;
   --default-transition-duration: 120ms;
   --transition-duration-popup: 100ms;
   --transition-duration-panel: 150ms;
@@ -647,6 +649,8 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-weight-heading: 600;
+  --tracking-heading: -0.025em;
+  --tracking-caps: 0.1em;
   --default-transition-duration: 120ms;
   --transition-duration-popup: 100ms;
   --transition-duration-panel: 150ms;
@@ -911,13 +915,15 @@
   --table-row-relaxed-height: 2.75rem;
 }
 
-/* Only the theme's own values exist: Tailwind's palette, its blur utilities and most of its shadows are removed, so a
-   class that uses them is an unknown class and fails the lint. Citrix desktops draw on the CPU, where blur is slow.
-   Each scale is named for its use: `duration-popup` and `duration-panel`, `z-raised`, `z-popup` and `z-notice`,
-   `rounded-pill` and `opacity-disabled`. */
+/* Only the theme's own values exist: Tailwind's palette, its blur utilities, most of its shadows and its letter
+   spacings are removed, so a class that uses them is an unknown class and fails the lint. Citrix desktops draw on the
+   CPU, where blur is slow, and a text size's letter spacing is the theme's, with `tracking-heading` and
+   `tracking-caps` the only others. Each scale is named for its use: `duration-popup` and `duration-panel`,
+   `z-raised`, `z-popup` and `z-notice`, `rounded-pill` and `opacity-disabled`. */
 @theme {
   --color-*: initial;
   --blur-*: initial;
+  --tracking-*: initial;
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
@@ -955,6 +961,8 @@
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --font-display: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
   --font-weight-heading: 600;
+  --tracking-heading: -0.025em;
+  --tracking-caps: 0.1em;
   --default-transition-duration: 120ms;
   --transition-duration-popup: 100ms;
   --transition-duration-panel: 150ms;

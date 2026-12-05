@@ -200,7 +200,7 @@ describe("the theme under Tailwind", () => {
     }
   });
 
-  test("Tailwind's palette, blur and large shadows are gone, so their classes generate nothing", async () => {
+  test("Tailwind's palette, blur, large shadows and letter spacings are gone, so their classes generate nothing", async () => {
     const removed = [
       "bg-pink-500",
       "text-white",
@@ -209,6 +209,9 @@ describe("the theme under Tailwind", () => {
       "backdrop-blur-md",
       "shadow-lg",
       "rounded-3xl",
+      "tracking-tight",
+      "tracking-wide",
+      "tracking-widest",
     ];
     const css = await build(removed);
     for (const name of removed) {
@@ -231,10 +234,21 @@ describe("the theme under Tailwind", () => {
       "z-popup",
       "z-notice",
       "opacity-disabled",
+      "tracking-heading",
+      "tracking-caps",
     ];
     const css = await build(kept);
     for (const name of kept) {
       expect(css, name).toContain(`.${name} {`);
+    }
+  });
+
+  test("a heading's letter spacing is the theme's, -0.025em in every shipped theme as tracking-tight was", async () => {
+    const css = await build(["tracking-heading"]);
+    expect(css).toContain("letter-spacing: var(--tracking-heading);");
+    for (const theme of themes) {
+      expect(theme.fonts.headingTracking, theme.name).toBe("-0.025em");
+      expect(theme.fonts.capsTracking, theme.name).toBe("0.1em");
     }
   });
 

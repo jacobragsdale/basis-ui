@@ -71,7 +71,7 @@ function CardTitle({ className, ...props }: ComponentProps<"div">): ReactElement
   return (
     <div
       data-slot="card-title"
-      className={cn("text-sm leading-snug font-semibold", className)}
+      className={cn("font-display text-sm leading-snug font-(--font-weight-heading)", className)}
       {...props}
     />
   );

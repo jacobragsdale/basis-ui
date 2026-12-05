@@ -9,9 +9,11 @@
  * with `className`, as it places any component.
  *
  * Headings take the theme's heading face, `font-display`, at its heading weight, `font-(--font-weight-heading)`,
- * written so because `cn` would read a `font-heading` as a second face and drop the first. Every shipped theme sets
- * them to its sans at 600; they are inputs so that a theme, such as the firm's brand, can give headings a face and a
- * weight of their own. `TypographyEyebrow` is the small label over a title. */
+ * written so because `cn` would read a `font-heading` as a second face and drop the first, and its letter spacing,
+ * `tracking-heading`. Every shipped theme sets them to its sans at 600, tracked as Tailwind's `tracking-tight`; they
+ * are inputs so that a theme, such as the firm's brand, can give headings a face, a weight and a spacing of their own.
+ * Card, dialog and the other titles take the same face and weight. `TypographyEyebrow` is the small label over a
+ * title, in capitals at the theme's `tracking-caps`. */
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
@@ -45,7 +47,7 @@ function TypographyH1({
     props: mergeProps<"h1">(
       {
         className: cn(
-          "scroll-m-20 font-display text-2xl font-(--font-weight-heading) tracking-tight text-balance",
+          "scroll-m-20 font-display text-2xl font-(--font-weight-heading) tracking-heading text-balance",
           className,
         ),
       },
@@ -67,7 +69,7 @@ function TypographyH2({
     props: mergeProps<"h2">(
       {
         className: cn(
-          "scroll-m-20 border-b pb-2 font-display text-xl font-(--font-weight-heading) tracking-tight",
+          "scroll-m-20 border-b pb-2 font-display text-xl font-(--font-weight-heading) tracking-heading",
           className,
         ),
       },
@@ -89,7 +91,7 @@ function TypographyH3({
     props: mergeProps<"h3">(
       {
         className: cn(
-          "scroll-m-20 font-display text-lg font-(--font-weight-heading) tracking-tight",
+          "scroll-m-20 font-display text-lg font-(--font-weight-heading) tracking-heading",
           className,
         ),
       },
@@ -111,7 +113,7 @@ function TypographyH4({
     props: mergeProps<"h4">(
       {
         className: cn(
-          "scroll-m-20 font-display text-base font-(--font-weight-heading) tracking-tight",
+          "scroll-m-20 font-display text-base font-(--font-weight-heading) tracking-heading",
           className,
         ),
       },
@@ -134,7 +136,7 @@ function TypographyEyebrow({
     props: mergeProps<"p">(
       {
         className: cn(
-          "text-xs font-medium tracking-widest text-muted-foreground uppercase",
+          "text-xs font-medium tracking-caps text-muted-foreground uppercase",
           className,
         ),
       },

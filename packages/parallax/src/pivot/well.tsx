@@ -171,7 +171,7 @@ function Well(props: WellProps): ReactNode {
   };
   return (
     <section className="flex flex-col gap-1">
-      <h3 className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{title}</h3>
+      <h3 className="text-xs font-medium tracking-caps text-muted-foreground uppercase">{title}</h3>
       <DragList
         label={title}
         ordered

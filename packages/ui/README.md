@@ -1151,7 +1151,8 @@ and `shadow-md`.
 On a plain element, and on an app's own components, `basis/theme-classes` refuses what would step outside the theme:
 a `dark:` variant, since every token follows the mode; `!` for `!important`; a selector variant such as `[&>*]:`, which
 styles elements no check sees; a filter such as `grayscale` or `brightness-50`; `black` and `white`, which are
-`foreground` and `background`; and a class built from a template string, which no check can read. `cn` from
+`foreground` and `background`; a letter spacing, `tracking-*`, which the theme gives each text size and heading; and a
+class built from a template string, which no check can read. `cn` from
 `@basis/ui` chooses between whole classes, as `cn("tabular-nums", pnl < 0 && "text-loss")`. The rule follows a
 `className` to where the file writes its classes, a constant, an object of classes looked up by a key, such as a
 status's, or what a helper of the file returns, and reports a class there; classes from another module or from a
@@ -1160,8 +1161,11 @@ function's result are refused, since no check can read them, so write them in th
 Text takes its look from the Typography components (`TypographyH1` to `TypographyH4`, `TypographyP`, `TypographyLead`,
 `TypographyMuted`, `TypographyInlineCode` and `TypographyList`), never from classes on a plain element. `render`
 changes a heading's level and keeps its look, as in `<TypographyH2 render={<h3>Risk</h3>} />`. Headings take the
-theme's heading face and weight, `font-display` and `font-(--font-weight-heading)`, the sans at 600 in every shipped
-theme. `TypographyEyebrow` is the small label over a title, such as its desk or its kind. In a `Table`, a column
+theme's heading face, weight and letter spacing, `font-display`, `font-(--font-weight-heading)` and `tracking-heading`,
+the sans at 600, tracked at -0.025em, in every shipped theme; the titles of `Card`, `Dialog`, `AlertDialog`, `Sheet`,
+`Drawer`, `Popover` and `Empty`, and `StatCard`'s figure, take the same face and weight, so a theme that gives headings
+a look of its own gives it to them. `TypographyEyebrow` is the small label over a title, such as its desk or its kind,
+in capitals at the theme's `tracking-caps`. In a `Table`, a column
 of numbers takes `variant="numeric"` on its `TableHead` and each `TableCell`, which aligns it right in tabular figures.
 
 ## Building a form

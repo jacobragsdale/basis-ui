@@ -21,7 +21,7 @@ function CommandShortcut({ className, ...props }: ComponentProps<"span">): React
     <span
       data-slot="command-shortcut"
       className={cn(
-        "ml-auto text-xs tracking-widest text-muted-foreground group-data-highlighted/command-item:text-accent-foreground",
+        "ml-auto text-xs tracking-caps text-muted-foreground group-data-highlighted/command-item:text-accent-foreground",
         className,
       )}
       {...props}

@@ -134,7 +134,10 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props): ReactE
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
-      className={cn("text-base font-medium text-foreground", className)}
+      className={cn(
+        "font-display text-base font-(--font-weight-heading) text-foreground",
+        className,
+      )}
       {...props}
     />
   );
