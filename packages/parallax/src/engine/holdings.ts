@@ -61,6 +61,8 @@ class Holdings {
   readonly #loading = new Map<string, Pending>();
   /** Who hears each load's progress, by the load's id. */
   readonly #listeners = new Map<number, ProgressListener>();
+  /** Each load's id, once it has one, so that an unload of its dataset stops hearing its progress. */
+  readonly #ids = new WeakMap<Job, number>();
   /** Each dataset's loads not yet answered, which an unload of it drops. */
   readonly #jobs = new Map<string, Set<Job>>();
   /** Loads whose dataset was unloaded before they were answered. */
@@ -130,7 +132,8 @@ class Holdings {
     try {
       return await done;
     } catch (error: unknown) {
-      if (job.heldByShowing()) {
+      // Unless it was unloaded, when what is held now is a later load's.
+      if (job.heldByShowing() && !this.#dropped.has(job)) {
         this.#held.delete(dataset);
       }
       throw error;
@@ -165,9 +168,14 @@ class Holdings {
     this.#held.add(job.dataset);
   }
 
-  /** Lets `hear` hear the progress of load `id`. */
-  public listen(id: number, hear: ProgressListener): void {
-    this.#listeners.set(id, hear);
+  /** Lets `job` hear the progress of its load, `id`, unless its dataset was unloaded: an unloaded load holds nothing,
+   * whatever progress the worker still reports for it. */
+  public listen(id: number, job: Job): void {
+    if (this.#dropped.has(job)) {
+      return;
+    }
+    this.#ids.set(job, id);
+    this.#listeners.set(id, job.hear);
   }
 
   /** Hands a load's progress to whoever hears it. */
@@ -186,6 +194,10 @@ class Holdings {
     this.#loading.delete(dataset);
     for (const job of this.#jobs.get(dataset) ?? []) {
       this.#dropped.add(job);
+      const id = this.#ids.get(job);
+      if (id !== undefined) {
+        this.#listeners.delete(id);
+      }
     }
     this.#jobs.delete(dataset);
   }

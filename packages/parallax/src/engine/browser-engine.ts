@@ -24,7 +24,7 @@ import { Restarts } from "./restarts.ts";
 import type { RestartListener } from "./restarts.ts";
 import { checkArrival, spawn } from "./running.ts";
 import type { Running } from "./running.ts";
-import { checkBytes, checkResponse, streamBody } from "./stream.ts";
+import { checkBytes, checkResponse, postingTo, streamBody } from "./stream.ts";
 
 /** The worker-hosted engine and its connection. */
 class BrowserEngine {
@@ -175,7 +175,7 @@ class BrowserEngine {
     const transfer = fields.bytes === null ? [] : [fields.bytes];
     const answer = this.#request((id) => {
       loadId = id;
-      this.#holdings.listen(id, job.hear);
+      this.#holdings.listen(id, job);
       return loadRequest(job, { ...fields, id });
     }, transfer);
     // A load that never reached the worker, or that it failed, has no more progress to hear.
@@ -200,9 +200,7 @@ class BrowserEngine {
       return this.#send(job, new ArrayBuffer(0));
     }
     const { answer, id } = this.#ask(job, { bytes: null, expectedBytes });
-    const post = (message: ToWorker, transfer: Transferable[]): void => {
-      this.#running.worker.postMessage(message, { transfer });
-    };
+    const post = postingTo(this.#running.worker, () => this.#running.worker);
     // The answer may come first, as a refusal; a body that fails tells the worker, which answers with the reason.
     const pipe = { answer, dataset: job.dataset, id, mostBytes, post, signal: job.signal };
     streamBody(response.body, pipe).catch(() => null);

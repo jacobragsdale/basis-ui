@@ -7,6 +7,7 @@
 import { streamedTooManyBytes, tooManyBytes } from "./limits.ts";
 import { cancelled } from "./running.ts";
 import type { ToWorker } from "./messages.ts";
+import type { WorkerPort } from "./port.ts";
 
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -149,6 +150,19 @@ function readerOf(
   }
 }
 
+/** Posts to `worker`, the one a load was asked of, while it is still the `running` one: a chunk that arrives once it
+ * has been replaced belongs to no load in the worker that replaced it. */
+function postingTo(
+  worker: WorkerPort,
+  running: () => WorkerPort,
+): (message: ToWorker, transfer: Transferable[]) => void {
+  return (message, transfer) => {
+    if (running() === worker) {
+      worker.postMessage(message, { transfer });
+    }
+  };
+}
+
 /** Posts a load's body to the worker chunk by chunk as it arrives, then says that it ended, or why it failed on its
  * way. Once the worker has answered, as when it refused the rows so far, the body is cancelled and the rest is not
  * read. */
@@ -171,5 +185,5 @@ async function streamBody(body: ReadableStream<Uint8Array>, pipe: Pipe): Promise
   await watching;
 }
 
-export { checkBytes, checkResponse, contentLength, streamBody };
+export { checkBytes, checkResponse, contentLength, postingTo, streamBody };
 export type { Pipe };
