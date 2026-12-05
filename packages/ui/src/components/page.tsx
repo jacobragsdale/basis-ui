@@ -37,7 +37,8 @@ interface PageProps {
 }
 
 /** The page's header: the eyebrow, the title and its facts, the description, the actions, and the tabs along its
- * foot. */
+ * foot. AppShell moves the focus to the title when the page is shown after another, so the heading takes the focus
+ * from script, and shows its ring only to the keyboard. */
 function PageHeader({
   titleId,
   title,
@@ -57,7 +58,11 @@ function PageHeader({
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         {eyebrow === undefined ? null : <TypographyEyebrow>{eyebrow}</TypographyEyebrow>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 id={titleId} className="font-display text-2xl font-(--font-weight-heading)">
+          <h1
+            id={titleId}
+            tabIndex={-1}
+            className="font-display text-2xl font-(--font-weight-heading) outline-none focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+          >
             {title}
           </h1>
           {meta === undefined ? null : (

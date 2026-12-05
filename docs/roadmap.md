@@ -933,7 +933,16 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `test-node` build `@basis/ui` first. Built on 2026-12-04. Not yet: Vitest's reporter for an agent, `minimal`,
    prints a passing test's console only when it fails, so an agent sees the `WARNING` lines only with
    `--reporter=default`; and the showcase's route tests still need its generated data, which needs Rust.
-3. **9.6 Types an agent cannot get wrong.** A form field takes only a field that can hold what its control writes,
+3. **9.3 Keyboard and screen reader in the shell.** `AppShell`'s "Skip to content" as Tab's first stop, and a change
+   of pathname that moves the focus to the new page's heading, or its main region, and speaks the title once in a
+   polite live region, past a page that suspends and never from an open dialog; the sidebar `inert` while it is off
+   the canvas; `MasterDetailList` one stop for Tab; `Tree`'s rows' `aria-posinset` and `aria-setsize`; the date grid's
+   and `MonthPicker`'s step buttons focusable when disabled; and shortcut layers, by which a shortcut declared inside
+   a dialog's, alert dialog's, sheet's or drawer's content runs while it is in front and the page's wait. Built on
+   2026-12-04. Not yet: the table's page steps and `FileImport`'s, which step 9.5 makes focusable when disabled;
+   the `?` overlay opened from inside a dialog, which `?`, the app's own key, cannot be while one is open; and a
+   preference that turns the single-key shortcuts off, the maintainer's to decide.
+4. **9.6 Types an agent cannot get wrong.** A form field takes only a field that can hold what its control writes,
    `FieldBinding`, so `FormTextField` on an enum's field and `FormAmountField` on a `z.number()` one no longer compile,
    and no cast or suppression is left in the bindings. `RadioGroup`, `Tabs`, `Slider`, `ToggleGroup` and the menus'
    radio groups take one value type, as `Select` does. `filterRows`' fields are typed by their filter's kind.

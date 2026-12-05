@@ -115,7 +115,9 @@ interface MonthStepProps {
 }
 
 /** A button that shows another month, or year, focusing the same day there; disabled when that month lies wholly
- * outside the field's dates. Focus stays on the button, as the pattern has it. */
+ * outside the field's dates. Focus stays on the button, as the pattern has it, and on the button once it disables
+ * itself at the field's limit, which `focusableWhenDisabled` keeps focusable, marked `aria-disabled`: a disabled
+ * button would drop the focus out of the popover's dialog. */
 function MonthStep({ label, to, grid, children }: MonthStepProps): ReactElement {
   const { max, min } = grid.rules;
   return (
@@ -124,6 +126,7 @@ function MonthStep({ label, to, grid, children }: MonthStepProps): ReactElement 
       size="icon-sm"
       aria-label={label}
       disabled={!monthInRange(to, min, max)}
+      focusableWhenDisabled
       onClick={() => {
         grid.onFocusedChange(clampDate(to, min, max));
       }}

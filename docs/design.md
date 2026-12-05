@@ -361,7 +361,12 @@ The firm's own components cover what shadcn does not:
   registry with a `?` overlay, and one tooltip delay. `AppShell` takes slots for its header and the sidebar's header
   and footer, so an app adds its own parts without leaving the shell, and each page is a `Page`, a header of its title
   and actions over content that scrolls or fills the window, as a grid needs. Shortcuts have scopes: the page shown
-  is one, so its keys are its own and win over the app's. Two shortcuts that take the same keys in one scope are a
+  is one, so its keys are its own and win over the app's. They also have layers: a dialog's or a sheet's content is
+  one, whose keys run while it is in front, the page's waiting behind it, so a ticket's `mod+s` books the ticket and
+  no app's author marks anything to make it so. For the keyboard and a screen reader, Tab's first stop is a skip link
+  to the main region; a change of page, but not of its search parameters, moves the focus to the new page's heading
+  and speaks its title, as a screen reader hears nothing of a page that changes under it; and the sidebar slid off
+  the canvas is `inert`, out of the tab order with its panel (step 9.3, 2026-12-04). Two shortcuts that take the same keys in one scope are a
   conflict, logged as an `ERROR` line with its fix rather than thrown, since the two often meet only in some state of
   a page and a throw would take the page down for its users. The same error toast raised again within 10 seconds,
   while it is open, counts on it rather than stacking. A page's saved views are `SavedViews`, a menu that applies,

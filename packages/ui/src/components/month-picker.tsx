@@ -60,7 +60,8 @@ interface MonthGridProps {
   readonly gridId: string;
 }
 
-/** The year shown, between the buttons to the year before and after it. */
+/** The year shown, between the buttons to the year before and after it, which stay focusable once disabled at a
+ * bound, so the focus that pressed one stays on it rather than dropping out of the popover. */
 function YearHeader({
   focused,
   onFocusedChange,
@@ -73,6 +74,7 @@ function YearHeader({
         size="icon-sm"
         aria-label="Previous year"
         disabled={!yearWithin(focused.year - 1, bounds)}
+        focusableWhenDisabled
         onClick={() => {
           onFocusedChange(clamped(focused.subtract({ years: 1 }), bounds));
         }}
@@ -87,6 +89,7 @@ function YearHeader({
         size="icon-sm"
         aria-label="Next year"
         disabled={!yearWithin(focused.year + 1, bounds)}
+        focusableWhenDisabled
         onClick={() => {
           onFocusedChange(clamped(focused.add({ years: 1 }), bounds));
         }}

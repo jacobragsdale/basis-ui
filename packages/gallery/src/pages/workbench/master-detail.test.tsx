@@ -12,6 +12,7 @@ type Router = ReturnType<typeof blotterRouter>;
 
 const list = page.getByRole("region", { name: "Trades" });
 const detail = page.getByRole("region", { name: "Trade details" });
+const resizeHandle = page.getByRole("separator", { name: "Resize the trade list" });
 
 /** The blotter, opened with `selected`, once its list is up, and its router. */
 async function openBlotter(search = ""): Promise<Router> {
@@ -118,12 +119,40 @@ describe("MasterDetail", () => {
     probe.remove();
     expect(getComputedStyle(selected).backgroundColor).toBe(selection);
     inCompact(() => {
-      expect(
-        list
-          .getByRole("button")
-          .all()
-          .every((each) => isTarget(each.element())),
-      ).toBe(true);
+      const items = list.getByRole("button").all();
+      expect([items.length, items.every((each) => isTarget(each.element()))]).toStrictEqual([
+        3,
+        true,
+      ]);
     });
+  });
+});
+
+describe("MasterDetailList, for Tab", () => {
+  test("is one stop for Tab, the first item while none is selected", async () => {
+    await openBlotter();
+    item("T-1001").element().focus();
+    await userEvent.tab();
+    await expect.element(resizeHandle).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    await expect.element(item("T-1001")).toHaveFocus();
+  });
+
+  test("is one stop for Tab, the selected item", async () => {
+    await openBlotter("?selected=T-1002");
+    resizeHandle.element().focus();
+    await userEvent.tab({ shift: true });
+    await expect.element(item("T-1002")).toHaveFocus();
+    await userEvent.tab({ shift: true });
+    expect(list.element().contains(document.activeElement)).toBe(false);
+  });
+
+  test("moves its one stop for Tab to the item selected", async () => {
+    await openBlotter("?selected=T-1002");
+    await item("T-1003").click();
+    await expect.element(item("T-1003")).toHaveAttribute("aria-current", "true");
+    resizeHandle.element().focus();
+    await userEvent.tab({ shift: true });
+    await expect.element(item("T-1003")).toHaveFocus();
   });
 });

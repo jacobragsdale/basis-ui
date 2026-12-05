@@ -12,6 +12,8 @@
  *   sheet-variants.ts, in the sidebar's colours: shadcn's colour classes on SheetContent would fail `no-restyle`.
  * - SidebarInset takes `render`, as its other parts do, so a page that has its own `<main>` can make it a `<div>`.
  * - The fixed panel's top and bottom size it, without shadcn's `h-svh`, so AppShell's row below its banner holds it.
+ * - Slid off the canvas, the panel is `inert`, so Tab and a screen reader pass over what the eye cannot see; shadcn
+ *   only moves it. Its rail goes with it, and the trigger and Ctrl+B bring it back. Folded to its icons, it stays.
  * - Right-to-left support is left out, as @basis/ui does throughout. */
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
@@ -154,6 +156,7 @@ function SidebarDesktop({
       <div
         data-slot="sidebar-container"
         data-side={side}
+        inert={state === "collapsed" && collapsible === "offcanvas"}
         className={cn(
           "fixed inset-y-0 z-raised hidden w-(--sidebar-width) transition-all duration-panel ease-out group-data-[collapsible=icon]:w-(--sidebar-width-icon) data-[side=left]:left-0 data-[side=left]:group-data-[collapsible=offcanvas]:-translate-x-full data-[side=right]:right-0 data-[side=right]:group-data-[collapsible=offcanvas]:translate-x-full md:flex",
           framed

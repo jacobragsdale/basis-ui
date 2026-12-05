@@ -16,12 +16,13 @@ import { Kbd, KbdGroup } from "./kbd.tsx";
 import {
   ShortcutContext,
   ShortcutScopeContext,
+  answering,
   conflictLine,
   conflictOf,
+  frontDialog,
+  inFront,
   keyLabels,
   matchesKeys,
-  behindModal,
-  normalKeys,
   plainKeys,
   typedIntoField,
   useShortcut,
@@ -53,9 +54,10 @@ function useRegistry(): ShortcutRegistry {
   );
 }
 
-/** Runs the shortcut each key press names, the innermost scope's, once however long the key is held, and none for a
- * key something on the page already handled or while a modal dialog is open; one without a modifier waits while the
- * user types into a field, or while a control that takes keys has focus. */
+/** Runs the shortcut each key press names, the innermost scope's of the front layer, once however long the key is
+ * held, and none for a key something on the page already handled: the page's while no dialog is open, the front
+ * dialog's while one is, so the page's `mod+s` never saves behind a dialog the user is working in. One without a
+ * modifier waits while the user types into a field, or while a control that takes keys has focus. */
 function useKeyListener(registry: ShortcutRegistry): void {
   useEffect(() => {
     const listener = (event: KeyboardEvent): void => {
@@ -63,12 +65,11 @@ function useKeyListener(registry: ShortcutRegistry): void {
       if (event.repeat || event.defaultPrevented) {
         return;
       }
-      const shortcut = winner(registry.list().filter(({ keys }) => matchesKeys(keys, event)));
-      if (
-        shortcut === undefined ||
-        behindModal(event) ||
-        (plainKeys(shortcut.keys) && typedIntoField(event))
-      ) {
+      const front = frontDialog(document);
+      const shortcut = winner(
+        registry.list().filter((each) => matchesKeys(each.keys, event) && inFront(each, front)),
+      );
+      if (shortcut === undefined || (plainKeys(shortcut.keys) && typedIntoField(event, shortcut))) {
         return;
       }
       event.preventDefault();
@@ -81,20 +82,13 @@ function useKeyListener(registry: ShortcutRegistry): void {
   }, [registry]);
 }
 
-/** The shortcuts a key press can run: for each keys, the one the listener picks. */
-function answering(shortcuts: readonly ScopedShortcut[]): readonly ScopedShortcut[] {
-  const byKeys = Map.groupBy(shortcuts, ({ keys }) => normalKeys(keys));
-  return [...byKeys.values()].flatMap((taking) => {
-    const runs = winner(taking);
-    return runs === undefined ? [] : [runs];
-  });
-}
-
-/** The answering shortcuts by scope, the innermost scope first and the whole app's last. */
+/** The shortcuts that answer with nothing in front of the page, by scope, the innermost scope first and the whole
+ * app's last. `?` is the app's own key, so the overlay opens only from the page, and lists what runs there: a dialog's
+ * shortcuts, which run only in front of it, are left out. */
 function byScope(
   shortcuts: readonly ScopedShortcut[],
 ): readonly (readonly [ShortcutScopeValue | null, readonly ScopedShortcut[]])[] {
-  const groups = [...Map.groupBy(answering(shortcuts), ({ scope }) => scope).entries()];
+  const groups = [...Map.groupBy(answering(shortcuts, null), ({ scope }) => scope).entries()];
   return groups.toSorted(([one], [other]) => (other?.depth ?? 0) - (one?.depth ?? 0));
 }
 
@@ -219,7 +213,10 @@ function ShortcutScope({
   readonly children?: ReactNode;
 }): ReactElement {
   const outer = use(ShortcutScopeContext);
-  const scope = useMemo(() => ({ depth: (outer?.depth ?? 0) + 1, name }), [outer, name]);
+  const scope = useMemo(
+    () => ({ depth: (outer?.depth ?? 0) + 1, layer: outer?.layer ?? null, name }),
+    [outer, name],
+  );
   return <ShortcutScopeContext value={scope}>{children}</ShortcutScopeContext>;
 }
 

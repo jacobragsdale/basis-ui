@@ -1131,7 +1131,8 @@ const [density, setDensity] = useState<Density>("comfortable");
 `Tree` chooses a node of a hierarchy, such as a book under its desk: its `nodes` are `TreeNode`s, each a value unique
 in the tree, its words and its children. It is the WAI-ARIA tree view: Up and Down move a row, Home and End to the
 ends, Right expands a branch or moves into it, Left collapses it or moves to its parent, and Enter or Space chooses;
-`selectable="leaves"` makes a branch expand where a leaf is chosen. `TreeSelect` is the same tree in a popover from a
+`selectable="leaves"` makes a branch expand where a leaf is chosen. A screen reader hears where each row sits among
+its parent's children, as "2 of 5", from its `aria-posinset` and `aria-setsize`. `TreeSelect` is the same tree in a popover from a
 button that shows the chosen node's path, "Credit / Investment grade / Financials", for a form; it opens on the chosen
 node with the branches above it expanded, and choosing closes it.
 
@@ -1382,9 +1383,19 @@ padded column, as before.
 - **The palette's commands.** A command is found by its label or its `keywords`, listed under its `group` ("Commands"
   unless set) with its `icon`, and its `shortcut`, such as `mod+shift+r`, shows beside it, is listed by `?`, and runs
   it with the palette closed. A page is found by its title or its group.
+- **The keyboard and a screen reader.** Tab's first stop is "Skip to content", hidden until it has the focus, which
+  moves the focus to the main region, past the sidebar and the header. When the pathname changes, the focus moves to
+  the new page's heading, its `Page`'s title, or to the main region on a page with no level-1 heading, and the title
+  is spoken once in a polite live region. A page that suspends for its data takes the focus on its heading once it
+  renders. The first page shown, a change of the search parameters or the hash alone, such as a filter or a
+  selection, and a dialog that is open keep the focus where it is. Slid off the canvas, the sidebar leaves the tab
+  order and the accessibility tree; folded to its icons, it stays in both.
 - **Shortcuts and scopes.** The page shown sits in a `ShortcutScope` named by its title, so a shortcut a page's
   component declares is the page's: it goes when the page does, `?` lists it under the page's title, and it wins over
-  the app's for the same keys. `<ShortcutScope name="Quotes">` gives a part of a page keys of its own the same way. Two
+  the app's for the same keys. A shortcut declared by a component inside a `DialogContent`, `AlertDialogContent`,
+  `SheetContent` or `DrawerContent` is the dialog's: it runs while that dialog is the one in front, and the page's,
+  and those of a dialog behind it, wait, so a dialog and its page may take the same keys, such as `mod+s`, without a
+  conflict. `?` lists what runs on the page, not a dialog's. `<ShortcutScope name="Quotes">` gives a part of a page keys of its own the same way. Two
   shortcuts that take the same keys in the same scope, or in two as deep, conflict: the first declared runs, and the
   second logs one line to the console, such as `ERROR two shortcuts take r on Trades: "Refresh the positions" runs
   and "Refresh the trades" never does. Give one of them other keys.` It is logged, not thrown, so a conflict between
@@ -1397,8 +1408,10 @@ padded column, as before.
   name needs `shift` when it is pressed with it; a symbol is the character the press makes, so `?` takes the Shift it
   needs, and `shift+1` is the 1 key with Shift. Any other modifier or key, such as `cmd+d`, is thrown in development,
   `ERROR the shortcut "cmd+d" names "cmd", which is no modifier: …`, and logged as that line in production, where the
-  shortcut is left out rather than bound to the bare key. A key held down runs its shortcut once; a key a grid or
-  chart already handled, and any key while a modal dialog is open, runs none.
+  shortcut is left out rather than bound to the bare key. A key held down runs its shortcut once, and a key a grid or
+  chart already handled runs none. A key without a modifier, such as `r` or `?`, waits while the focus is in a field,
+  an editable element or a control that takes keys, such as a Select's trigger or a menu; one with a modifier, such
+  as `mod+s`, runs there too.
 - **Tooltips.** One `TooltipProvider` holds every tooltip in the shell to a 400 ms delay: once one has opened, its
   neighbours open at once, as on the sidebar's icon rail.
 
@@ -1408,7 +1421,9 @@ The navigation and layout components keep shadcn's names, props and parts. Where
   reads it back on load, so the user's last choice wins over `defaultOpen`; an app passes no cookie to it. Ctrl+B, or
   Cmd+B on a Mac, toggles it, and `SidebarTrigger`'s tooltip says so. It folds to its icon rail, or slides off the
   canvas, over 150 ms, but only the sidebar's own panel moves: the space it holds in the page changes at once, so the
-  page lays out once rather than on every frame, and its grids and charts resize once. A sidebar on the
+  page lays out once rather than on every frame, and its grids and charts resize once. Slid off the canvas, it is
+  `inert`, out of the tab order and the accessibility tree, and its rail goes with it: the trigger and Ctrl+B bring
+  it back. A sidebar on the
   right comes after `SidebarInset` in the provider, so its gap sits on the right. `SidebarInset` is the page's
   `<main>`; where a layout already has one, `render={<div />}` makes it a `<div>`.
 - **Resizable.** It is @basis/ui's own build on the WAI-ARIA window splitter pattern, with no dependency, and sizes
@@ -1608,7 +1623,8 @@ opening on today.
 
 `MonthPicker` holds a `Temporal.PlainYearMonth`, such as a statement's month: its button opens the year, with the year
 before and after, and its twelve months; the arrows move a month, or a quarter up and down, Enter chooses, and months
-outside `min` and `max` are disabled.
+outside `min` and `max` are disabled. A button that steps a year, or in the date pickers' grid a month or a year, is
+disabled at the limit but keeps the focus, marked `aria-disabled`, so the focus that pressed it stays in the popover.
 
 `DateRangePicker` holds a `DateRange` from `@basis/ui/dates`, and offers presets beside the same grid: month, quarter
 and year to date, the prior month, quarter and year, each from its period's first business day to a business day, and

@@ -8,11 +8,13 @@
 
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
+import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
 import { XIcon } from "#vendor/lucide/x.tsx";
 
 import { Button } from "./button.tsx";
+import { ShortcutLayer } from "./shortcut-layer.tsx";
 import { sheetContentVariants, sheetOverlayVariants } from "./sheet-variants.ts";
 
 /** A sheet: a panel over the page from one edge, for a form or details beside the current page. It is a dialog:
@@ -79,16 +81,18 @@ function SheetContent({
   /** Whether the panel has a close button at its top right corner; true by default. */
   readonly showCloseButton?: boolean;
 }): ReactElement {
+  const layer = useId();
   return (
     <SheetPortal>
       <SheetOverlay />
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         data-side={side}
+        data-shortcut-layer={layer}
         className={cn(sheetContentVariants(), className)}
         {...props}
       >
-        {children}
+        <ShortcutLayer layer={layer}>{children}</ShortcutLayer>
         {showCloseButton ? (
           <SheetPrimitive.Close
             data-slot="sheet-close"

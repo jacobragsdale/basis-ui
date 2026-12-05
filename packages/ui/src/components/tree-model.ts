@@ -9,12 +9,16 @@ interface TreeNode<TValue extends string> {
   readonly children?: readonly TreeNode<TValue>[] | undefined;
 }
 
-/** A row the tree shows: its node, its depth from 1, its parent's value, and whether it has children. */
+/** A row the tree shows: its node, its depth from 1, its parent's value, whether it has children, and where it sits
+ * among its parent's children, or among the roots: its place from 1, and how many there are. A screen reader says the
+ * two, as "2 of 5", from the row's `aria-posinset` and `aria-setsize`. */
 interface TreeRow<TValue extends string> {
   readonly node: TreeNode<TValue>;
   readonly level: number;
   readonly parent: TValue | undefined;
   readonly branch: boolean;
+  readonly position: number;
+  readonly siblings: number;
 }
 
 function isBranch<TValue extends string>(node: TreeNode<TValue>): boolean {
@@ -29,14 +33,22 @@ interface Placement<TValue extends string> {
 
 const atTheRoot = { level: 1, parent: undefined } as const;
 
-/** The rows a tree shows, in order: every root, and the children of each expanded branch under it. */
+/** The rows a tree shows, in order: every root, and the children of each expanded branch under it, each with its
+ * place among its siblings. */
 function visibleRows<TValue extends string>(
   nodes: readonly TreeNode<TValue>[],
   expanded: ReadonlySet<TValue>,
   { level, parent }: Placement<TValue> = atTheRoot,
 ): readonly TreeRow<TValue>[] {
-  return nodes.flatMap((node) => {
-    const row: TreeRow<TValue> = { branch: isBranch(node), level, node, parent };
+  return nodes.flatMap((node, index) => {
+    const row: TreeRow<TValue> = {
+      branch: isBranch(node),
+      level,
+      node,
+      parent,
+      position: index + 1,
+      siblings: nodes.length,
+    };
     const open = row.branch && expanded.has(node.value);
     const below = { level: level + 1, parent: node.value };
     return open ? [row, ...visibleRows(node.children ?? [], expanded, below)] : [row];

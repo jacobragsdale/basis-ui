@@ -14,8 +14,10 @@
 
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "cn";
-import { createContext, use, useMemo } from "react";
+import { createContext, use, useId, useMemo } from "react";
 import type { ComponentProps, ReactElement } from "react";
+
+import { ShortcutLayer } from "./shortcut-layer.tsx";
 
 interface DrawerContextValue {
   readonly modal: DrawerPrimitive.Root.Props["modal"];
@@ -137,6 +139,7 @@ function DrawerContent({
 }: DrawerPrimitive.Popup.Props): ReactElement {
   const { modal, showSwipeHandle, swipeDirection } = useDrawer();
   const swipeAxis = swipeDirection === "down" || swipeDirection === "up" ? "y" : "x";
+  const layer = useId();
   return (
     <DrawerPortal>
       {modal === true ? <DrawerOverlay /> : null}
@@ -148,6 +151,7 @@ function DrawerContent({
         <DrawerPrimitive.Popup
           data-slot="drawer-popup"
           data-swipe-axis={swipeAxis}
+          data-shortcut-layer={layer}
           className={cn(
             "group/drawer-popup pointer-events-auto fixed z-popup flex min-h-0 flex-col bg-popover text-sm text-popover-foreground shadow-md transition duration-panel outline-none select-none data-ending-style:opacity-0 data-starting-style:opacity-0 data-swiping:duration-0",
             "data-[swipe-direction=down]:inset-x-0 data-[swipe-direction=down]:bottom-0 data-[swipe-direction=down]:max-h-4/5 data-[swipe-direction=down]:translate-y-(--drawer-swipe-movement-y) data-[swipe-direction=down]:rounded-t-xl data-[swipe-direction=down]:border-t data-[swipe-direction=down]:data-starting-style:translate-y-10 data-[swipe-direction=down]:not-data-swipe-dismiss:data-ending-style:translate-y-10",
@@ -163,7 +167,7 @@ function DrawerContent({
             data-slot="drawer-content"
             className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain select-text group-data-swiping/drawer-popup:select-none"
           >
-            {children}
+            <ShortcutLayer layer={layer}>{children}</ShortcutLayer>
           </DrawerPrimitive.Content>
         </DrawerPrimitive.Popup>
       </DrawerPrimitive.Viewport>

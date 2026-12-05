@@ -1,6 +1,14 @@
 import "#styles.css";
 
-import { Sidebar, SidebarContent, SidebarInset, SidebarProvider, SidebarTrigger } from "@basis/ui";
+import {
+  Button,
+  Sidebar,
+  SidebarContent,
+  SidebarInset,
+  SidebarProvider,
+  SidebarTrigger,
+} from "@basis/ui";
+import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -122,6 +130,69 @@ describe("Sidebar, folding", () => {
   test("without a cookie, it starts as defaultOpen says", async () => {
     const screen = await render(<SidebarShell defaultOpen={false} />);
     expect(stateOf(screen.container)).toBe("collapsed");
+  });
+});
+
+/** A frame whose trigger comes before the sidebar, so Tab from the trigger passes through the sidebar, while it is in
+ * the tab order, on its way to the page's Export. */
+function TriggerFirst({
+  collapsible,
+}: {
+  readonly collapsible: "offcanvas" | "icon";
+}): ReactElement {
+  return (
+    <div className="h-80 overflow-hidden rounded-xl border contain-layout">
+      <SidebarProvider className="h-full min-h-0">
+        <SidebarTrigger />
+        <Sidebar collapsible={collapsible} className="h-full">
+          <SidebarContent>
+            <a href="#positions">Positions</a>
+          </SidebarContent>
+        </Sidebar>
+        <SidebarInset render={<div />}>
+          <Button>Export</Button>
+        </SidebarInset>
+      </SidebarProvider>
+    </div>
+  );
+}
+
+describe("Sidebar, folded, for the keyboard and a screen reader", () => {
+  beforeEach(async () => {
+    await atDesktopWidth();
+    await forgetSidebar();
+  });
+
+  afterEach(async () => {
+    await forgetSidebar();
+  });
+
+  test("off the canvas, it leaves the tab order and the accessibility tree", async () => {
+    const screen = await render(<TriggerFirst collapsible="offcanvas" />);
+    const link = screen.getByRole("link", { name: "Positions" }).element();
+    screen.getByRole("button", { name: "Toggle Sidebar" }).element().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(stateOf(screen.container)).toBe("collapsed");
+    await userEvent.tab();
+    await expect.element(screen.getByRole("button", { name: "Export" })).toHaveFocus();
+    // The role locator does not read `inert`, so the link is held to what Chrome does with it: an inert subtree is
+    // out of the accessibility tree, and its elements take no focus, even from script.
+    if (link instanceof HTMLElement) {
+      link.focus();
+    }
+    expect([link.closest("[inert]") !== null, document.activeElement === link]).toStrictEqual([
+      true,
+      false,
+    ]);
+  });
+
+  test("folded to its icons, it stays in the tab order", async () => {
+    const screen = await render(<TriggerFirst collapsible="icon" />);
+    screen.getByRole("button", { name: "Toggle Sidebar" }).element().focus();
+    await userEvent.keyboard("{Enter}");
+    expect(stateOf(screen.container)).toBe("collapsed");
+    await userEvent.tab();
+    await expect.element(screen.getByRole("link", { name: "Positions" })).toHaveFocus();
   });
 });
 

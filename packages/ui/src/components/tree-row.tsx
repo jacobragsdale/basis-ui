@@ -1,5 +1,5 @@
-/* One row of a Tree: a treeitem at its level, indented by it, with a chevron on a branch, which turns when it is
- * expanded, and its label. */
+/* One row of a Tree: a treeitem at its level and its place among its siblings, indented by its level, with a chevron
+ * on a branch, which turns when it is expanded, and its label. */
 
 import { cn } from "cn";
 import type { CSSProperties, ReactElement } from "react";
@@ -43,6 +43,8 @@ function Row<TValue extends string>({
       id={id}
       role="treeitem"
       aria-level={row.level}
+      aria-posinset={row.position}
+      aria-setsize={row.siblings}
       aria-expanded={row.branch ? expanded : undefined}
       aria-selected={choosable ? chosen : undefined}
       tabIndex={focused ? 0 : -1}

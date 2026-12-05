@@ -10,12 +10,16 @@
  * shown sits in a ShortcutScope named by its title, so the shortcuts its components declare are its own: they win over
  * the app's, and go when it does.
  *
+ * For the keyboard and a screen reader, "Skip to content" is the first stop for Tab, shown only while it has the focus,
+ * and moves the focus to the main region. A change of page moves the focus to the new page's heading and speaks its
+ * title once in a polite live region (route-focus.ts).
+ *
  * One TooltipProvider holds every tooltip in the shell to one delay, `tooltipDelay`: after one opens, its neighbours
  * open at once, as the sidebar's icon rail needs, and a pointer passing over a toolbar opens none. */
 
 import { Outlet, useMatches } from "@tanstack/react-router";
-import { use, useMemo, useState } from "react";
-import type { ReactElement, ReactNode } from "react";
+import { use, useId, useMemo, useRef, useState } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 
 import { AppSidebar } from "./app-sidebar.tsx";
 import { CommandPalette } from "./command-palette.tsx";
@@ -25,6 +29,7 @@ import { EnvironmentBanner } from "./environment-banner.tsx";
 import { PageCrumbContext } from "./page-crumb.ts";
 import type { PageCrumb } from "./page-crumb.ts";
 import { RouteBreadcrumbs } from "./route-breadcrumbs.tsx";
+import { useRouteFocus } from "./route-focus.ts";
 import { ShortcutProvider, ShortcutScope } from "./shortcuts.tsx";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "./sidebar.tsx";
 import { TooltipProvider } from "./tooltip.tsx";
@@ -76,10 +81,45 @@ function PageShortcuts({
   return <ShortcutScope name={crumb ?? title ?? "This page"}>{children}</ShortcutScope>;
 }
 
+/** "Skip to content", the shell's first stop for Tab: hidden until it has the focus, it moves the focus to the main
+ * region, past the sidebar and the header. */
+function SkipLink({
+  mainId,
+  main,
+}: {
+  readonly mainId: string;
+  readonly main: RefObject<HTMLElement | null>;
+}): ReactElement {
+  return (
+    <a
+      href={`#${mainId}`}
+      data-slot="app-shell-skip-link"
+      className="fixed top-2 left-2 z-notice rounded-md bg-background px-4 py-2 text-sm font-medium text-foreground shadow-md ring-1 ring-edge outline-none not-focus:sr-only focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+      onClick={(event) => {
+        // The router keeps the address; the link only moves the focus.
+        event.preventDefault();
+        main.current?.focus();
+      }}
+    >
+      Skip to content
+    </a>
+  );
+}
+
 /** The page beside the sidebar: the header with the sidebar's trigger, the breadcrumbs and the header's slot, and the
- * page, in its shortcuts' scope. */
-function ShellPage({ header, children }: Pick<AppShellProps, "header" | "children">): ReactElement {
+ * page, in its shortcuts' scope, in the main region that the skip link and a change of page move the focus to. */
+function ShellPage({
+  header,
+  children,
+  mainId,
+  main,
+}: Pick<AppShellProps, "header" | "children"> & {
+  readonly mainId: string;
+  readonly main: RefObject<HTMLElement | null>;
+}): ReactElement {
   const pageCrumb = use(PageCrumbContext);
+  const live = useRef<HTMLOutputElement>(null);
+  useRouteFocus(main, live);
   return (
     <SidebarInset render={<div />} className="min-h-0 min-w-0 overflow-hidden">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
@@ -91,7 +131,14 @@ function ShellPage({ header, children }: Pick<AppShellProps, "header" | "childre
           </div>
         )}
       </header>
-      <main className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 *:shrink-0 has-data-[slot=page]:overflow-hidden has-data-[slot=page]:p-0">
+      <main
+        ref={main}
+        id={mainId}
+        tabIndex={-1}
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 outline-none *:shrink-0 focus-visible:outline-solid focus-visible:outline focus-visible:-outline-offset-(--focus-width) focus-visible:outline-ring has-data-[slot=page]:overflow-hidden has-data-[slot=page]:p-0"
+      >
+        {/* Where a change of page speaks the new page's title, once. */}
+        <output ref={live} data-slot="app-shell-announcer" className="sr-only" />
         <PageShortcuts crumb={pageCrumb?.crumb}>{children ?? <Outlet />}</PageShortcuts>
       </main>
     </SidebarInset>
@@ -121,7 +168,8 @@ function EnvironmentTop({
 
 /** The layout of an app's pages: the sidebar built from the routes, in their groups, a header with the breadcrumbs,
  * the environment banner, Ctrl+K's command palette and `?`'s list of shortcuts. Make it the root route's component,
- * and put each route's content in a Page.
+ * and put each route's content in a Page. Its first stop for Tab is "Skip to content", and a change of page moves the
+ * focus to the new page's heading, its Page's title, and speaks the title.
  *
  * @use For the layout of an app's pages: make it the root route's component, and give each page a Page. Put the app's
  * own parts in its slots, `header`, `sidebarHeader` and `sidebarFooter`. An app that needs another layout builds one
@@ -163,12 +211,15 @@ function AppShell({
   children,
 }: AppShellProps): ReactElement {
   const pageCrumb = usePageCrumbState();
+  const mainId = useId();
+  const main = useRef<HTMLElement>(null);
   useDocumentTitle(appName);
   return (
     <TooltipProvider delay={tooltipDelay}>
       <ShortcutProvider>
         <PageCrumbContext value={pageCrumb}>
           <div data-slot="app-shell" className="flex h-svh flex-col">
+            <SkipLink mainId={mainId} main={main} />
             {environment === undefined ? null : <EnvironmentTop environment={environment} />}
             <SidebarProvider className="min-h-0 flex-1 contain-layout">
               <AppSidebar
@@ -181,7 +232,9 @@ function AppShell({
                 badges={badges}
                 sections={sidebarSections}
               />
-              <ShellPage header={header}>{children}</ShellPage>
+              <ShellPage header={header} mainId={mainId} main={main}>
+                {children}
+              </ShellPage>
             </SidebarProvider>
           </div>
           <CommandPalette commands={commands} />

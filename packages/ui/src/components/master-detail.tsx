@@ -5,11 +5,15 @@
  *
  * MasterDetailList and MasterDetailItem are a plain list to select from, for a list that is not a DataTable or a Grid:
  * each item a button marked `aria-current` when its record is shown, the up and down arrows moving the focus between
- * them. Hover changes an item's colour at once, as a table's rows do, since the pointer crosses many. */
+ * them. The list is one stop for Tab, a roving tabindex: the current item takes it, or the first while none is current,
+ * so Tab passes a list of hundreds in one press and comes back to the record shown. Hover changes an item's colour at
+ * once, as a table's rows do, since the pointer crosses many. */
 
+import { mergeProps } from "@base-ui/react/merge-props";
+import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
-import { useId } from "react";
-import type { ComponentProps, KeyboardEvent, ReactElement, ReactNode } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
+import type { ComponentProps, KeyboardEvent, ReactElement, ReactNode, RefObject } from "react";
 
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable.tsx";
 import type { ResizableLayout, ResizeOn } from "./resizable-layout.ts";
@@ -172,6 +176,13 @@ function MasterDetail({
   );
 }
 
+/** The items of a list that take the focus. */
+function itemsOf(list: Element): readonly HTMLButtonElement[] {
+  return [
+    ...list.querySelectorAll<HTMLButtonElement>("[data-slot=master-detail-item]:not(:disabled)"),
+  ];
+}
+
 /** Moves the focus from the focused item to the one before or after it on the up and down arrows, and to the first or
  * last on Home and End, among the items of its list. */
 function moveFocus(event: KeyboardEvent<HTMLButtonElement>): void {
@@ -179,9 +190,7 @@ function moveFocus(event: KeyboardEvent<HTMLButtonElement>): void {
   if (list === null) {
     return;
   }
-  const items = [
-    ...list.querySelectorAll<HTMLButtonElement>("[data-slot=master-detail-item]:not(:disabled)"),
-  ];
+  const items = itemsOf(list);
   const at = items.indexOf(event.currentTarget);
   const next = {
     ArrowDown: Math.min(at + 1, items.length - 1),
@@ -196,18 +205,49 @@ function moveFocus(event: KeyboardEvent<HTMLButtonElement>): void {
   items[next]?.focus();
 }
 
+/** Gives Tab one stop among the list's items: the current item, or the first while none is, and every other item
+ * `tabIndex` -1. Kept as items come and go and the current one changes. Returns the watch. */
+function watchTabStop(list: Element): MutationObserver {
+  const place = (): void => {
+    const items = itemsOf(list);
+    const stop = items.find((item) => item.getAttribute("aria-current") === "true") ?? items[0];
+    for (const item of items) {
+      item.tabIndex = item === stop ? 0 : -1;
+    }
+  };
+  place();
+  const watcher = new MutationObserver(place);
+  watcher.observe(list, {
+    attributeFilter: ["aria-current", "disabled"],
+    childList: true,
+    subtree: true,
+  });
+  return watcher;
+}
+
+/** Keeps the list's one tab stop, before the browser paints it. */
+function useOneTabStop(list: RefObject<HTMLUListElement | null>): void {
+  useLayoutEffect(() => {
+    const watcher = list.current === null ? null : watchTabStop(list.current);
+    return (): void => {
+      watcher?.disconnect();
+    };
+  }, [list]);
+}
+
 type MasterDetailListProps = ComponentProps<"ul">;
 
-/** A list of records to select from, each a MasterDetailItem; the up and down arrows, Home and End move the focus
- * between them. */
+/** A list of records to select from, each a MasterDetailItem, which is one stop for Tab: the current item, or the
+ * first while none is current. The up and down arrows, Home and End move the focus between the items. */
 function MasterDetailList({ className, ...props }: MasterDetailListProps): ReactElement {
-  return (
-    <ul
-      data-slot="master-detail-list-items"
-      className={cn("flex flex-col", className)}
-      {...props}
-    />
-  );
+  const list = useRef<HTMLUListElement>(null);
+  useOneTabStop(list);
+  return useRender({
+    defaultTagName: "ul",
+    props: mergeProps<"ul">({ className: cn("flex flex-col", className) }, props),
+    ref: list,
+    state: { slot: "master-detail-list-items" },
+  });
 }
 
 interface MasterDetailItemProps extends Omit<ComponentProps<"button">, "type"> {
