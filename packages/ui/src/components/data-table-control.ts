@@ -1,10 +1,11 @@
 /* DataTable's state that an app may hold: each part a value, a change that tells the app, and a default for a table
  * that holds its own. The row selection is by row id, kept to the rows the data holds, so a change can tell the app
- * which rows are chosen, and new data, such as a refetch's, keeps the rows it still holds and tells the app again. */
+ * which rows are chosen, and new data, such as a refetch's, keeps the rows it still holds and tells the app again.
+ * Each part keeps its identity while it holds the same thing, so TanStack sorts and filters again only on a change. */
 
 import { functionalUpdate } from "@tanstack/react-table";
 import type { RowSelectionState, Updater } from "@tanstack/react-table";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { DataTableSort } from "./data-table-columns.ts";
 
@@ -118,13 +119,31 @@ function hiddenIn<TColumnId extends string>(
   });
 }
 
-/** The ids as TanStack's selection. */
-function selectionOf(ids: readonly string[]): RowSelectionState {
-  return Object.fromEntries(ids.map((id) => [id, true]));
+/** The selection of no row, one object for every table, so a table with nothing selected keeps one selection from
+ * render to render. */
+const emptySelection: RowSelectionState = {};
+
+/** Whether the selection chooses any row. */
+function choosesAny(selection: Readonly<Record<string, boolean>>): boolean {
+  for (const id in selection) {
+    if (selection[id] === true) {
+      return true;
+    }
+  }
+  return false;
 }
 
-/** The selection, keeping only the chosen rows whose ids `ids` holds. */
+/** The ids as TanStack's selection. */
+function selectionOf(ids: readonly string[]): RowSelectionState {
+  return ids.length === 0 ? emptySelection : Object.fromEntries(ids.map((id) => [id, true]));
+}
+
+/** The selection, keeping only the chosen rows whose ids `ids` holds: the empty selection itself when none is
+ * chosen. */
 function keptSelection(selection: RowSelectionState, ids: ReadonlySet<string>): RowSelectionState {
+  if (!choosesAny(selection)) {
+    return emptySelection;
+  }
   return Object.fromEntries(
     Object.entries(selection).filter(([id, chosen]) => chosen && ids.has(id)),
   );
@@ -145,11 +164,16 @@ function sameRows<TRow>(left: readonly TRow[], right: readonly TRow[]): boolean 
 }
 
 const noIds: readonly string[] = [];
+const noRows: readonly never[] = [];
 
-/** The selection as TanStack takes it, and the change TanStack sends it. */
-interface RowSelection {
+/** The selection as TanStack takes it, the change TanStack sends it, and how the app hears of the rows it holds. */
+interface RowSelection<TRow = unknown> {
   readonly rowSelection: RowSelectionState;
   readonly change: (updater: Updater<RowSelectionState>) => void;
+  /** Tells the app of `rows`, remembering them as the rows it last heard of. */
+  readonly report: (rows: readonly TRow[]) => void;
+  /** The rows the app last heard of, or `null` before it hears of any, whose selection it set itself. */
+  readonly heardRef: { current: readonly TRow[] | null };
 }
 
 /** The rows the app hears of: those selected that the filters keep, as the toolbar counts them, in the data's order. */
@@ -160,15 +184,18 @@ function reportedRows<TRow>(
     getRowId,
     kept,
   }: { readonly getRowId: (row: TRow) => string; readonly kept: () => ReadonlySet<string> },
-): TRow[] {
+): readonly TRow[] {
+  if (!choosesAny(selection)) {
+    return noRows;
+  }
   const shown = kept();
   return selectedIn(data, selection, getRowId).filter((row) => shown.has(getRowId(row)));
 }
 
 /** The row selection, by id, kept to the rows `data` holds: the app's ids when it holds them, and the defaults again
- * when it lets go of them. The app hears the selected rows the filters keep, as the toolbar counts them, and their
- * ids: on each change, and again whenever those rows differ from the ones it last heard of, as when new data drops
- * one or a filter narrows them. Data made afresh each render from the same rows tells it nothing. */
+ * when it lets go of them. Each change tells the app of the selected rows the filters keep, and their ids, as the
+ * toolbar counts them; `useSelectionReport` tells it again whenever those rows change. The selection stays one object
+ * while the data, its ids and the choice do. */
 function useRowSelection<TRow>(
   data: readonly TRow[],
   {
@@ -180,30 +207,22 @@ function useRowSelection<TRow>(
     defaultSelectedIds,
     onSelectionChange,
   }: Pick<DataTableStateProps<TRow>, "selectedIds" | "defaultSelectedIds" | "onSelectionChange">,
-): RowSelection {
+): RowSelection<TRow> {
   const [own, setOwn] = useOwnCopy(
     selectedIds !== undefined,
     selectionOf(defaultSelectedIds ?? noIds),
   );
   const chosen = selectedIds === undefined ? own : selectionOf(selectedIds);
-  const rowSelection = keptSelection(chosen, new Set(data.map((row) => getRowId(row))));
-  // The rows the app last heard of, or `null` before the first render, whose selection it set itself.
-  const heard = useRef<readonly TRow[] | null>(null);
+  const dataIds = useMemo(() => new Set(data.map((row) => getRowId(row))), [data, getRowId]);
+  const rowSelection = useMemo(() => keptSelection(chosen, dataIds), [chosen, dataIds]);
+  const heardRef = useRef<readonly TRow[] | null>(null);
   const report = (rows: readonly TRow[]): void => {
-    heard.current = rows;
+    heardRef.current = rows;
     onSelectionChange?.(
       rows,
       rows.map((row) => getRowId(row)),
     );
   };
-  useEffect(() => {
-    const rows = reportedRows(data, rowSelection, { getRowId, kept });
-    if (heard.current === null) {
-      heard.current = rows;
-    } else if (!sameRows(rows, heard.current)) {
-      report(rows);
-    }
-  });
   return {
     change: (updater) => {
       const next = functionalUpdate(updater, rowSelection);
@@ -212,9 +231,43 @@ function useRowSelection<TRow>(
       }
       report(reportedRows(data, next, { getRowId, kept }));
     },
+    heardRef,
+    report,
     rowSelection,
   };
 }
 
-export { hiddenIn, sortsIn, useControllable, useRowSelection };
+/** Tells the app again of the selected rows the filters keep whenever they differ from those it last heard of, as when
+ * new data drops one or a filter narrows them, `keptRows` being the rows the filters keep; data made afresh each render
+ * from the same rows tells it nothing. Without a listener nothing runs. */
+function useSelectionReport<TRow>(
+  { heardRef, report, rowSelection }: RowSelection<TRow>,
+  {
+    data,
+    getRowId,
+    keptRows,
+    listening,
+  }: {
+    readonly data: readonly TRow[];
+    readonly getRowId: (row: TRow) => string;
+    readonly keptRows: readonly { readonly id: string }[];
+    readonly listening: boolean;
+  },
+): void {
+  useEffect(() => {
+    if (!listening) {
+      heardRef.current = null;
+      return;
+    }
+    const kept = (): ReadonlySet<string> => new Set(keptRows.map((row) => row.id));
+    const rows = reportedRows(data, rowSelection, { getRowId, kept });
+    if (heardRef.current === null) {
+      heardRef.current = rows;
+    } else if (!sameRows(rows, heardRef.current)) {
+      report(rows);
+    }
+  }, [data, getRowId, heardRef, keptRows, listening, report, rowSelection]);
+}
+
+export { choosesAny, hiddenIn, sortsIn, useControllable, useRowSelection, useSelectionReport };
 export type { DataTableStateProps, RowSelection, SelectionListener };
