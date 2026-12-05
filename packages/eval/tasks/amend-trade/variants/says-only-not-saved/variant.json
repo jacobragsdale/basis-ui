@@ -1,0 +1,9 @@
+{
+  "about": "The reference with its 409 shown as \"The amendment was not saved\" and a button that loads the latest version, never saying the trade changed",
+  "fails": [
+    {
+      "says": "a message says the trade changed since it was opened",
+      "test": "says when the trade changed since it was opened"
+    }
+  ]
+}

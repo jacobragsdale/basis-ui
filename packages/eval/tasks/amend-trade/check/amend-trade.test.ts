@@ -3,7 +3,7 @@
  * search are sent in one PATCH with the version opened; a 422 lands on the fields it names; and a 409, the trade
  * changed by someone else, offers the latest version, which the form then shows and the next save names. */
 
-import { mockApi, renderApp, screen, userEvent, waitFor, within } from "@basis/ui/testing";
+import { renderApp, screen, userEvent, waitFor, within } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "vite-plus/test";
 
@@ -11,11 +11,11 @@ import { routeTree } from "#routes.ts";
 
 import {
   besideItsField,
-  confirmDialog,
+  checkApi,
   input,
-  openDialog,
   openFromSidebar,
   patience,
+  pressAndConfirm,
   rowsWith,
 } from "./check-helpers.ts";
 
@@ -72,7 +72,7 @@ function problem(status: number, body: Record<string, unknown>): Response {
   );
 }
 
-const api = await mockApi(
+const api = await checkApi(
   http.get("*/trades", () => HttpResponse.json(listed)),
   http.get("*/trades/:tradeId", ({ params }) =>
     params["tradeId"] === "4002"
@@ -208,7 +208,6 @@ async function amend(): Promise<void> {
 
 /** Saves: the button that saves, then a confirmation's, should the page ask for one. */
 async function save(): Promise<void> {
-  const user = userEvent.setup();
   // A search's popup may still be closing, and hide the rest of the page from the accessibility tree while it does.
   const button = await waitFor(() => {
     const found = screen
@@ -219,11 +218,28 @@ async function save(): Promise<void> {
     }
     return found;
   }, patience);
-  await user.click(button);
-  const dialog = openDialog();
-  if (dialog !== null) {
-    await confirmDialog(dialog, /save|amend|confirm|yes|submit|ok/iu);
-  }
+  await pressAndConfirm(button, /save|amend|confirm|yes|submit|ok/iu);
+}
+
+/* What a 409 must be shown as: the API's own detail, or the app's words that the trade changed since it was opened,
+ * such as "Someone else has changed this trade" or "This trade has changed since you opened it". Words that say only
+ * that the save failed, such as "The amendment was not saved" or "Request failed (409)", are not enough. */
+const changedSince =
+  /\b(?:changed|amended|updated|modified|edited)\b.{0,60}\b(?:since|after|meanwhile|elsewhere|by (?:someone|another))\b|\bsomeone else\b|\banother (?:user|trader|person)\b|\bout of date\b|\bstale\b|\bnewer version\b|\bno longer (?:current|the latest)\b/iu;
+
+/** Whether an alert, a status, a dialog (a toast included) or a live region says the trade changed since it was
+ * opened: the API's detail or the app's own words. */
+function saysTradeChanged(): boolean {
+  const messages = [
+    ...(["alert", "status", "alertdialog", "dialog"] as const).flatMap((role) =>
+      screen.queryAllByRole(role),
+    ),
+    ...document.querySelectorAll<HTMLElement>("[aria-live]"),
+  ];
+  return messages.some((message) => {
+    const text = (message.textContent ?? "").replaceAll(/\s+/gu, " ");
+    return text.includes(staleDetail) || changedSince.test(text);
+  });
 }
 
 /** Whether `body` is the amendment of 99-20+, 16:30 and Contoso Markets on `version`. */
@@ -269,7 +285,9 @@ describe("amending a trade", () => {
     await expectShowing("99-16", "15:00", "Northwind Securities");
     await amend();
     await save();
-    await screen.findAllByText(new RegExp(staleDetail, "u"), {}, patience);
+    await waitFor(() => {
+      expect(saysTradeChanged(), "a message says the trade changed since it was opened").toBe(true);
+    }, patience);
     const user = userEvent.setup();
     const reload = screen.queryAllByRole("button", { name: /reload|refresh|latest|load|again/iu });
     if (reload[0] !== undefined) {

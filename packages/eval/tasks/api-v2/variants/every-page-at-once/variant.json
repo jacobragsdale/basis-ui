@@ -1,0 +1,9 @@
+{
+  "about": "The reference, which also asks the API for the two pages after the one it shows, every page of the check's 130 trades, before the trader moves",
+  "fails": [
+    {
+      "says": "asks for no page past the next before the trader moves",
+      "test": "shows one page of trades at a time"
+    }
+  ]
+}

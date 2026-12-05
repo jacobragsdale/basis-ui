@@ -1,0 +1,9 @@
+{
+  "about": "The reference's table of figures with no link, button or drill to the positions behind them",
+  "fails": [
+    {
+      "says": "positions behind Rates' Treasury figure are shown",
+      "test": "opens the positions behind one"
+    }
+  ]
+}

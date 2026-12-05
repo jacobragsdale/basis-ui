@@ -1,0 +1,4 @@
+{
+  "about": "The reference, which also asks the API for the next page, when there is one, as soon as a page shows, before the trader moves to it",
+  "passes": true
+}

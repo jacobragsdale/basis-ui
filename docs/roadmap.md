@@ -1170,3 +1170,24 @@ preset and the tests, and measures how agents of three sizes of model build an a
     type does not require a weighted mean's weight or a percentile's fraction, since the pivot's measure menu passes
     through a weighted mean with no weight; and charts still draw their labels without the letter spacing,
     as no DOM column sits beside them.
+19. **9.21 Checks that pass every right answer.** Round 2's 72 agent trials failed ten hidden checks, and most of
+    those failures were the checks'. `amend-trade` wanted its own mock's sentence for the 409; it now wants an alert,
+    a status, a dialog or a live region that says the trade changed since it was opened, in the API's words or the
+    app's, then the latest version loaded and sent. Every check answers a `GET` it does not test from the app's
+    fixtures, then orval's generated handlers, where a 501 failed a page that read the desks or searched the bonds.
+    `book-trade` picks the bond a CUSIP search offers, and a check presses a form's save once when the form is in a
+    dialog, where it took that dialog for a confirmation. `desk-risk` reads the DOM's tables before parallax's canvas
+    grids and each grid for at most 15 seconds, and reaches a canvas cell's drill by pressing points until that cell
+    takes the focus, then double-clicking there. `api-v2` accepts a prefetch of the next page, as its README now says,
+    and rejects a page that asks for more. Each task may hold `variants/`, the reference changed one way, each to
+    pass or to fail a named test; `prove` runs the check on every one, and eight prove the changes, among them a
+    Pivot with its own drill. `grade --recheck --tag` grades a round's trials again with the checkout's checks, never
+    rerunning an agent, and records the checks' commit and the first verdict, which the report shows beside the new.
+    The report counts only ERROR lines of commands that check the app, not `vp run docs`' examples, and calls a
+    budget the failed build left unweighed not run. Built on 2026-12-05. Not yet: a Pivot whose layout names `titles`
+    drills to no rows at the base the round ran on, since the drill's layout keeps the titles of the measures it
+    drops, and `drillLayout` on main keeps them too; a check still finds a canvas cell's point by pressing, about 20
+    seconds a grid, as parallax says no cell's place; `amend-trade` rejects a 409 told in words its pattern lacks,
+    such as "Your copy is behind"; `prove --verify` prints a passing variant's failed verify but still counts the
+    variant as holding, as it does the reference's; and round 2 has not been graded again with these checks: run
+    `grade --recheck --tag round2`, then `report --tag round2`.

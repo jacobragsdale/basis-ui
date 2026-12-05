@@ -1,13 +1,16 @@
 /* Grades a trial once its agent has stopped:
  *
  *   node scripts/grade.ts TRIAL_DIR      or   vp run @basis/eval#grade -- TRIAL_DIR
+ *   node scripts/grade.ts --recheck --tag TAG | --recheck TRIAL_DIR
  *
  * It records what the agent changed (git's numbers against the trial's first commit, and the diff as agent.diff),
  * reads the app's verify log before running anything that would add to it, runs `vp run verify --json` in the app,
  * copies the task's hidden check in and runs it, reads the transcript, counts the obsolete React idioms the diff adds
  * (idioms.ts), and writes result.json beside the app.
  * `BASIS_EVAL_GATE`, when set, is a command that the verify and the check run under, such as a host's memory gate:
- * `BASIS_EVAL_GATE="heavy --min-free 3 --mem 4G --"`. */
+ * `BASIS_EVAL_GATE="heavy --min-free 3 --mem 4G --"`.
+ *
+ * `--recheck` grades the hidden checks of trials already graded again, with this checkout's checks (recheck.ts). */
 
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -19,6 +22,7 @@ import type { CheckResult } from "./check.ts";
 import {
   EvalError,
   appEnvironment,
+  evalGate,
   positionals,
   readBase,
   readJson,
@@ -31,6 +35,7 @@ import { countIdioms } from "./idioms.ts";
 import type { Idioms } from "./idioms.ts";
 import { managedFiles, readTranscript, suppression } from "./transcript.ts";
 import type { TranscriptMetrics } from "./transcript.ts";
+import { recheckAll } from "./recheck.ts";
 import { readVerifyLog } from "./verify-log.ts";
 import { verifyTwice } from "./verify.ts";
 import type { VerifyResult } from "./verify.ts";
@@ -147,11 +152,6 @@ function changesOf(
   };
 }
 
-/** The command the verify and the check run under, from `BASIS_EVAL_GATE`. */
-function gateOf(): readonly string[] {
-  return (process.env["BASIS_EVAL_GATE"] ?? "").split(" ").filter((part) => part !== "");
-}
-
 function limitHit(
   record: z.output<typeof trialRecord>,
   metrics: TranscriptMetrics,
@@ -196,11 +196,11 @@ function grade(folder: string): Result {
     readVerifyLog(path.join(app, ".git", "basis-verify-log.jsonl")),
     changesOf(app, folder),
   ];
-  const verify = verifyTwice(app, env, gateOf());
+  const verify = verifyTwice(app, env, evalGate());
   const check = runCheck({
     app,
     env,
-    gate: gateOf(),
+    gate: evalGate(),
     reportFile: path.join(folder, "check-report.json"),
     task: record.task,
   });
@@ -227,7 +227,12 @@ function grade(folder: string): Result {
 }
 
 function main(): void {
-  const [folder] = positionals(process.argv.slice(2), []);
+  const args = process.argv.slice(2);
+  if (args.includes("--recheck")) {
+    recheckAll(args);
+    return;
+  }
+  const [folder] = positionals(args, []);
   if (folder === undefined) {
     throw new EvalError("ERROR grade takes a trial's folder: node scripts/grade.ts TRIAL_DIR.");
   }

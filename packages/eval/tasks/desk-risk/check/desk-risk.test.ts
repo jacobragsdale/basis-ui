@@ -6,12 +6,14 @@
  * and from parallax's canvas grids through what they give screen readers, the focused cell, moving it by keyboard,
  * and finds the positions by their count: a grid's row count, a table's rows, or words such as "67 positions". */
 
-import { mockApi, renderApp, screen, userEvent, waitFor, within } from "@basis/ui/testing";
+import { renderApp, screen, userEvent, waitFor, within } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import fixture from "../../fixtures/positions.json";
 import { routeTree } from "#routes.ts";
+
+import { checkApi } from "./check-helpers.ts";
 
 const engine = { timeout: 30_000 };
 
@@ -19,7 +21,7 @@ const stream = Uint8Array.from(atob(fixture.response.body_base64), (character) =
   character.charCodeAt(0),
 );
 
-const api = await mockApi(
+const api = await checkApi(
   http.get("*/positions", () =>
     HttpResponse.arrayBuffer(stream.buffer, {
       headers: { "content-type": "application/vnd.apache.arrow.stream" },
@@ -99,19 +101,6 @@ const named = [
   { desk: "Rates", sector: "Treasury" },
   { desk: "Credit", sector: "Corporate" },
 ] as const;
-
-/** How many positions are behind each group a page could total: a desk and sector, a desk, a sector, or all. */
-const groupCounts = new Set([
-  positions.length,
-  ...desks.map((desk) => figureOf((position) => position.desk === desk).count),
-  ...sectors.map((sector) => figureOf((position) => position.sector === sector).count),
-  ...desks.flatMap((desk) =>
-    sectors.map(
-      (sector) =>
-        figureOf((position) => position.desk === desk && position.sector === sector).count,
-    ),
-  ),
-]);
 
 /* Reading amounts as a page shows them: `$1,830,202,187.50`, `1,830,202,188`, `$1.83B`, `1,830.2M` or `1.8bn`. An
  * amount matches a figure when it is within one unit of its last digit, which rounding or cutting it off leaves. */
@@ -219,10 +208,14 @@ async function move(
 
 const maxRows = 60;
 const maxColumns = 30;
+/** How long one read of a canvas grid may take, cell by cell by keyboard: a grid of 1,000 positions is read only as
+ * far as this allows, so a page that also shows its figures elsewhere is not timed out reading it. */
+const canvasReadTime = 15_000;
 
-/** A canvas grid's rows, read cell by cell from the top left, as far as `maxRows` and `maxColumns`: none when its
- * rows have not loaded. */
+/** A canvas grid's rows, read cell by cell from the top left, as far as `maxRows` and `maxColumns`, and as long as
+ * `canvasReadTime`: none when its rows have not loaded. */
 async function canvasTable(grid: HTMLElement): Promise<readonly Row[]> {
+  const until = Date.now() + canvasReadTime;
   grid.focus();
   if ((await move(grid, "{Control>}{Home}{/Control}", 3000)) === null && focused(grid) === null) {
     return [];
@@ -233,7 +226,7 @@ async function canvasTable(grid: HTMLElement): Promise<readonly Row[]> {
     maxColumns,
   );
   const rows: Row[] = [];
-  for (let row = 0; row < rowCount; row += 1) {
+  for (let row = 0; row < rowCount && Date.now() < until; row += 1) {
     await move(grid, "{Home}", 300);
     const cells: Cell[] = [];
     let said = focused(grid);
@@ -244,7 +237,8 @@ async function canvasTable(grid: HTMLElement): Promise<readonly Row[]> {
           ? { at: { column, grid, row }, text: said.text, title: "" }
           : { at: { column, grid, row }, text: text.join(": "), title: title ?? "" },
       );
-      said = column + 1 < columnCount ? await move(grid, "{ArrowRight}") : null;
+      said =
+        column + 1 < columnCount && Date.now() < until ? await move(grid, "{ArrowRight}") : null;
     }
     rows.push(cells);
     if (row + 1 < rowCount && (await move(grid, "{ArrowDown}")) === null) {
@@ -254,15 +248,21 @@ async function canvasTable(grid: HTMLElement): Promise<readonly Row[]> {
   return rows;
 }
 
-async function tablesShown(): Promise<readonly (readonly Row[])[]> {
-  const grids = [...document.querySelectorAll<HTMLElement>("[role=grid]")].filter(
-    (grid) => grid.querySelector("canvas") !== null,
-  );
+/** The canvas grids the page shows, read by keyboard, the one with the fewest rows first, as a pivot of figures
+ * usually has fewer than a grid of positions. */
+async function canvasTables(): Promise<readonly (readonly Row[])[]> {
+  const grids = [...document.querySelectorAll<HTMLElement>("[role=grid]")]
+    .filter((grid) => grid.querySelector("canvas") !== null)
+    .toSorted(
+      (one, other) =>
+        Number(one.getAttribute("aria-rowcount") ?? maxRows) -
+        Number(other.getAttribute("aria-rowcount") ?? maxRows),
+    );
   const canvases: (readonly Row[])[] = [];
   for (const grid of grids) {
     canvases.push(await canvasTable(grid));
   }
-  return [...domTables(), ...canvases];
+  return canvases;
 }
 
 /** Whether `text` names `name` as a label does: `Rates`, `Rates (254)`, `desk: Rates`, but not `Ratesheet`. */
@@ -410,6 +410,17 @@ async function shows(
   }
 }
 
+/** What the check tried on the way to the positions behind a figure, said when it does not reach them. */
+const tried: string[] = [];
+
+/** The counts the page newly shows since `before`, as words for a failure. */
+function countsSaid(before: WeakSet<Element>): string {
+  const counts = [...countsShown(before).entries()].map(
+    ([count, where]) => `${String(count)} in ${where}`,
+  );
+  return counts.length === 0 ? "no count" : counts.slice(0, 6).join("; ");
+}
+
 /** Opens what a DOM cell leads to: its link or button, else a click on it, else a double click. */
 async function followElement(
   cell: HTMLElement,
@@ -422,19 +433,22 @@ async function followElement(
     async (): Promise<void> => user.click(control ?? cell),
     async (): Promise<void> => user.dblClick(cell),
   ];
-  for (const attempt of attempts) {
+  for (const [index, attempt] of attempts.entries()) {
     const before = everyElement();
     await attempt();
     const shown = await shows(before, wanted, engine.timeout);
     if (shown !== null) {
       return shown;
     }
+    tried.push(
+      `${index === 0 ? "a click on" : "a double click on"} the figure showed ${countsSaid(before)}`,
+    );
   }
   return null;
 }
 
-/** How long the check double-clicks a grid's canvas, point by point, for the rows behind a value. */
-const latticeTime = 40_000;
+/** How long the check presses points of a grid's canvas to find where it draws a cell. */
+const pointingTime = 20_000;
 
 async function frames(count: number): Promise<void> {
   for (let frame = 0; frame < count; frame += 1) {
@@ -444,15 +458,117 @@ async function frames(count: number): Promise<void> {
   }
 }
 
-/** Whether anything new has come into the page, such as rows opened below a pivot, since `before`. */
-function arrived(before: WeakSet<Element>): boolean {
-  return [...document.body.querySelectorAll("*")].some(
-    (element) => !before.has(element) && element.closest("[role=tooltip]") === null,
-  );
+/** The row and column a canvas grid's focused cell has, as the element it gives screen readers holds them. */
+function focusedAt(grid: HTMLElement): string | null {
+  const id = grid.getAttribute("aria-activedescendant") ?? "";
+  const cell = id === "" ? null : document.getElementById(id);
+  if (cell === null) {
+    return null;
+  }
+  const row = cell.closest("[role=row]")?.getAttribute("aria-rowindex") ?? "";
+  return `${row} ${cell.getAttribute("aria-colindex") ?? ""}`;
 }
 
-/** Enter on a canvas grid's cell, else a double click on each point of the grid's canvas in turn, as a pivot opens the
- * rows behind a value on one; any group's count then counts, as the point it lands on is not known. */
+/** Presses the canvas at a point and lets go without a click, as a pointer the browser cancels: a cell pressed takes
+ * the focus, and a header pressed so is not sorted. The grid captures the pointer it is pressed with, which the
+ * browser refuses for a pointer of a made-up event, so the canvas takes no capture while it is pressed. Then waits a
+ * few frames for the focused cell to change from `before`. */
+async function press(
+  grid: HTMLElement,
+  canvas: HTMLCanvasElement,
+  at: { readonly x: number; readonly y: number; readonly before: string | null },
+): Promise<string | null> {
+  const pointer = { bubbles: true, clientX: at.x, clientY: at.y, isPrimary: true, pointerId: 1 };
+  Object.defineProperty(canvas, "setPointerCapture", {
+    configurable: true,
+    value: () => undefined,
+  });
+  try {
+    canvas.dispatchEvent(new PointerEvent("pointerdown", { ...pointer, button: 0, buttons: 1 }));
+    canvas.dispatchEvent(new PointerEvent("pointercancel", pointer));
+  } finally {
+    Reflect.deleteProperty(canvas, "setPointerCapture");
+  }
+  for (let frame = 0; frame < 4 && focusedAt(grid) === at.before; frame += 1) {
+    await frames(1);
+  }
+  return focusedAt(grid);
+}
+
+/** How far down a grid's canvas the check looks for a cell. */
+const pointingDepth = 1500;
+
+/** How far apart the points the check presses are, down a column and along a row: less than a row's height and a
+ * column's width, so no cell is stepped over. */
+const rowStep = 6;
+const columnStep = 8;
+
+/** Where the canvas draws the grid's focused cell: the focus is moved off it, then points are pressed, down from the
+ * top of the canvas to find its row and along that row to find its column, until the cell is focused again. Null
+ * when no point focuses it in `pointingTime`. */
+async function pointOfFocus(
+  grid: HTMLElement,
+  canvas: HTMLCanvasElement,
+): Promise<{ readonly x: number; readonly y: number } | null> {
+  const target = focusedAt(grid);
+  if (target === null) {
+    tried.push("the grid gave its focused cell no row and column");
+    return null;
+  }
+  const [row] = target.split(" ");
+  if ((await move(grid, "{ArrowUp}")) === null) {
+    await move(grid, "{ArrowDown}");
+  }
+  const box = canvas.getBoundingClientRect();
+  const until = Date.now() + pointingTime;
+  let focus = focusedAt(grid);
+  const seen = new Set<string>();
+  // A grid in a page without its stylesheet, as a check's, can grow its canvas far past its rows, which are drawn
+  // from its top, so the rows are looked for down from the top.
+  const bottom = Math.min(box.bottom, box.top + pointingDepth);
+  // A point a step past the first that focuses the target, down and across, as the scan comes to the cell from above
+  // and from the left, rather than at its edge, where a double click may land on the row or the column before it.
+  const inside = async (
+    first: { readonly x: number; readonly y: number },
+    further: { readonly x: number; readonly y: number },
+    holds: (focused: string | null) => boolean,
+  ): Promise<{ readonly x: number; readonly y: number }> => {
+    focus = await press(grid, canvas, { before: focus, ...further });
+    return holds(focus) ? further : first;
+  };
+  for (const across of [0.6, 0.3, 0.9]) {
+    const x0 = box.left + box.width * across;
+    for (let y = box.top + 2; y < bottom && Date.now() < until; y += rowStep) {
+      focus = await press(grid, canvas, { before: focus, x: x0, y });
+      seen.add(focus ?? "none");
+      if (focus?.split(" ")[0] === row) {
+        const inRow = await inside(
+          { x: x0, y },
+          { x: x0, y: y + rowStep },
+          (now) => now?.split(" ")[0] === row,
+        );
+        for (let x = box.left + 4; x < box.right && Date.now() < until; x += columnStep) {
+          focus = await press(grid, canvas, { before: focus, x, y: inRow.y });
+          if (focus === target) {
+            return inside(
+              { x, y: inRow.y },
+              { x: x + columnStep, y: inRow.y },
+              (now) => now === target,
+            );
+          }
+        }
+      }
+    }
+  }
+  tried.push(
+    `pressing the grid's canvas never focused its cell ${target} (row, column), only ${[...seen].slice(0, 12).join("; ")}`,
+  );
+  return null;
+}
+
+/** Enter on a canvas grid's cell, as a grid's row and a pivot's value open what is behind them; else a double click
+ * where the canvas draws that cell, as a pivot opens the rows behind a value at ad2f44f. Only the named cell's count
+ * counts. */
 async function followGridCell(
   at: NonNullable<Cell["at"]>,
   wanted: ReadonlySet<number>,
@@ -474,40 +590,52 @@ async function followGridCell(
   if (entered !== null || canvas === null) {
     return entered === null ? null : `Enter on the grid's cell shows ${entered}`;
   }
-  const box = canvas.getBoundingClientRect();
-  const deadline = Date.now() + latticeTime;
-  for (
-    let y = box.top + 4;
-    y < Math.min(box.bottom, box.top + 400) && Date.now() < deadline;
-    y += 12
-  ) {
-    for (let x = box.right - 20; x > box.left + 20 && Date.now() < deadline; x -= 50) {
-      const near = everyElement();
-      const options = { bubbles: true, clientX: x, clientY: y, detail: 2 };
-      canvas.dispatchEvent(new MouseEvent("dblclick", options));
-      await frames(2);
-      const shown = arrived(near) ? await shows(near, groupCounts, engine.timeout) : null;
-      if (shown !== null) {
-        return `a double click on the grid shows ${shown}`;
-      }
-    }
+  tried.push(`Enter on the grid's cell ${focusedAt(grid) ?? "?"} showed ${countsSaid(before)}`);
+  const point = await pointOfFocus(grid, canvas);
+  if (point === null) {
+    return null;
   }
-  return null;
+  const near = everyElement();
+  const options = { bubbles: true, clientX: point.x, clientY: point.y, detail: 2 };
+  canvas.dispatchEvent(new MouseEvent("dblclick", options));
+  const shown = await shows(near, wanted, engine.timeout);
+  if (shown === null) {
+    tried.push(
+      `a double click on the cell at ${String(Math.round(point.x))}, ${String(Math.round(point.y))} showed ${countsSaid(near)}`,
+    );
+  }
+  return shown === null ? null : `a double click on the grid's cell shows ${shown}`;
 }
 
+/** The figures of `figures` that no table of `tables` and no other element of the page shows. */
+function missingFrom(
+  tables: readonly (readonly Row[])[],
+  figures: readonly { readonly desk: string; readonly sector: string; readonly figure: Figure }[],
+): typeof figures {
+  return figures.filter(
+    ({ desk, sector, figure }) =>
+      figureCell(tables, desk, sector, figure) === undefined &&
+      figureElsewhere(desk, sector, figure) === undefined,
+  );
+}
+
+/** How long the page may take to show its figures, its canvas grids read included. */
+const figuresTime = 60_000;
+
 /** The tables the page shows once it shows every figure of `figures`, or the check's failure when it does not in
- * time. Each look reads every table again, the canvas grids by keyboard, so the looks are spaced. */
+ * time. Each look reads the DOM's tables and the page's other elements first, and only while a figure is still
+ * missing the canvas grids, by keyboard and each for a time, so the looks are spaced. */
 async function figuresShown(
   figures: readonly { readonly desk: string; readonly sector: string; readonly figure: Figure }[],
 ): Promise<readonly (readonly Row[])[]> {
-  const deadline = Date.now() + engine.timeout;
+  const deadline = Date.now() + figuresTime;
   for (;;) {
-    const tables = await tablesShown();
-    const missing = figures.filter(
-      ({ desk, sector, figure }) =>
-        figureCell(tables, desk, sector, figure) === undefined &&
-        figureElsewhere(desk, sector, figure) === undefined,
-    );
+    const dom = domTables();
+    if (missingFrom(dom, figures).length === 0) {
+      return dom;
+    }
+    const tables = [...dom, ...(await canvasTables())];
+    const missing = missingFrom(tables, figures);
     if (missing.length === 0) {
       return tables;
     }
@@ -562,7 +690,7 @@ describe("the desks' exposure", () => {
         : await followGridCell(cell.at, wanted);
     expect(
       followed,
-      `the ${String(first.figure.count)} positions behind Rates' Treasury figure are shown`,
+      `the ${String(first.figure.count)} positions behind Rates' Treasury figure are shown (${tried.join("; ")})`,
     ).not.toBeNull();
-  }, 120_000);
+  }, 180_000);
 });

@@ -1,13 +1,13 @@
 /* The trades page: in the sidebar, every trade the API answers in named columns, the face as an amount, and a filter
  * by desk and one by side that each narrow the rows. */
 
-import { mockApi, renderApp, screen } from "@basis/ui/testing";
+import { renderApp, screen } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import { routeTree } from "#routes.ts";
 
-import { choose, columnHeaders, openFromSidebar, patience } from "./check-helpers.ts";
+import { checkApi, choose, columnHeaders, openFromSidebar, patience } from "./check-helpers.ts";
 
 const trades = [
   { desk: "Rates", issuer: "US Treasury", side: "Buy", trade_id: 2001 },
@@ -28,7 +28,7 @@ const trades = [
   trade_date: `2026-12-0${String(index + 1)}`,
 }));
 
-const api = await mockApi(http.get("*/trades", () => HttpResponse.json(trades)));
+const api = await checkApi(http.get("*/trades", () => HttpResponse.json(trades)));
 
 afterAll(async () => {
   await api.close();

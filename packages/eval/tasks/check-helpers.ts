@@ -1,12 +1,57 @@
-/* What every hidden check shares, copied beside it into the app's src/__eval__/: opening a page from the sidebar,
- * choosing an option in whatever control a page gives a choice (a select, a combobox, a radio group or a group of
- * toggles), and finding a value shown on the page as its own text. Each finds by role, label and visible text, never
- * by class, so a page passes however it is built, as long as a user can do the same. */
+/* What every hidden check shares, copied beside it into the app's src/__eval__/: the API a check answers, which falls
+ * back to the app's own fixtures for any GET the check does not test, opening a page from the sidebar, choosing an
+ * option in whatever control a page gives a choice (a select, a combobox, a radio group or a group of toggles), and
+ * finding a value shown on the page as its own text. Each finds by role, label and visible text, never by class, so a
+ * page passes however it is built, as long as a user can do the same. */
 
-import { screen, userEvent, waitFor, within } from "@basis/ui/testing";
+import { fixtureHandlers, generatedHandlers } from "@basis/ui/fixtures";
+import type { LoadedFixture } from "@basis/ui/fixtures";
+import { mockApi, screen, userEvent, waitFor, within } from "@basis/ui/testing";
+import type { MockApi } from "@basis/ui/testing";
+import { getResponse, http } from "msw";
+import type { RequestHandler } from "msw";
 
 /** How long a page may take to show what a check waits for: a lazy route, a query and, on the grid, the engine. */
 const patience = { timeout: 10_000 };
+
+/** Where the setup file `basisTest()` adds keeps the loader of the fixture-mode plugin's test module. */
+const fixturesKey = Symbol.for("@basis/ui/testing:fixtures");
+
+const silent = {
+  error: (): void => undefined,
+  event: (): void => undefined,
+  timing: (): void => undefined,
+};
+
+/** The app's own fixtures, then orval's generated handlers, as `vp dev`'s fixture mode and the app's `checkRoutes`
+ * answer a request; none when the test run lacks the plugin's module. */
+async function appFixtures(): Promise<readonly RequestHandler[]> {
+  const loader: unknown = Reflect.get(globalThis, fixturesKey);
+  if (typeof loader !== "function") {
+    return [];
+  }
+  const module = (await Reflect.apply(loader, undefined, [])) as {
+    readonly fixtures?: readonly LoadedFixture[];
+    readonly generated?: () => Promise<Readonly<Record<string, unknown>>>;
+  };
+  const generated = generatedHandlers((await module.generated?.()) ?? {});
+  return fixtureHandlers({
+    fixtures: module.fixtures ?? [],
+    generated,
+    records: [],
+    telemetry: silent,
+  });
+}
+
+/** The API a check answers: `handlers`, the check's own, first; then, for a GET none of them answers, the app's
+ * fixtures and generated handlers, as the app's own tests answer it, so a page that reads more than the check tests,
+ * such as the desks or a bond search, still loads. Any other request no handler answers fails the test, as
+ * `mockApi`'s does. */
+async function checkApi(...handlers: RequestHandler[]): Promise<MockApi> {
+  const fallback = await appFixtures();
+  const gets = http.get("*/api/*", async ({ request }) => getResponse([...fallback], request));
+  return mockApi(...handlers, gets);
+}
 
 /** Clicks the link named `name` in the app's sidebar, or anywhere when the page has no sidebar link by that name. */
 async function openFromSidebar(name: RegExp): Promise<void> {
@@ -148,6 +193,19 @@ async function confirmDialog(dialog: HTMLElement, confirm: RegExp): Promise<void
   await user.click(chosen);
 }
 
+/** Presses `button`, then confirms with the button named `confirm` the dialog the press opened, should the page ask: a
+ * modal dialog that does not hold `button`. A dialog that holds the form, as an edit opened in a dialog does, is not
+ * a confirmation, and its submit button is not pressed twice. */
+async function pressAndConfirm(button: HTMLElement, confirm: RegExp): Promise<void> {
+  const user = userEvent.setup();
+  const before = openDialog();
+  await user.click(button);
+  const dialog = openDialog();
+  if (dialog !== null && dialog !== before && !dialog.contains(button)) {
+    await confirmDialog(dialog, confirm);
+  }
+}
+
 /** The smallest element whose text holds `text`. */
 function smallestHolding(text: string): HTMLElement | undefined {
   const holding = [...document.body.querySelectorAll<HTMLElement>("*")].filter((element) =>
@@ -205,6 +263,7 @@ function besideItsField(field: HTMLElement, error: string): boolean {
 
 export {
   besideItsField,
+  checkApi,
   choose,
   columnHeaders,
   confirmDialog,
@@ -214,6 +273,7 @@ export {
   openDialog,
   openFromSidebar,
   patience,
+  pressAndConfirm,
   rowsWith,
   shownAsItself,
 };
