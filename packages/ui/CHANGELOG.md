@@ -9,6 +9,10 @@ anything of an app.
 
 ## Unreleased
 
+- A pivot whose measure has a title drills down: `drillLayout`, which the pivot's own drill uses, kept every title of
+  the pivot in the flat view it gives, and the engine refused a title such as `"sum(par)"` there, since the rows
+  behind a value have no such column, so the rows never showed. It now keeps the titles of columns and leaves out
+  those of the pivot's measures. What to do: an app that removed `titles` from a drilled layout by hand may stop.
 - An app's lint no longer counts a test's statements: `eslint(max-statements)` is off in `*.test.ts` and
   `*.test.tsx`, where a test that sets up, acts and asserts ten things went over its ten, and holds the app's own
   code as before. A browser test may be named `*.browser.test.tsx` with no JSX in it; the docs now name one
