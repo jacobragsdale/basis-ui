@@ -1,7 +1,6 @@
 /* A frame's data columns: each one's values, flags, display text and the text a copy takes, matched by index. */
 
 import type { Field, Vector } from "apache-arrow";
-import { z } from "zod";
 
 import { exactDecimal } from "#format.ts";
 
@@ -59,7 +58,16 @@ interface DataParts {
   readonly copy?: Vector;
 }
 
-const splitSchema = z.array(z.union([z.string(), z.number(), z.boolean(), z.null()]));
+/** Whether `value` is a list of pivot values: text, numbers, booleans and nulls. Checked by hand, as every column of
+ * every frame is. */
+function isSplit(value: unknown): value is NonNullable<FrameColumn["split"]> {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (item: unknown) => item === null || ["string", "number", "boolean"].includes(typeof item),
+    )
+  );
+}
 
 function parseJson(text: string, name: string): unknown {
   try {
@@ -75,11 +83,11 @@ function splitOf(field: Field): FrameColumn["split"] {
   if (text === undefined) {
     return null;
   }
-  const result = splitSchema.safeParse(parseJson(text, field.name));
-  if (!result.success) {
+  const values = parseJson(text, field.name);
+  if (!isSplit(values)) {
     throw new FrameError(`${field.name}: pivot values must be a list of plain values.`);
   }
-  return result.data;
+  return values;
 }
 
 /** Text for copying a value: every digit, in a form spreadsheets parse; null where the display text serves. */

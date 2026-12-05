@@ -207,15 +207,19 @@ const parsers: Readonly<
   unload: parseUnload,
 };
 
+/** Whether `kind` names a message the page sends: one of the parsers' own keys, not an object's inherited one. */
+function isKind(kind: unknown): kind is ToWorker["kind"] {
+  return typeof kind === "string" && Object.hasOwn(parsers, kind);
+}
+
 /** Reads a message the page sent, or null if it is not one the worker knows. The worker checks it by hand, so that
- * its bundle carries no schema library. */
+ * its bundle carries no schema library; its kind finds its parser directly, as each message of a load comes. */
 function parseToWorker(data: unknown): ToWorker | null {
   if (!isRecord(data)) {
     return null;
   }
   const { kind } = data;
-  const parse = Object.entries(parsers).find(([name]) => name === kind)?.[1];
-  return parse === undefined ? null : parse(data);
+  return isKind(kind) ? parsers[kind](data) : null;
 }
 
 export { parseToWorker };
