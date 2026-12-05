@@ -9,8 +9,7 @@
     "#*": "./src/*"
   },
   "scripts": {
-    "build": "vp build",
-    "test": "vp test"
+    "build": "vp build"
   },
   "dependencies": {
     "@basis/ui": "workspace:*",

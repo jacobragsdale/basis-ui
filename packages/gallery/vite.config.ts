@@ -23,8 +23,11 @@ export default defineConfig({
         command: "bash tests/shots/in-image.sh",
         dependsOn: ["@basis/ui#build"],
       },
-      // The render matrix in a Node DOM, as on a machine with no browser.
-      "test-node": { command: "BASIS_TEST_DOM=node vp test" },
+      /* The tests, in Chromium, and the render matrix in a Node DOM, as on a machine with no browser. Each reads
+       * @basis/ui's build, so each builds it first: a cache hit when its source is unchanged, which replays in under a
+       * second, and a build when it has changed, so no test runs on a build older than the source. */
+      test: { command: "vp test", dependsOn: ["@basis/ui#build"] },
+      "test-node": { command: "BASIS_TEST_DOM=node vp test", dependsOn: ["@basis/ui#build"] },
     },
   },
   // Its measurements are the comfortable density's, which each test starts in; apps open compact.
