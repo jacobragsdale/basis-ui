@@ -3,18 +3,18 @@
 
 interface AgeOptions {
   /** The instant to measure from; now by default. */
-  readonly now?: Temporal.Instant;
+  readonly now?: Temporal.Instant | undefined;
   /** The zone whose calendar counts days, weeks and months, America/New_York, the display zone, by default. */
-  readonly timeZone?: string;
+  readonly timeZone?: string | undefined;
 }
 
 const defaultZone = "America/New_York";
 
 interface RelativeTimeOptions extends AgeOptions {
   /** The locale to write in; US English by default. */
-  readonly locale?: string;
+  readonly locale?: string | undefined;
   /** `Intl.RelativeTimeFormat`'s style; `"short"` by default, which writes "4 min. ago". */
-  readonly style?: Intl.RelativeTimeFormatStyle;
+  readonly style?: Intl.RelativeTimeFormatStyle | undefined;
 }
 
 interface StaleOptions extends AgeOptions {

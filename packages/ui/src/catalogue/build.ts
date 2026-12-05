@@ -30,6 +30,7 @@ const familyOfFile: Readonly<Record<string, string>> = {
   "form-choice-fields": "form-fields",
   "select-root": "select",
   "command-item": "command",
+  "dropdown-menu-radio": "dropdown-menu",
   "security-picker-multiple": "security-picker",
   "sidebar-group": "sidebar",
   "sidebar-menu": "sidebar",

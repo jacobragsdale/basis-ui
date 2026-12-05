@@ -17,9 +17,20 @@ import type {
 /** What a field of a row gives a filter: its text, its option's value or values, a date, or a number. */
 type FilterCell = string | number | Temporal.PlainDate | readonly string[] | null | undefined;
 
-/** How each filter reads its field from a row, by the filter's name. */
+/** What a field of a row gives a filter of its kind, `null` or `undefined` where it holds none: a number range's
+ * field a number, never its text; a date range's a `Temporal.PlainDate` or ISO 8601 text, a date's or an instant's;
+ * and a text, choice or several choices' field its text, or a list of texts. */
+type FilterCellOf<TDefinition extends FilterDefinition> = TDefinition extends {
+  readonly kind: "numberRange";
+}
+  ? number | null | undefined
+  : TDefinition extends { readonly kind: "dateRange" }
+    ? Temporal.PlainDate | string | null | undefined
+    : string | readonly string[] | null | undefined;
+
+/** How each filter reads its field from a row, by the filter's name, giving what its kind compares. */
 type FilterFields<TRow, TFilters extends FilterDefinitions> = {
-  readonly [TName in keyof TFilters]: (row: TRow) => FilterCell;
+  readonly [TName in keyof TFilters]: (row: TRow) => FilterCellOf<TFilters[TName]>;
 };
 
 /** A cell's texts: the text, each of a list, or none. */
@@ -122,4 +133,4 @@ function filterRows<TRow, TFilters extends FilterDefinitions>(
 }
 
 export { filterRows, matchesFilter };
-export type { FilterCell, FilterFields, FilterRowsOptions };
+export type { FilterCell, FilterCellOf, FilterFields, FilterRowsOptions };

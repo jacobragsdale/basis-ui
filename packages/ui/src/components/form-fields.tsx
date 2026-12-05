@@ -11,8 +11,8 @@ import { AmountInput } from "./amount-input.tsx";
 import { AsOfDatePicker } from "./as-of-date-picker.tsx";
 import { DatePicker } from "./date-picker.tsx";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field.tsx";
-import { emptyOf, holdText, useFieldParts, useResets } from "./form-field-parts.ts";
-import type { Emptiness, FormFieldApi, FormFieldProps } from "./form-field-parts.ts";
+import { hold, holdEmpty, useFieldParts, useResets } from "./form-field-parts.ts";
+import type { FieldBinding, FormFieldProps } from "./form-field-parts.ts";
 import { Input } from "./input.tsx";
 
 /** The line under a field's control that says what to enter, when it has one. */
@@ -28,13 +28,10 @@ function DescriptionLine({
   );
 }
 
-/** FormTextField's props, for a field whose value is `TValue`: text, and `undefined` or `null` while empty when it
- * says `optional` or `nullable`. */
-type FormTextFieldProps<TValue extends string | null | undefined = string> = FormFieldProps &
-  Emptiness<TValue> & {
-    /** The TanStack Form field, `form.Field`'s render argument: text, `""` while empty unless it is `optional` or
-     * `nullable`. */
-    readonly field: FormFieldApi<TValue>;
+/** FormTextField's props: a field that holds any text, `""` while empty unless it says `optional` or `nullable`. A
+ * field of a few values, such as an enum's, takes FormSelectField, since the input writes any text. */
+type FormTextFieldProps = FormFieldProps &
+  FieldBinding<string> & {
     /** The input's type: text unless set, an email address, or a date the browser's own picker takes. */
     readonly type?: "text" | "email" | "date" | undefined;
     /** An example of what to enter, such as "US91282CRF04". */
@@ -62,31 +59,34 @@ type FormTextFieldProps<TValue extends string | null | undefined = string> = For
  * <FormTextField field={field} label="ISIN" description="Twelve capital letters and digits." />;
  * ```
  */
-function FormTextField<TValue extends string | null | undefined = string>({
-  field,
+function FormTextField({
   label,
   description,
   id,
   size,
   type = "text",
   placeholder,
-  ...emptiness
-}: FormTextFieldProps<TValue>): ReactElement {
-  const parts = useFieldParts(field, id);
-  const empty = emptyOf(emptiness);
+  ...binding
+}: FormTextFieldProps): ReactElement {
+  const parts = useFieldParts(binding.field, id);
   return (
     <Field data-invalid={parts.invalid}>
       <FieldLabel htmlFor={parts.id}>{label}</FieldLabel>
       <Input
         id={parts.id}
         size={size}
-        name={field.name}
+        name={binding.field.name}
         type={type}
         placeholder={placeholder}
-        value={field.state.value ?? ""}
-        onBlur={field.handleBlur}
+        value={binding.field.state.value ?? ""}
+        onBlur={binding.field.handleBlur}
         onChange={(event) => {
-          holdText(field, empty, event.currentTarget.value);
+          const text = event.currentTarget.value;
+          if (text === "") {
+            holdEmpty(binding, "");
+          } else {
+            hold(binding, text);
+          }
         }}
         aria-invalid={parts.invalid}
         aria-describedby={parts.describedBy}
@@ -97,58 +97,55 @@ function FormTextField<TValue extends string | null | undefined = string>({
   );
 }
 
-/** FormAmountField's props, for a field whose value is `TValue`: AmountInput's value, and `undefined` while empty
- * when it says `optional`. */
-type FormAmountFieldProps<
-  TValue extends number | string | null | undefined = number | string | null,
-> = FormFieldProps & {
-  /** The TanStack Form field, `form.Field`'s render argument: AmountInput's value, `null` while empty, which
-   * `amountSchema()` refuses and `.nullable()` takes, or `undefined` while empty when it is `optional`. */
-  readonly field: FormFieldApi<TValue>;
-  /** The suffixes it reads; AmountInput's default unless set, `parSuffixes` for par. */
-  readonly suffixes?: Suffixes | undefined;
-  /** An example of what to enter, such as "5M". */
-  readonly placeholder?: string | undefined;
-} & (undefined extends TValue
-    ? {
-        /** Holds `undefined` while empty, so the form submits no such key, as `amountSchema().optional()` takes. */
-        readonly optional: true;
-      }
-    : { readonly optional?: undefined });
+/** What AmountInput writes: the number its text reads as, the text while it reads as no number, which
+ * `amountSchema()` refuses with the reason, and `null` while empty, which `amountSchema()` refuses and `.nullable()`
+ * takes. */
+type AmountHeld = number | string | null;
+
+/** FormAmountField's props: a field that holds what AmountInput writes, as `amountSchema()` takes it, or `undefined`
+ * while empty when it says `optional`. A `z.number()` field does not compile: give the form `amountSchema()` for it,
+ * whose output is the number. */
+type FormAmountFieldProps = FormFieldProps &
+  Exclude<FieldBinding<AmountHeld>, { readonly nullable: true }> & {
+    /** The suffixes it reads; AmountInput's default unless set, `parSuffixes` for par. */
+    readonly suffixes?: Suffixes | undefined;
+    /** An example of what to enter, such as "5M". */
+    readonly placeholder?: string | undefined;
+  };
 
 /** An amount, read by AmountInput, so `1mm` is 1,000,000; its value is AmountInput's, which `amountSchema()` checks.
  *
  * @use For a face amount, a quantity or a price in a form on TanStack Form.
  * @see AmountInput, amountSchema, FormTextField
  */
-function FormAmountField<
-  TValue extends number | string | null | undefined = number | string | null,
->({
-  field,
+function FormAmountField({
   label,
   description,
   id,
   size,
   suffixes,
   placeholder,
-  optional,
-}: FormAmountFieldProps<TValue>): ReactElement {
-  const parts = useFieldParts(field, id);
+  ...binding
+}: FormAmountFieldProps): ReactElement {
+  const parts = useFieldParts(binding.field, id);
   return (
     <Field data-invalid={parts.invalid}>
       <FieldLabel htmlFor={parts.id}>{label}</FieldLabel>
       <AmountInput
         id={parts.id}
         size={size}
-        name={field.name}
-        value={field.state.value ?? null}
+        name={binding.field.name}
+        value={binding.field.state.value ?? null}
         suffixes={suffixes}
         placeholder={placeholder}
         onValueChange={(value) => {
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- AmountInput's value is a number, text or `null`, which TValue takes, and `optional` is required where TValue takes `undefined`.
-          field.handleChange((value === null && optional === true ? undefined : value) as TValue);
+          if (value === null) {
+            holdEmpty(binding, null);
+          } else {
+            hold(binding, value);
+          }
         }}
-        onBlur={field.handleBlur}
+        onBlur={binding.field.handleBlur}
         aria-invalid={parts.invalid}
         aria-describedby={`${parts.id}-description`}
         errors={parts.errors}
@@ -167,12 +164,10 @@ function dateOf(text: string): Temporal.PlainDate | null {
   }
 }
 
-/** FormDateField's props, for a field whose value is `TValue`: ISO 8601 text, and `undefined` or `null` while
- * empty when it says `optional` or `nullable`. */
-type FormDateFieldProps<TValue extends string | null | undefined = string> = FormFieldProps &
-  Emptiness<TValue> & {
-    /** The TanStack Form field, `form.Field`'s render argument. */
-    readonly field: FormFieldApi<TValue>;
+/** FormDateField's props: a field that holds ISO 8601 text, `""` while empty unless it says `optional` or
+ * `nullable`. */
+type FormDateFieldProps = FormFieldProps &
+  FieldBinding<string> & {
     /** Takes business days only, as AsOfDatePicker does, up to today unless `max` says otherwise. */
     readonly asOf?: boolean | undefined;
     /** The earliest date it takes; none unless set. */
@@ -189,8 +184,7 @@ type FormDateFieldProps<TValue extends string | null | undefined = string> = For
  * @use For a settlement or maturity date in a form on TanStack Form.
  * @see DatePicker, AsOfDatePicker, FormTextField
  */
-function FormDateField<TValue extends string | null | undefined = string>({
-  field,
+function FormDateField({
   label,
   description,
   id,
@@ -199,10 +193,10 @@ function FormDateField<TValue extends string | null | undefined = string>({
   min,
   max,
   today,
-  ...emptiness
-}: FormDateFieldProps<TValue>): ReactElement {
-  const parts = useFieldParts(field, id);
-  const resets = useResets(field.state.meta.isTouched);
+  ...binding
+}: FormDateFieldProps): ReactElement {
+  const parts = useFieldParts(binding.field, id);
+  const resets = useResets(binding.field.state.meta.isTouched);
   const Picker = asOf ? AsOfDatePicker : DatePicker;
   return (
     <Field data-invalid={parts.invalid}>
@@ -211,15 +205,19 @@ function FormDateField<TValue extends string | null | undefined = string>({
         key={resets}
         id={parts.id}
         size={size}
-        name={field.name}
-        value={dateOf(field.state.value ?? "")}
+        name={binding.field.name}
+        value={dateOf(binding.field.state.value ?? "")}
         min={min}
         max={max}
         today={today}
         onValueChange={(date) => {
-          holdText(field, emptyOf(emptiness), date?.toString() ?? "");
+          if (date === null) {
+            holdEmpty(binding, "");
+          } else {
+            hold(binding, date.toString());
+          }
         }}
-        onBlur={field.handleBlur}
+        onBlur={binding.field.handleBlur}
         aria-invalid={parts.invalid}
         aria-describedby={`${parts.id}-description`}
         errors={parts.errors}

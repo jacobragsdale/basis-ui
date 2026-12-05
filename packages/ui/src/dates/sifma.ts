@@ -39,8 +39,8 @@ const lastEmploymentReportDay = 7;
 interface Holiday {
   readonly name: string;
   readonly rule: DateRule;
-  readonly onSaturday?: "friday" | "none";
-  readonly from?: number;
+  readonly onSaturday?: "friday" | "none" | undefined;
+  readonly from?: number | undefined;
 }
 
 const newYear: Holiday = {

@@ -6,9 +6,9 @@ type Edge = "leading" | "trailing";
 
 interface TimingOptions {
   /** Which edges call the function. Debounce calls on the trailing edge, and throttle on both, unless set. */
-  readonly edges?: readonly Edge[];
+  readonly edges?: readonly Edge[] | undefined;
   /** Aborting it cancels a pending call and stops later ones, as a component's unmount does. */
-  readonly signal?: AbortSignal;
+  readonly signal?: AbortSignal | undefined;
 }
 
 /** A function whose calls are held back, with ways to drop or run the one held. */

@@ -5,8 +5,8 @@ import type { ReactElement } from "react";
 
 import { Checkbox } from "./checkbox.tsx";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field.tsx";
-import { emptyOf, holdText, useFieldParts } from "./form-field-parts.ts";
-import type { Emptiness, FormFieldApi, FormFieldProps } from "./form-field-parts.ts";
+import { hold, holdEmpty, useFieldParts } from "./form-field-parts.ts";
+import type { FieldBinding, FormFieldApi, FormFieldProps } from "./form-field-parts.ts";
 import { NativeSelect, NativeSelectOption } from "./native-select.tsx";
 
 /** The option that stands for no choice, `""` in the select: shown while the field holds none of the options, and
@@ -21,36 +21,19 @@ function NoChoice({
   return shown ? <NativeSelectOption value="">{placeholder}</NativeSelectOption> : null;
 }
 
-/** Gives the field the option picked, or, for a field that may be empty, what it holds while empty when the
- * placeholder is picked. */
-function choose<TValue extends string | null | undefined>(
-  {
-    field,
-    options,
-    empty,
-  }: {
-    readonly field: FormFieldApi<TValue>;
-    readonly options: readonly { readonly value: NonNullable<TValue> }[];
-    readonly empty: "" | null | undefined;
-  },
-  picked: string,
-): void {
-  const option = options.find(({ value }) => value === picked);
-  if (option !== undefined) {
-    field.handleChange(option.value);
-  } else if (empty !== "") {
-    holdText(field, empty, "");
-  }
+/** One option: the value the field holds when it is chosen, and the words it shows. */
+interface FormSelectOption<TOption extends string> {
+  readonly value: TOption;
+  readonly label: string;
 }
 
-/** FormSelectField's props, for a field whose value is `TValue`: an option's value, and `undefined` or `null` while
- * empty when it says `optional` or `nullable`. */
-type FormSelectFieldProps<TValue extends string | null | undefined = string> = FormFieldProps &
-  Emptiness<TValue> & {
-    /** The TanStack Form field, `form.Field`'s render argument. */
-    readonly field: FormFieldApi<TValue>;
+/** FormSelectField's props, for options whose values are `TOption`: a field that holds an option's value, or
+ * `undefined` or `null` while empty when it says `optional` or `nullable`. A required field may start as any text,
+ * such as `""`, which the placeholder stands for until an option is chosen. */
+type FormSelectFieldProps<TOption extends string = string> = FormFieldProps &
+  FieldBinding<TOption, string> & {
     /** The options, each its value and the words it shows. */
-    readonly options: readonly { readonly value: NonNullable<TValue>; readonly label: string }[];
+    readonly options: readonly FormSelectOption<TOption>[];
     /** What the select shows while the field holds none of the options. */
     readonly placeholder?: string | undefined;
   };
@@ -86,35 +69,41 @@ type FormSelectFieldProps<TValue extends string | null | undefined = string> = F
  * />;
  * ```
  */
-function FormSelectField<TValue extends string | null | undefined>({
-  field,
+function FormSelectField<TOption extends string>({
   label,
   description,
   id,
   size,
   options,
   placeholder = "Choose…",
-  ...emptiness
-}: FormSelectFieldProps<TValue>): ReactElement {
-  const parts = useFieldParts(field, id);
-  const empty = emptyOf(emptiness);
-  const chosen = options.some((option) => option.value === field.state.value);
+  ...binding
+}: FormSelectFieldProps<TOption>): ReactElement {
+  const parts = useFieldParts(binding.field, id);
+  const held = binding.field.state.value;
+  const chosen = options.find((option) => option.value === held);
+  const required = binding.optional !== true && binding.nullable !== true;
   return (
     <Field data-invalid={parts.invalid}>
       <FieldLabel htmlFor={parts.id}>{label}</FieldLabel>
       <NativeSelect
         id={parts.id}
         size={size}
-        name={field.name}
-        value={chosen ? (field.state.value ?? "") : ""}
-        onBlur={field.handleBlur}
+        name={binding.field.name}
+        value={chosen?.value ?? ""}
+        onBlur={binding.field.handleBlur}
         onChange={(event) => {
-          choose({ empty, field, options }, event.currentTarget.value);
+          const picked = event.currentTarget.value;
+          const option = options.find(({ value }) => value === picked);
+          if (option === undefined) {
+            holdEmpty(binding);
+          } else {
+            hold(binding, option.value);
+          }
         }}
         aria-invalid={parts.invalid}
         aria-describedby={parts.describedBy}
       >
-        <NoChoice shown={!chosen || empty !== ""} placeholder={placeholder} />
+        <NoChoice shown={chosen === undefined || !required} placeholder={placeholder} />
         {options.map((option) => (
           <NativeSelectOption key={option.value} value={option.value}>
             {option.label}
@@ -168,4 +157,4 @@ function FormCheckboxField({
 }
 
 export { FormCheckboxField, FormSelectField };
-export type { FormSelectFieldProps };
+export type { FormSelectFieldProps, FormSelectOption };

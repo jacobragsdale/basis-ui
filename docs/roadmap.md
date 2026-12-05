@@ -933,3 +933,14 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `test-node` build `@basis/ui` first. Built on 2026-12-04. Not yet: Vitest's reporter for an agent, `minimal`,
    prints a passing test's console only when it fails, so an agent sees the `WARNING` lines only with
    `--reporter=default`; and the showcase's route tests still need its generated data, which needs Rust.
+3. **9.6 Types an agent cannot get wrong.** A form field takes only a field that can hold what its control writes,
+   `FieldBinding`, so `FormTextField` on an enum's field and `FormAmountField` on a `z.number()` one no longer compile,
+   and no cast or suppression is left in the bindings. `RadioGroup`, `Tabs`, `Slider`, `ToggleGroup` and the menus'
+   radio groups take one value type, as `Select` does. `filterRows`' fields are typed by their filter's kind.
+   `isCusip`, `isIsin` and `isSedol` are type guards, and `SecurityPicker`'s `kinds` types what its search is handed.
+   The option bags of `dates`, `numbers`, `utils` and the formatter take `undefined`. `submitTo` is a form's
+   `onSubmitAsync` from its schema and its send, which the example, the showcase and `vp run new form` use.
+   `MultiSelect` and `Tree` keep their choice with `useControlled`. Built on 2026-12-04. Not yet:
+   `data-table-control.ts`'s `useControllable`, step 9.5's, and `TreeSelect`'s and the multiple `SecurityPicker`'s
+   choices, which still keep their state by hand; parallax's chart toolbar and the demo's appearance menu keep the
+   `unknown` checks the erased types asked for.

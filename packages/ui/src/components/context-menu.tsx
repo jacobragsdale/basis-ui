@@ -13,11 +13,15 @@ import {
   DropdownMenuCheckboxItem,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuSubTrigger,
 } from "./dropdown-menu.tsx";
+import { DropdownMenuRadioItem } from "./dropdown-menu-radio.tsx";
+import type {
+  DropdownMenuRadioGroupProps,
+  DropdownMenuRadioItemProps,
+} from "./dropdown-menu-radio.tsx";
 
 /** shadcn's shift, in pixels, of the menu down from the pointer, so that the pointer is not over its first item. */
 const alignShift = 4;
@@ -148,16 +152,27 @@ function ContextMenuCheckboxItem(
   return <DropdownMenuCheckboxItem data-slot="context-menu-checkbox-item" {...props} />;
 }
 
-/** Options of which one is chosen, each a ContextMenuRadioItem. */
-function ContextMenuRadioGroup(props: ContextMenuPrimitive.RadioGroup.Props): ReactElement {
+/** ContextMenuRadioGroup's props: Dropdown Menu's, whose `value`, `defaultValue` and `onValueChange` take
+ * `TValue`, the value of each option, where Base UI's take any value. */
+type ContextMenuRadioGroupProps<TValue extends string = string> =
+  DropdownMenuRadioGroupProps<TValue>;
+
+/** ContextMenuRadioItem's props: Dropdown Menu's, whose `value` is a `TValue`. */
+type ContextMenuRadioItemProps<TValue extends string = string> = DropdownMenuRadioItemProps<TValue>;
+
+/** Options of which one is chosen, each a ContextMenuRadioItem. `value`, `defaultValue` and `onValueChange` take one
+ * type, as DropdownMenuRadioGroup's do. */
+function ContextMenuRadioGroup<TValue extends string>(
+  props: ContextMenuRadioGroupProps<TValue>,
+): ReactElement {
   return <ContextMenuPrimitive.RadioGroup data-slot="context-menu-radio-group" {...props} />;
 }
 
 /** One option of a ContextMenuRadioGroup, with a check at its end when chosen. */
-function ContextMenuRadioItem(
-  props: ContextMenuPrimitive.RadioItem.Props & { readonly inset?: boolean },
+function ContextMenuRadioItem<TValue extends string>(
+  props: ContextMenuRadioItemProps<TValue>,
 ): ReactElement {
-  return <DropdownMenuRadioItem data-slot="context-menu-radio-item" {...props} />;
+  return <DropdownMenuRadioItem<TValue> data-slot="context-menu-radio-item" {...props} />;
 }
 
 /** A line between groups of a context menu's items. */
@@ -170,6 +185,7 @@ function ContextMenuShortcut(props: ComponentProps<"span">): ReactElement {
   return <DropdownMenuShortcut data-slot="context-menu-shortcut" {...props} />;
 }
 
+export type { ContextMenuRadioGroupProps, ContextMenuRadioItemProps };
 export {
   ContextMenu,
   ContextMenuCheckboxItem,

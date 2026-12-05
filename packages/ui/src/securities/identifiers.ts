@@ -1,15 +1,15 @@
 /* Security identifiers and their check digits: CUSIP (9 characters, the US and Canada), ISIN (12, ISO 6166) and
- * SEDOL (7, the London Stock Exchange's). Each has a branded type that only its parsing function makes, so a ticker
+ * SEDOL (7, the London Stock Exchange's). Each has a branded type that only its checks make, so a ticker
  * or a SEDOL cannot pass where a CUSIP is due. A parsing function trims the text and reads it in upper case; the `is`
- * checks take the text exactly as given. */
+ * checks take the text exactly as given, and give the brand to the text they pass. */
 
 declare const brand: unique symbol;
 
-/** A string that passed `parseCusip`. */
+/** A string that passed `parseCusip` or `isCusip`. */
 type Cusip = string & { readonly [brand]: "Cusip" };
-/** A string that passed `parseIsin`. */
+/** A string that passed `parseIsin` or `isIsin`. */
 type Isin = string & { readonly [brand]: "Isin" };
-/** A string that passed `parseSedol`. */
+/** A string that passed `parseSedol` or `isSedol`. */
 type Sedol = string & { readonly [brand]: "Sedol" };
 
 /** An identifier read from text, or why it is not one. */
@@ -150,7 +150,7 @@ function sedolProblem(code: string): string | undefined {
   return expected === Number(code.at(-1)) ? undefined : checkReason("SEDOL", code, expected);
 }
 
-// The brands are made only by these guards, which run every check, and only the parsing functions call them.
+// The brands are made only by these guards, which run every check: the parsing functions and the `is` checks.
 function isCusipCode(code: string): code is Cusip {
   return cusipProblem(code) === undefined;
 }
@@ -193,19 +193,22 @@ function parseSedol(text: string): IdentifierReading<Sedol> {
     : { ok: false, reason: sedolProblem(code) ?? "" };
 }
 
-/** Whether `text` is a CUSIP, exactly as given. */
-function isCusip(text: string): boolean {
-  return cusipProblem(text) === undefined;
+/** Whether `text` is a CUSIP, exactly as given, so a check of it gives the brand: `z.string().refine(isCusip)`
+ * parses to a `Cusip`. */
+function isCusip(text: string): text is Cusip {
+  return isCusipCode(text);
 }
 
-/** Whether `text` is an ISIN, exactly as given. */
-function isIsin(text: string): boolean {
-  return isinProblem(text) === undefined;
+/** Whether `text` is an ISIN, exactly as given, so a check of it gives the brand: `z.string().refine(isIsin)` parses
+ * to an `Isin`. */
+function isIsin(text: string): text is Isin {
+  return isIsinCode(text);
 }
 
-/** Whether `text` is a SEDOL, exactly as given. */
-function isSedol(text: string): boolean {
-  return sedolProblem(text) === undefined;
+/** Whether `text` is a SEDOL, exactly as given, so a check of it gives the brand: `z.string().refine(isSedol)`
+ * parses to a `Sedol`. */
+function isSedol(text: string): text is Sedol {
+  return isSedolCode(text);
 }
 
 /** The ISIN of a CUSIP-numbered security: its country code, the CUSIP, and a check digit. `country` is `"US"` by

@@ -12,7 +12,36 @@ import type { VariantProps } from "#vendor/cva/cva.ts";
 
 import { tabsListVariants } from "./tabs-variants.ts";
 
-/** A set of panels shown one at a time, horizontal by default. `defaultValue` or `value` names the open tab.
+/** Tabs' props: Base UI's, whose `value`, `defaultValue` and `onValueChange` take any value, declared here to take
+ * `TValue`, each tab's value, or `null` for no tab open. */
+type TabsProps<TValue extends string = string> = Omit<
+  TabsPrimitive.Root.Props,
+  "value" | "defaultValue" | "onValueChange"
+> & {
+  /** The open tab's value, while the app holds it; `null` opens none. */
+  readonly value?: TValue | null | undefined;
+  /** The tab open as it mounts, while Tabs holds which is open; the first unless set. */
+  readonly defaultValue?: TValue | null | undefined;
+  /** Called with the tab opened, or `null` when Tabs opens none since no tab it could open is left. */
+  readonly onValueChange?:
+    | ((value: TValue | null, eventDetails: TabsPrimitive.Root.ChangeEventDetails) => void)
+    | undefined;
+};
+
+/** TabsTrigger's props: Base UI's tab, whose `value` is the `TValue` of the panel it opens. */
+type TabsTriggerProps<TValue extends string = string> = Omit<TabsPrimitive.Tab.Props, "value"> & {
+  /** The value of the panel it opens, which Tabs' `value` names while it is open. */
+  readonly value: TValue;
+};
+
+/** TabsContent's props: Base UI's panel, whose `value` is the `TValue` of the tab that opens it. */
+type TabsContentProps<TValue extends string = string> = Omit<TabsPrimitive.Panel.Props, "value"> & {
+  /** The value of the tab that opens it. */
+  readonly value: TValue;
+};
+
+/** A set of panels shown one at a time, horizontal by default. `defaultValue` or `value` names the open tab, and
+ * `onValueChange` hands back the same type, so tabs typed `"summary" | "history"` give one of them.
  *
  * @use For panels of one subject shown one at a time, such as a security's summary, cash flows and history. For the
  * app's pages, use routes; for a choice that changes one view, ToggleGroup.
@@ -32,11 +61,11 @@ import { tabsListVariants } from "./tabs-variants.ts";
  * </Tabs>;
  * ```
  */
-function Tabs({
+function Tabs<TValue extends string>({
   className,
   orientation = "horizontal",
   ...props
-}: TabsPrimitive.Root.Props): ReactElement {
+}: TabsProps<TValue>): ReactElement {
   return (
     <TabsPrimitive.Root
       data-slot="tabs"
@@ -65,7 +94,10 @@ function TabsList({
 }
 
 /** A tab, named by its text, that opens the panel with the same `value`. */
-function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props): ReactElement {
+function TabsTrigger<TValue extends string>({
+  className,
+  ...props
+}: TabsTriggerProps<TValue>): ReactElement {
   return (
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
@@ -82,7 +114,10 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props): ReactEle
 }
 
 /** The panel a trigger opens, a tabpanel named by its trigger. */
-function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props): ReactElement {
+function TabsContent<TValue extends string>({
+  className,
+  ...props
+}: TabsContentProps<TValue>): ReactElement {
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
@@ -93,3 +128,4 @@ function TabsContent({ className, ...props }: TabsPrimitive.Panel.Props): ReactE
 }
 
 export { Tabs, TabsContent, TabsList, TabsTrigger };
+export type { TabsContentProps, TabsProps, TabsTriggerProps };

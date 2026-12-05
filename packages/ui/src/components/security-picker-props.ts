@@ -6,29 +6,36 @@ import {
   securityIdentifierKinds,
 } from "#securities/security-identifier.ts";
 import type {
-  SecurityIdentifier,
   SecurityIdentifierKind,
+  SecurityIdentifierOf,
 } from "#securities/security-identifier.ts";
 
 import type { MultipleEntityPickerProps, SingleEntityPickerProps } from "./entity-picker-props.ts";
 
-/** Searches for the securities an identifier names; aborting `signal` cancels it. */
-type SecuritySearch<TItem> = (
-  identifier: SecurityIdentifier,
+/** Searches for the securities an identifier of one of `TKind` names, such as a CUSIP for `"cusip"`; aborting
+ * `signal` cancels it. */
+type SecuritySearch<TItem, TKind extends SecurityIdentifierKind = SecurityIdentifierKind> = (
+  identifier: SecurityIdentifierOf<TKind>,
   signal: AbortSignal,
 ) => Promise<readonly TItem[]>;
 
-/** What SecurityPicker takes in place of EntityPicker's `search` and `validate`. */
-interface SecurityPickerOwnProps<TItem> {
-  /** Finds the securities the checked identifier names. */
-  readonly search: SecuritySearch<TItem>;
+/** What SecurityPicker takes in place of EntityPicker's `search` and `validate`: the kinds it reads, `TKind`, and a
+ * search that is handed only an identifier of one of them. */
+interface SecurityPickerOwnProps<
+  TItem,
+  TKind extends SecurityIdentifierKind = SecurityIdentifierKind,
+> {
+  /** Finds the securities the checked identifier names: with `kinds`, only an identifier of one of them. */
+  readonly search: SecuritySearch<TItem, NoInfer<TKind>>;
   /** The identifiers it takes; a CUSIP, an ISIN or a SEDOL unless set. */
-  readonly kinds?: readonly SecurityIdentifierKind[] | undefined;
+  readonly kinds?: readonly TKind[] | undefined;
 }
 
-type SecurityPickerProps<TItem> =
-  | (Omit<SingleEntityPickerProps<TItem>, "search" | "validate"> & SecurityPickerOwnProps<TItem>)
-  | (Omit<MultipleEntityPickerProps<TItem>, "search" | "validate"> & SecurityPickerOwnProps<TItem>);
+type SecurityPickerProps<TItem, TKind extends SecurityIdentifierKind = SecurityIdentifierKind> =
+  | (Omit<SingleEntityPickerProps<TItem>, "search" | "validate"> &
+      SecurityPickerOwnProps<TItem, TKind>)
+  | (Omit<MultipleEntityPickerProps<TItem>, "search" | "validate"> &
+      SecurityPickerOwnProps<TItem, TKind>);
 
 const lengths: Readonly<Record<SecurityIdentifierKind, number>> = { cusip: 9, isin: 12, sedol: 7 };
 const names: Readonly<Record<SecurityIdentifierKind, string>> = {
@@ -40,10 +47,10 @@ const either = new Intl.ListFormat("en-US", { type: "disjunction" });
 
 /** What a security picker gives EntityPicker: its hint, fewest characters and placeholder from the kinds it takes,
  * each of which the app's props may replace, and its search and validation through `parseSecurityIdentifier`. */
-function securityLookup<TItem>({
+function securityLookup<TItem, TKind extends SecurityIdentifierKind>({
   search,
-  kinds = securityIdentifierKinds,
-}: SecurityPickerOwnProps<TItem>): {
+  kinds,
+}: SecurityPickerOwnProps<TItem, TKind>): {
   readonly defaults: {
     readonly hint: string;
     readonly minLength: number;
@@ -54,11 +61,12 @@ function securityLookup<TItem>({
     readonly validate: (text: string) => string | undefined;
   };
 } {
+  const taken = kinds ?? securityIdentifierKinds;
   return {
     defaults: {
-      hint: `Type ${either.format(kinds.map((kind) => names[kind]))}.`,
-      minLength: Math.min(...kinds.map((kind) => lengths[kind])),
-      placeholder: kinds.map((kind) => kind.toUpperCase()).join(", "),
+      hint: `Type ${either.format(taken.map((kind) => names[kind]))}.`,
+      minLength: Math.min(...taken.map((kind) => lengths[kind])),
+      placeholder: taken.map((kind) => kind.toUpperCase()).join(", "),
     },
     lookup: {
       search: async (text, signal) => {

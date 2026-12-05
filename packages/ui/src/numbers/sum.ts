@@ -9,7 +9,7 @@ import { exactSum } from "#vendor/sum-precise/exact-sum.ts";
 
 /** `Math.sumPrecise` as the browser ships it, a method TypeScript's library does not declare yet. */
 interface MathWithSumPrecise {
-  readonly sumPrecise?: (values: Iterable<number>) => number;
+  readonly sumPrecise?: ((values: Iterable<number>) => number) | undefined;
 }
 
 const math: Math & MathWithSumPrecise = Math;

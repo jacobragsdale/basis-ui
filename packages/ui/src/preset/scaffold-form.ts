@@ -1,12 +1,12 @@
 /* The page `vp run new form` writes: a form on TanStack Form for each field the operation's request body requires,
  * checked as it changes by the Zod schema orval generates, each field one of @basis/ui's form fields, an amount read
  * by AmountInput, a date by DatePicker, a choice by NativeSelect and a flag by Checkbox, and sent with the generated
- * mutation. A 422 lands on the fields its errors name, through `submitErrors`; any other failure shows above the
- * button; a success raises a toast. */
+ * mutation through `submitTo`. A 422 lands on the fields its errors name, which the schema's shape names; any other
+ * failure shows above the button; a success raises a toast. */
 
 import { jsxAttribute, jsxText, parameterArgument } from "./scaffold-code.ts";
 import { access } from "./scaffold-fields.ts";
-import { failureLines, widgets } from "./scaffold-form-parts.ts";
+import { widgets } from "./scaffold-form-parts.ts";
 import type { Field, FieldKind } from "./scaffold-fields.ts";
 import { opening } from "./scaffold-plan.ts";
 import type { Scaffold } from "./scaffold-plan.ts";
@@ -122,7 +122,7 @@ const formParts = [
   "FieldGroup",
   "Page",
   "errorsOnFields",
-  "submitErrors",
+  "submitTo",
   "toast",
   "useTelemetry",
 ];
@@ -143,7 +143,7 @@ import { ${[scaffold.model.name, scaffold.client.hook].toSorted().join(", ")} } 
 }
 
 /** The form component's hooks: the route's parameters, the mutation, and the form, which sends what its schema
- * reads. */
+ * reads, without the fields left empty where the body may leave them out. */
 function formHooks(scaffold: Scaffold, fields: readonly Field[]): string {
   const sent = [
     ...scaffold.parameters.map((parameter) =>
@@ -151,11 +151,8 @@ function formHooks(scaffold: Scaffold, fields: readonly Field[]): string {
         ? parameter.variable
         : `${parameter.variable}: ${parameterArgument(parameter)}`,
     ),
-    "data",
+    leavesOut(fields) ? `data: ${scaffold.model.name}.parse(filled(data))` : "data",
   ];
-  const parse = leavesOut(fields)
-    ? `${scaffold.model.name}.parse(filled(formSchema.parse(value)))`
-    : "formSchema.parse(value)";
   return `${paramsLine(scaffold)}  const telemetry = useTelemetry();
   const report = (error: unknown): void => {
     telemetry.error(error, { source: ${JSON.stringify(scaffold.name)} });
@@ -172,13 +169,7 @@ function formHooks(scaffold: Scaffold, fields: readonly Field[]): string {
     defaultValues: emptyForm,
     validators: {
       onChange: formSchema,
-      onSubmitAsync: async ({ value }) => {
-        const data = ${parse};
-        const failure = await failureOf(async () => sending.mutateAsync({ ${sent.join(", ")} }));
-        return failure === null
-          ? undefined
-          : submitErrors(failure, { fields: fieldNames, message: "It was not sent." });
-      },
+      onSubmitAsync: submitTo(formSchema, async (data) => sending.mutateAsync({ ${sent.join(", ")} })),
     },
   });`;
 }
@@ -201,7 +192,7 @@ ${formHooks(scaffold, fields)}
         <FieldGroup>
 ${fields.map((field) => fieldElement(scaffold, field)).join("\n")}
         </FieldGroup>
-        <ErrorAlert error={errorsOnFields(sending.error, fieldNames) === undefined ? sending.error : null} />
+        <ErrorAlert error={errorsOnFields(sending.error, formSchema) === undefined ? sending.error : null} />
         <Button type="submit" disabled={sending.isPending} className="self-start">
           ${jsxText(button)}
         </Button>
@@ -236,22 +227,20 @@ function formPage(scaffold: Scaffold): string {
     `${scaffold.title}: a form for operation ${scaffold.operation.id} (${scaffold.operation.method} ${scaffold.operation.template}), as vp run new form wrote it, a field for each value its body takes, checked by the schema orval generates. A 422 lands on the fields its errors name; any other failure shows above the button.${leftNote}`,
   );
   const empty = fields.map((field) => `  ${JSON.stringify(field.name)}: ${emptyValue(field)},`);
+  const helpers = [leavesOut(fields) ? filledLines : "", choiceReaders(scaffold).trim()].filter(
+    (block) => block !== "",
+  );
   return `${comment}
 
 ${formImports(scaffold, fields)}
 
 ${schemaLines(scaffold, fields)}
 
-/** The form's fields, each named as the body names it, so a pointer such as \`#/settle\` finds it. */
-const fieldNames = ${JSON.stringify(fields.map(({ name }) => name))} as const;
-
 const emptyForm: z.input<typeof formSchema> = {
 ${empty.join("\n")}
 };
 
-${failureLines}
-${leavesOut(fields) ? `\n${filledLines}\n` : ""}${choiceReaders(scaffold)}
-${formComponent(scaffold, fields, buttonText(scaffold))}
+${[...helpers, formComponent(scaffold, fields, buttonText(scaffold))].join("\n\n")}
 
 export { ${scaffold.component} };
 `;

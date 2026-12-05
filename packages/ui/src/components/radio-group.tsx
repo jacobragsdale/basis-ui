@@ -10,7 +10,19 @@ import { RadioGroup as RadioGroupPrimitive } from "@base-ui/react/radio-group";
 import { cn } from "cn";
 import type { ReactElement } from "react";
 
-/** A set of radio items, one of which is chosen. Name it with `aria-labelledby` pointing at its legend or label.
+/** RadioGroup's props: Base UI's, whose `value`, `defaultValue` and `onValueChange` take `TValue`. */
+type RadioGroupProps<TValue extends string = string> = RadioGroupPrimitive.Props<TValue> & {
+  readonly className?: string;
+};
+
+/** RadioGroupItem's props: Base UI's radio, whose `value` is a `TValue`. */
+type RadioGroupItemProps<TValue extends string = string> = RadioPrimitive.Root.Props<TValue> & {
+  readonly className?: string;
+};
+
+/** A set of radio items, one of which is chosen. Name it with `aria-labelledby` pointing at its legend or label. Its
+ * `value`, `defaultValue` and `onValueChange` take one type, `TValue`, so a group of `"buy" | "sell"` hands
+ * `onValueChange` a side, and each item's `value` is one when typed as `RadioGroupItem<Side>`.
  *
  * @use For one choice of a few, about two to five, that should all show at once. For more, use Select; for a choice
  * that changes a view at once, ToggleGroup.
@@ -32,12 +44,12 @@ import type { ReactElement } from "react";
  * </RadioGroup>;
  * ```
  */
-function RadioGroup({
+function RadioGroup<TValue extends string>({
   className,
   ...props
-}: RadioGroupPrimitive.Props & { readonly className?: string }): ReactElement {
+}: RadioGroupProps<TValue>): ReactElement {
   return (
-    <RadioGroupPrimitive
+    <RadioGroupPrimitive<TValue>
       data-slot="radio-group"
       className={cn("grid w-full gap-2", className)}
       {...props}
@@ -46,12 +58,12 @@ function RadioGroup({
 }
 
 /** One choice in a RadioGroup, named by a `<label>` around it or a `Label` whose `htmlFor` is its `id`. */
-function RadioGroupItem({
+function RadioGroupItem<TValue extends string>({
   className,
   ...props
-}: RadioPrimitive.Root.Props & { readonly className?: string }): ReactElement {
+}: RadioGroupItemProps<TValue>): ReactElement {
   return (
-    <RadioPrimitive.Root
+    <RadioPrimitive.Root<TValue>
       data-slot="radio-group-item"
       className={cn(
         "peer group/radio-group-item relative inline-flex size-(--control-md-icon) min-h-target min-w-target shrink-0 items-center justify-center rounded-full outline-none data-disabled:cursor-not-allowed data-disabled:opacity-disabled",
@@ -75,3 +87,4 @@ function RadioGroupItem({
 }
 
 export { RadioGroup, RadioGroupItem };
+export type { RadioGroupItemProps, RadioGroupProps };

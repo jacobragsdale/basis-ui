@@ -1764,21 +1764,21 @@
           "from": "@base-ui/react",
           "name": "value",
           "optional": true,
-          "type": "iti | undefined"
+          "type": "TValue | undefined"
         },
         {
           "description": "The uncontrolled value of the radio button that should be initially selected.",
           "from": "@base-ui/react",
           "name": "defaultValue",
           "optional": true,
-          "type": "iti | undefined"
+          "type": "TValue | undefined"
         },
         {
           "description": "Callback fired when the value changes.",
           "from": "@base-ui/react",
           "name": "onValueChange",
           "optional": true,
-          "type": "((value: iti, eventDetails: RadioGroup.ChangeEventDetails) => void) | undefined"
+          "type": "((value: TValue, eventDetails: RadioGroup.ChangeEventDetails) => void) | undefined"
         },
         {
           "description": "A ref to access the hidden input element.",
@@ -1788,7 +1788,7 @@
           "type": "React.Ref<HTMLInputElement> | undefined"
         }
       ],
-      "purpose": "A set of radio items, one of which is chosen. Name it with `aria-labelledby` pointing at its legend or label.",
+      "purpose": "A set of radio items, one of which is chosen. Name it with `aria-labelledby` pointing at its legend or label. Its `value`, `defaultValue` and `onValueChange` take one type, `TValue`, so a group of `\"buy\" | \"sell\"` hands `onValueChange` a side, and each item's `value` is one when typed as `RadioGroupItem<Side>`.",
       "use": "For one choice of a few, about two to five, that should all show at once. For more, use Select; for a choice that changes a view at once, ToggleGroup.",
       "with": [
         "FieldSet",
@@ -1842,7 +1842,7 @@
           "from": "@base-ui/react",
           "name": "value",
           "optional": false,
-          "type": "tar"
+          "type": "TValue"
         },
         {
           "description": "Whether the component should ignore user interaction.",
@@ -2551,7 +2551,7 @@
           "from": "@base-ui/react",
           "name": "defaultValue",
           "optional": true,
-          "type": " | undefined"
+          "type": "TValue | undefined"
         },
         {
           "default": "false",
@@ -2658,24 +2658,24 @@
           "from": "@base-ui/react",
           "name": "value",
           "optional": true,
-          "type": " | undefined"
+          "type": "TValue | undefined"
         },
         {
           "description": "Callback function that is fired when the slider's value changed. Receives the new value as the first argument; the originating event is available as `eventDetails.event`. The value is also reflected on `eventDetails.event.target.value` for form integration.",
           "from": "@base-ui/react",
           "name": "onValueChange",
           "optional": true,
-          "type": "((value:  extends number ? number : , eventDetails: SliderRoot.ChangeEventDetails) => void) | undefined"
+          "type": "((value: TValue extends number ? number : TValue, eventDetails: SliderRoot.ChangeEventDetails) => void) | undefined"
         },
         {
           "description": "Callback function that is fired when a value change is committed. Does not fire if the value did not change, or if the change was canceled. **Warning**: This is a generic event, not a change event.",
           "from": "@base-ui/react",
           "name": "onValueCommitted",
           "optional": true,
-          "type": "((value:  extends number ? number : , eventDetails: SliderRoot.CommitEventDetails) => void) | undefined"
+          "type": "((value: TValue extends number ? number : TValue, eventDetails: SliderRoot.CommitEventDetails) => void) | undefined"
         }
       ],
-      "purpose": "A slider. Give it `value` and `onValueChange`, or `defaultValue`; an array of two values draws a range. Name it with `aria-label`, which names each thumb.",
+      "purpose": "A slider. Give it `value` and `onValueChange`, or `defaultValue`; an array of two values draws a range. Name it with `aria-label`, which names each thumb. `onValueChange` hands back what `value` is: a number for a number, a list for a range.",
       "use": "For a value or a range on a scale where the position matters more than the exact figure, such as a threshold. For an exact amount, use AmountInput.",
       "with": [
         "Field",
@@ -3210,21 +3210,21 @@
           "from": "@base-ui/react",
           "name": "value",
           "optional": true,
-          "type": "readonly GroupI[] | undefined"
+          "type": "readonly TValue[] | undefined"
         },
         {
           "description": "The pressed state of the toggle group represented by an array of the values of all pressed toggle buttons. This is the uncontrolled counterpart of `value`.",
           "from": "@base-ui/react",
           "name": "defaultValue",
           "optional": true,
-          "type": "readonly GroupI[] | undefined"
+          "type": "readonly TValue[] | undefined"
         },
         {
           "description": "Callback fired when the pressed states of the toggle group changes.",
           "from": "@base-ui/react",
           "name": "onValueChange",
           "optional": true,
-          "type": "((groupValue: GroupI[], eventDetails: ToggleGroup.ChangeEventDetails) => void) | undefined"
+          "type": "((groupValue: TValue[], eventDetails: ToggleGroup.ChangeEventDetails) => void) | undefined"
         },
         {
           "default": "false",
@@ -3361,7 +3361,7 @@
           "from": "@base-ui/react",
           "name": "value",
           "optional": true,
-          "type": "art. * | undefined"
+          "type": "TValue | undefined"
         }
       ],
       "purpose": "One toggle in a ToggleGroup, in the group's variant and size when the group sets them.",
@@ -4863,7 +4863,7 @@
     },
     {
       "extends": [
-        "ComponentProps<\"div\">"
+        "Omit<ComponentProps<\"div\">, \"value\" | \"defaultValue\" | \"onValueChange\">"
       ],
       "family": "context-menu",
       "module": "@basis/ui",
@@ -4898,41 +4898,38 @@
           "type": "React.ReactNode"
         },
         {
-          "description": "The controlled value of the radio item that should be currently selected.",
-          "from": "@base-ui/react",
-          "name": "value",
-          "optional": true,
-          "type": "any"
-        },
-        {
-          "description": "The uncontrolled value of the radio item that should be initially selected.",
-          "from": "@base-ui/react",
-          "name": "defaultValue",
-          "optional": true,
-          "type": "any"
-        },
-        {
-          "description": "Function called when the selected value changes.",
-          "from": "@base-ui/react",
-          "name": "onValueChange",
-          "optional": true,
-          "type": "((value: any, eventDetails: MenuRadioGroup.ChangeEventDetails) => void) | undefined"
-        },
-        {
           "default": "false",
           "description": "Whether the component should ignore user interaction.",
           "from": "@base-ui/react",
           "name": "disabled",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "The chosen option's value, while the app holds it.",
+          "name": "value",
+          "optional": true,
+          "type": "TValue | undefined"
+        },
+        {
+          "description": "The option chosen as it mounts, while the group holds which is chosen.",
+          "name": "defaultValue",
+          "optional": true,
+          "type": "TValue | undefined"
+        },
+        {
+          "description": "Called with the value of the option chosen.",
+          "name": "onValueChange",
+          "optional": true,
+          "type": "| ((value: TValue, eventDetails: MenuPrimitive.RadioGroup.ChangeEventDetails) => void) | undefined"
         }
       ],
-      "purpose": "Options of which one is chosen, each a ContextMenuRadioItem.",
+      "purpose": "Options of which one is chosen, each a ContextMenuRadioItem. `value`, `defaultValue` and `onValueChange` take one type, as DropdownMenuRadioGroup's do.",
       "variants": {}
     },
     {
       "extends": [
-        "ComponentProps<\"div\">"
+        "Omit<ComponentProps<\"div\">, \"value\">"
       ],
       "family": "context-menu",
       "module": "@basis/ui",
@@ -4966,13 +4963,6 @@
           "name": "style",
           "optional": true,
           "type": "React.CSSProperties | ((state: MenuRadioItemState) => React.CSSProperties | undefined) | undefined"
-        },
-        {
-          "description": "Value of the radio item. This is the value that will be set in the MenuRadioGroup when the item is selected.",
-          "from": "@base-ui/react",
-          "name": "value",
-          "optional": false,
-          "type": "any"
         },
         {
           "description": "The click handler for the menu item.",
@@ -5010,6 +5000,12 @@
           "name": "closeOnClick",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "The value its group's `value` holds while it is chosen.",
+          "name": "value",
+          "optional": false,
+          "type": "TValue"
         },
         {
           "description": "Indents it to line up with the items beside it that start with an icon or a check.",
@@ -6838,166 +6834,6 @@
       ],
       "family": "dropdown-menu",
       "module": "@basis/ui",
-      "name": "DropdownMenuRadioGroup",
-      "props": [
-        {
-          "description": "Classes that place it: margin, width, and flex or grid placement. Its look comes from its props, never from classes.",
-          "from": "@base-ui/react",
-          "name": "className",
-          "optional": true,
-          "type": "string | ((state: MenuRadioGroupState) => string | undefined) | undefined"
-        },
-        {
-          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
-          "from": "@base-ui/react",
-          "name": "render",
-          "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ed; /**, MenuRadioGroupState> | undefined"
-        },
-        {
-          "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
-          "from": "@base-ui/react",
-          "name": "style",
-          "optional": true,
-          "type": "React.CSSProperties | ((state: MenuRadioGroupState) => React.CSSProperties | undefined) | undefined"
-        },
-        {
-          "description": "The content of the component.",
-          "from": "@base-ui/react",
-          "name": "children",
-          "optional": true,
-          "type": "React.ReactNode"
-        },
-        {
-          "description": "The controlled value of the radio item that should be currently selected.",
-          "from": "@base-ui/react",
-          "name": "value",
-          "optional": true,
-          "type": "any"
-        },
-        {
-          "description": "The uncontrolled value of the radio item that should be initially selected.",
-          "from": "@base-ui/react",
-          "name": "defaultValue",
-          "optional": true,
-          "type": "any"
-        },
-        {
-          "description": "Function called when the selected value changes.",
-          "from": "@base-ui/react",
-          "name": "onValueChange",
-          "optional": true,
-          "type": "((value: any, eventDetails: MenuRadioGroup.ChangeEventDetails) => void) | undefined"
-        },
-        {
-          "default": "false",
-          "description": "Whether the component should ignore user interaction.",
-          "from": "@base-ui/react",
-          "name": "disabled",
-          "optional": true,
-          "type": "boolean | undefined"
-        }
-      ],
-      "purpose": "Options of which one is chosen, each a DropdownMenuRadioItem.",
-      "variants": {}
-    },
-    {
-      "extends": [
-        "ComponentProps<\"div\">"
-      ],
-      "family": "dropdown-menu",
-      "module": "@basis/ui",
-      "name": "DropdownMenuRadioItem",
-      "props": [
-        {
-          "default": "false",
-          "description": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `true` if the rendered element is a native button.",
-          "from": "@base-ui/react",
-          "name": "nativeButton",
-          "optional": true,
-          "type": "boolean | undefined"
-        },
-        {
-          "description": "Classes that place it: margin, width, and flex or grid placement. Its look comes from its props, never from classes.",
-          "from": "@base-ui/react",
-          "name": "className",
-          "optional": true,
-          "type": "string | ((state: MenuRadioItemState) => string | undefined) | undefined"
-        },
-        {
-          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
-          "from": "@base-ui/react",
-          "name": "render",
-          "optional": true,
-          "type": "React.ReactElement | ComponentRenderFn<ther the, MenuRadioItemState> | undefined"
-        },
-        {
-          "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
-          "from": "@base-ui/react",
-          "name": "style",
-          "optional": true,
-          "type": "React.CSSProperties | ((state: MenuRadioItemState) => React.CSSProperties | undefined) | undefined"
-        },
-        {
-          "description": "Value of the radio item. This is the value that will be set in the MenuRadioGroup when the item is selected.",
-          "from": "@base-ui/react",
-          "name": "value",
-          "optional": false,
-          "type": "any"
-        },
-        {
-          "description": "The click handler for the menu item.",
-          "from": "@base-ui/react",
-          "name": "onClick",
-          "optional": true,
-          "type": "BaseUIComponentProps<'div', MenuRadioItemState>['onClick'] | undefined"
-        },
-        {
-          "default": "false",
-          "description": "Whether the component should ignore user interaction.",
-          "from": "@base-ui/react",
-          "name": "disabled",
-          "optional": true,
-          "type": "boolean | undefined"
-        },
-        {
-          "description": "Overrides the text used for keyboard text navigation and filtering. Falls back to the rendered text when not provided.",
-          "from": "@base-ui/react",
-          "name": "label",
-          "optional": true,
-          "type": "string | undefined"
-        },
-        {
-          "description": "The element's id, which a label's `htmlFor` names.",
-          "from": "@base-ui/react",
-          "name": "id",
-          "optional": true,
-          "type": "string | undefined"
-        },
-        {
-          "default": "false",
-          "description": "Whether to close the menu when the item is clicked.",
-          "from": "@base-ui/react",
-          "name": "closeOnClick",
-          "optional": true,
-          "type": "boolean | undefined"
-        },
-        {
-          "description": "Indents it to line up with the items beside it that start with an icon or a check.",
-          "name": "inset",
-          "optional": true,
-          "type": "boolean"
-        }
-      ],
-      "purpose": "One option of a DropdownMenuRadioGroup, with a check at its end when chosen.",
-      "variants": {}
-    },
-    {
-      "extends": [
-        "ComponentProps<\"div\">"
-      ],
-      "family": "dropdown-menu",
-      "module": "@basis/ui",
       "name": "DropdownMenuSeparator",
       "props": [
         {
@@ -7428,6 +7264,162 @@
         }
       ],
       "purpose": "The button that opens the menu. Render it as a Button, as in `render={<Button variant=\"outline\" />}`.",
+      "variants": {}
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"div\">, \"value\" | \"defaultValue\" | \"onValueChange\">"
+      ],
+      "family": "dropdown-menu",
+      "module": "@basis/ui",
+      "name": "DropdownMenuRadioGroup",
+      "props": [
+        {
+          "description": "Classes that place it: margin, width, and flex or grid placement. Its look comes from its props, never from classes.",
+          "from": "@base-ui/react",
+          "name": "className",
+          "optional": true,
+          "type": "string | ((state: MenuRadioGroupState) => string | undefined) | undefined"
+        },
+        {
+          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
+          "from": "@base-ui/react",
+          "name": "render",
+          "optional": true,
+          "type": "React.ReactElement | ComponentRenderFn<ed; /**, MenuRadioGroupState> | undefined"
+        },
+        {
+          "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
+          "from": "@base-ui/react",
+          "name": "style",
+          "optional": true,
+          "type": "React.CSSProperties | ((state: MenuRadioGroupState) => React.CSSProperties | undefined) | undefined"
+        },
+        {
+          "description": "The content of the component.",
+          "from": "@base-ui/react",
+          "name": "children",
+          "optional": true,
+          "type": "React.ReactNode"
+        },
+        {
+          "default": "false",
+          "description": "Whether the component should ignore user interaction.",
+          "from": "@base-ui/react",
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "The chosen option's value, while the app holds it.",
+          "name": "value",
+          "optional": true,
+          "type": "TValue | undefined"
+        },
+        {
+          "description": "The option chosen as it mounts, while the group holds which is chosen.",
+          "name": "defaultValue",
+          "optional": true,
+          "type": "TValue | undefined"
+        },
+        {
+          "description": "Called with the value of the option chosen.",
+          "name": "onValueChange",
+          "optional": true,
+          "type": "| ((value: TValue, eventDetails: MenuPrimitive.RadioGroup.ChangeEventDetails) => void) | undefined"
+        }
+      ],
+      "purpose": "Options of which one is chosen, each a DropdownMenuRadioItem. `value`, `defaultValue` and `onValueChange` take one type, so a group of `\"light\" | \"dark\"` hands `onValueChange` one of them.",
+      "variants": {}
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"div\">, \"value\">"
+      ],
+      "family": "dropdown-menu",
+      "module": "@basis/ui",
+      "name": "DropdownMenuRadioItem",
+      "props": [
+        {
+          "default": "false",
+          "description": "Whether the component renders a native `<button>` element when replacing it via the `render` prop. Set to `true` if the rendered element is a native button.",
+          "from": "@base-ui/react",
+          "name": "nativeButton",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Classes that place it: margin, width, and flex or grid placement. Its look comes from its props, never from classes.",
+          "from": "@base-ui/react",
+          "name": "className",
+          "optional": true,
+          "type": "string | ((state: MenuRadioItemState) => string | undefined) | undefined"
+        },
+        {
+          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
+          "from": "@base-ui/react",
+          "name": "render",
+          "optional": true,
+          "type": "React.ReactElement | ComponentRenderFn<ther the, MenuRadioItemState> | undefined"
+        },
+        {
+          "description": "Inline styles: in an app, CSS variables only, which a class reads, as `style={{ \"--fill\": \"40%\" }}`.",
+          "from": "@base-ui/react",
+          "name": "style",
+          "optional": true,
+          "type": "React.CSSProperties | ((state: MenuRadioItemState) => React.CSSProperties | undefined) | undefined"
+        },
+        {
+          "description": "The click handler for the menu item.",
+          "from": "@base-ui/react",
+          "name": "onClick",
+          "optional": true,
+          "type": "BaseUIComponentProps<'div', MenuRadioItemState>['onClick'] | undefined"
+        },
+        {
+          "default": "false",
+          "description": "Whether the component should ignore user interaction.",
+          "from": "@base-ui/react",
+          "name": "disabled",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Overrides the text used for keyboard text navigation and filtering. Falls back to the rendered text when not provided.",
+          "from": "@base-ui/react",
+          "name": "label",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The element's id, which a label's `htmlFor` names.",
+          "from": "@base-ui/react",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "default": "false",
+          "description": "Whether to close the menu when the item is clicked.",
+          "from": "@base-ui/react",
+          "name": "closeOnClick",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "The value its group's `value` holds while it is chosen.",
+          "name": "value",
+          "optional": false,
+          "type": "TValue"
+        },
+        {
+          "description": "Indents it to line up with the items beside it that start with an icon or a check.",
+          "name": "inset",
+          "optional": true,
+          "type": "boolean"
+        }
+      ],
+      "purpose": "One option of a DropdownMenuRadioGroup, with a check at its end when chosen.",
       "variants": {}
     },
     {
@@ -8258,7 +8250,7 @@
     },
     {
       "extends": [
-        "ComponentProps<\"div\">"
+        "Omit<ComponentProps<\"div\">, \"value\" | \"defaultValue\" | \"onValueChange\">"
       ],
       "family": "menubar",
       "module": "@basis/ui",
@@ -8293,41 +8285,38 @@
           "type": "React.ReactNode"
         },
         {
-          "description": "The controlled value of the radio item that should be currently selected.",
-          "from": "@base-ui/react",
-          "name": "value",
-          "optional": true,
-          "type": "any"
-        },
-        {
-          "description": "The uncontrolled value of the radio item that should be initially selected.",
-          "from": "@base-ui/react",
-          "name": "defaultValue",
-          "optional": true,
-          "type": "any"
-        },
-        {
-          "description": "Function called when the selected value changes.",
-          "from": "@base-ui/react",
-          "name": "onValueChange",
-          "optional": true,
-          "type": "((value: any, eventDetails: MenuRadioGroup.ChangeEventDetails) => void) | undefined"
-        },
-        {
           "default": "false",
           "description": "Whether the component should ignore user interaction.",
           "from": "@base-ui/react",
           "name": "disabled",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "The chosen option's value, while the app holds it.",
+          "name": "value",
+          "optional": true,
+          "type": "TValue | undefined"
+        },
+        {
+          "description": "The option chosen as it mounts, while the group holds which is chosen.",
+          "name": "defaultValue",
+          "optional": true,
+          "type": "TValue | undefined"
+        },
+        {
+          "description": "Called with the value of the option chosen.",
+          "name": "onValueChange",
+          "optional": true,
+          "type": "| ((value: TValue, eventDetails: MenuPrimitive.RadioGroup.ChangeEventDetails) => void) | undefined"
         }
       ],
-      "purpose": "Options of which one is chosen, each a MenubarRadioItem.",
+      "purpose": "Options of which one is chosen, each a MenubarRadioItem. `value`, `defaultValue` and `onValueChange` take one type, as DropdownMenuRadioGroup's do.",
       "variants": {}
     },
     {
       "extends": [
-        "ComponentProps<\"div\">"
+        "Omit<ComponentProps<\"div\">, \"value\">"
       ],
       "family": "menubar",
       "module": "@basis/ui",
@@ -8361,13 +8350,6 @@
           "name": "style",
           "optional": true,
           "type": "React.CSSProperties | ((state: MenuRadioItemState) => React.CSSProperties | undefined) | undefined"
-        },
-        {
-          "description": "Value of the radio item. This is the value that will be set in the MenuRadioGroup when the item is selected.",
-          "from": "@base-ui/react",
-          "name": "value",
-          "optional": false,
-          "type": "any"
         },
         {
           "description": "The click handler for the menu item.",
@@ -8405,6 +8387,12 @@
           "name": "closeOnClick",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "The value its group's `value` holds while it is chosen.",
+          "name": "value",
+          "optional": false,
+          "type": "TValue"
         },
         {
           "description": "Indents it to line up with the items beside it that start with an icon or a check.",
@@ -8818,14 +8806,14 @@
           "from": "@base-ui/react",
           "name": "handle",
           "optional": true,
-          "type": "MenuHandle<through> | undefined"
+          "type": "MenuHandle<and th> | undefined"
         },
         {
           "description": "A payload to pass to the menu when it is opened.",
           "from": "@base-ui/react",
           "name": "payload",
           "optional": true,
-          "type": "through | undefined"
+          "type": "and th | undefined"
         },
         {
           "default": "100",
@@ -12044,7 +12032,7 @@
     },
     {
       "extends": [
-        "ComponentProps<\"div\">"
+        "Omit<ComponentProps<\"div\">, \"value\" | \"defaultValue\" | \"onValueChange\">"
       ],
       "family": "tabs",
       "module": "@basis/ui",
@@ -12072,21 +12060,6 @@
           "type": "React.CSSProperties | ((state: TabsRootState) => React.CSSProperties | undefined) | undefined"
         },
         {
-          "description": "The value of the currently active `Tab`. Use when the component is controlled. When the value is `null`, no Tab will be active.",
-          "from": "@base-ui/react",
-          "name": "value",
-          "optional": true,
-          "type": "TabsTab.Value | undefined"
-        },
-        {
-          "default": "0",
-          "description": "The default value. Use when the component is not controlled. When the value is `null`, no Tab will be active.",
-          "from": "@base-ui/react",
-          "name": "defaultValue",
-          "optional": true,
-          "type": "TabsTab.Value | undefined"
-        },
-        {
           "default": "'horizontal'",
           "description": "The component orientation (layout flow direction).",
           "from": "@base-ui/react",
@@ -12095,14 +12068,25 @@
           "type": "TabsRoot.Orientation | undefined"
         },
         {
-          "description": "Callback invoked when new value is being set.",
-          "from": "@base-ui/react",
+          "description": "The open tab's value, while the app holds it; `null` opens none.",
+          "name": "value",
+          "optional": true,
+          "type": "TValue | null | undefined"
+        },
+        {
+          "description": "The tab open as it mounts, while Tabs holds which is open; the first unless set.",
+          "name": "defaultValue",
+          "optional": true,
+          "type": "TValue | null | undefined"
+        },
+        {
+          "description": "Called with the tab opened, or `null` when Tabs opens none since no tab it could open is left.",
           "name": "onValueChange",
           "optional": true,
-          "type": "((value: TabsTab.Value, eventDetails: TabsRoot.ChangeEventDetails) => void) | undefined"
+          "type": "| ((value: TValue | null, eventDetails: TabsPrimitive.Root.ChangeEventDetails) => void) | undefined"
         }
       ],
-      "purpose": "A set of panels shown one at a time, horizontal by default. `defaultValue` or `value` names the open tab.",
+      "purpose": "A set of panels shown one at a time, horizontal by default. `defaultValue` or `value` names the open tab, and `onValueChange` hands back the same type, so tabs typed `\"summary\" | \"history\"` give one of them.",
       "use": "For panels of one subject shown one at a time, such as a security's summary, cash flows and history. For the app's pages, use routes; for a choice that changes one view, ToggleGroup.",
       "with": [
         "ToggleGroup",
@@ -12114,7 +12098,7 @@
     },
     {
       "extends": [
-        "ComponentProps<\"div\">"
+        "Omit<ComponentProps<\"div\">, \"value\">"
       ],
       "family": "tabs",
       "module": "@basis/ui",
@@ -12142,19 +12126,18 @@
           "type": "React.CSSProperties | ((state: TabsPanelState) => React.CSSProperties | undefined) | undefined"
         },
         {
-          "description": "The value of the TabPanel. It will be shown when the Tab with the corresponding value is active.",
-          "from": "@base-ui/react",
-          "name": "value",
-          "optional": false,
-          "type": "TabsTab.Value"
-        },
-        {
           "default": "false",
           "description": "Whether to keep the HTML element in the DOM while the panel is hidden.",
           "from": "@base-ui/react",
           "name": "keepMounted",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "The value of the tab that opens it.",
+          "name": "value",
+          "optional": false,
+          "type": "TValue"
         }
       ],
       "purpose": "The panel a trigger opens, a tabpanel named by its trigger.",
@@ -12219,7 +12202,7 @@
     },
     {
       "extends": [
-        "ComponentProps<\"button\">"
+        "Omit<ComponentProps<\"button\">, \"value\">"
       ],
       "family": "tabs",
       "module": "@basis/ui",
@@ -12255,18 +12238,17 @@
           "type": "React.CSSProperties | ((state: TabsTabState) => React.CSSProperties | undefined) | undefined"
         },
         {
-          "description": "The value of the Tab.",
-          "from": "@base-ui/react",
-          "name": "value",
-          "optional": false,
-          "type": "TabsTab.Value"
-        },
-        {
           "description": "Whether the Tab is disabled.",
           "from": "@base-ui/react",
           "name": "disabled",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "The value of the panel it opens, which Tabs' `value` names while it is open.",
+          "name": "value",
+          "optional": false,
+          "type": "TValue"
         }
       ],
       "purpose": "A tab, named by its text, that opens the panel with the same `value`.",
@@ -15883,16 +15865,16 @@
           "type": "((value: TItem | null) => void) | undefined | ((value: readonly TItem[]) => void) | undefined"
         },
         {
-          "description": "Finds the securities the checked identifier names.",
+          "description": "Finds the securities the checked identifier names: with `kinds`, only an identifier of one of them.",
           "name": "search",
           "optional": false,
-          "type": "SecuritySearch<TItem>"
+          "type": "SecuritySearch<TItem, NoInfer<TKind>>"
         },
         {
           "description": "The identifiers it takes; a CUSIP, an ISIN or a SEDOL unless set.",
           "name": "kinds",
           "optional": true,
-          "type": "readonly SecurityIdentifierKind[] | undefined"
+          "type": "readonly TKind[] | undefined"
         }
       ],
       "purpose": "A picker that searches for securities by CUSIP, ISIN or SEDOL. It waits for as many characters as the shortest identifier it takes has, saying which it takes, then checks each text before searching.",
@@ -16015,7 +15997,7 @@
     },
     {
       "extends": [
-        "undefined extends TValue ? { /** Holds `undefined` while empty, so the form submits no such key, as `amountSchema().optional()` takes. */ readonly optional: true; } : { readonly optional?: undefined }"
+        "Exclude<FieldBinding<AmountHeld>, { readonly nullable: true }>"
       ],
       "family": "form-fields",
       "module": "@basis/ui",
@@ -16046,12 +16028,6 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument: AmountInput's value, `null` while empty, which `amountSchema()` refuses and `.nullable()` takes, or `undefined` while empty when it is `optional`.",
-          "name": "field",
-          "optional": false,
-          "type": "FormFieldApi<TValue>"
-        },
-        {
           "description": "The suffixes it reads; AmountInput's default unless set, `parSuffixes` for par.",
           "name": "suffixes",
           "optional": true,
@@ -16074,9 +16050,7 @@
       "variants": {}
     },
     {
-      "extends": [
-        "null extends TValue ? { readonly nullable: true; readonly optional?: undefined } : undefined extends TValue ? { readonly optional: true; readonly nullable?: undefined } : { readonly optional?: undefined; readonly nullable?: undefined }"
-      ],
+      "extends": [],
       "family": "form-fields",
       "module": "@basis/ui",
       "name": "FormDateField",
@@ -16106,10 +16080,22 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument.",
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<TValue>"
+          "type": "FormFieldApi<: string | null | undefined, string | null> | FormFieldApi<: string | undefined, string | undefined> | FormFieldApi<: string, string>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
         },
         {
           "description": "Takes business days only, as AsOfDatePicker does, up to today unless `max` says otherwise.",
@@ -16146,9 +16132,7 @@
       "variants": {}
     },
     {
-      "extends": [
-        "null extends TValue ? { readonly nullable: true; readonly optional?: undefined } : undefined extends TValue ? { readonly optional: true; readonly nullable?: undefined } : { readonly optional?: undefined; readonly nullable?: undefined }"
-      ],
+      "extends": [],
       "family": "form-fields",
       "module": "@basis/ui",
       "name": "FormTextField",
@@ -16178,10 +16162,22 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument: text, `\"\"` while empty unless it is `optional` or `nullable`.",
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<TValue>"
+          "type": "FormFieldApi<: string | null | undefined, string | null> | FormFieldApi<: string | undefined, string | undefined> | FormFieldApi<: string, string>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
         },
         {
           "description": "The input's type: text unless set, an email address, or a date the browser's own picker takes.",
@@ -16248,9 +16244,7 @@
       "variants": {}
     },
     {
-      "extends": [
-        "null extends TValue ? { readonly nullable: true; readonly optional?: undefined } : undefined extends TValue ? { readonly optional: true; readonly nullable?: undefined } : { readonly optional?: undefined; readonly nullable?: undefined }"
-      ],
+      "extends": [],
       "family": "form-fields",
       "module": "@basis/ui",
       "name": "FormSelectField",
@@ -16280,16 +16274,28 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument.",
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<TValue>"
+          "type": "FormFieldApi<string | null | undefined, TOption | null> | FormFieldApi<string | undefined, TOption | undefined> | FormFieldApi<string, TOption>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
         },
         {
           "description": "The options, each its value and the words it shows.",
           "name": "options",
           "optional": false,
-          "type": "readonly { readonly value: NonNullable<TValue>; readonly label: string }[]"
+          "type": "readonly FormSelectOption<TOption>[]"
         },
         {
           "description": "What the select shows while the field holds none of the options.",
@@ -16308,9 +16314,7 @@
       "example": "import { FormSelectField } from \"@basis/ui\";\nimport type { FormFieldApi } from \"@basis/ui\";\n\n// In a page, the field is `form.Field`'s render argument, typed by the form's values.\nconst field: FormFieldApi<\"buy\" | \"sell\"> = {\n  handleBlur: () => undefined,\n  handleChange: () => undefined,\n  name: \"side\",\n  state: { meta: { errors: [], isTouched: false }, value: \"buy\" },\n};\n\n<FormSelectField\n  field={field}\n  label=\"Side\"\n  options={[\n    { label: \"Buy\", value: \"buy\" },\n    { label: \"Sell\", value: \"sell\" },\n  ]}\n/>;\n"
     },
     {
-      "extends": [
-        "null extends TValue ? { readonly nullable: true; readonly optional?: undefined } : undefined extends TValue ? { readonly optional: true; readonly nullable?: undefined } : { readonly optional?: undefined; readonly nullable?: undefined }"
-      ],
+      "extends": [],
       "family": "form-security-field",
       "module": "@basis/ui",
       "name": "FormSecurityField",
@@ -16340,16 +16344,28 @@
           "type": "\"default\" | \"sm\" | undefined"
         },
         {
-          "description": "The TanStack Form field, `form.Field`'s render argument, holding the chosen security's identifier, `\"\"` while none is chosen unless it is `optional` or `nullable`.",
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<TValue>"
+          "type": "FormFieldApi<erface S | null | undefined, string | null> | FormFieldApi<erface S | undefined, string | undefined> | FormFieldApi<erface S, string>"
         },
         {
-          "description": "Finds the securities the checked identifier names.",
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Finds the securities the checked identifier names: with `kinds`, only an identifier of one of them.",
           "name": "search",
           "optional": false,
-          "type": "SecuritySearch<TItem>"
+          "type": "SecuritySearch<TItem, NoInfer<TKind>>"
         },
         {
           "description": "An item's stable id.",
@@ -16379,7 +16395,7 @@
           "description": "The identifiers it takes; a CUSIP, an ISIN or a SEDOL unless set.",
           "name": "kinds",
           "optional": true,
-          "type": "readonly SecurityIdentifierKind[] | undefined"
+          "type": "readonly TKind[] | undefined"
         }
       ],
       "purpose": "A security found by its CUSIP, ISIN or SEDOL, held as the identifier `itemValue` gives, `\"\"` while none is chosen unless it is `optional` or `nullable`. The picker shows the form's value: an edit form opened on an identifier finds its security through `search`, and `form.reset()` empties it.",
@@ -18198,15 +18214,29 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "errorsOnFields",
-      "purpose": "A 422's errors by the field each names, or `undefined` when the form's fields cannot hold the failure: any failure but a 422, a 422 that names no field, and one that names a field the form does not have.",
-      "signature": "errorsOnFields(error: unknown, fields: ReadonlySet<string> | readonly string[]): Record<string, readonly string[]> | undefined"
+      "purpose": "A 422's errors by the field each names, or `undefined` when the form's fields cannot hold the failure: any failure but a 422, a 422 that names no field, and one that names a field the form does not have. `fields` is the form's schema, whose shape names its fields, or their names.",
+      "signature": "errorsOnFields(error: unknown, fields: FormFields): Record<string, readonly string[]> | undefined"
     },
     {
       "kind": "function",
       "module": "@basis/ui",
       "name": "submitErrors",
       "purpose": "What a failed submit leaves on the form: the errors of the fields a 422 names, or `message`, a form error, for a failure they cannot hold, which the page shows with ErrorAlert.",
-      "signature": "submitErrors(error: unknown, { fields, message, }: { readonly fields: ReadonlySet<string> | readonly string[]; readonly message: string }): SubmitErrors"
+      "signature": "submitErrors(error: unknown, { fields, message }: { readonly fields: FormFields; readonly message: string }): SubmitErrors"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui",
+      "name": "submitTo",
+      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`.",
+      "signature": "submitTo<TSchema extends z.ZodObject>(schema: TSchema, send: (data: z.output<TSchema>) => Promise<unknown>, { message = \"It was not sent.\" }: SubmitToOptions = {}): (submit: { readonly value: z.input<TSchema> }) => Promise<SubmitErrors | undefined>",
+      "use": "For every form that sends to an API, as `validators: { onChange: schema, onSubmitAsync: submitTo(schema, send) }`. For a failure placed by hand, use submitErrors.",
+      "with": [
+        "submitErrors",
+        "errorsOnFields",
+        "fieldErrors",
+        "ErrorAlert"
+      ]
     },
     {
       "kind": "function",
@@ -18878,22 +18908,22 @@
       "kind": "function",
       "module": "@basis/ui/securities",
       "name": "isCusip",
-      "purpose": "Whether `text` is a CUSIP, exactly as given.",
-      "signature": "isCusip(text: string): boolean"
+      "purpose": "Whether `text` is a CUSIP, exactly as given, so a check of it gives the brand: `z.string().refine(isCusip)` parses to a `Cusip`.",
+      "signature": "isCusip(text: string): text is Cusip"
     },
     {
       "kind": "function",
       "module": "@basis/ui/securities",
       "name": "isIsin",
-      "purpose": "Whether `text` is an ISIN, exactly as given.",
-      "signature": "isIsin(text: string): boolean"
+      "purpose": "Whether `text` is an ISIN, exactly as given, so a check of it gives the brand: `z.string().refine(isIsin)` parses to an `Isin`.",
+      "signature": "isIsin(text: string): text is Isin"
     },
     {
       "kind": "function",
       "module": "@basis/ui/securities",
       "name": "isSedol",
-      "purpose": "Whether `text` is a SEDOL, exactly as given.",
-      "signature": "isSedol(text: string): boolean"
+      "purpose": "Whether `text` is a SEDOL, exactly as given, so a check of it gives the brand: `z.string().refine(isSedol)` parses to a `Sedol`.",
+      "signature": "isSedol(text: string): text is Sedol"
     },
     {
       "kind": "function",
@@ -18920,8 +18950,8 @@
       "kind": "function",
       "module": "@basis/ui/securities",
       "name": "parseSecurityIdentifier",
-      "purpose": "Reads `text` as one of `kinds`, all three unless set, by its length, then checks it as that identifier: parseSecurityIdentifier(\"91282CRF0\"); // { ok: true, value: { kind: \"cusip\", value: \"91282CRF0\" } } parseSecurityIdentifier(\"91282CRF1\"); // its check digit should be 0 parseSecurityIdentifier(\"UST 4 1/4 2034\"); // \"UST 4 1/4 2034\" is not a CUSIP, an ISIN, or a SEDOL: ... Like the single readers, it trims the text and reads it in upper case.",
-      "signature": "parseSecurityIdentifier(text: string, kinds: readonly SecurityIdentifierKind[] = securityIdentifierKinds): IdentifierReading<SecurityIdentifier>"
+      "purpose": "Reads `text` as one of `kinds`, all three unless set, by its length, then checks it as that identifier: parseSecurityIdentifier(\"91282CRF0\"); // { ok: true, value: { kind: \"cusip\", value: \"91282CRF0\" } } parseSecurityIdentifier(\"91282CRF1\"); // its check digit should be 0 parseSecurityIdentifier(\"UST 4 1/4 2034\"); // \"UST 4 1/4 2034\" is not a CUSIP, an ISIN, or a SEDOL: ... Like the single readers, it trims the text and reads it in upper case. Given `kinds`, it reads only those, and the identifier is typed as one of them: `parseSecurityIdentifier(text, [\"cusip\"])` gives a CUSIP.",
+      "signature": "parseSecurityIdentifier<TKind extends SecurityIdentifierKind = SecurityIdentifierKind>(text: string, kinds?: readonly TKind[]): IdentifierReading<SecurityIdentifierOf<TKind>>"
     },
     {
       "kind": "constant",
@@ -26858,6 +26888,34 @@
       "purpose": "`fetch`'s type, written out."
     },
     {
+      "definition": "| { /** The TanStack Form field, `form.Field`'s render argument, `null` while empty. */ readonly field: FormFieldApi<TShown | null | undefined, TWritten | null>; /** Holds `null` while empty, as `.nullable()` and `.nullish()` take. */ readonly nullable: true; readonly optional?: undefined; } | { /** The TanStack Form field, `form.Field`'s render argument, `undefined` while empty. */ readonly field: FormFieldApi<TShown | undefined, TWritten | undefined>; /** Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes. */ readonly optional: true; readonly nullable?: undefined; } // Last, so that TypeScript, which reports a field that fits none against the last, names what a required field // must take. | { /** The TanStack Form field, `form.Field`'s render argument. */ readonly field: FormFieldApi<TShown, TWritten>; readonly optional?: undefined; readonly nullable?: undefined; }",
+      "fields": [
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<TShown | null | undefined, TWritten | null> | FormFieldApi<TShown | undefined, TWritten | undefined> | FormFieldApi<TShown, TWritten>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FieldBinding",
+      "parameters": "<TWritten, TShown = TWritten>",
+      "purpose": "How a form field binds a TanStack Form field: the field, and how it is empty, as its schema says. A required field holds what the control writes, `TWritten`, and is one whose value is a `TShown`, which the control shows; `optional`, for `.optional()`, holds `undefined` while empty, so the form submits no such key; `nullable`, for `.nullable()` or `.nullish()`, holds `null`. The field's `handleChange` must take what the control writes, and its value must be one the control shows, so a field the schema lets be `undefined` or `null` must say so to compile."
+    },
+    {
       "definition": "{ readonly message?: string | undefined } | string | undefined",
       "extends": [
         "string",
@@ -26932,6 +26990,14 @@
       "purpose": "What a field of a row gives a filter: its text, its option's value or values, a date, or a number."
     },
     {
+      "definition": "TDefinition extends { readonly kind: \"numberRange\"; } ? number | null | undefined : TDefinition extends { readonly kind: \"dateRange\" } ? Temporal.PlainDate | string | null | undefined : string | readonly string[] | null | undefined",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FilterCellOf",
+      "parameters": "<TDefinition extends FilterDefinition>",
+      "purpose": "What a field of a row gives a filter of its kind, `null` or `undefined` where it holds none: a number range's field a number, never its text; a date range's a `Temporal.PlainDate` or ISO 8601 text, a date's or an instant's; and a text, choice or several choices' field its text, or a list of texts."
+    },
+    {
       "definition": "| TextFilter | ChoiceFilter | MultiChoiceFilter | DateRangeFilter | NumberRangeFilter",
       "fields": [
         {
@@ -27002,12 +27068,12 @@
       "purpose": "A page's filters by name; each name is a search parameter of the page's address, in the order the bar shows them."
     },
     {
-      "definition": "{ readonly [TName in keyof TFilters]: (row: TRow) => FilterCell; }",
+      "definition": "{ readonly [TName in keyof TFilters]: (row: TRow) => FilterCellOf<TFilters[TName]>; }",
       "exported": true,
       "module": "@basis/ui",
       "name": "FilterFields",
       "parameters": "<TRow, TFilters extends FilterDefinitions>",
-      "purpose": "How each filter reads its field from a row, by the filter's name."
+      "purpose": "How each filter reads its field from a row, by the filter's name, giving what its kind compares."
     },
     {
       "definition": "| TValue | { readonly value: TValue; readonly label: string }",
@@ -27158,61 +27224,61 @@
           "description": "Digits after the decimal point. The default is a decimal's scale, 0 for integers, 1 when abbreviating, 2 for a percentage, and 2 for doubles.",
           "name": "decimals",
           "optional": true,
-          "type": "number | null"
+          "type": "number | null | undefined"
         },
         {
           "description": "Group thousands with commas; the default is yes.",
           "name": "thousands",
           "optional": true,
-          "type": "boolean | null"
+          "type": "boolean | null | undefined"
         },
         {
           "description": "Multiply by 100 and append `%`.",
           "name": "percent",
           "optional": true,
-          "type": "boolean"
+          "type": "boolean | undefined"
         },
         {
           "description": "Divide by a thousand, million or billion and append the suffix.",
           "name": "abbreviate",
           "optional": true,
-          "type": "Abbreviation | null"
+          "type": "Abbreviation | null | undefined"
         },
         {
           "description": "How the abbreviation is written; `amount` unless set.",
           "name": "suffixes",
           "optional": true,
-          "type": "SuffixStyle"
+          "type": "SuffixStyle | undefined"
         },
         {
           "description": "Show a rate, a fraction, in basis points: multiply by 10,000 and append ` bp`, so 0.0025 is `25 bp`.",
           "name": "bps",
           "optional": true,
-          "type": "boolean"
+          "type": "boolean | undefined"
         },
         {
           "description": "Show a price in 32nds, `99-16+`, to this finest step. Decimals and thousands do not apply.",
           "name": "thirtySeconds",
           "optional": true,
-          "type": "ThirtySecondsPrecision | null"
+          "type": "ThirtySecondsPrecision | null | undefined"
         },
         {
           "description": "",
           "name": "negative",
           "optional": true,
-          "type": "Negative"
+          "type": "Negative | undefined"
         },
         {
           "description": "The IANA zone instants are shown in.",
           "name": "zone",
           "optional": true,
-          "type": "string | null"
+          "type": "string | null | undefined"
         },
         {
           "description": "",
           "name": "precision",
           "optional": true,
-          "type": "TimePrecision"
+          "type": "TimePrecision | undefined"
         }
       ],
       "exported": true,
@@ -27295,7 +27361,7 @@
           "description": "",
           "name": "handleChange",
           "optional": false,
-          "type": "(value: TValue) => void"
+          "type": "(value: TWritten) => void"
         },
         {
           "description": "",
@@ -27307,8 +27373,8 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "FormFieldApi",
-      "parameters": "<TValue>",
-      "purpose": "What a field component reads of a TanStack Form field, `form.Field`'s render argument: its name, value, errors and whether it has been touched, and its handlers."
+      "parameters": "<TValue, TWritten = TValue>",
+      "purpose": "What a field component reads of a TanStack Form field, `form.Field`'s render argument: its name, value, errors and whether it has been touched, and its handlers. `TValue` is what the field holds, and `TWritten` what its `handleChange` must take, the field's value unless set: a form field types it by what its control writes."
     },
     {
       "fields": [
@@ -27341,6 +27407,34 @@
       "module": "@basis/ui",
       "name": "FormFieldProps",
       "purpose": "What every form field takes besides its field."
+    },
+    {
+      "definition": "z.ZodObject | ReadonlySet<string> | readonly string[]",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FormFields",
+      "purpose": "A form's fields: the form's Zod object schema, whose shape names them, or their names."
+    },
+    {
+      "fields": [
+        {
+          "description": "",
+          "name": "value",
+          "optional": false,
+          "type": "TOption"
+        },
+        {
+          "description": "",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FormSelectOption",
+      "parameters": "<TOption extends string>",
+      "purpose": "One option: the value the field holds when it is chosen, and the words it shows."
     },
     {
       "fields": [
@@ -28222,12 +28316,20 @@
       "purpose": "Which identifier a security was named by."
     },
     {
-      "definition": "( identifier: SecurityIdentifier, signal: AbortSignal, ) => Promise<readonly TItem[]>",
+      "definition": "Extract< SecurityIdentifier, { readonly kind: TKind } >",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SecurityIdentifierOf",
+      "parameters": "<TKind extends SecurityIdentifierKind>",
+      "purpose": "A checked identifier of one of `TKind`, such as `SecurityIdentifierOf<\"cusip\">`, a CUSIP with its kind."
+    },
+    {
+      "definition": "( identifier: SecurityIdentifierOf<TKind>, signal: AbortSignal, ) => Promise<readonly TItem[]>",
       "exported": true,
       "module": "@basis/ui",
       "name": "SecuritySearch",
-      "parameters": "<TItem>",
-      "purpose": "Searches for the securities an identifier names; aborting `signal` cancels it."
+      "parameters": "<TItem, TKind extends SecurityIdentifierKind = SecurityIdentifierKind>",
+      "purpose": "Searches for the securities an identifier of one of `TKind` names, such as a CUSIP for `\"cusip\"`; aborting `signal` cancels it."
     },
     {
       "definition": "(rows: readonly TRow[], ids: readonly string[]) => void",
@@ -28713,6 +28815,20 @@
       "purpose": "What `onSubmitAsync` returns for a failure: a form error's text, or the errors of the fields a 422 names."
     },
     {
+      "fields": [
+        {
+          "description": "The form error for a failure the fields cannot hold, which the page shows with ErrorAlert: \"It was not sent.\" unless set.",
+          "name": "message",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SubmitToOptions",
+      "purpose": "What `submitTo` says, besides the fields' errors."
+    },
+    {
       "extends": [
         "Record<string, number>"
       ],
@@ -29056,7 +29172,7 @@
           "description": "Keep a date on the last day of its month on the last day of the month reached. Off by default.",
           "name": "endOfMonth",
           "optional": true,
-          "type": "boolean"
+          "type": "boolean | undefined"
         }
       ],
       "exported": true,
@@ -29070,13 +29186,13 @@
           "description": "The instant to measure from; now by default.",
           "name": "now",
           "optional": true,
-          "type": "Temporal.Instant"
+          "type": "Temporal.Instant | undefined"
         },
         {
           "description": "The zone whose calendar counts days, weeks and months, America/New_York, the display zone, by default.",
           "name": "timeZone",
           "optional": true,
-          "type": "string"
+          "type": "string | undefined"
         }
       ],
       "exported": true,
@@ -29179,7 +29295,7 @@
           "description": "",
           "name": "calendar",
           "optional": true,
-          "type": "Calendar"
+          "type": "Calendar | undefined"
         }
       ],
       "exported": true,
@@ -29291,25 +29407,25 @@
           "description": "The instant to measure from; now by default.",
           "name": "now",
           "optional": true,
-          "type": "Temporal.Instant"
+          "type": "Temporal.Instant | undefined"
         },
         {
           "description": "The zone whose calendar counts days, weeks and months, America/New_York, the display zone, by default.",
           "name": "timeZone",
           "optional": true,
-          "type": "string"
+          "type": "string | undefined"
         },
         {
           "description": "The locale to write in; US English by default.",
           "name": "locale",
           "optional": true,
-          "type": "string"
+          "type": "string | undefined"
         },
         {
           "description": "`Intl.RelativeTimeFormat`'s style; `\"short\"` by default, which writes \"4 min. ago\".",
           "name": "style",
           "optional": true,
-          "type": "Intl.RelativeTimeFormatStyle"
+          "type": "Intl.RelativeTimeFormatStyle | undefined"
         }
       ],
       "exported": true,
@@ -29355,13 +29471,13 @@
           "description": "",
           "name": "calendar",
           "optional": true,
-          "type": "Calendar"
+          "type": "Calendar | undefined"
         },
         {
           "description": "Business days from the trade date to settlement: 0 for same-day, 1 (the default) for T+1, 2 for T+2.",
           "name": "days",
           "optional": true,
-          "type": "number"
+          "type": "number | undefined"
         }
       ],
       "exported": true,
@@ -29375,13 +29491,13 @@
           "description": "The instant to measure from; now by default.",
           "name": "now",
           "optional": true,
-          "type": "Temporal.Instant"
+          "type": "Temporal.Instant | undefined"
         },
         {
           "description": "The zone whose calendar counts days, weeks and months, America/New_York, the display zone, by default.",
           "name": "timeZone",
           "optional": true,
-          "type": "string"
+          "type": "string | undefined"
         },
         {
           "description": "How old a time may be before it is stale.",
@@ -29706,13 +29822,13 @@
           "description": "Eighths of a 32nd, the finest, unless set.",
           "name": "precision",
           "optional": true,
-          "type": "ThirtySecondsPrecision"
+          "type": "ThirtySecondsPrecision | undefined"
         },
         {
           "description": "How a price between steps rounds: half away from zero unless set.",
           "name": "rounding",
           "optional": true,
-          "type": "Rounding"
+          "type": "Rounding | undefined"
         }
       ],
       "exported": true,
@@ -30089,7 +30205,7 @@
       "exported": true,
       "module": "@basis/ui/securities",
       "name": "Cusip",
-      "purpose": "A string that passed `parseCusip`."
+      "purpose": "A string that passed `parseCusip` or `isCusip`."
     },
     {
       "definition": "| { readonly ok: true; readonly value: TValue } | { readonly ok: false; readonly reason: string }",
@@ -30134,7 +30250,7 @@
       "exported": true,
       "module": "@basis/ui/securities",
       "name": "Isin",
-      "purpose": "A string that passed `parseIsin`."
+      "purpose": "A string that passed `parseIsin` or `isIsin`."
     },
     {
       "extends": [
@@ -30151,7 +30267,7 @@
       "exported": true,
       "module": "@basis/ui/securities",
       "name": "Sedol",
-      "purpose": "A string that passed `parseSedol`."
+      "purpose": "A string that passed `parseSedol` or `isSedol`."
     },
     {
       "fields": [
@@ -30511,7 +30627,7 @@
           "description": "Why a cell holds nothing a schema can read, by its index in `fields`: an Excel error such as `#N/A`, or a formula Excel never calculated. Absent when no cell has a problem.",
           "name": "problems",
           "optional": true,
-          "type": "ReadonlyMap<number, string>"
+          "type": "ReadonlyMap<number, string> | undefined"
         }
       ],
       "exported": true,
@@ -30602,13 +30718,13 @@
           "description": "Which edges call the function. Debounce calls on the trailing edge, and throttle on both, unless set.",
           "name": "edges",
           "optional": true,
-          "type": "readonly Edge[]"
+          "type": "readonly Edge[] | undefined"
         },
         {
           "description": "Aborting it cancels a pending call and stops later ones, as a component's unmount does.",
           "name": "signal",
           "optional": true,
-          "type": "AbortSignal"
+          "type": "AbortSignal | undefined"
         }
       ],
       "exported": true,

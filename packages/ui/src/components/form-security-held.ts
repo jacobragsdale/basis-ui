@@ -7,24 +7,26 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 
-import {
-  parseSecurityIdentifier,
-  securityIdentifierKinds,
-} from "#securities/security-identifier.ts";
+import { parseSecurityIdentifier } from "#securities/security-identifier.ts";
 import type { SecurityIdentifierKind } from "#securities/security-identifier.ts";
 
 import type { SecuritySearch } from "./security-picker-props.ts";
 
-interface HeldOptions<TItem> {
+interface HeldOptions<TItem, TKind extends SecurityIdentifierKind> {
   /** What the field holds: an identifier, or nothing while empty. */
   readonly value: string | null | undefined;
-  readonly search: SecuritySearch<TItem>;
+  readonly search: SecuritySearch<TItem, TKind>;
   readonly itemValue: (item: TItem) => string;
-  readonly kinds: readonly SecurityIdentifierKind[] | undefined;
+  readonly kinds: readonly TKind[] | undefined;
 }
 
 /** The item the picker shows for the field's identifier, and the choice that sets it. */
-function useHeldSecurity<TItem>({ value, search, itemValue, kinds }: HeldOptions<TItem>): {
+function useHeldSecurity<TItem, TKind extends SecurityIdentifierKind>({
+  value,
+  search,
+  itemValue,
+  kinds,
+}: HeldOptions<TItem, TKind>): {
   readonly item: TItem | null;
   readonly choose: (item: TItem | null) => void;
 } {
@@ -32,7 +34,7 @@ function useHeldSecurity<TItem>({ value, search, itemValue, kinds }: HeldOptions
   const own = useId();
   const held = value ?? "";
   const ours = chosen !== null && itemValue(chosen) === held;
-  const reading = parseSecurityIdentifier(held, kinds ?? securityIdentifierKinds);
+  const reading = parseSecurityIdentifier(held, kinds);
   const found = useQuery({
     enabled: held !== "" && !ours && reading.ok,
     queryFn: async ({ signal }) => {

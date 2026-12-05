@@ -13,9 +13,9 @@ type ThirtySecondsPrecision = "thirty-seconds" | "halves" | "quarters" | "eighth
 
 interface ThirtySecondsFormat {
   /** Eighths of a 32nd, the finest, unless set. */
-  readonly precision?: ThirtySecondsPrecision;
+  readonly precision?: ThirtySecondsPrecision | undefined;
   /** How a price between steps rounds: half away from zero unless set. */
-  readonly rounding?: Rounding;
+  readonly rounding?: Rounding | undefined;
 }
 
 /** A price read from typed text, or why it cannot be read. */

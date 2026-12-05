@@ -15,12 +15,11 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "./dropdown-menu.tsx";
+import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "./dropdown-menu-radio.tsx";
 import { DeleteViewDialog, ViewNameDialog } from "./saved-views-dialogs.tsx";
 import { useSavedViews } from "./use-saved-views.ts";
 import type { SavedView } from "./saved-views-store.ts";
@@ -53,10 +52,8 @@ function ViewList<TState>({ model }: { readonly model: SavedViewsModel<TState> }
   return (
     <DropdownMenuRadioGroup
       value={model.active?.id ?? ""}
-      onValueChange={(id: unknown) => {
-        if (typeof id === "string") {
-          model.onApply(id);
-        }
+      onValueChange={(id) => {
+        model.onApply(id);
       }}
     >
       {model.views.map((view) => (

@@ -16,11 +16,11 @@ import {
   UnsavedChangesGuard,
   amountSchema,
   errorsOnFields,
-  submitErrors,
+  submitTo,
   toast,
   useTelemetry,
 } from "@basis/ui";
-import type { SecurityIdentifier } from "@basis/ui";
+import type { SecurityIdentifierOf } from "@basis/ui";
 import { useForm, useSelector } from "@tanstack/react-form";
 import { useState } from "react";
 import type { ReactElement } from "react";
@@ -29,18 +29,8 @@ import type { z } from "zod";
 import { TradeTicket, securities, useBookTrade } from "#api/client.ts";
 import type { Security } from "#api/client.ts";
 
-/** The fields a 422's errors may name, as the request's body names them. */
-const fieldNames = [
-  "cusip",
-  "side",
-  "face",
-  "price",
-  "trade_date",
-  "settle_date",
-  "book",
-  "counterparty",
-] as const;
-
+/** The ticket as the form holds it: the face and price are what AmountInput holds. Its shape names the fields a 422's
+ * errors may land on. */
 const ticketForm = TradeTicket.extend({ face: amountSchema(), price: amountSchema() });
 
 const emptyTicket: z.input<typeof ticketForm> = {
@@ -54,22 +44,13 @@ const emptyTicket: z.input<typeof ticketForm> = {
   trade_date: "2026-10-30",
 };
 
+/** The bonds a CUSIP names: the picker takes CUSIPs alone, so the search is handed one. */
 async function search(
-  identifier: SecurityIdentifier,
+  identifier: SecurityIdentifierOf<"cusip">,
   signal: AbortSignal,
 ): Promise<readonly Security[]> {
   const found = await securities({ id: identifier.value }, { signal });
   return found.data;
-}
-
-/** What `send` threw, or `null` once it succeeds. */
-async function failureOf(send: () => Promise<unknown>): Promise<unknown> {
-  try {
-    await send();
-    return null;
-  } catch (error) {
-    return error;
-  }
 }
 
 function useBooking(): ReturnType<typeof useBookTrade> {
@@ -90,13 +71,9 @@ function useTicketForm(booking: ReturnType<typeof useBookTrade>) {
     defaultValues: emptyTicket,
     validators: {
       onChange: ticketForm,
-      onSubmitAsync: async ({ value }) => {
-        const data = ticketForm.parse(value);
-        const failure = await failureOf(async () => booking.mutateAsync({ data }));
-        return failure === null
-          ? undefined
-          : submitErrors(failure, { fields: fieldNames, message: "The trade was not booked." });
-      },
+      onSubmitAsync: submitTo(ticketForm, async (data) => booking.mutateAsync({ data }), {
+        message: "The trade was not booked.",
+      }),
     },
   });
 }
@@ -201,7 +178,7 @@ function BookTradePage(): ReactElement {
         <UnsavedChangesGuard when={dirty} />
         <TicketFields form={form} />
         <ErrorAlert
-          error={errorsOnFields(booking.error, fieldNames) === undefined ? booking.error : null}
+          error={errorsOnFields(booking.error, ticketForm) === undefined ? booking.error : null}
         />
         <Button type="submit" disabled={booking.isPending} className="self-start">
           Book trade

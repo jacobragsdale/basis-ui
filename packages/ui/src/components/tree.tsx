@@ -8,6 +8,7 @@ import { useId, useState } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
 import { flushSync } from "react-dom";
 
+import { useControlled } from "./field-state.ts";
 import { moveFor, pathTo, visibleRows } from "./tree-model.ts";
 import { Row } from "./tree-row.tsx";
 import type { TreeMove, TreeNode, TreeRow } from "./tree-model.ts";
@@ -141,6 +142,11 @@ function useTreeKeys<TValue extends string>(
   };
 }
 
+/** Never the same, so the app hears every choice, the node already chosen too, which closes a TreeSelect. */
+function everyChoiceHeard(): boolean {
+  return false;
+}
+
 /** The node chosen, the app's or the tree's own, and choosing a row: a row that cannot be chosen, a branch where only
  * leaves can, expands or collapses instead. */
 function useChoice<TValue extends string>(
@@ -156,20 +162,28 @@ function useChoice<TValue extends string>(
   readonly canChoose: (row: TreeRow<TValue>) => boolean;
   readonly choose: (row: TreeRow<TValue>) => void;
 } {
-  const [own, setOwn] = useState<TValue | null>(defaultValue ?? null);
+  const [chosen, change] = useControlled<TValue | null>({
+    initial: () => defaultValue ?? null,
+    onChange: (next) => {
+      if (next !== null) {
+        onValueChange?.(next);
+      }
+    },
+    same: everyChoiceHeard,
+    value,
+  });
   const canChoose = (row: TreeRow<TValue>): boolean => selectable !== "leaves" || !row.branch;
   return {
     canChoose,
     choose: (row) => {
       tree.focus(row.node.value);
       if (canChoose(row)) {
-        setOwn(row.node.value);
-        onValueChange?.(row.node.value);
+        change(row.node.value);
       } else {
         tree.expand(row.node.value, !tree.expanded.has(row.node.value));
       }
     },
-    chosen: value === undefined ? own : value,
+    chosen,
   };
 }
 

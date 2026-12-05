@@ -44,9 +44,7 @@ function Ranged(props: {
         step={props.step}
         value={props.value}
         onValueChange={(value) => {
-          if (typeof value === "number") {
-            props.set(value);
-          }
+          props.set(value);
         }}
       />
     </div>

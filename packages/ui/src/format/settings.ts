@@ -24,23 +24,23 @@ type TimePrecision = "seconds" | "milliseconds" | "microseconds";
 interface Format {
   /** Digits after the decimal point. The default is a decimal's scale, 0 for integers, 1 when abbreviating, 2 for a
    * percentage, and 2 for doubles. */
-  readonly decimals?: number | null;
+  readonly decimals?: number | null | undefined;
   /** Group thousands with commas; the default is yes. */
-  readonly thousands?: boolean | null;
+  readonly thousands?: boolean | null | undefined;
   /** Multiply by 100 and append `%`. */
-  readonly percent?: boolean;
+  readonly percent?: boolean | undefined;
   /** Divide by a thousand, million or billion and append the suffix. */
-  readonly abbreviate?: Abbreviation | null;
+  readonly abbreviate?: Abbreviation | null | undefined;
   /** How the abbreviation is written; `amount` unless set. */
-  readonly suffixes?: SuffixStyle;
+  readonly suffixes?: SuffixStyle | undefined;
   /** Show a rate, a fraction, in basis points: multiply by 10,000 and append ` bp`, so 0.0025 is `25 bp`. */
-  readonly bps?: boolean;
+  readonly bps?: boolean | undefined;
   /** Show a price in 32nds, `99-16+`, to this finest step. Decimals and thousands do not apply. */
-  readonly thirtySeconds?: ThirtySecondsPrecision | null;
-  readonly negative?: Negative;
+  readonly thirtySeconds?: ThirtySecondsPrecision | null | undefined;
+  readonly negative?: Negative | undefined;
   /** The IANA zone instants are shown in. */
-  readonly zone?: string | null;
-  readonly precision?: TimePrecision;
+  readonly zone?: string | null | undefined;
+  readonly precision?: TimePrecision | undefined;
 }
 
 /** The display zone when a format names none. */

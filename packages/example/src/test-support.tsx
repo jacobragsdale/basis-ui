@@ -6,7 +6,7 @@ import type { SignIn, Telemetry } from "@basis/ui";
 import { mockApi } from "@basis/ui/testing";
 import { createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { afterEach } from "vite-plus/test";
-import { render } from "vitest-browser-react";
+import { cleanup, render } from "vitest-browser-react";
 import type { RenderResult } from "vitest-browser-react";
 
 import { getCouponsMockHandler } from "#api/mocks.ts";
@@ -30,7 +30,10 @@ const couponStream = Uint8Array.from(
  * bond's coupon schedule is answered from its fixture, since every test of a bond's page asks for it. */
 const api = await mockApi(getCouponsMockHandler(() => new Blob([couponStream])));
 
-afterEach(() => {
+/* The page a test left open goes before its handlers do: left mounted, a request it makes late would find no handler
+ * and fail the next test, which never made it. */
+afterEach(async () => {
+  await cleanup();
   api.reset();
 });
 

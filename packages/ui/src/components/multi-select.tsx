@@ -3,11 +3,12 @@
  * the list opens with "Select all", which chooses every option, and again clears them. The list stays open as options
  * are chosen. */
 
-import { useState } from "react";
 import type { ReactElement } from "react";
 
+import { deepEqual } from "#utils/equal.ts";
 import type { VariantProps } from "#vendor/cva/cva.ts";
 
+import { useControlled } from "./field-state.ts";
 import {
   Select,
   SelectContent,
@@ -119,6 +120,23 @@ function chosenAfter<TValue extends string>(
   return options.filter((option) => next.includes(option.value)).map((option) => option.value);
 }
 
+/** The values chosen, the app's while it passes them and the select's own otherwise, and a change to them, which the
+ * app hears when they differ. */
+function useChosen<TValue extends string>({
+  value,
+  defaultValue,
+  onValueChange,
+}: Pick<MultiSelectProps<TValue>, "value" | "onValueChange"> & {
+  readonly defaultValue: readonly TValue[];
+}): readonly [readonly TValue[], (next: readonly TValue[]) => void] {
+  return useControlled({
+    initial: () => defaultValue,
+    onChange: onValueChange,
+    same: deepEqual,
+    value,
+  });
+}
+
 /** A select of several options, with "Select all" and a count. Label it with a `FieldLabel` whose `htmlFor` is its
  * `id`, or with `aria-label`.
  *
@@ -156,8 +174,7 @@ function MultiSelect<TValue extends string>({
   defaultOpen = false,
   className,
 }: MultiSelectProps<TValue>): ReactElement {
-  const [own, setOwn] = useState<readonly TValue[]>(defaultValue);
-  const chosen = value ?? own;
+  const [chosen, change] = useChosen({ defaultValue, onValueChange, value });
   const all = allChosen(chosen, options);
   return (
     <Select<string, true>
@@ -166,9 +183,7 @@ function MultiSelect<TValue extends string>({
       defaultOpen={defaultOpen}
       value={all ? [allValue, ...chosen] : [...chosen]}
       onValueChange={(next) => {
-        const after = chosenAfter(next, chosen, options);
-        setOwn(after);
-        onValueChange?.(after);
+        change(chosenAfter(next, chosen, options));
       }}
     >
       <SelectTrigger

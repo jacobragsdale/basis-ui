@@ -6,7 +6,7 @@ import { sifma } from "./sifma.ts";
 
 /** The calendar a query uses; SIFMA's by default. */
 interface CalendarOption {
-  readonly calendar?: Calendar;
+  readonly calendar?: Calendar | undefined;
 }
 
 /** Whether the market trades on `date`, for all or part of the day. */

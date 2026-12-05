@@ -4,8 +4,8 @@
 
 import { parseSecurityIdentifier } from "#securities/security-identifier.ts";
 import type {
-  SecurityIdentifier,
   SecurityIdentifierKind,
+  SecurityIdentifierOf,
 } from "#securities/security-identifier.ts";
 
 /** The most identifiers one paste looks up, so a sheet pasted by mistake does not send thousands of searches. */
@@ -22,11 +22,12 @@ interface PasteResult<TItem> {
   readonly problems: readonly string[];
 }
 
-interface PasteLookup<TItem> {
+interface PasteLookup<TItem, TKind extends SecurityIdentifierKind> {
   readonly words: readonly string[];
-  readonly kinds: readonly SecurityIdentifierKind[];
+  /** The kinds each word is read as; all three unless set. */
+  readonly kinds?: readonly TKind[] | undefined;
   readonly search: (
-    identifier: SecurityIdentifier,
+    identifier: SecurityIdentifierOf<TKind>,
     signal: AbortSignal,
   ) => Promise<readonly TItem[]>;
   readonly itemKey: (item: TItem) => string;
@@ -34,9 +35,9 @@ interface PasteLookup<TItem> {
 }
 
 /** One word's security, or why it adds none. */
-async function lookUp<TItem>(
+async function lookUp<TItem, TKind extends SecurityIdentifierKind>(
   word: string,
-  { kinds, search, signal }: Pick<PasteLookup<TItem>, "kinds" | "search" | "signal">,
+  { kinds, search, signal }: Pick<PasteLookup<TItem, TKind>, "kinds" | "search" | "signal">,
 ): Promise<{ readonly item: TItem } | { readonly problem: string }> {
   const reading = parseSecurityIdentifier(word, kinds);
   if (!reading.ok) {
@@ -74,11 +75,11 @@ async function eachLimited<TIn, TOut>(
 
 /** Looks up each pasted word, at most `pasteLimit` and `pasteSearches` at a time, and gathers the securities found,
  * each once, in the order pasted. */
-async function lookUpPasted<TItem>({
+async function lookUpPasted<TItem, TKind extends SecurityIdentifierKind>({
   words,
   itemKey,
   ...lookup
-}: PasteLookup<TItem>): Promise<PasteResult<TItem>> {
+}: PasteLookup<TItem, TKind>): Promise<PasteResult<TItem>> {
   const looked = await eachLimited(words.slice(0, pasteLimit), pasteSearches, async (word) =>
     lookUp(word, lookup),
   );

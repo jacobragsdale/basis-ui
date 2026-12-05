@@ -16,10 +16,7 @@ import type {
   TableHead,
   TableHeader,
   TableRow,
-  Tabs,
-  TabsContent,
   TabsList,
-  TabsTrigger,
   Textarea,
   Toast,
   ToastAction,
@@ -32,8 +29,6 @@ import type {
   ToastTitle,
   ToastViewport,
   Toggle,
-  ToggleGroup,
-  ToggleGroupItem,
   Toolbar,
   ToolbarButton,
   ToolbarGroup,
@@ -65,10 +60,7 @@ type TableFooterProps = ComponentProps<typeof TableFooter>;
 type TableHeadProps = ComponentProps<typeof TableHead>;
 type TableHeaderProps = ComponentProps<typeof TableHeader>;
 type TableRowProps = ComponentProps<typeof TableRow>;
-type TabsProps = ComponentProps<typeof Tabs>;
-type TabsContentProps = ComponentProps<typeof TabsContent>;
 type TabsListProps = ComponentProps<typeof TabsList>;
-type TabsTriggerProps = ComponentProps<typeof TabsTrigger>;
 type TextareaProps = ComponentProps<typeof Textarea>;
 type ToastProps = ComponentProps<typeof Toast>;
 type ToastActionProps = ComponentProps<typeof ToastAction>;
@@ -81,8 +73,6 @@ type ToastProviderProps = ComponentProps<typeof ToastProvider>;
 type ToastTitleProps = ComponentProps<typeof ToastTitle>;
 type ToastViewportProps = ComponentProps<typeof ToastViewport>;
 type ToggleProps = ComponentProps<typeof Toggle>;
-type ToggleGroupProps = ComponentProps<typeof ToggleGroup>;
-type ToggleGroupItemProps = ComponentProps<typeof ToggleGroupItem>;
 type ToolbarProps = ComponentProps<typeof Toolbar>;
 type ToolbarButtonProps = ComponentProps<typeof ToolbarButton>;
 type ToolbarGroupProps = ComponentProps<typeof ToolbarGroup>;
@@ -114,10 +104,7 @@ export type {
   TableHeadProps,
   TableHeaderProps,
   TableRowProps,
-  TabsProps,
-  TabsContentProps,
   TabsListProps,
-  TabsTriggerProps,
   TextareaProps,
   ToastProps,
   ToastActionProps,
@@ -130,8 +117,6 @@ export type {
   ToastTitleProps,
   ToastViewportProps,
   ToggleProps,
-  ToggleGroupProps,
-  ToggleGroupItemProps,
   ToolbarProps,
   ToolbarButtonProps,
   ToolbarGroupProps,

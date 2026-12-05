@@ -1109,6 +1109,25 @@ a count stepped by its buttons, the arrow keys or the wheel within `min` and `ma
 or `25bp`, is `AmountInput`'s. `Toolbar` is a row of actions, `ToolbarButton`s, ghost and small unless set, in
 `ToolbarGroup`s between `ToolbarSeparator`s: Tab reaches it once and the arrow keys move along it.
 
+A choice keeps its type: `RadioGroup`, `ToggleGroup`, `Tabs`, `Slider`, and the radio groups of `DropdownMenu`,
+`ContextMenu` and `Menubar` take one value type, as `Select` does, so `value`, `defaultValue` and `onValueChange`
+agree, where Base UI's own props take any value. A group given a `Side` hands `onValueChange` a `Side`, an item typed
+`<RadioGroupItem<Side> value="hold" />` does not compile, a `Slider` given a number hands back a number and given two
+a list, and `Tabs` hands `null` too, when no tab it could open is left:
+
+```tsx
+import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@basis/ui";
+import { useState } from "react";
+
+type Density = "comfortable" | "compact";
+const [density, setDensity] = useState<Density>("comfortable");
+
+<DropdownMenuRadioGroup value={density} onValueChange={setDensity}>
+  <DropdownMenuRadioItem value="comfortable">Comfortable</DropdownMenuRadioItem>
+  <DropdownMenuRadioItem value="compact">Compact</DropdownMenuRadioItem>
+</DropdownMenuRadioGroup>;
+```
+
 `Tree` chooses a node of a hierarchy, such as a book under its desk: its `nodes` are `TreeNode`s, each a value unique
 in the tree, its words and its children. It is the WAI-ARIA tree view: Up and Down move a row, Home and End to the
 ends, Right expands a branch or moves into it, Left collapses it or moves to its parent, and Enter or Space chooses;
@@ -1151,8 +1170,10 @@ A form's state is TanStack Form's, its schema the one orval generates, and its f
 `form.Field`'s field, a label
 and a description, and draw the label, the control, the description and the field's errors, the schema's issues and
 the API's details, once it has been touched, with `data-invalid` on the field and `aria-invalid` on its control, so an
-invalid field is never told by colour alone. `submitErrors` puts a 422's errors on the fields they name, or returns a
-form error for a failure they cannot hold, which an `ErrorAlert` above the button shows:
+invalid field is never told by colour alone. `submitTo` is the form's whole `onSubmitAsync`, from its schema and its
+send: it parses the value once with the schema, hands the send the parsed value, and puts a 422's errors on the fields
+of the schema's shape they name; any other failure, a 422 that names a field the form lacks among them, is the form's
+own error, which an `ErrorAlert` above the button shows:
 
 ```tsx
 import {
@@ -1162,29 +1183,23 @@ import {
   UnsavedChangesGuard,
   amountSchema,
   errorsOnFields,
-  submitErrors,
+  submitTo,
 } from "@basis/ui";
 import { useForm, useSelector } from "@tanstack/react-form";
 import { z } from "zod";
 
 // The body's schema as orval generates it, here by hand, with the amount's own: in an app,
-// `SettlementRequest.extend({ face: amountSchema() })`.
+// `SettlementRequest.extend({ face: amountSchema() })`. Its shape names the fields a 422 may land on.
 const settlementForm = z.object({ security_id: z.string().length(12), face: amountSchema() });
-const fieldNames = ["security_id", "face"] as const;
 // Typed by the schema's input, so `face` holds an amount, which starts empty.
 const empty: z.input<typeof settlementForm> = { face: null, security_id: "" };
 const form = useForm({
   defaultValues: empty,
   validators: {
     onChange: settlementForm,
-    onSubmitAsync: async ({ value }) => {
-      const failure = await failureOf(async () =>
-        recording.mutateAsync({ data: settlementForm.parse(value) }),
-      );
-      return failure === null
-        ? undefined
-        : submitErrors(failure, { fields: fieldNames, message: "Not recorded." });
-    },
+    onSubmitAsync: submitTo(settlementForm, async (data) => recording.mutateAsync({ data }), {
+      message: "Not recorded.",
+    }),
   },
 });
 const dirty = useSelector(
@@ -1202,7 +1217,7 @@ const dirty = useSelector(
   {(field) => <FormAmountField field={field} label="Face amount" />}
 </form.Field>;
 <ErrorAlert
-  error={errorsOnFields(recording.error, fieldNames) === undefined ? recording.error : null}
+  error={errorsOnFields(recording.error, settlementForm) === undefined ? recording.error : null}
 />;
 ```
 
@@ -1212,6 +1227,13 @@ const dirty = useSelector(
 an identifier the form opens on through its `search`. A field the six do not cover is built from `Field`,
 `FieldLabel`, its control and `FieldError` the same way.
 
+- **A field of the right type.** Each form field takes only a field that can hold what its control writes, so a wrong
+  pairing does not compile. `FormTextField` writes any text, so a field of an enum, such as `"Buy" | "Sell"`, takes
+  `FormSelectField`, whose `options` are the enum's values, written `as const` or from the schema's `options`.
+  `FormAmountField` writes what `AmountInput` holds, unparsed text and `null` among it, so its field is
+  `amountSchema()`'s, never a `z.number()`. `FormCheckboxField` writes `false` too, so its field holds a `boolean`:
+  a box that must be ticked is `z.boolean().refine(Boolean)`, not `z.literal(true)`. `FieldBinding` is the type each
+  binding's props share.
 - **An empty field.** A required text, date, choice or security holds `""` while empty, and an amount `null`. A field
   the schema lets be empty says so as the schema does: `optional`, for `.optional()`, holds `undefined`, so the form
   submits no such key, and `nullable`, for `.nullable()` or `.nullish()`, holds `null`; `FormAmountField` takes
@@ -1783,7 +1805,9 @@ const shown = filterRows(trades, {
   Clear all clears every filter in one entry.
 - **The rows.** `filterRows` keeps the rows every active filter keeps; each of `fields` reads its filter's field from
   a row: text, or a list of texts, for `text`; the option's value for a choice; a `Temporal.PlainDate` or ISO 8601
-  text for a range of days; a number for a range of numbers. A field with no value passes no active filter. Rows an
+  text for a range of days; a number for a range of numbers. The types hold each to its kind, `FilterCellOf`, so
+  `(row) => String(row.par)` for a range of numbers does not compile. A field with no value, `null` or `undefined`,
+  passes no active filter. Rows an
   API filters are filtered there: send it `filters.values`.
 - **Saved views and tables.** `filters.values` is a `FilterValues`, plain JSON with dates as ISO 8601 text, which a
   saved view stores as it is; `filters.setAll(view)` restores one in one history entry, clearing the filters it leaves
@@ -1868,7 +1892,9 @@ and Enter chooses one; `multiple` chooses several, shown as chips, each with a b
 `SecurityPicker` is an EntityPicker whose text is a CUSIP, an ISIN or a SEDOL (`kinds` narrows them). It reads the
 text by its length with `parseSecurityIdentifier` from `@basis/ui/securities`, checks it, check digit and all, and
 searches only for a valid identifier, which its `search` receives with its kind; otherwise it says why, such as
-`"91282CRF1" is not a CUSIP: its check digit should be 0; look for a mistyped character.`
+`"91282CRF1" is not a CUSIP: its check digit should be 0; look for a mistyped character.` With `kinds`, the search is
+handed only those kinds, typed so: `kinds={["cusip"]}` hands it a `SecurityIdentifierOf<"cusip">`, whose `value` is a
+`Cusip`, and a search that takes only a CUSIP does not compile on a picker that reads all three.
 
 ```tsx
 <SecurityPicker
@@ -2204,14 +2230,19 @@ A trade dated on a closed day is moved to the next business day before its cycle
 settles T+0 on Monday and T+1 on Tuesday. `relativeTime` counts a day on and more by New York's calendar, "yesterday"
 for any time the day before, and `isStale` counts a threshold of weeks or months on it (`timeZone` for another).
 
+Every option of `@basis/ui/dates`, `/numbers` and `/utils`, and of `createFormatter`'s format, takes `undefined` for
+its default, as the components' props do, so an optional prop passes straight through under
+`exactOptionalPropertyTypes`: `settlementDate(tradeDate, { calendar, days })` with either `undefined`.
+
 Each calendar is its rules plus a dated list of exceptions, each with the notice behind it, since markets close on days
 no rule foresees. `publishedThrough` is the last year the publisher
 had confirmed when the calendar was written; later years follow the rules. SIFMA publishes no regular session hours,
 only closes, so its 8 a.m. to 5 p.m. session is the US bond venues' convention, as the calendar's `session.source` says.
 
 `@basis/ui/securities` checks CUSIPs, ISINs and SEDOLs and their check digits. Its `Cusip`, `Isin` and `Sedol` types
-are made only by `parseCusip`, `parseIsin` and `parseSedol`, which return the identifier or the reason it is not one,
-so a ticker cannot reach a function that takes a `Cusip`:
+are made only by its checks: `parseCusip`, `parseIsin` and `parseSedol`, which return the identifier or the reason it
+is not one, and `isCusip`, `isIsin` and `isSedol`, type guards, so `z.string().refine(isCusip)` parses to a `Cusip`.
+A ticker cannot reach a function that takes a `Cusip`:
 
 ```ts
 import { cusipToIsin, parseCusip } from "@basis/ui/securities";
