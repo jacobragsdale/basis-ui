@@ -41,6 +41,17 @@ function Notice({
   );
 }
 
+/** Why the sheet the user chose cannot be imported, beside the sheet still previewed. */
+function SheetRefused({ reason }: { readonly reason: string | undefined }): ReactElement | null {
+  return reason === undefined ? null : (
+    <Alert variant="destructive">
+      <OctagonXIcon />
+      <AlertTitle>That sheet cannot be imported</AlertTitle>
+      <AlertDescription>{reason}</AlertDescription>
+    </Alert>
+  );
+}
+
 /** What shows while a file is read and checked. */
 function Reading({ fileName }: { readonly fileName: string }): ReactElement {
   return (
@@ -99,9 +110,10 @@ function Previewing<TRow>({
         check={stage.check}
         headerOf={headerOf}
         rowCap={rowCap}
-        importing={stage.importing}
+        importing={stage.importing || stage.switching}
         onSheet={onSheet}
       />
+      <SheetRefused reason={stage.sheetRefused} />
       <ErrorAlert error={stage.error} />
       <PreviewActions
         valid={stage.check.valid.length}

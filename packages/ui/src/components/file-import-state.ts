@@ -7,6 +7,7 @@ import type { z } from "zod";
 
 import { bytesPerMegabyte } from "./file-import-file.ts";
 import { readImport } from "./file-import-read.ts";
+import type { SheetCheck } from "./file-import-read.ts";
 import type { ImportCheck, ImportHeaders, ImportSchema } from "./file-import-rows.ts";
 
 /** Where the import is. */
@@ -20,9 +21,13 @@ type ImportStage<TRow> =
   | {
       readonly stage: "previewing";
       readonly check: ImportCheck<TRow>;
-      /** The check of another of the workbook's sheets, which the user may choose. */
-      readonly checkOf: (sheet: string) => ImportCheck<TRow>;
+      /** Reads and checks another of the workbook's sheets, which the user may choose. */
+      readonly checkOf: SheetCheck<TRow>;
       readonly importing: boolean;
+      /** Reading the sheet the user chose, while the preview still shows the last. */
+      readonly switching: boolean;
+      /** Why the sheet the user chose last cannot be imported, if it cannot. */
+      readonly sheetRefused: string | undefined;
       readonly error: unknown;
     };
 
@@ -43,8 +48,8 @@ interface FileImportState<TRow> {
   readonly confirm: () => Promise<void>;
   /** Goes back to waiting for a file, saying why the last was refused, if it was. */
   readonly choose: (refused?: string) => void;
-  /** Previews another of the workbook's sheets. */
-  readonly chooseSheet: (sheet: string) => void;
+  /** Reads another of the workbook's sheets and previews it, or says why it cannot be imported. */
+  readonly chooseSheet: (sheet: string) => Promise<void>;
 }
 
 const defaultMegabytes = 5;
@@ -72,7 +77,9 @@ async function stageAfterReading<TSchema extends ImportSchema>(
           checkOf: reading.checkOf,
           error: undefined,
           importing: false,
+          sheetRefused: undefined,
           stage: "previewing",
+          switching: false,
         }
       : { refused: reading.reason, stage: "choosing" };
   } catch (error) {
@@ -81,10 +88,33 @@ async function stageAfterReading<TSchema extends ImportSchema>(
   }
 }
 
+type Preview<TRow> = Extract<ImportStage<TRow>, { readonly stage: "previewing" }>;
+
+/** The preview choosing a sheet leads to: the sheet's, or the last one's, saying why the sheet cannot be imported and
+ * no longer offering it. */
+async function stageAfterSheet<TRow>(
+  preview: Preview<TRow>,
+  sheet: string,
+): Promise<Preview<TRow>> {
+  const { sheets } = preview.check;
+  const done = { ...preview, sheetRefused: undefined, switching: false };
+  try {
+    const reading = await preview.checkOf(sheet);
+    if (reading.ok) {
+      return { ...done, check: { ...reading.check, sheets }, error: undefined };
+    }
+    const check = { ...preview.check, sheets: sheets.filter((name) => name !== sheet) };
+    return { ...done, check, sheetRefused: reading.reason };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return { ...done, sheetRefused: `Sheet ${sheet} could not be read: ${reason}` };
+  }
+}
+
 /** The stage importing a preview's valid rows leads to: back to choosing, saying how many were imported, or the
  * preview again, with the app's error. */
 async function stageAfterImport<TRow>(
-  preview: Extract<ImportStage<TRow>, { readonly stage: "previewing" }>,
+  preview: Preview<TRow>,
   onImport: (rows: readonly TRow[]) => Promise<void> | void,
 ): Promise<ImportStage<TRow>> {
   const { check } = preview;
@@ -108,9 +138,13 @@ function useFileImport<TSchema extends ImportSchema>({
     choose: (refused) => {
       setStage({ refused, stage: "choosing" });
     },
-    chooseSheet: (sheet) => {
-      if (stage.stage === "previewing" && !stage.importing) {
-        setStage({ ...stage, check: stage.checkOf(sheet), error: undefined });
+    chooseSheet: async (sheet) => {
+      if (stage.stage === "previewing" && !stage.importing && !stage.switching) {
+        const waiting = { ...stage, switching: true };
+        setStage(waiting);
+        const next = await stageAfterSheet(stage, sheet);
+        // Unless the user has moved on meanwhile, as to another file.
+        setStage((current) => (current === waiting ? next : current));
       }
     },
     confirm: async () => {

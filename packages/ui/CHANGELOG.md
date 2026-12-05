@@ -23,6 +23,9 @@ anything of an app.
   is given fails the schema. `parseAmount` refuses `(+100)`, and `parseThirtySeconds` refuses a price too long for a
   double and reads `-0-00` as 0. `FormEntityField` says under the field when the lookup of the value it holds fails,
   and searches for that value only when it is `minLength` long. What to do: nothing.
+- FileImport reads only the sheet it previews, and the sheets before it that cannot be imported, before the preview
+  shows. Its Sheet select now lists the visible sheets after that one, reads a sheet when it is chosen, and says why a
+  sheet without the schema's columns cannot be imported and drops it. What to do: nothing.
 
 - A test waits longer before it fails: `findBy...` and `waitFor` from `@basis/ui/testing` wait up to 3 seconds, where
   Testing Library's default is one, and a test in the Node DOM has 15 seconds, as one in Chromium has. A page's first

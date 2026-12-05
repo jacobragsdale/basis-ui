@@ -220,6 +220,21 @@ describe("FileImport with an Excel workbook", () => {
       [{ book: "Agency", cusip: "91282CRT0", par: 250_000, price: 100.5 }],
     ]);
   });
+
+  test("reads a later sheet when chosen, saying why one without the columns cannot be imported", async () => {
+    const screen = await render(<PositionsImport received={[]} />);
+    const october = [
+      ["CUSIP", "Book", "Par amount", "Price"],
+      ["91282CRF0", "Rates", 5_000_000, 99.5],
+    ];
+    await choose(
+      await workbookFile({ October: october, Notes: [["Read me"]] }, { name: "p.xlsx" }),
+    );
+    await userEvent.selectOptions(screen.getByLabelText("Sheet"), "Notes");
+    const alert = screen.getByRole("alert", { name: "That sheet cannot be imported" });
+    await expect.element(alert.getByText(/^Sheet Notes of p\.xlsx has no rows/u)).toBeVisible();
+    await expect.element(screen.getByLabelText("Sheet")).not.toBeInTheDocument();
+  });
 });
 
 describe("FileImport's refusals", () => {

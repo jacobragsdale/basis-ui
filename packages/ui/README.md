@@ -2632,7 +2632,9 @@ const [refused, setRefused] = useState<readonly EachResult<PositionRow, unknown>
   `2026-11-09T09:30:00`, `09:30:00`), a boolean as `TRUE` or `FALSE`, and a formula as its saved result. A cell holding
   an Excel error such as `#N/A`, or a formula Excel never calculated, refuses its row with the reason. The preview
   numbers rows as Excel does. The sheet is the one `sheet` names, ignoring case, or else the first visible sheet that
-  holds the schema's columns; when several do, as a workbook with a tab a month does, the preview has a Sheet select.
+  holds the schema's columns, and only it is read before the preview shows. When visible sheets follow it, as in a
+  workbook with a tab a month, the preview has a Sheet select of them, which reads a sheet when it is chosen, and says
+  why a sheet without the schema's columns cannot be imported and drops it from the select.
 - **Limits.** The drop zone states them: 5 MB and 10,000 rows unless `maxBytes` and `maxRows` say otherwise. A file
   over either, one that is neither CSV nor a workbook, or one that cannot be read is refused with the reason and what to
   do.

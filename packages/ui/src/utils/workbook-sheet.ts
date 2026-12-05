@@ -7,7 +7,7 @@ import { ZipError } from "./read-zip.ts";
 import { isoCellText, numericCellText } from "./workbook-cells.ts";
 import type { NumberKind } from "./workbook-cells.ts";
 import { richText, unescapeOoxml } from "./workbook-parts.ts";
-import { attribute } from "./xml-scan.ts";
+import { attribute, attributeValues } from "./xml-attributes.ts";
 import type { XmlScanner, XmlTag } from "./xml-scan.ts";
 
 /** One row of a sheet: its number, its cells as text, and why any of them holds no value. */
@@ -116,8 +116,12 @@ function gather(scanner: XmlScanner, inner: XmlTag, into: Gathered): void {
   }
 }
 
+/** The attributes of a cell's opening tag that its reading needs: its reference, style and type. */
+type CellAttributes = Partial<Record<"r" | "s" | "t", string>>;
+const cellAttributeNames = ["r", "s", "t"] as const;
+
 /** A cell's value, inline string and formula, from its opening tag to its closing one. */
-function cellContent(scanner: XmlScanner, tag: XmlTag): CellContent {
+function cellContent(scanner: XmlScanner, tag: XmlTag, read: CellAttributes): CellContent {
   const into: Gathered = { formula: false, inline: undefined, value: undefined };
   let inner = tag.empty ? undefined : scanner.next();
   while (inner !== undefined && !(inner.closing && inner.name === "c")) {
@@ -126,7 +130,7 @@ function cellContent(scanner: XmlScanner, tag: XmlTag): CellContent {
     }
     inner = scanner.next();
   }
-  return { ...into, style: Number(attribute(tag, "s") ?? "0"), type: attribute(tag, "t") };
+  return { ...into, style: Number(read.s ?? "0"), type: read.t };
 }
 
 /** A shared string cell's text, by its index; an empty or malformed index names no string. */
@@ -205,11 +209,12 @@ function place(row: RowState, result: CellResult): void {
 
 /** Reads the cell whose opening tag is `tag` into the row. */
 function readCell(scanner: XmlScanner, tag: XmlTag, row: RowState): void {
-  row.column = columnIndex(attribute(tag, "r"), row.column);
+  const read: CellAttributes = attributeValues(tag, cellAttributeNames);
+  row.column = columnIndex(read.r, row.column);
   if (row.column >= maxColumns) {
     throw new ZipError(`Row ${String(row.line)} has a cell past column XFD, Excel's last.`);
   }
-  place(row, cellResult(cellContent(scanner, tag), row.context));
+  place(row, cellResult(cellContent(scanner, tag, read), row.context));
 }
 
 /** A row's cells, up to its closing tag, as a record; `undefined` for a blank row. */

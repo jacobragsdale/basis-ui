@@ -43,7 +43,7 @@ The firm's own components cover what shadcn does not:
   each card laid out only in view, for the CPU-drawn desktop. `EntityPicker` searches through the generated client, and
   `SecurityPicker` sends only a valid CUSIP, ISIN or SEDOL. `FileImport` reads CSV and Excel workbooks (.xlsx), previews
   the rows, and checks them against a schema before anything is sent; a workbook's cells read as the text Excel shows,
-  with dates in ISO 8601, and a workbook with several sheets of the schema's columns offers a choice of sheet. An .xls,
+  with dates in ISO 8601, and a workbook with several sheets offers a choice of sheet, each read when it is chosen. An .xls,
   .xlsb or .ods is refused with how to save it as .xlsx ([the reader's spike](../spikes/xlsx-reader.md)). `FilterBar`
   filters a page's rows by text, a choice, several choices, a range of days or a range of numbers, with a chip for each
   active filter, and keeps them in the page's search parameters, typed by TanStack Router through a Zod schema made
