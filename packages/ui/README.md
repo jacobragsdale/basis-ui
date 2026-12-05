@@ -144,8 +144,11 @@ To set the app up:
    that breaks the rules of React with an `ERROR` line naming the fix above the compiler's own text, Tailwind, and the head script: an inline `<script>` that `vp dev` and `vp build`
    write at the end of `index.html`'s `<head>`, which applies the stored mode, density, motion and theme before the first paint. Its
    text is `headScript`, exported from `@basis/ui`; the app keeps no copy of it. In `vp test` it also has Vite
-   pre-bundle what every module under `src/` imports before the tests start, so no dependency that only app code
-   imports is found mid-run, which would reload the test pages under the tests. In `vp dev` it serves the app on a
+   pre-bundle what every module under `src/` imports before the tests start, and names each of those packages and
+   their modules in `optimizeDeps.include`, so a page's first import of one, such as `@tanstack/react-form` in a form
+   or `@basis/ui/dates`, changes the hash Vite keeps its pre-bundled files under and is bundled before the next run's
+   tests start. Found mid-run, it would reload the test pages under the tests onto a second copy of React, and the
+   first run after the new page would fail with `Cannot read properties of null (reading 'useId')`. In `vp dev` it serves the app on a
    port of its own and in fixture mode, as [Running the app in fixture mode](#running-the-app-in-fixture-mode) says.
    `basisTest()` runs `vp test` in headless Chromium through Playwright.
 

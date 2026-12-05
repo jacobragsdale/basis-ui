@@ -1104,3 +1104,19 @@ preset and the tests, and measures how agents of three sizes of model build an a
     starts, not when its answer comes, so a submit the schema stops shows none of the API's until it is sent; and the
     show-data skill's page test was run as its parts, the fixture's handler in the example app and the focused cell's
     total in parallax's browser tests, since no app here commits a grouped positions fixture.
+16. **9.15 Scaffolds and a first test run that pass.** Three defects an agent met before its own work. The desk
+    scaffold test failed on `main`: `checkRoutes` took a route's sample only from a `GET`'s fixture, so the form
+    `vp run new form` writes at `/book-trade/$deskId` was never opened; failing a `GET`, a 2xx fixture of another
+    method whose operation takes the route's parameters gives it, as the form's own does. The first `vp test` after a
+    page first imported a package failed with `Cannot read properties of null (reading 'useId')` and passed on the
+    next: Vite reuses its pre-bundled dependencies while the lockfile and its configuration's hash are unchanged, and
+    then never reads the app's modules, which `optimizeDeps.entries` named, so it found `@tanstack/react-form` or
+    `@basis/ui/dates` only when a test loaded the page, bundled again under a new hash and reloaded the tests' page,
+    whose modules from before the reload held one React and those after another. In a fresh app from the tarballs,
+    on the cache `vp run verify` left, a form and a date picker's page each failed their first run before and pass
+    now; a grid's and a chart's passed before as now, since parallax's dependencies were already named.
+    `basis:test-dependencies` names every package module the app's modules import in `optimizeDeps.include`, read
+    with Oxc's parser, so a new one changes the hash, and the template's proof gains a `first-imports` stage that
+    adds a form and a page of the first imports and runs `vp test` once. And `vp run new form` binds a time, a list
+    of choices, a price in 32nds and long text to step 9.7's form fields, and its test finds each field within the
+    form, whose name a field's label may share. Built on 2026-12-05.

@@ -140,22 +140,6 @@ function basisPreset({ budget = {} }: BasisPresetOptions = {}): BasisPreset {
   };
 }
 
-/** The modules Vite crawls for dependencies in `vp test`, besides the test files Vitest names: every module of the
- * app's own. */
-const appModules = "src/**/*.{ts,tsx}";
-
-/** In `vp test`, Vite pre-bundles what every module under `src/` imports before the browser tests start. Vitest crawls
- * only the test files, so a dependency that only app code imports, such as `react-dom/client` in an app's entry, is
- * found only when a test loads that code, and then Vite bundles it and reloads every test page while the tests run,
- * which fails the tests importing at that moment. Derived from the app's modules, the list never needs keeping. */
-function testDependenciesPlugin(): Plugin {
-  return {
-    apply: (_config, { mode }) => mode === "test",
-    config: () => ({ optimizeDeps: { entries: [appModules] } }),
-    name: "basis:test-dependencies",
-  };
-}
-
 /** What `@basis/parallax` imports from outside the workspace's own packages, which Vite pre-bundles for it. */
 const parallaxDependencies = [
   "apache-arrow",
@@ -194,7 +178,8 @@ function parallaxWorkerPlugin(): Plugin {
  * `vp dev` and `vp test` only, MSW's service worker at `/mockServiceWorker.js`, so tests serve the generated client's
  * handlers; in `vp dev`, a port of the app's own and fixture mode (fixture-mode.ts), and in `vp build --mode fixtures`
  * a static build in fixture mode (fixture-build.ts); in `vp test`, every dependency of
- * the app's modules is pre-bundled before the tests start. They load only when a command needs them, so `vp lint` and
+ * the app's modules is pre-bundled before the tests start, again whenever a module first imports one
+ * (test-dependencies.ts). They load only when a command needs them, so `vp lint` and
  * `vp fmt` stay fast. */
 function basisPlugins(): PluginOption[] {
   return (
@@ -206,6 +191,7 @@ function basisPlugins(): PluginOption[] {
         { msw },
         { fixtureModePlugin },
         { fixtureBuildPlugin },
+        { testDependenciesPlugin },
       ] = await Promise.all([
         import("@vitejs/plugin-react"),
         import("@rolldown/plugin-babel"),
@@ -213,6 +199,7 @@ function basisPlugins(): PluginOption[] {
         import("msw/vite"),
         import("./fixture-mode.ts"),
         import("./fixture-build.ts"),
+        import("./test-dependencies.ts"),
       ]);
       return [
         headScriptPlugin(),

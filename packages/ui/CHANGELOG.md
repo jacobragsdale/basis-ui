@@ -9,6 +9,14 @@ anything of an app.
 
 ## Unreleased
 
+- The first `vp test` after a page first imports a package, as a form imports `@tanstack/react-form`, or a module of
+  `@basis/ui` no page imported before, as `@basis/ui/dates`, passes. It failed once and passed on the next run: Vite
+  reuses what it pre-bundled while the lockfile and its configuration's hash are unchanged, without reading the app's
+  modules again, so it found the new import only when a test loaded the page, bundled every dependency again and
+  reloaded the tests' page mid-run, and the page's hooks ran on a second copy of React, failing with
+  `Cannot read properties of null (reading 'useId')`. `basisPlugins()` now names every package module the app's
+  modules import in `optimizeDeps.include` in `vp test`, so a new one changes the hash and is bundled before the tests
+  start. What to do: nothing; an app's `optimizeDeps.exclude` still keeps a package out.
 - `vp run new form` binds step 9.7's form fields: a time of day (`format: time`) in `FormTimeField`, with its
   seconds, a list of an enum's values in `FormMultiSelectField`, a Treasury price in 32nds (`x-basis-format`'s
   `price32`) in `FormPrice32Field` read by `price32Schema`, and text of several lines, a `maxLength` over 200 or a name
