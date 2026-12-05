@@ -5,6 +5,7 @@
   "request": {
     "method": "POST",
     "path": "/trades",
+    "body_match": { "face": 250000000 },
     "body": {
       "cusip": "ATL000A02",
       "side": "Buy",

@@ -7,10 +7,16 @@ declare module "virtual:basis/test-fixtures" {
   const fixtures: readonly LoadedFixture[];
   /** The values each fixture's path gives its operation's path parameters, by the fixture's file. */
   const parameters: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /** Each operation in the app's `openapi.json`: its id, method and path template. */
+  const operations: readonly {
+    readonly id: string;
+    readonly method: string;
+    readonly template: string;
+  }[];
   /** One `ERROR` line for each thing wrong with them. */
   const problems: readonly string[];
   /** The app's generated MSW module, `src/api/generated/client.msw.ts`, or nothing for an app without one. */
   function generated(): Promise<Readonly<Record<string, unknown>>>;
 
-  export { fixtures, generated, parameters, problems };
+  export { fixtures, generated, operations, parameters, problems };
 }

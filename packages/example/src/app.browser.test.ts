@@ -12,7 +12,7 @@ import {
   getConventionsMockHandler,
   getRecordSettlementResponseMock422,
 } from "#api/mocks.ts";
-import { renderApp, worker } from "#test-support.tsx";
+import { api, renderApp } from "#test-support.tsx";
 
 const conventions: DayCount[] = [{ convention: "ACT/360", year_days: 360 }];
 
@@ -25,7 +25,7 @@ async function fromUserMenu(screen: RenderResult, name: string, item: string): P
 describe("signing in and out", () => {
   test("shows the signed-in user, and after signing out asks the API anonymously", async () => {
     const authorizations: (string | null)[] = [];
-    worker.use(
+    api.use(
       getConventionsMockHandler(({ request }) => {
         authorizations.push(request.headers.get("authorization"));
         return conventions;
@@ -43,7 +43,7 @@ describe("signing in and out", () => {
 
   test("signs an anonymous user in, and asks the API again with their token", async () => {
     const authorizations: (string | null)[] = [];
-    worker.use(
+    api.use(
       getConventionsMockHandler(({ request }) => {
         authorizations.push(request.headers.get("authorization"));
         return conventions;
@@ -59,7 +59,7 @@ describe("signing in and out", () => {
   });
 
   test("a sign-in that fails says so, and signs in when the user tries again", async () => {
-    worker.use(getConventionsMockHandler(conventions));
+    api.use(getConventionsMockHandler(conventions));
     const working = fakeSignIn();
     let attempts = 0;
     const flaky: SignIn = {
@@ -90,7 +90,7 @@ describe("routing", () => {
   });
 
   test("each navigation's time is reported", async () => {
-    worker.use(getConventionsMockHandler(conventions));
+    api.use(getConventionsMockHandler(conventions));
     const { screen, reports } = await renderApp("/");
     await expect.element(screen.getByRole("cell", { name: "ACT/360" })).toBeVisible();
     expect(reports.timings).toContain("navigation");

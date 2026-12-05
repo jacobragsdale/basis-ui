@@ -25,6 +25,7 @@ interface FixtureRequest {
   readonly path: string;
   readonly query?: Readonly<Record<string, readonly string[]>>;
   readonly body?: unknown;
+  readonly body_match?: Readonly<Record<string, unknown>>;
 }
 
 /** A fixture record, as `fixtures/` holds one. */

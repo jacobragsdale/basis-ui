@@ -24,7 +24,7 @@ import type { Logger, Plugin, UserConfig, ViteDevServer } from "vite-plus";
 import { fixtureFolders } from "#fixtures/load.ts";
 
 import { serveBodyFiles } from "./fixture-bodies.ts";
-import { fixtureParameters, readFixtures } from "./fixture-files.ts";
+import { fixtureOperations, fixtureParameters, readFixtures } from "./fixture-files.ts";
 import {
   fixturesModule,
   generatedHandlersFile,
@@ -159,7 +159,8 @@ function fixturesModuleCode(root: string, test: boolean): string {
 }
 
 /** The test fixtures module: as `vp test` reads them, the synthetic fixtures alone, with the values each one's path
- * gives its operation's parameters, and each problem rather than failing, so `checkRoutes` can report them as a test's
+ * gives its operation's parameters, the document's operations, which name what a generated handler answered, and each
+ * problem rather than failing, so `checkRoutes` can report them as a test's
  * failure. */
 function testFixturesModuleCode(root: string): string {
   const { fixtures, problems } = readFixtures(root, { records: false });
@@ -169,6 +170,7 @@ function testFixturesModuleCode(root: string): string {
   return [
     `export const fixtures = ${JSON.stringify(fixtures)};`,
     `export const parameters = ${JSON.stringify(fixtureParameters(root, fixtures))};`,
+    `export const operations = ${JSON.stringify(fixtureOperations(root))};`,
     `export const problems = ${JSON.stringify(problems)};`,
     generated,
   ].join("\n");

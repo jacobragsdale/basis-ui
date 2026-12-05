@@ -27,7 +27,8 @@ vp run doctor           # this machine's setup, and the fix for each problem
 `ERROR` line for each failure, with its file and line where the tool gives them, and its fix. `vp run verify --stage
 lint --stage types` runs those stages alone, and `--json` prints the report as one line of JSON, the line that starts
 with `{`: `{ok, stages: [{name, ok, ms, errors: [{file, line, rule, message, fix}]}]}`, `file`, `line` and `rule`
-`null` where none is known.
+`null` where none is known. Each run is logged in the clone's git folder, and `vp run verify --log` sums up which
+stages and rules failed in how many runs.
 
 The commit hook runs `vp staged`, then the stages that take seconds: sync, config, lint, types and suppressions. The
 push hook runs `vp run verify`, every stage, the tests in the browser, the build and the budget among them. Never
@@ -55,6 +56,8 @@ nothing.
   either by hand.
 - `vp dev` serves the app on a port of its own, derived from the folder, in fixture mode: no backend, `/api` answered
   from the records in `.fixtures/`, then the synthetic responses in `fixtures/`, then the generated client's handlers.
+  A fixture with `request.body_match`, a part of the request's JSON body, answers only a body that holds it, before
+  a fixture of the same request without one: so one `POST` can answer a success and another body a 422.
   `BASIS_API_URL=http://127.0.0.1:8000 vp dev` calls a live API instead, with `/api` removed from each path.
 - `vp run shot ROUTE`, such as `vp run shot /` or `vp run shot "/positions?book=rates" --dark`, pictures a route of
   the running `vp dev` in headless Chromium and writes its screenshot, accessibility tree and console errors to
@@ -75,16 +78,21 @@ nothing.
 - Tests are written with `@basis/ui/testing`, so they run in Chromium and in a Node DOM. A test that needs a real
   browser, such as one of layout or canvas, is named `*.browser.test.tsx`, and runs only in Chromium.
 - `src/routes.test.ts` calls `checkRoutes(routeTree)`: one test for each route, rendered on the fixtures in
-  `fixtures/` as `vp dev` answers them, failing with an `ERROR` line on a request nothing answers, an error the page
-  reports, raises as a toast or logs, and what axe finds. A route with a parameter opens at a fixture's value for it,
-  or at the sample `checkRoutes(routeTree, { params })` names, and is skipped without one. `expectAccessible()` runs
-  the same axe check in any test. Colour contrast and target sizes need the page drawn: `vp run shot` checks them.
+  `fixtures/` as `vp dev` answers them, failing with an `ERROR` line on a request nothing answers or only the
+  generated handlers answer, an error the page reports, raises as a toast or logs, and what axe finds. A route with a
+  parameter opens at a fixture's value for it, or at the sample `checkRoutes(routeTree, { params })` names, and fails
+  without one; `{ skip: { ROUTE: "reason" } }` names one whose page cannot be opened in a test. A `GET` fixture no
+  page asked for is a `WARNING` line. A route's test reads none of the page's content and presses nothing: a test of
+  the page's own does, with `mockApi`, whose `requests` lists what the app sent, and which fails a test on a request
+  to `/api` no handler takes. `expectAccessible()` runs the same axe check in any test. Colour contrast and target
+  sizes need the page drawn: `vp run shot` checks them.
 - `.fixtures/` holds records exported from an API's run store, which hold client data: it is never committed.
 
 ### Review
 
 `vp run review` prints a pull request's summary, to paste into it: the commit `vp run verify` passed on, the
-versions, the API's operations the change adds, removes or changes, and the client's diff. `vp run review BRANCH`
+versions, the API's operations the change adds, removes or changes, the client's diff, and how many verify runs failed
+on the way. `vp run review BRANCH`
 compares with the branch the pull request merges into, `origin/main` unless named.
 
 <!-- basis-ui:end -->

@@ -113,6 +113,8 @@ export default defineConfig({
         rules: { "eslint/no-restricted-properties": "off" },
       },
       { files: nodeCode, rules: { "import/no-nodejs-modules": "off" } },
+      // @basis/ui/testing's warnings, which fail nothing, are read in a test run's output: this module alone writes them.
+      { files: ["packages/ui/src/testing/warn.ts"], rules: { "eslint/no-console": "off" } },
       { files: [themeFiles], rules: { "basis-ui/check-theme": "error" } },
       // Oxlint loads a JS plugin from its module's default export.
       {

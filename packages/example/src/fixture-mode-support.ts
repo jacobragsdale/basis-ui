@@ -7,7 +7,7 @@ import type { Telemetry } from "@basis/ui";
 import { fixtureHandlers, loadFixtureFiles } from "@basis/ui/fixtures";
 
 import { getAccrualsMock } from "#api/mocks.ts";
-import { worker } from "#test-support.tsx";
+import { api } from "#test-support.tsx";
 
 /** The fixtures committed in fixtures/, named from the app's root as the dev server names them. */
 const committedFiles = import.meta.glob<unknown>("../fixtures/**/*.json", {
@@ -51,7 +51,7 @@ function fixtureMode(records: Readonly<Record<string, unknown>> = {}): readonly 
     records: exported.fixtures,
     telemetry,
   });
-  worker.use(...handlers);
+  api.use(...handlers);
   return answers;
 }
 

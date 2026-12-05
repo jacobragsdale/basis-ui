@@ -1,6 +1,7 @@
 /* Whether each fixture fits the API it stands in for, by the app's `openapi.json`: its operation exists, its method and
  * path are that operation's, its body's media type is one the operation answers that status with, and a JSON body is
- * one the status's schema accepts, read as the generated client reads it (schema-check.ts). A dataset
+ * one the status's schema accepts, read as the generated client reads it (schema-check.ts), and its `body_match` fits
+ * the body the operation takes (fixture-body-match.ts). A dataset
  * route's success must be Arrow, since basis-ui's client asks a dataset route only for Arrow. A fixture that a pull of
  * a newer document has left behind fails here, rather than serving answers the API no longer gives. */
 
@@ -10,7 +11,8 @@ import { arrowStream } from "#api/fetch.ts";
 import { fixtureProblem } from "#fixtures/load.ts";
 import type { LoadedFixture } from "#fixtures/record.ts";
 
-import { camel, objectOf } from "./api-operations.ts";
+import { camel, objectOf, resolved } from "./api-operations.ts";
+import { bodyMatchProblems } from "./fixture-body-match.ts";
 import { schemaIssues } from "./schema-check.ts";
 
 /** What fixture mode reads of an operation in the document: its id, and the media types of each status. */
@@ -18,6 +20,7 @@ const mediaTypesSchema = z.record(z.string(), z.unknown());
 const responseSchema = z.object({ content: mediaTypesSchema.optional() });
 const operationSchema = z.object({
   operationId: z.string(),
+  requestBody: z.unknown().optional(),
   responses: z.record(z.string(), responseSchema),
 });
 const pathItemSchema = z.record(z.string(), z.unknown());
@@ -45,6 +48,8 @@ interface Operation {
   readonly dataset: boolean;
   /** Each JSON body's schema, by its status and media type. */
   readonly schemas: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
+  /** The schema of the JSON body it takes, or `undefined` when it takes none. */
+  readonly body: Readonly<Record<string, unknown>> | undefined;
   /** The document the operation is in, whose components its schemas refer to. */
   readonly document: Readonly<Record<string, unknown>>;
 }
@@ -73,6 +78,15 @@ function schemasOf(
   );
 }
 
+/** The schema of the JSON body an operation's `requestBody` takes, or `undefined` when it takes none. */
+function bodySchemaOf(
+  document: Readonly<Record<string, unknown>>,
+  requestBody: unknown,
+): Readonly<Record<string, unknown>> | undefined {
+  const body = objectOf(resolved(document, requestBody)["content"])["application/json"];
+  return body === undefined ? undefined : objectOf(objectOf(body)["schema"]);
+}
+
 /** The document's operations by their ids, or `undefined` when it is not an OpenAPI document. */
 function operationsOf(document: unknown): ReadonlyMap<string, Operation> | undefined {
   const parsed = documentSchema.safeParse(document);
@@ -86,25 +100,24 @@ function operationsOf(document: unknown): ReadonlyMap<string, Operation> | undef
       if (method === undefined || !operation.success) {
         return [];
       }
-      const { operationId: id, responses } = operation.data;
+      const { operationId: id, requestBody, responses } = operation.data;
       const mediaTypes = Object.fromEntries(
         Object.entries(responses).map(([status, { content = {} }]) => [
           status,
           Object.keys(content),
         ]),
       );
-      const dataset = mediaTypes["200"]?.includes(arrowStream) === true;
       const held = objectOf(document);
-      const schemas = schemasOf(responses);
       return [
         {
-          dataset,
+          body: bodySchemaOf(held, requestBody),
+          dataset: mediaTypes["200"]?.includes(arrowStream) === true,
           document: held,
           id,
           method,
           pattern: patternOf(template),
           responses: mediaTypes,
-          schemas,
+          schemas: schemasOf(responses),
           template,
         },
       ];
@@ -177,7 +190,10 @@ function documentProblems(
     ];
   }
   const misfit = bodyMisfit(fixture, operation);
-  return misfit === undefined ? bodyProblems(fixture, operation) : [problem(misfit)];
+  return [
+    ...bodyMatchProblems(fixture, operation),
+    ...(misfit === undefined ? bodyProblems(fixture, operation) : [problem(misfit)]),
+  ];
 }
 
 /** A path segment's value, as the route's parameter takes it. */

@@ -42,21 +42,21 @@ behaves alike, and a fix reaches all of them in one upgrade.
 
 ## What a developer sees
 
-| Command                         | What it does                                                                                                                                                                                                                                 |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `vp check`                      | Formatting, linting and type checking together                                                                                                                                                                                               |
-| `vp test`                       | The Vitest suites, in Vitest's browser mode with the Playwright provider                                                                                                                                                                     |
-| `vp dev`                        | The app in fixture mode, on a free port per git worktree, with no backend                                                                                                                                                                    |
-| `vp run verify`                 | Every check, each stage to its end, then one summary, or with `--json` one line of JSON: sync, client, fixtures, config, lint, types, tests, build, budget and suppressions; `--stage NAME` runs some; screenshot comparison in WSL, not yet |
-| `vp run shot ROUTE`             | A screenshot of a page or of every route, its accessibility tree, console errors, requests to `/api` and their sources, and axe's check; steps before it, and a comparison with baselines                                                    |
-| `vp run new KIND NAME`          | A page made from an operation in `openapi.json`, `table`, `page` or `form` with `--operation ID`: the page, its test, a fixture and its route, which pass `vp run verify` as written                                                         |
-| `vp run fixtures`               | `check`: every fixture against `openapi.json`, as `verify` checks them; `new OPERATION [--status N]`: a fixture whose body the schema accepts                                                                                                |
-| `vp run budget`                 | The build, then each route's JavaScript and CSS, gzipped, against the budget the app's `vite.config.ts` gives it                                                                                                                             |
-| `vp run client-pull`            | Copies the API's `openapi.json` from the API repo at a tag, or from a deployed API, and regenerates the client                                                                                                                               |
-| `vp run client-check`           | Whether the generated client still matches the repo's `openapi.json`: a task of its own, since an app cannot add a step to `vp check`                                                                                                        |
-| `vp run review`                 | A pull request's summary: the client's diff, the versions, the count of comments that turn a check off, and the commit that was checked; screenshot diffs, not yet                                                                           |
-| `vp run sync`, `vp run upgrade` | Rewrite the framework's files from the installed version; update `@basis/ui` on a clean tree, print the changelog between, sync, run the releases' codemods and check, `--dry-run` to see it, or `--continue` to finish it                   |
-| `vp run doctor`, `vp run docs`  | Check the desktop's setup and print the fix for each problem; print the installed version's docs: one entry of the catalogue, a search by purpose, or a README section                                                                       |
+| Command                         | What it does                                                                                                                                                                                                                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `vp check`                      | Formatting, linting and type checking together                                                                                                                                                                                                                                       |
+| `vp test`                       | The Vitest suites, in Vitest's browser mode with the Playwright provider                                                                                                                                                                                                             |
+| `vp dev`                        | The app in fixture mode, on a free port per git worktree, with no backend                                                                                                                                                                                                            |
+| `vp run verify`                 | Every check, each stage to its end, then one summary, or with `--json` one line of JSON: sync, client, fixtures, config, lint, types, tests, build, budget and suppressions; `--stage NAME` runs some; `--log` sums up the runs its log holds; screenshot comparison in WSL, not yet |
+| `vp run shot ROUTE`             | A screenshot of a page or of every route, its accessibility tree, console errors, requests to `/api` and their sources, and axe's check; steps before it, and a comparison with baselines                                                                                            |
+| `vp run new KIND NAME`          | A page made from an operation in `openapi.json`, `table`, `page` or `form` with `--operation ID`: the page, its test, a fixture and its route, which pass `vp run verify` as written                                                                                                 |
+| `vp run fixtures`               | `check`: every fixture against `openapi.json`, as `verify` checks them; `new OPERATION [--status N]`: a fixture whose body the schema accepts                                                                                                                                        |
+| `vp run budget`                 | The build, then each route's JavaScript and CSS, gzipped, against the budget the app's `vite.config.ts` gives it                                                                                                                                                                     |
+| `vp run client-pull`            | Copies the API's `openapi.json` from the API repo at a tag, or from a deployed API, and regenerates the client                                                                                                                                                                       |
+| `vp run client-check`           | Whether the generated client still matches the repo's `openapi.json`: a task of its own, since an app cannot add a step to `vp check`                                                                                                                                                |
+| `vp run review`                 | A pull request's summary: the client's diff, the versions, the count of comments that turn a check off, the commit that was checked, and the verify runs that failed on the way to it; screenshot diffs, not yet                                                                     |
+| `vp run sync`, `vp run upgrade` | Rewrite the framework's files from the installed version; update `@basis/ui` on a clean tree, print the changelog between, sync, run the releases' codemods and check, `--dry-run` to see it, or `--continue` to finish it                                                           |
+| `vp run doctor`, `vp run docs`  | Check the desktop's setup and print the fix for each problem; print the installed version's docs: one entry of the catalogue, a search by purpose, or a README section                                                                                                               |
 
 `vp run upgrade` reads the new version's `CHANGELOG.md`, whose headings are `## Unreleased` and `## VERSION - DATE`,
 newest first, and runs the codemods it ships, each a module of `src/codemods/VERSION/` that turns an app's file into
@@ -83,7 +83,10 @@ exports, on one line, since `vp run` prints the command above it. The lint stage
 the lint's type check also reports, to the types stage, so a type error is reported once. The stages run one at a
 time, since the tests, the build and the budget each take every core. An app ctzd writes holds none of the framework's
 files, so its sync stage has nothing to check, and the rest hold it as they hold a UI repo. `check-full`, its name
-until step 6.8.4, stays as an alias that says so, since ctzd's apps or a hook may still call it.
+until step 6.8.4, stays as an alias that says so, since ctzd's apps or a hook may still call it. Each run appends a
+line, and one for each failure, to `basis-verify-log.jsonl` in the clone's git folder, never committed, so the checks
+that cost an agent repeated runs can be counted: `vp run verify --log` sums it up by stage and rule, and an evaluation
+harness reads it as it is. Writing it never fails a run.
 
 The `vp run` tasks come from `@basis/ui`'s preset, which an app's `vite.config.ts` spreads in, so every UI repo has the
 same ones. `verify`'s `tsc --noEmit`, from the app's installed TypeScript, is what type-checks the generated client:
@@ -742,7 +745,9 @@ and the packages share one wasm module rather than loading one per feature.
 Agents need to see what they build, so the UI runs without a backend. In fixture mode, MSW's service worker answers
 every request under `/api` from three sources, in this order: the records `basis records export` writes into
 `.fixtures/`, the synthetic responses the app commits in `fixtures/`, and the handlers orval generates. The first record
-or fixture whose method, path and query match the request answers, each folder's files in the order of their names.
+or fixture whose method, path and query match the request answers, each folder's files in the order of their names,
+and one whose `body_match`, a part of the request's JSON body, the body holds before one without, so one `POST` can
+answer a success and another body a 422.
 Records and fixtures share one format, basis-ui's, which `@basis/ui` ships as a JSON Schema that basis tests its export
 against: one JSON file for each exchange, holding the operation's id, when it was recorded, the request's method, its
 path without `/api`, its query and its body, and the response's status, the headers that matter to a UI, and its body,
@@ -781,11 +786,17 @@ A test sees a page without a browser: `checkRoutes(routeTree)` in `@basis/ui/tes
 router in `BasisApp`, in happy-dom, its requests answered as `vp dev` answers them. The fixture-mode plugin gives a
 test the fixtures in `fixtures/`, never `.fixtures/`, through a setup file `basisTest()` adds, so the app's test is
 one line. A route's test fails with an `ERROR` line for each request nothing answers, in fixture mode's words; each
+request only orval's generated handlers answered, whose made-up data proves nothing about the page, with the
+`vp run fixtures new` that gives it a fixture; each
 error reported to telemetry, raised as an error toast or written to the console; a page that never finishes
 loading; and each axe violation. A route with a parameter opens at a value a fixture gives it: one whose path the
 route matches, or one whose operation's path parameter shares the route's parameter's name, as `vp run new` names
-them. `params` names a sample where none does, and a route without one is skipped with a line that says how to give
-it one. `expectAccessible()` runs the same axe check in any test. A test leaves out the rules that measure the page as
+them. `params` names a sample where none does, and a route without one fails with a line that says how to give it one;
+`skip` names a route whose page cannot be opened in a test, with the reason. A `GET` fixture no page asked for is a
+`WARNING` line, not a failure, since another test may ask for it. A route's test proves the page opens on fixtures; it
+reads none of its content and presses nothing, which the app's own tests do, with `mockApi`, whose `requests` lists
+what the app sent and which fails a test on a request no handler takes.
+`expectAccessible()` runs the same axe check in any test. A test leaves out the rules that measure the page as
 drawn, which need its layout and its stylesheet: colour contrast, a link told apart by colour, target size and
 scrolling regions. It also leaves out those that read `index.html`. It does so in Chromium as in happy-dom, so a test
 gives the same verdict with a browser or without; `vp run shot` checks those rules on the page as drawn. What a test

@@ -1,6 +1,6 @@
 /* What a page reported while `checkRoutes` loaded it, as the lines it fails with: each request nothing answered, in
- * fixture mode's own words; each error reported to telemetry, raised as a toast or written to the console, once; each
- * with its fix. */
+ * fixture mode's own words; each request orval's generated handler answered, whose made-up data proves nothing about
+ * the page; each error reported to telemetry, raised as a toast or written to the console, once; each with its fix. */
 
 import { isApiError } from "#api/fetch.ts";
 import { describeError } from "#shell/describe-error.ts";
@@ -9,25 +9,43 @@ import type { Telemetry, TelemetryAttributes } from "#shell/telemetry.ts";
 /** What a page reported while it loaded. */
 interface Found {
   readonly unanswered: string[];
+  /** Each request orval's generated handler answered, as fixture mode names it: `GET /bonds/US91282CRF04`. */
+  readonly generated: string[];
+  /** Each fixture's file that answered a request. */
+  readonly files: string[];
   readonly errors: { readonly error: unknown; readonly attributes: TelemetryAttributes }[];
   readonly toasts: unknown[];
   readonly logged: (readonly unknown[])[];
 }
 
 function nothingFound(): Found {
-  return { errors: [], logged: [], toasts: [], unanswered: [] };
+  return { errors: [], files: [], generated: [], logged: [], toasts: [], unanswered: [] };
 }
 
-/** A telemetry that keeps what a page reports, and fixture mode's word on each request nothing answered. */
+/** Keeps fixture mode's word on one answer: the problem when nothing answered, the request when orval's generated
+ * handler did, and the fixture's file when one did. */
+function keepAnswer(found: Found, attributes: TelemetryAttributes): void {
+  const { problem, source, request, file } = attributes;
+  if (typeof problem === "string") {
+    found.unanswered.push(problem);
+  }
+  if (source === "generated" && typeof request === "string") {
+    found.generated.push(request);
+  }
+  if (typeof file === "string") {
+    found.files.push(file);
+  }
+}
+
+/** A telemetry that keeps what a page reports, and fixture mode's word on each answer. */
 function recordingTelemetry(found: Found): Telemetry {
   return {
     error: (error, attributes = {}) => {
       found.errors.push({ attributes, error });
     },
     event: (name, attributes = {}) => {
-      const { problem } = attributes;
-      if (name === "fixture.answered" && typeof problem === "string") {
-        found.unanswered.push(problem);
+      if (name === "fixture.answered") {
+        keepAnswer(found, attributes);
       }
     },
     timing: () => {
@@ -174,9 +192,48 @@ function errorLines(page: string, found: Found): string[] {
   });
 }
 
+/** An operation of the app's `openapi.json`, as a generated handler's answer is named by: its id, method and path
+ * template, such as `/bonds/{security}`. */
+interface RouteOperation {
+  readonly id: string;
+  readonly method: string;
+  readonly template: string;
+}
+
+/** Whether `path`, as a request's URL holds it, is one `template` names, each `{parameter}` one segment. */
+function templateMatches(template: string, path: string): boolean {
+  const parts = template
+    .split(/\{[^}]+\}/u)
+    .map((part) => part.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`));
+  return new RegExp(`^${parts.join("[^/]+")}$`, "u").test(path);
+}
+
+/** The line for a request orval's generated handler answered, `request` as fixture mode names it, with the command
+ * that writes its fixture. */
+function generatedLine(
+  page: string,
+  request: string,
+  operations: readonly RouteOperation[],
+): string {
+  const [method = "", target = ""] = request.split(" ");
+  const [path = ""] = target.split("?");
+  const operation = operations.find(
+    (candidate) => candidate.method === method && templateMatches(candidate.template, path),
+  );
+  const write =
+    operation === undefined
+      ? "write a fixture of it in fixtures/, as @basis/ui's README shows under Writing a fixture,"
+      : `run vp run fixtures new ${operation.id}, then make its request ${request}, as the page asks,`;
+  return `ERROR ${page}: ${request} was answered by orval's generated handler, whose made-up data proves nothing about the page: ${write} with values like the API's.`;
+}
+
 /** The lines for what the page at `page` reported, each error once: one telemetry has is not named again by its
- * toast or its console line. */
-function reportedLines(page: string, found: Found): string[] {
+ * toast or its console line. Each request a generated handler answered is named by its operation in `operations`. */
+function reportedLines(
+  page: string,
+  found: Found,
+  operations: readonly RouteOperation[] = [],
+): string[] {
   const reported = new Set(found.errors.map(({ error }) => error));
   const toasts = found.toasts
     .filter((raised) => !reported.has(raised))
@@ -193,6 +250,7 @@ function reportedLines(page: string, found: Found): string[] {
     );
   return once([
     ...found.unanswered.map((problem) => `ERROR ${page}: ${problem}`),
+    ...found.generated.map((request) => generatedLine(page, request, operations)),
     ...errorLines(page, found),
     ...toasts,
     ...logged,
@@ -200,4 +258,4 @@ function reportedLines(page: string, found: Found): string[] {
 }
 
 export { isRecord, nothingFound, quoted, recordingTelemetry, reportedLines };
-export type { Found };
+export type { Found, RouteOperation };

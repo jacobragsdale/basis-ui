@@ -20,6 +20,7 @@ import { loadSources } from "#testing/fixture-sources.ts";
 import type { RouteSources } from "#testing/fixture-sources.ts";
 import { fixturesKey } from "#testing/fixtures-key.ts";
 import { mockApi } from "#testing/mock-api.ts";
+import { unaskedLines } from "#testing/unasked-fixtures.ts";
 
 /** A page that shows whether `GET url` has answered. */
 function Asking({ url }: { readonly url: string }): ReactElement {
@@ -36,6 +37,10 @@ function Fine(): ReactElement {
 
 function Trades(): ReactElement {
   return <Asking url="/trades" />;
+}
+
+function Positions(): ReactElement {
+  return <Asking url="/positions?desk=US" />;
 }
 
 /** A bond's page, which asks for the bond at its own path. */
@@ -95,6 +100,7 @@ const pages: Readonly<Record<string, () => ReactElement>> = {
   "/forever": Forever,
   "/list": Listing,
   "/logs": Logging,
+  "/positions": Positions,
   "/toast": Toasting,
   "/trades": Trades,
 };
@@ -136,11 +142,15 @@ const forever = Promise.withResolvers<boolean>();
 const sources: RouteSources = {
   fixtures,
   generated: [
-    http.get("*/api/positions", () => HttpResponse.json([])),
+    http.get("*/api/positions", () => HttpResponse.json({ data: [] })),
     http.get("*/api/forever", async () => {
       await forever.promise;
       return HttpResponse.json([]);
     }),
+  ],
+  operations: [
+    { id: "bond", method: "GET", template: "/bonds/{security}" },
+    { id: "positions", method: "GET", template: "/positions" },
   ],
 };
 
@@ -150,9 +160,13 @@ afterAll(async () => {
   await api.close();
 });
 
+/** The files of the fixtures that answered the pages opened, as `checkRoutes` keeps them. */
+const asked = new Set<string>();
+
 async function problemsAt(path: string, limitMs?: number): Promise<readonly string[]> {
   return routeProblems({
     api,
+    asked,
     path,
     routeTree,
     sources,
@@ -170,6 +184,27 @@ describe("checkRoutes, a page at a time", () => {
     expect(await problemsAt("/trades")).toStrictEqual([
       "ERROR /trades: No fixture or generated handler answers GET /trades: add a fixture of it to fixtures/, or run vp run client-pull if the API has gained the route.",
     ]);
+  });
+
+  test("fails a request orval's generated handler answered, with the command that writes its fixture", async () => {
+    expect(await problemsAt("/positions")).toStrictEqual([
+      "ERROR /positions: GET /positions?desk=US was answered by orval's generated handler, whose made-up data proves nothing about the page: run vp run fixtures new positions, then make its request GET /positions?desk=US, as the page asks, with values like the API's.",
+    ]);
+  });
+
+  test("lists each fixture of a GET no page asked for, once every page has been opened", () => {
+    expect(asked).toStrictEqual(new Set(["fixtures/bond-US91282CRF04.json"]));
+    expect(unaskedLines(fixtures, asked)).toStrictEqual([
+      "WARNING fixtures/bond-US0000000000.json: no route's page asked for GET /bonds/US0000000000 as it opened: delete it if no test asks for it either, or keep it for the test that does.",
+    ]);
+  });
+
+  test("leaves out the fixtures a task of the app's own wrote in fixtures/generated/", () => {
+    const generated = loadFixtureFiles("fixture", {
+      "fixtures/generated/bond-US0000000000.json": fixture("/bonds/US0000000000", 200, {}),
+    });
+    expect(generated.fixtures).toHaveLength(1);
+    expect(unaskedLines(generated.fixtures, new Set())).toStrictEqual([]);
   });
 
   test("fails an error reported to telemetry: a failed query, and what the route's error component caught", async () => {

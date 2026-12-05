@@ -922,3 +922,14 @@ preset and the tests, and measures how agents of three sizes of model build an a
    card and stat titles. Board, the Workbench family, the sidebar's sheet below `md`, `Drawer`, `Resizable`'s handle and
    `data-default-preferences` stay. Built on 2026-12-04. Not yet: the gallery's whole-page baselines, whose theme
    picker and feedback page changed, are recorded again in step 9.13.
+2. **9.2 Checks an agent can trust.** A route's test fails on a request only orval's generated handlers answered,
+   naming the `vp run fixtures new` to run, and on a route with a parameter and no sample, which `checkRoutes`' `skip`
+   excuses only with a reason; a `GET` fixture outside `fixtures/generated/` that no page asked for is a `WARNING`
+   line. `mockApi` logs each request with its parsed body as `requests`, and answers one no handler takes with a `501`
+   that fails its test; the example's tests run on it, and its settlement test reads the log. A fixture's
+   `request.body_match` picks among fixtures of one request by a part of its body, checked by `vp run fixtures check`,
+   so the showcase books a trade and shows the desk's 422. `vp run verify` logs each run and failure in the git folder,
+   `--log` sums the log up, and `vp run review` counts the runs that failed on the way. The gallery's `test` and
+   `test-node` build `@basis/ui` first. Built on 2026-12-04. Not yet: Vitest's reporter for an agent, `minimal`,
+   prints a passing test's console only when it fails, so an agent sees the `WARNING` lines only with
+   `--reporter=default`; and the showcase's route tests still need its generated data, which needs Rust.

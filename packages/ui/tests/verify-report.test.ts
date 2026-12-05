@@ -93,30 +93,38 @@ describe(optionsOf, () => {
     expect(optionsOf([])).toStrictEqual({
       budget: [],
       json: false,
+      log: false,
       stages: stageNames,
       whole: true,
     });
     expect(
       optionsOf(["--stage", "types", "--json", "--stage=sync", "--budget", "/=180,25"]),
-    ).toStrictEqual({ budget: ["/=180,25"], json: true, stages: ["sync", "types"], whole: false });
+    ).toStrictEqual({
+      budget: ["/=180,25"],
+      json: true,
+      log: false,
+      stages: ["sync", "types"],
+      whole: false,
+    });
+    expect(optionsOf(["--log", "--json"])).toMatchObject({ json: true, log: true });
   });
 
   test.each([
     [
       ["--stage", "e2e"],
-      "ERROR e2e is no stage of vp run verify: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON.",
+      "ERROR e2e is no stage of vp run verify: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged.",
     ],
     [
       ["--fast"],
-      "ERROR vp run verify takes no --fast: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON.",
+      "ERROR vp run verify takes no --fast: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged.",
     ],
     [
       ["--stage"],
-      "ERROR vp run verify takes no --stage: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON.",
+      "ERROR vp run verify takes no --stage: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged.",
     ],
     [
       ["--json=yes"],
-      "ERROR vp run verify takes no --json yes: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON.",
+      "ERROR vp run verify takes no --json yes: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged.",
     ],
   ])("refuses %j with the fix", (args, message) => {
     expect(() => optionsOf(args)).toThrow(message);

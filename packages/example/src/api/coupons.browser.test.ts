@@ -18,7 +18,7 @@ import {
 } from "apache-arrow";
 import { describe, expect, test } from "vite-plus/test";
 
-import { worker } from "#test-support.tsx";
+import { api } from "#test-support.tsx";
 
 import { coupons } from "./client.ts";
 import { getCouponsMockHandler, getCouponsMockHandler404 } from "./mocks.ts";
@@ -69,7 +69,7 @@ describe("a dataset route", () => {
   test("asks for Arrow, and gives the caller the stream as basis answered it", async () => {
     const accepts: (string | null)[] = [];
     const stream = couponStream();
-    worker.use(
+    api.use(
       getCouponsMockHandler(({ request }) => {
         accepts.push(request.headers.get("accept"));
         return new Blob([stream]);
@@ -89,7 +89,7 @@ describe("a dataset route", () => {
   });
 
   test("answers a problem in JSON whichever was asked for, as an ApiError", async () => {
-    worker.use(
+    api.use(
       getCouponsMockHandler404({
         status: 404,
         title: "No bond has that ISIN",
