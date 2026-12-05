@@ -38,6 +38,29 @@ function calendarDays(then: Temporal.Instant, now: Temporal.Instant, timeZone: s
   return day(then).until(day(now), { largestUnit: "days" }).days;
 }
 
+/** The relative-time formats made so far, by locale and style: a status line that ticks each minute, or a table of
+ * times, would make one each time otherwise. Bounded, as a page may name any locale. */
+const relativeCacheSize = 64;
+const relativeFormats = new Map<string, Intl.RelativeTimeFormat>();
+
+/** `Intl.RelativeTimeFormat` for `locale` and `style`, made once. */
+function relativeFormat(
+  locale: string,
+  style: Intl.RelativeTimeFormatStyle,
+): Intl.RelativeTimeFormat {
+  const key = `${locale}|${style}`;
+  const cached = relativeFormats.get(key);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const made = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style });
+  if (relativeFormats.size >= relativeCacheSize) {
+    relativeFormats.clear();
+  }
+  relativeFormats.set(key, made);
+  return made;
+}
+
 /** How long ago `then` was, in the largest whole unit up to days: "now", "45 sec. ago", "4 min. ago", "2 hr. ago",
  * then, from a day on, by the dates on `timeZone`'s calendar, "yesterday" for the day before and "3 days ago". Units
  * below a day are cut, never rounded, so 4 minutes 59 seconds is "4 min. ago". */
@@ -50,7 +73,7 @@ function relativeTime(
     timeZone = defaultZone,
   }: RelativeTimeOptions = {},
 ): string {
-  const format = new Intl.RelativeTimeFormat(locale, { numeric: "auto", style });
+  const format = relativeFormat(locale, style);
   const seconds = ageSeconds(then, now);
   if (seconds < secondsPerMinute) {
     return format.format(-seconds, "second");
