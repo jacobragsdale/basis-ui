@@ -2,7 +2,7 @@
  * pointer drags it, the arrow keys along the group's direction move it by `keyboardStep` points, and Home and End move
  * it to the ends of its range. Each handler calls the app's own first, and stops if the app prevents the default. */
 
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 
 import type { GroupContextValue } from "./resizable-context.ts";
@@ -89,8 +89,8 @@ function dragFrom(group: GroupContextValue, range: HandleRange, event: PointerEv
   };
 }
 
-/** Follows the pointer from `start`: resizes the panels, or in a `release` group moves only the handle's line, and
- * returns the layout the drag has reached. */
+/** Follows the pointer from `start`: returns the layout the drag has reached, and in a `release` group moves the
+ * handle's line to it, where a `drag` group's panels take it at the next frame. */
 function follow(
   event: PointerEvent<HTMLDivElement>,
   { group, pair }: { readonly group: GroupContextValue; readonly pair: Pair },
@@ -102,10 +102,44 @@ function follow(
     const { id } = pair.before;
     const change = (latest[id] ?? 0) - (start.layout[id] ?? 0);
     placeLine(event.currentTarget, group, (change / whole) * start.extent);
-  } else {
-    group.dispatch({ layout: latest, type: "set" });
   }
   return latest;
+}
+
+/** A drag's layouts, given to the group's panels at most once a frame, the last of the frame's: a mouse that reports
+ * more often than the screen draws would otherwise lay the panels out for moves never seen. `flush` gives the one
+ * waiting at once, as the drag ends. */
+function useLayoutFrame(group: GroupContextValue): {
+  readonly schedule: (layout: ResizableLayout) => void;
+  readonly flush: () => void;
+} {
+  const pending = useRef<{ readonly frame: number; readonly layout: ResizableLayout } | null>(null);
+  useEffect(
+    () => (): void => {
+      if (pending.current !== null) {
+        cancelAnimationFrame(pending.current.frame);
+      }
+    },
+    [],
+  );
+  const send = (): void => {
+    const waiting = pending.current;
+    pending.current = null;
+    if (waiting !== null) {
+      group.dispatch({ layout: waiting.layout, type: "set" });
+    }
+  };
+  return {
+    flush: () => {
+      if (pending.current !== null) {
+        cancelAnimationFrame(pending.current.frame);
+        send();
+      }
+    },
+    schedule: (layout) => {
+      pending.current = { frame: pending.current?.frame ?? requestAnimationFrame(send), layout };
+    },
+  };
 }
 
 /** The handle's pointer handlers: a drag moves the primary pane by the pointer's travel as a share of the panels'
@@ -113,6 +147,7 @@ function follow(
  * panels keep their sizes until then, and only the handle's line moves. */
 function usePointerDrag({ group, active, app }: HandleBinding): PointerHandlers {
   const drag = useRef<Drag | null>(null);
+  const frame = useLayoutFrame(group);
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>): void => {
     app.onPointerDown?.(event);
@@ -131,13 +166,18 @@ function usePointerDrag({ group, active, app }: HandleBinding): PointerHandlers 
     if (start === null || active === null || start.extent === 0) {
       return;
     }
-    drag.current = { ...start, latest: follow(event, { group, pair: active.pair }, start) };
+    const latest = follow(event, { group, pair: active.pair }, start);
+    drag.current = { ...start, latest };
+    if (group.resizeOn !== "release") {
+      frame.schedule(latest);
+    }
   };
 
   const onPointerEnd = (event: PointerEvent<HTMLDivElement>): void => {
     (event.type === "pointerup" ? app.onPointerUp : app.onLostPointerCapture)?.(event);
     const start = drag.current;
     drag.current = null;
+    frame.flush();
     if (start === null) {
       return;
     }

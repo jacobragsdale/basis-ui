@@ -26,6 +26,21 @@
 
 /* A card on a long board or list, laid out only when it is in view: a column of hundreds costs a CPU-drawn desktop
    only the cards it can see. The size stands in for a card's until it is drawn. */
+/* The properties a panel that opens and closes moves, in place of transition-all, which has the browser watch every
+   property of every such panel on the page: an Accordion's or a Collapsible's height and opacity, and the sidebar's
+   width and slide, with its rail's place and colour. Their duration and easing are the utilities' beside them. */
+@utility transition-panel {
+  transition-property: height, opacity;
+  transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+  transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
+
+@utility transition-sidebar {
+  transition-property: width, translate, left, right, background-color;
+  transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+  transition-duration: var(--tw-duration, var(--default-transition-duration));
+}
+
 @utility content-auto {
   content-visibility: auto;
   contain-intrinsic-size: auto 4rem;
