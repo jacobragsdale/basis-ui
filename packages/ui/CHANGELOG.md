@@ -130,6 +130,11 @@ anything of an app.
   task; and a flag the task does not take, which fails with one line, `ERROR vp run TASK takes no --FLAG:` and how to
   run it. `vp run docs NAME --full` and `vp run sync --write` now fail with that line, where each had its own.
 
+- A `WARNING` line from `@basis/ui/testing`, as `checkRoutes`' list of fixtures no page asked for, goes to the
+  terminal's stderr through a setup file `basisTest()` adds, and through a browser command in Chromium, so an agent
+  sees it on a passing run: Vitest's `minimal` reporter, which it picks for an agent, hid it with the passing test's
+  console. `vp run verify` passes the lines on to its own stderr.
+
 - `vp run docs` and `catalogue.json` give each prop whose type fills in one of Base UI's default type arguments its
   real type, as `React.ReactElement | ComponentRenderFn<HTMLProps, ButtonState> | undefined` for `render`, where 231
   props of 196 components, `render` on most Base UI parts and a few `value`, `handle` and `className` props, showed a

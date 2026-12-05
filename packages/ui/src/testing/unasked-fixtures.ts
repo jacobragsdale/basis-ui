@@ -30,15 +30,15 @@ function unaskedLines(
 
 /** Prints the fixtures of a GET that no page asked for, once every route's test has run: a run of some, as `vp test -t`
  * makes, would name fixtures the rest ask for. */
-function warnUnasked(
+async function warnUnasked(
   fixtures: readonly LoadedFixture[],
   {
     asked,
     opened,
     planned,
   }: { readonly asked: ReadonlySet<string>; readonly opened: number; readonly planned: number },
-): void {
-  warn(opened === planned ? unaskedLines(fixtures, asked) : []);
+): Promise<void> {
+  return warn(opened === planned ? unaskedLines(fixtures, asked) : []);
 }
 
 export { unaskedLines, warnUnasked };

@@ -19980,7 +19980,7 @@
       "kind": "function",
       "module": "@basis/ui/preset",
       "name": "basisTest",
-      "purpose": "Vitest in a real browser, headless Chromium through Playwright, or, with `browser: false` or `BASIS_TEST_DOM=node`, in a Node DOM, for a machine with no Chromium. Either way each test file first runs the setup that gives `checkRoutes` the app's fixtures.",
+      "purpose": "Vitest in a real browser, headless Chromium through Playwright, or, with `browser: false` or `BASIS_TEST_DOM=node`, in a Node DOM, for a machine with no Chromium. Either way each test file first runs the setup that gives `checkRoutes` the app's fixtures, and the one that sends a `WARNING` line to the terminal, where an agent sees it on a passing run whatever the reporter.",
       "signature": "basisTest({ browser = process.env[\"BASIS_TEST_DOM\"] !== \"node\", }: BasisTestOptions = {}): Promise<NonNullable<ViteUserConfig[\"test\"]>>"
     },
     {

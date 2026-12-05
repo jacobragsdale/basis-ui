@@ -841,7 +841,9 @@ checkRoutes(routeTree, {
 `signIn` sets the user, as `renderApp`'s does.
 
 Once every route's test has run, each `GET` fixture in `fixtures/` that no page asked for as it opened is one `WARNING`
-line in the tests' output, which fails nothing, since another test may ask for it:
+line in the tests' output, which fails nothing, since another test may ask for it. It goes to the terminal's stderr,
+past the reporter, so it shows on a passing run whatever the reporter, Vitest's `minimal` among them, which an agent's
+run picks and which hides a passing test's console; `vp run verify` passes it on to its own stderr:
 
 ```text
 WARNING fixtures/bond-US0000000000.json: no route's page asked for GET /bonds/US0000000000 as it opened: delete it if no test asks for it either, or keep it for the test that does.

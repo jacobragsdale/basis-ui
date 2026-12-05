@@ -17,7 +17,7 @@ import { headScriptPlugin } from "./head-script.ts";
 import { installedManifest } from "./installed.ts";
 import { precompressPlugin } from "./precompress.ts";
 import { lint } from "./lint.ts";
-import { fixturesSetup } from "./test-setup.ts";
+import { fixturesSetup, warningCommands, warningSetup } from "./test-setup.ts";
 
 type Task = NonNullable<NonNullable<ViteUserConfig["run"]>["tasks"]>[string];
 
@@ -238,11 +238,12 @@ interface BasisTestOptions {
 
 /** Vitest in a real browser, headless Chromium through Playwright, or, with `browser: false` or `BASIS_TEST_DOM=node`,
  * in a Node DOM, for a machine with no Chromium. Either way each test file first runs the setup that gives
- * `checkRoutes` the app's fixtures. */
+ * `checkRoutes` the app's fixtures, and the one that sends a `WARNING` line to the terminal, where an agent sees it on
+ * a passing run whatever the reporter. */
 async function basisTest({
   browser = process.env["BASIS_TEST_DOM"] !== "node",
 }: BasisTestOptions = {}): Promise<NonNullable<ViteUserConfig["test"]>> {
-  const setupFiles = [fixturesSetup];
+  const setupFiles = [fixturesSetup, warningSetup(browser)];
   if (!browser) {
     const { configDefaults } = await import("vite-plus/test/config");
     return {
@@ -255,6 +256,8 @@ async function basisTest({
   return {
     setupFiles,
     browser: {
+      // A WARNING line from @basis/ui/testing, written to the terminal by Vitest's own process.
+      commands: warningCommands,
       enabled: true,
       headless: true,
       instances: [{ browser: "chromium" }],

@@ -1,5 +1,8 @@
 /* `vp run verify`'s tests: `vp test`, in the browser unless the app runs without one, read by Vitest's JSON reporter,
- * each failed test a finding at the line its test starts on. */
+ * each failed test a finding at the line its test starts on. The `WARNING` lines the tests write (src/testing/warn.ts),
+ * which fail nothing, go on to verify's own stderr, as `vp test` would show them. */
+
+import process from "node:process";
 
 import { z } from "zod";
 
@@ -78,11 +81,20 @@ function reportedTests(root: string, ran: Ran, report: TestReport): readonly Fin
   return ran.status !== 0 && found.length === 0 ? unread("vp test", ran) : found;
 }
 
+/** Writes the `WARNING` lines `vp test` wrote to its stderr to verify's own. */
+function passWarnings(ran: Ran): void {
+  const warnings = ran.stderr.split("\n").filter((line) => line.startsWith("WARNING "));
+  if (warnings.length > 0) {
+    process.stderr.write(`${warnings.join("\n")}\n`);
+  }
+}
+
 /** Each test `vp test` fails, as Vitest's JSON reporter writes them. */
 function testFindings(root: string): readonly Finding[] {
   return withReportFile("tests.json", (output) => {
     const reporter = ["--reporter=json", `--outputFile=${output}`, "--includeTaskLocation"];
     const ran = vp(root, ["test", "--run", ...reporter]);
+    passWarnings(ran);
     const report = testReportSchema.safeParse(jsonIn(writtenTo(output)));
     return report.success ? reportedTests(root, ran, report.data) : unread("vp test", ran);
   });
