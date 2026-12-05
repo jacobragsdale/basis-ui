@@ -12,6 +12,7 @@ import { groupedKinds } from "#layout/chart.ts";
 import type { LayoutChart } from "#layout/chart.ts";
 
 import { bucketTitle } from "./model-candles.ts";
+import { stepKindOf, stepsOf } from "./model-waterfall.ts";
 import type { CategoryData } from "./model-types.ts";
 import { unreadProblem } from "./group-limits.ts";
 import { hiddenLabels } from "./series-keys.ts";
@@ -80,10 +81,30 @@ function drawnOf(frame: ChartFrameData, hidden: readonly string[]): string {
   }
 }
 
+/** The groups a chart shows, each with its index: not those hidden, nor a waterfall's steps of a kind its legend
+ * hides, a rise or a fall told as the waterfall draws it, from the running totals. */
+function shownGroups(
+  chart: LayoutChart,
+  data: CategoryData,
+): readonly { readonly category: string; readonly index: number }[] {
+  const { hidden } = chart;
+  const [first, runs] = data.series;
+  const steps =
+    chart.kind === "waterfall" && first !== undefined && runs !== undefined
+      ? stepsOf(first, runs)
+      : [];
+  return data.categories
+    .map((category, index) => ({ category, index }))
+    .filter(
+      ({ category, index }) =>
+        !hidden.includes(category) && !hidden.includes(stepKindOf(steps[index] ?? null)),
+    );
+}
+
 /** What the chart draws of the groups and series shown, or why it draws none, or that it is loading. */
 function drawn({ chart, frame, categories, refused = null }: SummaryInput): string {
   if (categories !== null && groupsKind(chart)) {
-    const shown = categories.categories.filter((category) => !chart.hidden.includes(category));
+    const shown = shownGroups(chart, categories);
     return (
       unreadProblem(chart.kind, categories.unread) ??
       refused ??
@@ -161,15 +182,6 @@ function dotWords(series: PointSeries): string {
   return `${series.label}: ${dots(series.y.length)}, ${where}`;
 }
 
-/** The kind of a waterfall's step its legend shows or hides: a rise or a fall, or none for no step. */
-function stepKind(data: CategoryData, index: number): string {
-  const value = data.series[0]?.values[index] ?? 0;
-  if (value === 0 || Number.isNaN(value)) {
-    return "";
-  }
-  return value > 0 ? "Increase" : "Decrease";
-}
-
 /** Each group's values, as a table would read them: the groups, series and a waterfall's kinds of step shown, not
  * those hidden; and a pie's share of the whole only while every slice is shown, as the pie notes it. */
 function groupWords(chart: LayoutChart, data: CategoryData): readonly string[] {
@@ -178,13 +190,7 @@ function groupWords(chart: LayoutChart, data: CategoryData): readonly string[] {
   const series = data.series.filter(
     (shown, index) => !hidden.includes(shown.label) && (whole || index !== data.share),
   );
-  const waterfall = chart.kind === "waterfall";
-  return data.categories
-    .map((category, index) => ({ category, index }))
-    .filter(
-      ({ category, index }) =>
-        !hidden.includes(category) && !(waterfall && hidden.includes(stepKind(data, index))),
-    )
+  return shownGroups(chart, data)
     .slice(0, mostListed)
     .map(({ category, index }) => {
       const values = series.map((shown) => `${shown.label} ${shown.texts[index] ?? ""}`);

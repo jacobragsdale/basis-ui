@@ -38,14 +38,15 @@ const axisKinds: ReadonlySet<LayoutChart["kind"]> = new Set([
   "ohlc",
 ]);
 
-/** The columns a small chart's settings read: a right axis's, events, a candle's prices, panes', and a scatter's size,
- * id, tooltip and fit columns. */
+/** The columns a small chart's settings read: a right axis's, events, a candle's prices and volume, which volume
+ * indicators and VWAP read, panes', and a scatter's size, id, tooltip and fit columns. */
 function settingsColumns(settings: ChartSettings): readonly string[] {
   const { ohlc, panes = [] } = settings;
   return [
     ...(settings.y_right ?? []),
     settings.events,
     ...(ohlc === null || ohlc === undefined ? [] : [ohlc.open, ohlc.high, ohlc.low, ohlc.close]),
+    settings.volume,
     ...panes.flatMap((pane) => pane.columns),
     settings.size,
     settings.id,

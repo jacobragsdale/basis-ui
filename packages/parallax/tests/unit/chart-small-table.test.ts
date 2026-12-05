@@ -74,17 +74,66 @@ describe("a small chart's rows", () => {
     );
   });
 
-  test("take a Date at a day's midnight in UTC as that day, and refuse any other", () => {
+  test("take a Date at a day's midnight in UTC as that day, any other as its timestamp, and refuse an invalid one", () => {
     const day = tableOf([new Date("2026-11-12T00:00:00Z")]);
     expect([day.problem, day.kinds, day.xValues]).toStrictEqual([
       null,
       { value: "date" },
       ["2026-11-12"],
     ]);
-    expect(tableOf([new Date("2026-11-12T15:30:00Z")]).problem).toMatch(
-      /^Column value holds the Date 2026-11-12T15:30:00.000Z, which is no day's midnight in UTC in row 1/u,
-    );
+    // A local midnight in New York, as `new Date(2026, 10, 12)` makes one there, is 05:00 in UTC: JSON's text.
+    const local = tableOf([new Date("2026-11-12T05:00:00Z")]);
+    expect([local.problem, local.kinds, local.xValues]).toStrictEqual([
+      null,
+      { value: "text" },
+      ["2026-11-12T05:00:00.000Z"],
+    ]);
     expect(tableOf([new Date(Number.NaN)]).problem).toMatch(/the Date Invalid Date/u);
+  });
+
+  test("read an object with toJSON as what it gives, as JSON did, and an object whose toJSON throws as a problem", () => {
+    const decimal = { toJSON: (): string => "101.25" };
+    const dated = { toJSON: (): Date => new Date("2026-11-12T00:00:00Z") };
+    const table = tableOf([decimal, "99.50"]);
+    expect([table.problem, table.kinds, table.xValues]).toStrictEqual([
+      null,
+      { value: "text" },
+      ["101.25", "99.50"],
+    ]);
+    expect(tableOf([99.5, { toJSON: (): number => 99.5 }]).kinds).toStrictEqual({
+      value: "number",
+    });
+    expect(tableOf([dated]).kinds).toStrictEqual({ value: "date" });
+    expect(tableOf([{ toJSON: (): undefined => undefined }]).xValues).toStrictEqual([null]);
+    const broken = {
+      toJSON: (): string => {
+        throw new Error("no rate");
+      },
+    };
+    expect(tableOf([broken]).problem).toMatch(
+      /holds a value whose toJSON threw: no rate in row 1/u,
+    );
+  });
+
+  test("read a getter that throws as a problem, never a throw out of render", () => {
+    const quote = {
+      get price(): number {
+        throw new Error("stale quote");
+      },
+    };
+    expect(() => tableContent([quote], ["price"])).not.toThrow();
+    const content = tableContent([quote], ["price"]);
+    expect(smallTable(content).problem).toMatch(
+      /^Column price holds a value whose getter threw: stale quote in row 1/u,
+    );
+  });
+
+  test("read a column named as every object's member, such as constructor or toString, as none on plain rows", () => {
+    const rows: readonly object[] = [{ constructor: 3, value: 1 }, { value: 2 }];
+    const table = smallTable(tableContent(rows, ["toString", "constructor"]));
+    expect([table.problem, table.xValues]).toStrictEqual([null, [null, null]]);
+    const own = tableContent(rows, ["constructor"]);
+    expect(smallTable(own).xValues).toStrictEqual([3, null]);
   });
 
   test("read a row's inherited properties and getters, as a class's instances have", () => {
@@ -110,9 +159,20 @@ describe(columnsOf, () => {
         events: "dividend",
         ohlc: { close: "c", high: "h", low: "l", open: "o" },
         panes: [{ columns: ["volume"] }],
+        volume: "traded",
         y_right: ["spread"],
       },
     );
-    expect(columns).toStrictEqual(["date", "spread", "dividend", "o", "h", "l", "c", "volume"]);
+    expect(columns).toStrictEqual([
+      "date",
+      "spread",
+      "dividend",
+      "o",
+      "h",
+      "l",
+      "c",
+      "traded",
+      "volume",
+    ]);
   });
 });

@@ -36,12 +36,24 @@ const dateLength = 10;
  * says what it was, which a column then reports as its problem. JSON could write none of these, or would throw. */
 const unsupported = "parallax.unsupported";
 
-/** A `Date` as the `YYYY-MM-DD` of its day in UTC when it is a day's midnight there, or why it cannot be drawn. */
-function dayOf(date: Date): string | { readonly [unsupported]: string } {
-  const text = Number.isNaN(date.getTime()) ? "Invalid Date" : date.toISOString();
-  return text.endsWith("T00:00:00.000Z")
-    ? text.slice(0, dateLength)
-    : { [unsupported]: `the Date ${text}, which is no day's midnight in UTC` };
+/** A stand-in for a value a chart cannot draw, saying what it was. */
+function refused(what: string): { readonly [unsupported]: string } {
+  return { [unsupported]: what };
+}
+
+/** Whether `value` is a stand-in for a value a chart cannot draw. */
+function isRefused(value: unknown): boolean {
+  return typeof value === "object" && value !== null && Object.hasOwn(value, unsupported);
+}
+
+/** A `Date` as the `YYYY-MM-DD` of its day in UTC when it is a day's midnight there, else as its ISO timestamp's text,
+ * as JSON writes it; an invalid one cannot be drawn. */
+function dayOf(date: Date): unknown {
+  if (Number.isNaN(date.getTime())) {
+    return refused("the Date Invalid Date");
+  }
+  const text = date.toISOString();
+  return text.endsWith("T00:00:00.000Z") ? text.slice(0, dateLength) : text;
 }
 
 /** An object's JSON, as a problem names it, or what it is when JSON cannot write it, as one that holds itself. */
@@ -53,26 +65,71 @@ function jsonOf(value: unknown): string {
   }
 }
 
-/** A value a chart can draw as it is, a `Date` as its day, or a stand-in that says why it cannot be drawn. */
-function drawable(value: unknown): unknown {
+/** What an error says, for a problem that names it. */
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** What an object's `toJSON` gives, as JSON writes it, or undefined for an object without one. */
+function toJsonOf(value: object): { readonly value: unknown } | undefined {
+  const method: unknown = Reflect.get(value, "toJSON");
+  if (typeof method !== "function") {
+    return undefined;
+  }
+  try {
+    return { value: Reflect.apply(method, value, [""]) };
+  } catch (error) {
+    return { value: refused(`a value whose toJSON threw: ${messageOf(error)}`) };
+  }
+}
+
+/** A value a chart can draw as it is, a `Date` as its day or timestamp, an object with `toJSON` as what that gives,
+ * as JSON writes them, or a stand-in that says why it cannot be drawn: a bigint, a function, or another object. */
+function drawable(value: unknown, viaJson = false): unknown {
   if (value instanceof Date) {
     return dayOf(value);
   }
   if (value === null || ["string", "number", "boolean"].includes(typeof value)) {
     return value;
   }
-  return {
-    [unsupported]: typeof value === "bigint" ? `the bigint ${String(value)}n` : jsonOf(value),
-  };
+  if (typeof value === "bigint") {
+    return refused(`the bigint ${String(value)}n`);
+  }
+  const json =
+    !viaJson && typeof value === "object" && value !== null ? toJsonOf(value) : undefined;
+  if (json !== undefined) {
+    return isRefused(json.value) ? json.value : drawable(json.value, true);
+  }
+  // JSON writes nothing, which a row's place holds as null, where a `toJSON` gives undefined.
+  return viaJson && value === undefined ? null : refused(jsonOf(value));
 }
 
-/** A row's value of column `name`, read as the row's own or inherited property, a getter's included; null where it
- * has none. */
+/** Whether `row` holds `name`, as its own property or one of its class's, a getter's included, but not as one every
+ * object inherits, such as `constructor` or `toString`. */
+function holds(row: object, name: string): boolean {
+  let at: unknown = row;
+  while (typeof at === "object" && at !== null && at !== Object.prototype) {
+    if (Object.hasOwn(at, name)) {
+      return true;
+    }
+    at = Object.getPrototypeOf(at);
+  }
+  return false;
+}
+
+/** A row's value of column `name`, read as the row's own property or its class's, a getter's included; null where it
+ * has none, or a stand-in that says why it cannot be drawn, as for a getter that throws. */
 function valueIn(row: object, name: string): unknown {
-  const value: unknown = Reflect.get(row, name);
+  let read: unknown = undefined;
+  try {
+    read = holds(row, name) ? Reflect.get(row, name) : undefined;
+  } catch (error) {
+    return refused(`a value whose getter threw: ${messageOf(error)}`);
+  }
+  const value = read === undefined ? null : drawable(read);
   return value === undefined || (typeof value === "number" && !Number.isFinite(value))
     ? null
-    : drawable(value);
+    : value;
 }
 
 /**
