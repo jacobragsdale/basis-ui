@@ -253,6 +253,10 @@ const dataScenes: Readonly<Record<string, readonly Scene[]>> = {
   ],
   FilterBar: [
     {
+      // A range's control loads after the bar shows, so the scene waits for it.
+      steps: async () => {
+        await screen.findByRole("group", { name: "Par" });
+      },
       values: { count: "12", filterLabel: ["Issuer", "Desk", "Par"], label: "Filters" },
       view: () => <FilterBar filters={filterState} resultCount={12} />,
     },
