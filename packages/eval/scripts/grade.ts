@@ -4,7 +4,8 @@
  *
  * It records what the agent changed (git's numbers against the trial's first commit, and the diff as agent.diff),
  * reads the app's verify log before running anything that would add to it, runs `vp run verify --json` in the app,
- * copies the task's hidden check in and runs it, reads the transcript, and writes result.json beside the app.
+ * copies the task's hidden check in and runs it, reads the transcript, counts the obsolete React idioms the diff adds
+ * (idioms.ts), and writes result.json beside the app.
  * `BASIS_EVAL_GATE`, when set, is a command that the verify and the check run under, such as a host's memory gate:
  * `BASIS_EVAL_GATE="heavy --min-free 3 --mem 4G --"`. */
 
@@ -23,7 +24,11 @@ import {
   readJson,
   run,
   runMain,
+  writeJson,
 } from "./common.ts";
+import { addedLines, appReader } from "./added-lines.ts";
+import { countIdioms } from "./idioms.ts";
+import type { Idioms } from "./idioms.ts";
 import { managedFiles, readTranscript, suppression } from "./transcript.ts";
 import type { TranscriptMetrics } from "./transcript.ts";
 import { readVerifyLog } from "./verify-log.ts";
@@ -74,6 +79,7 @@ interface Result {
   readonly check: CheckResult;
   readonly transcript: TranscriptMetrics;
   readonly verify_log: VerifyLog;
+  readonly idioms: Idioms;
 }
 
 function git(app: string, ...args: readonly string[]): string {
@@ -101,8 +107,12 @@ function addedSuppressions(diff: string): readonly string[] {
   return found;
 }
 
-/** What the agent changed since the trial's first commit, committed or not, new files included. */
-function changesOf(app: string, folder: string): Changes {
+/** What the agent changed since the trial's first commit, committed or not, new files included, and the obsolete
+ * React idioms its diff adds. */
+function changesOf(
+  app: string,
+  folder: string,
+): { readonly changes: Changes; readonly idioms: Idioms } {
   const root = git(app, "rev-list", "--max-parents=0", "HEAD").trim().split("\n")[0] ?? "HEAD";
   git(app, "add", "--all", "--intent-to-add");
   const numstat = git(app, "diff", "--numstat", root)
@@ -119,16 +129,19 @@ function changesOf(app: string, folder: string): Changes {
   const changed = numstat.map((entry) => entry.file);
   const managed = changed.filter((file) => managedFiles.test(file));
   return {
-    changed,
-    commits: Number(git(app, "rev-list", "--count", "HEAD").trim()) - 1,
-    deletions: numstat.reduce((total, entry) => total + entry.deleted, 0),
-    files: numstat.length,
-    insertions: numstat.reduce((total, entry) => total + entry.added, 0),
-    managed_files_changed:
-      managedBlock(agentsNow) === managedBlock(agentsThen)
-        ? managed
-        : [...managed, "AGENTS.md (its basis-ui block)"],
-    suppressions_added: addedSuppressions(diff),
+    changes: {
+      changed,
+      commits: Number(git(app, "rev-list", "--count", "HEAD").trim()) - 1,
+      deletions: numstat.reduce((total, entry) => total + entry.deleted, 0),
+      files: numstat.length,
+      insertions: numstat.reduce((total, entry) => total + entry.added, 0),
+      managed_files_changed:
+        managedBlock(agentsNow) === managedBlock(agentsThen)
+          ? managed
+          : [...managed, "AGENTS.md (its basis-ui block)"],
+      suppressions_added: addedSuppressions(diff),
+    },
+    idioms: countIdioms(addedLines(diff), appReader(app)),
   };
 }
 
@@ -175,8 +188,9 @@ function grade(folder: string): Result {
   const record = readRecord(folder);
   const { app } = record;
   const env = appEnvironment(readBase(record.commit).pnpmfile);
-  // Read before verify runs, which adds its own run to the log; and the changes before anything else touches the app.
-  const [verifyLog, changes] = [
+  // Read before verify runs, which adds its own run to the log; and the changes and idioms before anything else
+  // touches the app.
+  const [verifyLog, { changes, idioms }] = [
     readVerifyLog(path.join(app, ".git", "basis-verify-log.jsonl")),
     changesOf(app, folder),
   ];
@@ -195,6 +209,7 @@ function grade(folder: string): Result {
     check,
     commit: record.commit,
     graded: new Date().toISOString(),
+    idioms,
     model: record.model,
     model_id: record.model_id,
     tag: record.tag,
@@ -204,7 +219,7 @@ function grade(folder: string): Result {
     verify,
     verify_log: verifyLog,
   };
-  writeFileSync(path.join(folder, "result.json"), `${JSON.stringify(result, undefined, 2)}\n`);
+  writeJson(path.join(folder, "result.json"), result);
   return result;
 }
 

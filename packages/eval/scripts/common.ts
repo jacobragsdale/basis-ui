@@ -3,7 +3,7 @@
 
 import { spawnSync } from "node:child_process";
 import type { SpawnSyncOptions } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -161,6 +161,14 @@ function readJson(file: string): unknown {
   return JSON.parse(readFileSync(file, "utf8"));
 }
 
+/** Writes `value` to `file` as indented JSON, through a file beside it renamed over it, so a reader sees the old
+ * file or the new one whole, never one half written. */
+function writeJson(file: string, value: unknown): void {
+  const temporary = `${file}.${String(process.pid)}.tmp`;
+  writeFileSync(temporary, `${JSON.stringify(value, undefined, 2)}\n`);
+  renameSync(temporary, file);
+}
+
 const manifestSchema = z.object({
   commit: z.string(),
   dirty: z.boolean(),
@@ -224,5 +232,6 @@ export {
   shortCommit,
   taskIds,
   tasksFolder,
+  writeJson,
 };
 export type { BaseManifest, Ran, RunOptions };

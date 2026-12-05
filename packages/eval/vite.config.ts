@@ -13,9 +13,12 @@ export default defineConfig({
       base: node("base"),
       grade: node("grade"),
       prove: node("prove"),
+      "regrade-idioms": node("regrade-idioms"),
       report: node("report"),
       round: node("round"),
       trial: node("trial"),
     },
   },
+  // The harness's own unit tests, in Node; the base app's tests and the tasks' checks run in a trial's app.
+  test: { include: ["scripts/**/*.test.ts"] },
 });

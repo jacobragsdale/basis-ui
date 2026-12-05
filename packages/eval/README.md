@@ -27,19 +27,32 @@ node scripts/report.ts --tag TAG --out report.md
 Each command also runs as `vp run @basis/eval#NAME -- ARGS`. A round is safe to run again. It skips a pair that has a
 `result.json` for the same tag and commit, and it grades a trial whose agent ended but was never graded.
 
+A trial graded before grade counted [obsolete React idioms](#obsolete-react-idioms) shows a dash for them in the
+report. To count them without running verify or the hidden checks again:
+
+```sh
+node scripts/regrade-idioms.ts --tag TAG             # every graded trial of the tag
+node scripts/regrade-idioms.ts --tag TAG TRIAL_DIR   # one trial
+```
+
+It rewrites only the `idioms` key of each `result.json`. It is safe to run while a round is still writing other
+trials: it skips a trial that has no `result.json` yet, reads each app's git without taking git's lock, and writes
+each `result.json` to a file beside it, then renames that file over it.
+
 `BASIS_EVAL_GATE` names a command that grade's and prove's `vp run verify` and `vp test` run under, such as a host's
 memory gate. `CARGO_BUILD_JOBS` (1 by default) and `CARGO_TARGET_DIR` reach parallax's Rust build.
 
 ## Commands
 
-| Command  | Arguments                                                                                                               |
-| -------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `base`   | `[--force]`                                                                                                             |
-| `trial`  | `--task ID --model haiku\|sonnet\|opus [--tag TAG] [--turns 150] [--minutes 30] [--memory 8G] [--commit C]`             |
-| `grade`  | `TRIAL_DIR`                                                                                                             |
-| `round`  | `[--models LIST] [--tasks all\|LIST] [--tag TAG] [--concurrency 1] [--turns N] [--minutes N] [--memory M] [--commit C]` |
-| `report` | `[--tag TAG] [--commit C] [--out FILE]`                                                                                 |
-| `prove`  | `[--task ID]... [--verify] [--commit C]`                                                                                |
+| Command          | Arguments                                                                                                               |
+| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `base`           | `[--force]`                                                                                                             |
+| `trial`          | `--task ID --model haiku\|sonnet\|opus [--tag TAG] [--turns 150] [--minutes 30] [--memory 8G] [--commit C]`             |
+| `grade`          | `TRIAL_DIR`                                                                                                             |
+| `regrade-idioms` | `--tag TAG [TRIAL_DIR]`, or `TRIAL_DIR` alone                                                                           |
+| `round`          | `[--models LIST] [--tasks all\|LIST] [--tag TAG] [--concurrency 1] [--turns N] [--minutes N] [--memory M] [--commit C]` |
+| `report`         | `[--tag TAG] [--commit C] [--out FILE]`                                                                                 |
+| `prove`          | `[--task ID]... [--verify] [--commit C]`                                                                                |
 
 ## The agent
 
@@ -63,3 +76,36 @@ Each folder of `tasks/` is one task:
 | `reference/` | A solution that `prove` lays over the base app. It is never copied into a trial            |
 
 A check tests what a user sees, through roles and visible text, so it passes whatever way an agent builds the page.
+
+## Obsolete React idioms
+
+The apps run React 19 with the React Compiler, so some idioms an agent may know from older React are no longer needed.
+`grade` counts them in what the agent left in the app: the lines that the diff against the trial's first commit adds
+(not removed or context lines), in the app's own `.ts` and `.tsx` files under `src/`. It leaves out `src/api/` (the
+generated client), `src/__eval__/` (the hidden check), `*.d.ts` and `*.gen.ts`. Each file is parsed as the agent
+left it, with the oxc parser that Vite+ ships, so a comment or a string never counts. A finding counts when the line
+it starts on is an added line. A name is React's only when it is imported from `"react"` (under any local name) or
+is a member of React's default or namespace import, such as `React.memo`. A file that does not parse is listed in
+`unparsed`, and its idioms are not counted.
+
+| Key                  | What counts                                                                                                                                                    | What it can miss                                                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `forwardRef`         | Each call of React's `forwardRef`, or its import when the file never calls it                                                                                  | Calls through another variable, as `const wrap = forwardRef`, count once, as the import; one of a module that re-exports it is not seen  |
+| `memo`               | As `forwardRef`. `memoized`, or a `memo` imported from elsewhere, is not React's                                                                               | The same                                                                                                                                 |
+| `useMemo`            | Each call of React's `useMemo`, or its import when the file never calls it                                                                                     | The same                                                                                                                                 |
+| `useCallback`        | As `useMemo`                                                                                                                                                   | The same                                                                                                                                 |
+| `useContext`         | As `useMemo`                                                                                                                                                   | The same                                                                                                                                 |
+| `providerElement`    | Each JSX element whose tag ends in `.Provider`. Syntax cannot tell a context from a library component, so `tags` lists them                                    | A context given to a variable and rendered under another name                                                                            |
+| `defaultReactImport` | `import React from "react"`, `import React, { … } from "react"` and `import * as React from "react"`. `import type` is left out                                | Nothing in practice                                                                                                                      |
+| `useEffectInPages`   | Each call of React's `useEffect` in a file under `src/pages/`                                                                                                  | An effect in a hook file outside `src/pages/` that a page calls, which counts as elsewhere                                               |
+| `useEffectElsewhere` | Each call of React's `useEffect` in any other file under `src/`                                                                                                | The same                                                                                                                                 |
+| `classComponent`     | A class whose `extends` names React's `Component` or `PureComponent`, imported or as `React.Component`                                                         | A class that extends a component class of the app's own                                                                                  |
+| `indexKey`           | A JSX `key` that reads the second parameter of the function given to `.map`, `.flatMap` or `Array.from(items, …)`, as in `key={index}` or ``key={`row-${i}`}`` | An index from a `for` loop or `forEach`, or copied into another variable first. A local variable named as an outer index is taken for it |
+
+`result.json` holds the counts under `idioms`. Each key above is `{ "count": N, "files": [...] }`, with the files'
+paths from the app's folder, and `providerElement` adds `"tags"`. `total` adds up every count, the effects in pages
+included, and `unparsed` lists the files not parsed. The report's outcomes table shows each trial's total without the
+effects in pages, and those effects beside it, as `3 (+2 effects)`. Its "Obsolete React idioms" section shows each
+idiom by model, as its count over the model's trials and the number of trials it was found in.
+
+The counting has unit tests, which run in Node: `vp test` in this package.
