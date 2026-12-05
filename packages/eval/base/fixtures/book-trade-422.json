@@ -1,0 +1,36 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "book_trade",
+  "recorded_at": "2026-12-04T21:00:00Z",
+  "request": {
+    "method": "POST",
+    "path": "/trades",
+    "body": {
+      "cusip": "91282CJL6",
+      "desk": "Rates",
+      "side": "Buy",
+      "face": 50000000,
+      "rate": 0.0425
+    }
+  },
+  "response": {
+    "status": 422,
+    "media_type": "application/problem+json",
+    "body": {
+      "type": "invalid-request",
+      "title": "The trade breaks the desk's checks",
+      "status": 422,
+      "detail": "Two fields break the desk's checks.",
+      "errors": [
+        {
+          "pointer": "#/face",
+          "detail": "50,000,000 face is over the desk's limit of 25,000,000 for one trade."
+        },
+        {
+          "pointer": "#/rate",
+          "detail": "4.25% is off the market: the bond yields 4.186% at the close."
+        }
+      ]
+    }
+  }
+}

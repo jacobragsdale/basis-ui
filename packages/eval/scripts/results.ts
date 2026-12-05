@@ -1,0 +1,88 @@
+/* The graded trials a report reads: each result.json under the evals folder's trials/, read as far as the report
+ * needs it, the latest of each task and model in a tag. */
+
+import { existsSync, readdirSync } from "node:fs";
+import path from "node:path";
+
+import { z } from "zod";
+
+import { evalsRoot, models, readJson, taskIds } from "./common.ts";
+
+const strings = z.array(z.string()).default([]);
+const counts = z.record(z.string(), z.number()).default({});
+const named = z.object({ name: z.string() });
+const errorShown = z.object({ line: z.string(), times: z.number() });
+const verifyFailure = z.object({ rule: z.string().nullable(), stage: z.string() });
+const tokensSchema = z.object({
+  cache_creation: z.number(),
+  cache_read: z.number(),
+  input: z.number(),
+  output: z.number(),
+});
+
+const agentSchema = z.object({
+  limit_hit: z.string().nullable(),
+  wall_seconds: z.number().nullable(),
+});
+const changesSchema = z.object({ managed_files_changed: strings, suppressions_added: strings });
+const checkSchema = z.object({ failed: z.array(named).default([]), ok: z.boolean() });
+const transcriptSchema = z.object({
+  commands: counts,
+  cost_usd: z.number().nullable(),
+  errors_shown: z.array(errorShown).default([]),
+  library_files_opened: strings,
+  skill_files_read: z.number().default(0),
+  skills_used: strings,
+  tokens: tokensSchema,
+  turns: z.number(),
+});
+const verifySchema = z.object({
+  failing_stages: strings,
+  failures: z.array(verifyFailure).default([]),
+  ok: z.boolean(),
+});
+const verifyLogSchema = z.object({ failing_runs_by_rule: counts, found: z.boolean() });
+
+const resultSchema = z.object({
+  agent: agentSchema,
+  changes: changesSchema,
+  check: checkSchema,
+  commit: z.string(),
+  graded: z.string(),
+  model: z.string(),
+  tag: z.string().nullable(),
+  task: z.string(),
+  transcript: transcriptSchema,
+  trial: z.string(),
+  verify: verifySchema,
+  verify_log: verifyLogSchema,
+});
+
+type Result = z.output<typeof resultSchema>;
+
+const thousand = 1000;
+
+function readResult(folder: string): Result | undefined {
+  const file = path.join(folder, "result.json");
+  return existsSync(file) ? resultSchema.safeParse(readJson(file)).data : undefined;
+}
+
+/** A task's place, then its model's, as the tasks and the models are listed. */
+function order(result: Result): number {
+  return taskIds().indexOf(result.task) * thousand + Object.keys(models).indexOf(result.model);
+}
+
+/** Every graded result of the tag (none: the untagged), and of the commit if one is named, the latest of each pair. */
+function results(tag: string | undefined, commit: string | undefined): readonly Result[] {
+  const trials = path.join(evalsRoot(), "trials");
+  const folders = existsSync(trials) ? readdirSync(trials).toSorted() : [];
+  const read = folders.flatMap((name) => readResult(path.join(trials, name)) ?? []);
+  const chosen = read.filter(
+    (result) => result.tag === (tag ?? null) && (commit === undefined || result.commit === commit),
+  );
+  const latest = new Map(chosen.map((result) => [`${result.task} ${result.model}`, result]));
+  return [...latest.values()].toSorted((one, other) => order(one) - order(other));
+}
+
+export { readResult, results, thousand };
+export type { Result };

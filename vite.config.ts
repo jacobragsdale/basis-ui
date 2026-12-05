@@ -89,6 +89,10 @@ export default defineConfig({
        * which CI's `vp run @basis/create#prove` runs: here, it would take the library's limits, not an app's, and its
        * imports of @basis/ui would resolve to the workspace's, not an app's installed package. */
       "packages/create/templates/**",
+      /* The eval's base app and its tasks' checks and references are an app's code, linted in the app they are laid
+       * over by its own configuration, against the packed @basis/ui, as the template is. */
+      "packages/eval/base/**",
+      "packages/eval/tasks/**",
       /* The showcase is linted and type-checked by its own vp run verify, in CI's parallax job, after @basis/parallax's
        * build: here its imports of @basis/parallax would resolve to a build the check job does not make, since it needs
        * the Rust toolchain, and an app's tsconfig.json may not point them at parallax's source, as the demo's does. */
