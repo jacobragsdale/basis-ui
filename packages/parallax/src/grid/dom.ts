@@ -109,5 +109,12 @@ class GridDom {
   }
 }
 
-export { GridDom };
+/** Whether a page's stylesheets place the grid's scroll, as `@basis/ui`'s classes do, and are `@basis/parallax`'s too,
+ * whose `--px-styled` says so: `@basis/ui`'s alone place it but lack the rest of the grid's classes. */
+function styledScroll(scroll: HTMLElement): boolean {
+  const style = getComputedStyle(scroll);
+  return style.position === "absolute" && style.getPropertyValue("--px-styled").trim() === "1";
+}
+
+export { GridDom, styledScroll };
 export type { Box, GridParts };

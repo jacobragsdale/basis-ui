@@ -6,7 +6,7 @@ import { DevicePixels } from "#canvas/device-pixels.ts";
 import type { FrameData } from "#frame/frame.ts";
 
 import { Copier } from "./copy.ts";
-import { GridDom } from "./dom.ts";
+import { GridDom, styledScroll } from "./dom.ts";
 import type { GridParts } from "./dom.ts";
 import { rowGeometry, screenX } from "./geometry.ts";
 import type { GridHost } from "./host.ts";
@@ -261,7 +261,7 @@ class GridSurface {
     const { model } = this.#host;
     const was = model.area;
     this.#scrollbarPx = Math.max(scroll.offsetHeight - scroll.clientHeight, 0) || this.#scrollbarPx;
-    model.styled = getComputedStyle(scroll).position === "absolute";
+    model.styled = styledScroll(scroll);
     model.area = {
       height: model.styled ? scroll.clientHeight : 0,
       scrollLeft: scroll.scrollLeft,

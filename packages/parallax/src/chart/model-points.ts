@@ -75,9 +75,17 @@ interface Placement {
   readonly selected: string | null;
 }
 
-/** A series' dots, placed in pixels. */
-function dotsMark(input: ModelInput, { points, i }: Visible, placement: Placement): Mark {
-  const { x, y, largest, selected } = placement;
+/** Whether `value` has a place on `scale`: on a log axis, a value at or below zero has none. */
+function onAxis(scale: Scale, value: number): boolean {
+  return !scale.log || value > 0;
+}
+
+/** A series' dots' centres and sizes in pixels: a dot with no place on a log axis is left out, at no place and of no
+ * size, rather than drawn at the axis's foot. */
+function placeDots(
+  points: PointSeries,
+  { x, y, largest }: Placement,
+): { readonly xs: Float64Array; readonly ys: Float64Array; readonly radius: Float64Array } {
   const count = points.x.length;
   const [xs, ys, radius] = [
     new Float64Array(count),
@@ -85,10 +93,19 @@ function dotsMark(input: ModelInput, { points, i }: Visible, placement: Placemen
     new Float64Array(count),
   ];
   for (let dot = 0; dot < count; dot += 1) {
-    xs[dot] = pixel(x, points.x[dot] ?? 0);
-    ys[dot] = pixel(y, points.y[dot] ?? 0);
-    radius[dot] = radiusOf(points.size[dot] ?? Number.NaN, largest);
+    const [atX, atY] = [points.x[dot] ?? 0, points.y[dot] ?? 0];
+    const placed = onAxis(x, atX) && onAxis(y, atY);
+    xs[dot] = placed ? pixel(x, atX) : Number.NaN;
+    ys[dot] = placed ? pixel(y, atY) : Number.NaN;
+    radius[dot] = placed ? radiusOf(points.size[dot] ?? Number.NaN, largest) : 0;
   }
+  return { radius, xs, ys };
+}
+
+/** A series' dots, placed in pixels. */
+function dotsMark(input: ModelInput, { points, i }: Visible, placement: Placement): Mark {
+  const { selected } = placement;
+  const { xs, ys, radius } = placeDots(points, placement);
   const at = selectedIn(points, selected);
   return {
     color: seriesColor(input, i),

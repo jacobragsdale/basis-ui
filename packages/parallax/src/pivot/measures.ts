@@ -2,7 +2,7 @@
  * position, so removing or moving one renumbers them: removing a measure drops what named it, and moving one carries
  * its sort, filters and width with it. */
 
-import { measureOf, measureOfWidthKey, measureWidthKey } from "#layout/layout.ts";
+import { measureHeader, measureOf, measureOfWidthKey, measureWidthKey } from "#layout/layout.ts";
 import type {
   ColumnAggregate,
   Layout,
@@ -104,12 +104,31 @@ function renumber(
   };
 }
 
+/** Each measure's header before an edit, and the same measure's after it, null for a measure removed. */
+type Headers = readonly (readonly [string, string | null])[];
+
+/** The titles after an edit of the measures: a title of a header no measure has any more moves to the header its
+ * measure has now, unless that one has a title already, and otherwise goes, since the engine refuses a title that
+ * names no column. */
+function retitled(titles: Layout["titles"], headers: Headers): Layout["titles"] {
+  const kept = new Set(headers.flatMap(([, now]) => (now === null ? [] : [now])));
+  const gone = headers.filter(([was]) => !kept.has(was) && titles[was] !== undefined);
+  const goneKeys = new Set(gone.map(([was]) => was));
+  const carried = gone.flatMap(([was, now]) =>
+    now === null || titles[now] !== undefined ? [] : [[now, titles[was] ?? ""] as const],
+  );
+  return {
+    ...Object.fromEntries(Object.entries(titles).filter(([key]) => !goneKeys.has(key))),
+    ...Object.fromEntries(carried),
+  };
+}
+
 /** Adds a measure at the end. */
 function addMeasure(layout: Layout, added: LayoutMeasure): Layout {
   return { ...layout, measures: [...layout.measures, added] };
 }
 
-/** Removes the measure at `index`, with the sorts, filters and widths that named it. */
+/** Removes the measure at `index`, with the sorts, filters, widths and title that named it. */
 function removeMeasure(layout: Layout, index: number): Layout {
   const from = layout.measures.map((_measure, old) => {
     if (old === index) {
@@ -117,11 +136,18 @@ function removeMeasure(layout: Layout, index: number): Layout {
     }
     return old < index ? old : old - 1;
   });
-  return renumber(
-    layout,
-    layout.measures.filter((_measure, old) => old !== index),
-    from,
-  );
+  const headers = layout.measures.map((kept, old) => {
+    const header = measureHeader(kept);
+    return [header, old === index ? null : header] as const;
+  });
+  return {
+    ...renumber(
+      layout,
+      layout.measures.filter((_measure, old) => old !== index),
+      from,
+    ),
+    titles: retitled(layout.titles, headers),
+  };
 }
 
 /** Moves the measure at `index` up (`-1`) or down (`1`), or by more places. */
@@ -142,14 +168,16 @@ function moveMeasure(layout: Layout, index: number, delta: number): Layout {
   return renumber(layout, measures, from);
 }
 
-/** Replaces fields of the measure at `index`, unless they leave an aggregate that reads a column without one. */
+/** Replaces fields of the measure at `index`, unless they leave an aggregate that reads a column without one. A title
+ * of its header follows it to the header it has now. */
 function updateMeasure(layout: Layout, index: number, patch: Partial<MeasureDraft>): Layout {
-  return {
-    ...layout,
-    measures: layout.measures.map((kept, at) =>
-      at === index ? (measureOf({ ...kept, ...patch }) ?? kept) : kept,
-    ),
-  };
+  const measures = layout.measures.map((kept, at) =>
+    at === index ? (measureOf({ ...kept, ...patch }) ?? kept) : kept,
+  );
+  const headers = layout.measures.map(
+    (kept, at) => [measureHeader(kept), measureHeader(measures[at] ?? kept)] as const,
+  );
+  return { ...layout, measures, titles: retitled(layout.titles, headers) };
 }
 
 /** A format with every part at its default, which shows a measure as its column does. */
@@ -174,9 +202,15 @@ const formatParts = [
   "zone",
 ] as const satisfies readonly (keyof LayoutFormat)[];
 
-/** Whether a format is the plain one in every part. */
+/** Whether a format is the plain one in every part: the fixed-income styles, which a plain format leaves out, unset
+ * too, or basis points off. */
 function isPlain(format: LayoutFormat): boolean {
-  return formatParts.every((part) => format[part] === plainFormat[part]);
+  return (
+    formatParts.every((part) => format[part] === plainFormat[part]) &&
+    format.bps !== true &&
+    format.suffixes === undefined &&
+    format.thirty_seconds === undefined
+  );
 }
 
 /** Changes parts of a measure's display format; with every part back at its default, the measure has none. */

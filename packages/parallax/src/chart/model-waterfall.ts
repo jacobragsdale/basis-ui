@@ -21,6 +21,9 @@ import type { Placement, Step } from "./model-waterfall-plot.ts";
 /** The legend's names for rising and falling steps. */
 const rising = "Increase";
 const falling = "Decrease";
+/** How far a running total may fall from the total and still reach it: a share of the total, or a least amount. */
+const relativeError = 1e-12;
+const smallest = 1e-9;
 
 /** Each group's step, from the level the steps before it reached to its running total; none for a group with no value. */
 function stepsOf(first: CategorySeries, runs: CategorySeries): readonly (Step | null)[] {
@@ -33,6 +36,11 @@ function stepsOf(first: CategorySeries, runs: CategorySeries): readonly (Step | 
     level = step.to;
     return step;
   });
+}
+
+/** Whether the steps' last running total is the total, but for the rounding of summing doubles in another order. */
+function reaches(reached: number, total: number): boolean {
+  return Math.abs(total - reached) <= Math.max(smallest, Math.abs(total) * relativeError);
 }
 
 /** Why the steps can't be drawn: a running total that is no number, such as one across units, or steps that miss the
@@ -49,7 +57,7 @@ function refusal(
   }
   const reached = steps.findLast((step) => step !== null)?.to ?? 0;
   const total = first.totalValue ?? Number.NaN;
-  return Number.isFinite(total) && total !== reached
+  return Number.isFinite(total) && !reaches(reached, total)
     ? "A waterfall's steps don't reach its total: show every group, or keep the rest as Other"
     : null;
 }
@@ -159,9 +167,8 @@ function waterfallOf(
     ...input,
     chart: { ...input.chart, horizontal: false, log_y: false, stacked: false },
   };
-  const texts = [...first.texts, ...(first.total === null ? [] : [first.total])];
   const total = first.totalValue ?? Number.NaN;
-  const place = placement(upright, { data, steps, total }, texts);
+  const place = placement(upright, { data, steps, total });
   const positions = (i: number): number => place.plot.x + (i + 1 / 2) * place.band;
   return {
     empty: data.categories.length === 0 ? "No groups to show" : null,

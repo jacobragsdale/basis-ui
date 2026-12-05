@@ -1,8 +1,7 @@
-/* Making and editing a chart's drawings with the pointer. With a tool in hand, a press anchors a drawing and a drag
- * stretches it to its second anchor; a horizontal line takes one press, and a note asks for its text. Without one, a
- * press on a drawing selects it, a drag of a handle moves that anchor, and Delete removes it. Anchors snap to the data,
- * and a change reaches the layout only when the pointer is let go. After each change the editor tells its host whether
- * what the page shows changed (`state`: tool, selection, note, measurement card) or only the canvas (`paint`). */
+/* Making and editing a chart's drawings with the pointer. With a tool, a press anchors a drawing and a drag stretches
+ * it to its second anchor; a horizontal line takes one press, and a note asks for its text. Without one, a press on a
+ * drawing selects it, a drag of a handle moves that anchor, and Delete removes it. Anchors snap to the data; a change
+ * reaches the layout when the pointer is let go, and the host hears whether the page's `state` or only `paint` changed. */
 
 import type { LayoutDrawing } from "#layout/chart.ts";
 
@@ -136,7 +135,7 @@ class DrawingEditor {
     return selected !== null;
   }
 
-  /** Drops a drawing being made or moved, as when the browser cancels the pointer. */
+  /** Drops a drawing or a measurement under way, as when the browser cancels the pointer. */
   public abandon(): void {
     this.#drop();
     this.#changed();
@@ -268,6 +267,7 @@ class DrawingEditor {
   #drop(): void {
     this.#sketch = null;
     this.#moving = null;
+    this.#measuring = this.#measuring?.state === "dragging" ? null : this.#measuring;
   }
 
   /** Takes a new `state` and tells the host, if what the page shows changed: true if it did. */

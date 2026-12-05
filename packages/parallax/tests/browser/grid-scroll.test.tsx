@@ -1,4 +1,5 @@
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { Profiler } from "react";
 import { expect, test } from "vite-plus/test";

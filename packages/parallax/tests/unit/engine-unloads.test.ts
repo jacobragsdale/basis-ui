@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import { engineWithWorker } from "./fake-worker.ts";
 
@@ -61,5 +61,55 @@ describe("the engine's unloads", () => {
     await expect(unloaded).resolves.toMatchObject({ restarting: false });
     await Promise.resolve();
     expect([worker.terminated, restarts]).toStrictEqual([false, []]);
+  });
+});
+
+describe("an unload of a first load still showing its rows", () => {
+  const firstRows = { estimated: true, expectedRows: 3000, rows: 1000 };
+
+  test("holds only what a later load shows, whatever the unloaded load still reports or how it ends", async () => {
+    const { engine, worker } = engineWithWorker();
+    const first = engine.load("positions", new ArrayBuffer(8));
+    worker.answer({ ...firstRows, id: 1, kind: "progress", shown: true });
+    await expect(engine.holds("positions")).resolves.toBe(true);
+    engine.unload("positions").catch(() => null);
+    // The worker reports the unloaded load's progress once more before it hears of the unload.
+    worker.answer({ ...firstRows, id: 1, kind: "progress", shown: true });
+    await expect(engine.holds("positions")).resolves.toBe(false);
+    const second = engine.load("positions", new ArrayBuffer(8));
+    worker.answer({ ...firstRows, id: 3, kind: "progress", shown: true });
+    await expect(engine.holds("positions")).resolves.toBe(true);
+    worker.answer({ id: 1, kind: "failed", message: "positions was unloaded" });
+    await expect(first).rejects.toThrow("unloaded");
+    await expect(engine.holds("positions")).resolves.toBe(true);
+    worker.answer({ id: 3, kind: "loaded", rows: 3000 });
+    await expect(second).resolves.toMatchObject({ rows: 3000 });
+    await expect(engine.holds("positions")).resolves.toBe(true);
+  });
+});
+
+describe("a body streaming to a worker that is replaced", () => {
+  test("posts none of its later chunks to the worker that replaced it", async () => {
+    const { engine, workers } = engineWithWorker();
+    const fed: ReadableStreamDefaultController<Uint8Array>[] = [];
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller): void => {
+        fed.push(controller);
+      },
+    });
+    const loaded = engine.load("positions", new Response(body));
+    const first = workers.current();
+    await vi.waitFor(() => {
+      expect(first.sent("load")).toHaveLength(1);
+    });
+    first.answer({ kind: "trapped", message: "RuntimeError: unreachable" });
+    for (const feed of fed) {
+      feed.enqueue(Uint8Array.of(1, 2, 3));
+      feed.close();
+    }
+    await expect(loaded).rejects.toThrow("ran out of memory");
+    await Promise.resolve();
+    const replacement = workers.current();
+    expect([replacement.sent("load-bytes"), replacement.sent("load-end")]).toStrictEqual([[], []]);
   });
 });

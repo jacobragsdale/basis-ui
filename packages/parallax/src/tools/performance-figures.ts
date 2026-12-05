@@ -89,14 +89,15 @@ function drawTime(
   return frames > 0 ? (stats.drawMs - previous.drawMs) / frames : last;
 }
 
-/** Each grid's figures from its counters now, its counters a second ago and its last drawing time. */
+/** Each grid's figures from its counters now, and its counters a second ago and its last drawing time, by its
+ * element. */
 function gridFigures(
   all: readonly GridStats[],
-  previous: ReadonlyMap<string, { readonly stats: DrawStats; readonly drawMs: number | null }>,
+  previous: ReadonlyMap<Element, { readonly stats: DrawStats; readonly drawMs: number | null }>,
   inputs: readonly number[],
 ): GridFigures[] {
-  return all.map(({ name, stats }) => {
-    const before = previous.get(name);
+  return all.map(({ element, name, stats }) => {
+    const before = previous.get(element);
     return {
       drawMsPerFrame: drawTime(stats, before?.stats ?? null, before?.drawMs ?? null),
       draws: { all: stats.frames, full: stats.fullDraws },

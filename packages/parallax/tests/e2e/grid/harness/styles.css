@@ -2,6 +2,7 @@
    grids themselves are @basis/parallax's, in @basis/ui's styles. */
 
 @import "@basis/ui/styles.css";
+@import "../../../../styles.css";
 
 @source "../../../../src";
 

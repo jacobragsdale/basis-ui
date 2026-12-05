@@ -3,6 +3,7 @@
  * wide as the layout sets them, and rows and the header as tall as the theme's tokens. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { describe, expect, test } from "vite-plus/test";
 
@@ -63,6 +64,25 @@ async function richGrid(): Promise<{
 
 const left = deskPx + fundPx;
 
+/** Whether the canvas draws `color` anywhere at CSS pixel `x` across, from 6 to 9 pixels below the middle of row
+ * `row`, where a link's underline runs under its text. */
+function underlinedAt(
+  canvas: HTMLCanvasElement,
+  { x, row }: { x: number; row: number },
+  color: string,
+): boolean {
+  const ratio = canvas.width / canvas.clientWidth;
+  const theme = readTheme(canvas);
+  const [headerPx, rowPx] = [pixels(theme.headerHeight), pixels(theme.rowHeight)];
+  const middle = headerPx + row * rowPx + rowPx / 2;
+  const context = canvas.getContext("2d") ?? expect.unreachable("no context");
+  const [top, bottom] = [Math.round((middle + 6) * ratio), Math.round((middle + 9) * ratio)];
+  const strip = context.getImageData(Math.round(x * ratio), top, 1, bottom - top).data;
+  return Array.from({ length: bottom - top }, (_pixel, at) =>
+    strip.slice(at * 4, at * 4 + 3).join(","),
+  ).includes(rgbOf(color));
+}
+
 describe("Grid with rich cells", () => {
   test("draws a bar from zero over the column's domain, in the gain's and the loss's tints", async () => {
     const { canvas, theme } = await richGrid();
@@ -79,5 +99,18 @@ describe("Grid with rich cells", () => {
     // Boreal's funds are filled in the note's tint, Atlas's are not.
     expect(pixelAt(canvas, left - 10, 3)).toBe(rgbOf(theme.infoSubtle));
     expect(pixelAt(canvas, left - 10, 1)).not.toBe(rgbOf(theme.infoSubtle));
+  });
+
+  test("underlines a number's link at the cell's right, where its text is drawn", async () => {
+    const { grid } = await renderGrid({
+      layout: { cells: { market_value: { kind: "link" } }, column_widths: layout.column_widths },
+    });
+    await drawn();
+    const canvas = canvasOf(grid);
+    const { accent, cellPadding } = readTheme(canvas);
+    const padding = pixels(cellPadding);
+    // 400.00 is drawn at the right of its 160 pixels, and its underline with it.
+    expect(underlinedAt(canvas, { row: 3, x: left + valuePx - padding - 3 }, accent)).toBe(true);
+    expect(underlinedAt(canvas, { row: 3, x: left + padding + 3 }, accent)).toBe(false);
   });
 });

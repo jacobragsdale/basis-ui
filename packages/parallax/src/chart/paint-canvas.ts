@@ -31,6 +31,7 @@ interface Painting {
 // The tokens' own defaults, for a token that is not a length.
 const fallbackRadius = 4;
 const fallbackLine = 16;
+const fallbackWidth = 2;
 
 /** The sizes and inks `theme` gives. */
 function paintSizes(theme: Theme): PaintSizes {
@@ -38,6 +39,14 @@ function paintSizes(theme: Theme): PaintSizes {
     barRadius: pixels(theme.barRadius, fallbackRadius),
     inks: { dark: theme.darkInk, light: theme.lightInk },
     lineHeight: pixels(theme.lineHeightSmall, fallbackLine),
+  };
+}
+
+/** The theme's line of small text and series' line width in pixels, which a chart's model is made with. */
+function modelSizes(theme: Theme): { readonly lineHeight: number; readonly lineWidth: number } {
+  return {
+    lineHeight: pixels(theme.lineHeightSmall, fallbackLine),
+    lineWidth: pixels(theme.lineWidth, fallbackWidth),
   };
 }
 
@@ -79,5 +88,5 @@ function strokeLine(
   ctx.stroke();
 }
 
-export { dim, half, paintSizes, strokeLine, style };
+export { dim, half, modelSizes, paintSizes, strokeLine, style };
 export type { CanvasStyle, PaintSizes, Painting };

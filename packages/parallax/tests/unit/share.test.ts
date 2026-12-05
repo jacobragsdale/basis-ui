@@ -31,3 +31,11 @@ describe("layout links", () => {
     await expect(decodeLayout(`${edited.slice(0, -4)}AAAA`)).rejects.toThrow();
   });
 });
+
+test("a layout link that inflates past any layout's size is refused before it is read whole", async () => {
+  const zeros = new Uint8Array(4 * 1024 * 1024);
+  const deflating = new Blob([zeros]).stream().pipeThrough(new CompressionStream("deflate-raw"));
+  const compressed = new Uint8Array(await new Response(deflating).arrayBuffer());
+  const link = `1.${compressed.toBase64({ alphabet: "base64url", omitPadding: true })}`;
+  await expect(decodeLayout(link)).rejects.toThrow(/more than 262144 bytes of layout/u);
+});

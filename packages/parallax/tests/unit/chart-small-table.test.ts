@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vite-plus/test";
 
+import { columnsOf } from "#chart/small-data.ts";
 import { smallTable, tableContent } from "#chart/small-table.ts";
 
 /** The table of one column of `values`, or why there is none. */
@@ -57,5 +58,61 @@ describe("a small chart's table", () => {
       /^Column value holds \{"amount":3\} in row 1/u,
     );
     expect(tableOf([3, "N/A"]).bytes).toBeNull();
+  });
+});
+
+describe("a small chart's rows", () => {
+  test("give a problem, never a throw, for values JSON cannot write", () => {
+    const circular: Record<string, unknown> = {};
+    circular["self"] = circular;
+    expect(tableOf([1, 2n]).problem).toMatch(/^Column value holds the bigint 2n in row 2: /u);
+    expect(tableOf([circular]).problem).toMatch(
+      /^Column value holds a object JSON cannot write in row 1: /u,
+    );
+    expect(tableOf([(): number => 1]).problem).toMatch(
+      /^Column value holds a function in row 1: /u,
+    );
+  });
+
+  test("take a Date at a day's midnight in UTC as that day, and refuse any other", () => {
+    const day = tableOf([new Date("2026-11-12T00:00:00Z")]);
+    expect([day.problem, day.kinds, day.xValues]).toStrictEqual([
+      null,
+      { value: "date" },
+      ["2026-11-12"],
+    ]);
+    expect(tableOf([new Date("2026-11-12T15:30:00Z")]).problem).toMatch(
+      /^Column value holds the Date 2026-11-12T15:30:00.000Z, which is no day's midnight in UTC in row 1/u,
+    );
+    expect(tableOf([new Date(Number.NaN)]).problem).toMatch(/the Date Invalid Date/u);
+  });
+
+  test("read a row's inherited properties and getters, as a class's instances have", () => {
+    class Position {
+      readonly #quantity: number;
+      public constructor(quantity: number) {
+        this.#quantity = quantity;
+      }
+      public get exposure(): number {
+        return this.#quantity * 2;
+      }
+    }
+    const table = smallTable(tableContent([new Position(3)], ["exposure"]));
+    expect([table.problem, table.xValues]).toStrictEqual([null, [6]]);
+  });
+});
+
+describe(columnsOf, () => {
+  test("reads the columns a chart's settings name: a right axis, events, a candle's prices and panes", () => {
+    const columns = columnsOf(
+      { kind: "candlestick", x: "date", y: [] },
+      {
+        events: "dividend",
+        ohlc: { close: "c", high: "h", low: "l", open: "o" },
+        panes: [{ columns: ["volume"] }],
+        y_right: ["spread"],
+      },
+    );
+    expect(columns).toStrictEqual(["date", "spread", "dividend", "o", "h", "l", "c", "volume"]);
   });
 });

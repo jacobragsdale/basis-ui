@@ -3,6 +3,7 @@
  * the whole table, and the status bar says how many rows are still to come. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, test } from "vite-plus/test";

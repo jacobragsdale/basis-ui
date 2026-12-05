@@ -1,4 +1,5 @@
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { themeNames } from "@basis/ui";
 import { useEffect, useRef } from "react";

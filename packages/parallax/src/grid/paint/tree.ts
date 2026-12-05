@@ -4,6 +4,7 @@ import type { TreeRows } from "#frame/tree.ts";
 import { highlightRanges } from "#grid/filters.ts";
 import type { Ranges } from "#grid/filters.ts";
 
+import { noteCell } from "./cell-text.ts";
 import { cellBackground, cellLines, keepCell, rowMark, selectionMark, unchanged } from "./cells.ts";
 import type { RowAt } from "./cells.ts";
 import { closedPath, drawIcon, openPath } from "./icons.ts";
@@ -51,9 +52,8 @@ function treeContent(pass: Pass, tree: TreeRows, at: RowAt & { readonly label: s
     width: geometry.selectPx + geometry.treePx - start + metrics.padding,
     x: start - metrics.padding,
   };
-  if (clipText(pass.pen, { ...text, ...room })) {
-    pass.notes.set(cellKey(at.row, -1), at.label);
-  }
+  // A label drawn whole has no tooltip, though a narrower column cut it before.
+  noteCell(pass, cellKey(at.row, -1), clipText(pass.pen, { ...text, ...room }) ? at.label : null);
 }
 
 /** Draws a row's cell in the group column: its expand marker and label. Returns the cells drawn. */

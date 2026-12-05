@@ -11,9 +11,11 @@ import type { FrameData } from "#frame/frame.ts";
 import { listenerFor, opening } from "./view-state.ts";
 import type { Change, ViewState } from "./view-state.ts";
 
-/** What an open view reported, under the dataset and engine it was opened on. */
+/** What an open view reported, under the dataset and engine it was opened on, and the attempt that opened it. */
 interface Opened {
   readonly key: string;
+  /** The attempt that opened the view: a later attempt starts afresh, never from what an earlier one reported. */
+  readonly attempt: symbol;
   readonly handle: ViewHandle | null;
   readonly state: ViewState;
 }
@@ -28,8 +30,13 @@ interface Opening {
   readonly chartWindow: ChartWindow | null;
 }
 
-/** Hands the hook a change to what it holds. */
-type Report = (update: (was: Opened | null) => Opened) => void;
+/** Hands the hook a change to what it holds; null forgets an attempt that ended. */
+type Report = (update: (was: Opened | null) => Opened | null) => void;
+
+/** The newest of what a view opens with, null while its layout is not valid. */
+interface Latest {
+  readonly current: Opening | null;
+}
 
 /** Takes a chart's reduction, and the view it is of, out of the view's state, returning whether it did. */
 type ChartSink = (chart: ChartFrameData, view: ViewHandle) => boolean;
@@ -56,6 +63,7 @@ interface Source {
 /** One attempt to open a view, for one run of the hook's effect. */
 class ViewAttempt {
   readonly #key: string;
+  readonly #id = Symbol("view attempt");
   readonly #report: Report;
   readonly #sinks: Sinks;
   #live = true;
@@ -76,9 +84,10 @@ class ViewAttempt {
     return this.#layoutJson;
   }
 
-  /** Opens the view once its dataset is loaded, and asks for its first window. */
-  public async open(client: ParallaxClient, dataset: string, first: Opening): Promise<void> {
-    this.#layoutJson = first.layoutJson;
+  /** Opens the view once its dataset is loaded, with the newest of what `latest` holds then, and asks for its first
+   * window. */
+  public async open(client: ParallaxClient, dataset: string, latest: Latest): Promise<void> {
+    const whole = latest.current?.whole ?? false;
     try {
       /* A view's effect runs before the effects of the components above it, so a dataset that a page loads for the
        * chart or grid below it starts loading only after this. The rest of the effects run first. */
@@ -86,12 +95,7 @@ class ViewAttempt {
       if (!this.#live) {
         return;
       }
-      const connection = await client.connectionFor(dataset, first.whole);
-      // A run that ended while the dataset loaded opens nothing.
-      if (this.#live) {
-        this.#source = { connection, dataset };
-        this.#opened(connection.open(dataset, first.layoutJson, this.#listener()), first);
-      }
+      this.#openOn({ connection: await client.connectionFor(dataset, whole), dataset }, latest);
     } catch (error: unknown) {
       this.#change((state) => ({ ...state, error: describe(error), status: "failed" }));
     }
@@ -113,10 +117,24 @@ class ViewAttempt {
     this.#opened(source.connection.open(source.dataset, next.layoutJson, this.#listener()), next);
   }
 
-  /** Ends the run: nothing more is reported, and the view closes. */
+  /** Ends the run: nothing more is reported, the view closes, and the hook forgets what it reported, so neither its
+   * closed view nor its state outlives it. */
   public end(): void {
     this.#live = false;
     this.#view?.close();
+    this.#report((was) => (was?.attempt === this.#id ? null : was));
+  }
+
+  /** Opens the view on `source`, once its dataset has loaded, with the layout and windows asked for by then. A run that
+   * ended while the dataset loaded opens nothing. */
+  #openOn(source: Source, latest: Latest): void {
+    const first = latest.current;
+    if (!this.#live || first === null) {
+      return;
+    }
+    this.#source = source;
+    this.#layoutJson = first.layoutJson;
+    this.#opened(source.connection.open(source.dataset, first.layoutJson, this.#listener()), first);
   }
 
   #listener(): ViewListener {
@@ -148,15 +166,18 @@ class ViewAttempt {
       return;
     }
     const key = this.#key;
+    const attempt = this.#id;
     const view = this.#view;
     // A change that changes nothing hands back what the hook holds, so it renders nothing.
     this.#report((was) => {
-      const mine = was?.key === key ? was : null;
+      const mine = was?.attempt === attempt ? was : null;
       const state = next(mine?.state ?? opening);
-      return mine?.handle === view && mine.state === state ? mine : { handle: view, key, state };
+      return mine?.handle === view && mine.state === state
+        ? mine
+        : { attempt, handle: view, key, state };
     });
   }
 }
 
 export { ViewAttempt };
-export type { ChartSink, FrameSink, Opened, Opening, Sinks };
+export type { ChartSink, FrameSink, Latest, Opened, Opening, Report, Sinks };

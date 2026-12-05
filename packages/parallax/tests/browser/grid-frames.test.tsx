@@ -3,6 +3,7 @@
  * runs no frames, draws what it should once shown. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { createRef } from "react";
 import { expect, test, vi } from "vite-plus/test";

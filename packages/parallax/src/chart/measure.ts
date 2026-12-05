@@ -68,7 +68,21 @@ function measureLines(card: MeasureCard): readonly MeasureLine[] {
   ];
 }
 
-/** A measurement in pixels on a model: the band where its ends are now, and its card beside it, inside the plot. */
+/** The part of `band` inside `plot`: none, of no size at the plot's edge, where it is all outside. */
+function clipped(band: Rect, plot: Rect): Rect {
+  const [left, top] = [Math.max(band.x, plot.x), Math.max(band.y, plot.y)];
+  const right = Math.min(band.x + band.width, plot.x + plot.width);
+  const bottom = Math.min(band.y + band.height, plot.y + plot.height);
+  return {
+    height: Math.max(0, bottom - top),
+    width: Math.max(0, right - left),
+    x: Math.min(left, plot.x + plot.width),
+    y: Math.min(top, plot.y + plot.height),
+  };
+}
+
+/** A measurement in pixels on a model: the band where its ends are now, clipped to the plot, which a zoom or a pan
+ * may have moved them out of, and its card beside it, inside the plot. */
 function measureView(measuring: Measuring, model: ChartModel): MeasurePlace | null {
   const y = model.yAxes.find((axis) => axis.side === "left")?.scale;
   if (model.x === null || y === undefined) {
@@ -78,13 +92,16 @@ function measureView(measuring: Measuring, model: ChartModel): MeasurePlace | nu
     { x: pixel(model.x, measuring.from.x), y: pixel(y, measuring.from.y) },
     { x: pixel(model.x, measuring.to.x), y: pixel(y, measuring.to.y) },
   ];
-  const band = {
-    height: Math.max(1, Math.abs(end.y - start.y)),
-    width: Math.abs(end.x - start.x),
-    x: Math.min(start.x, end.x),
-    y: Math.min(start.y, end.y),
-  };
   const { plot } = model;
+  const band = clipped(
+    {
+      height: Math.max(1, Math.abs(end.y - start.y)),
+      width: Math.abs(end.x - start.x),
+      x: Math.min(start.x, end.x),
+      y: Math.min(start.y, end.y),
+    },
+    plot,
+  );
   const right = band.x + band.width + cardGap;
   const left =
     right + cardWidth > plot.x + plot.width

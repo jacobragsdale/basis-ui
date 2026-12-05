@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { shapesOf } from "#chart/drawings.ts";
 import type { ChartModel, Scale } from "#chart/model-types.ts";
+import { pad } from "#chart/model-shared.ts";
 import { brushFilters, zoomRange } from "#chart/range.ts";
 import { snap } from "#chart/snap.ts";
 import type { ChartContent, SeriesData } from "#frame/chart-data.ts";
@@ -201,5 +202,29 @@ describe("the rising colour", () => {
     expect(columns).toStrictEqual([colors.down, colors.up]);
     // The pane's axis is turned too: its larger value is drawn lower.
     expect((pane?.axis.scale.map(0.02) ?? 0) > (pane?.axis.scale.map(-0.01) ?? 0)).toBe(true);
+  });
+
+  test("leaves room in the gutter for a reversed pane's labels, which are not an upright pane's", () => {
+    const change: SeriesData = {
+      ...pointsOf("change", [
+        [0, 0],
+        [1, 100_000],
+      ]),
+      column: "change",
+    };
+    const model = modelOf(
+      chartOf({
+        kind: "line",
+        panes: [{ columns: ["change"], reverse: true }],
+        x: "date",
+        y: ["yield"],
+      }),
+      { frame: frameOf({ kind: "series", series: [...yields.series, change] }, { xTo: 4 }) },
+    );
+    const labels = (model.panes ?? []).flatMap((pane) => pane.axis.ticks.map((tick) => tick.label));
+    // Turned, the pane labels its largest value, at its foot, and leaves out its least, at its head.
+    expect(labels).toStrictEqual(["50K", "100K"]);
+    const widest = Math.max(...labels.map((label) => measure(label)));
+    expect(model.plot.x).toBeGreaterThanOrEqual(widest + pad + 2);
   });
 });

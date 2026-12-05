@@ -132,7 +132,7 @@ function segmentsOf(xs: Float64Array, ys: Float64Array, { x, y }: Axes): Float64
   };
   for (let point = 0; point < xs.length; point += 1) {
     const value = ys[point] ?? Number.NaN;
-    if (Number.isNaN(value) || (y.log && value <= 0)) {
+    if (!Number.isFinite(value) || (y.log && value <= 0)) {
       close();
     } else {
       current.push(pixel(x, xs[point] ?? 0), pixel(y, value));

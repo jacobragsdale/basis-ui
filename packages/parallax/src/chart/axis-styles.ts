@@ -141,6 +141,9 @@ const parUnits: readonly (readonly [number, string])[] = [
   [thousand, "M"],
 ];
 
+/** The value from which a par axis is labelled as a plain one, which writes it in scientific notation. */
+const largestPar = (billion * billion) / thousand;
+
 /** A step of a halving of a point no finer than the precision shows, or whole points and round numbers of them. */
 function thirtySecondsStep(span: number, count: number, precision: Precision): number {
   const raw = span / Math.max(1, count);
@@ -198,15 +201,22 @@ function percentTicks(scale: Scale, count: number): readonly ValueTick[] {
   return ticksAt(scale, stepsAcross(scale.domain, step), (value) => formatter.float(value));
 }
 
+/** The par unit an axis's ticks `values` are written in, by its step; none for steps under a thousand, or past a
+ * thousand trillion, where the axis's own labels write the digits that differ first, rather than millions of TN. */
+function parUnit(values: readonly number[], step: number): readonly [number, string] | undefined {
+  const largest = Math.max(0, ...values.map((value) => Math.abs(value)));
+  return largest < largestPar ? parUnits.find(([size]) => step >= size) : undefined;
+}
+
 /**
  * Round numbers in one par unit for the whole axis, the largest its step is at least one of, as a desk writes them:
  * steps of 200 million read 200MM, 400MM and so on to 1,000MM, not 0.2BN. Steps under a thousand keep the axis's own
- * labels.
+ * labels, as do values past a thousand trillion.
  */
 function parTicks(scale: Scale, count: number): readonly ValueTick[] {
   const step = niceStep(scale.domain[1] - scale.domain[0], count);
   const values = stepsAcross(scale.domain, step);
-  const unit = parUnits.find(([size]) => step >= size);
+  const unit = parUnit(values, step);
   if (unit === undefined) {
     const labels = tickLabels(values, step);
     return ticksAt(scale, values, (_value, i) => labels[i] ?? "");

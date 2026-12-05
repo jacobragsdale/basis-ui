@@ -15,6 +15,7 @@ import { axisFormats } from "./axis-styles.ts";
 import { categoryAt } from "./interaction.ts";
 import { dotPicked } from "./marks-at.ts";
 import { chartModel } from "./model.ts";
+import { modelSizes } from "./paint-canvas.ts";
 import type { CategoryData, ChartModel, LegendEntry, ModelInput, Point } from "./model-types.ts";
 import type { Range } from "./range.ts";
 import { FrameShapes, fitsShape, groupOf } from "./scene-inputs.ts";
@@ -286,6 +287,7 @@ class SceneModel {
       height: this.size.height,
       measure: (text) => this.#host.measure(text, small) ?? 0,
       muted: this.theme.muted,
+      ...modelSizes(this.theme),
       selected: this.#selected,
       width: this.size.width,
       ...axisFormats(this.#layout, this.declared),

@@ -29,7 +29,6 @@ import type { RowSelectionInputs } from "./row-selection.ts";
 import type { GridInputs } from "./types.ts";
 import { frameToShow, missingWindow, rowsDiffer, windowFor } from "./window.ts";
 
-/** A grid's controller. */
 class GridController {
   readonly #model = new GridModel();
   readonly #painter = new GridPainter();
@@ -79,7 +78,7 @@ class GridController {
     return this.#painter.stats;
   }
 
-  /** Starts driving the elements React rendered; returns a function that stops. */
+  /** Starts driving the elements React rendered; returns a function that stops, dropping a reading on its way. */
   public attach(parts: GridParts, groupPanel: () => HTMLElement | null): () => void {
     const surface = new GridSurface(parts, { groupPanel, host: this.host() });
     this.#surface = surface;
@@ -92,6 +91,7 @@ class GridController {
       stop();
       this.#surface = null;
       this.#draw.cancel();
+      this.#snapshots.cancel();
     };
   }
 

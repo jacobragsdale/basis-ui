@@ -2,6 +2,7 @@
  * percentage, 100 is 100%. Escape puts the box back, and leaving a box unchanged keeps the filter. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { describe, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

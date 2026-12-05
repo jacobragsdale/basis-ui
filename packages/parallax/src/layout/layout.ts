@@ -221,7 +221,7 @@ const treeWidthKey = "__tree";
 
 export { filterOps } from "./scalars.ts";
 export type { FilterOp } from "./scalars.ts";
-export { aggregates, measureOf, showAs } from "./measure.ts";
+export { aggregates, measureHeader, measureOf, showAs } from "./measure.ts";
 export type {
   ColumnAggregate,
   LayoutMeasure,

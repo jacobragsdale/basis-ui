@@ -129,6 +129,11 @@ class Snapshots {
     });
   }
 
+  /** Drops a reading of the selection still waiting for rows, as when the grid lets go of its view. */
+  public cancel(): void {
+    this.#reading.cancel();
+  }
+
   public get current(): GridSnapshot {
     return this.#current;
   }

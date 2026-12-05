@@ -9,6 +9,30 @@ anything of an app.
 
 ## Unreleased
 
+- Charts draw and say what they show more exactly. A bar chart or waterfall leaves room for its labels once, so a
+  waterfall's bars are taller than before, and a short bar chart's bars keep their length. A scatter's dot at or
+  below zero on a log axis is left out rather than drawn at the axis's foot. A chart's model takes the theme's line
+  width and line of small text, and its gutter holds a turned pane's labels. A measurement measures only a series the
+  plot draws, its band stays inside the plot after a zoom, and it ends when the pointer is lost, as a drawing being
+  made does. The text alternative counts only the series, slices and kinds of step shown, leaves out a pie's share of
+  the whole once a slice is hidden, and says a waterfall's or a pie's refusal. A par axis past a thousand trillion is
+  written in scientific notation, a waterfall whose steps reach its total but for rounding is drawn, and a pie whose
+  slices sum past the largest double is drawn. What to do: nothing.
+- `<Chart rows={...}>` reads a row's getters and inherited properties, as a class's instances have, takes a `Date` at
+  a day's midnight in UTC as that day, and shows a problem in place of the plot for a bigint, another `Date` or an
+  object that holds itself, where it threw. It also reads the columns its settings name, `y_right`, `events`, `ohlc`
+  and `panes`, which it left out of its table. What to do: nothing.
+- A grid in a page that imports `@basis/ui/styles.css` but not `@basis/parallax/styles.css` now says it is unstyled,
+  as one in a page with no stylesheet did: `@basis/ui`'s classes placed its scroll, so the check passed while the
+  grid's own classes were missing. The grid reads `--px-styled`, which parallax's stylesheet sets, so a page whose
+  Tailwind scans parallax's sources by `@source` imports the stylesheet too. A theme whose letter spacing is in `rem`
+  draws the canvas's text with that spacing, where it was read as `em`. What to do: an app that sees the grid's ERROR line imports `@basis/parallax/styles.css`
+  after `@basis/ui/styles.css`, as the README says.
+- A pivot whose percentile measure has a title, such as `"p95(spread)"` or `"p99.5(spread)"`, drills down: the drill
+  kept those titles, which the engine refused in the flat view, and it now also leaves out the pivot's `chart`,
+  `detail` and `totals`. Removing a titled measure in the pivot's settings takes its title, and changing it carries
+  the title to its new header, where the engine refused the layout before. A measure's format keeps basis points,
+  32nds and par's suffixes when its other parts are cleared. What to do: nothing.
 - A test waits longer before it fails: `findBy...` and `waitFor` from `@basis/ui/testing` wait up to 3 seconds, where
   Testing Library's default is one, and a test in the Node DOM has 15 seconds, as one in Chromium has. A page's first
   render on a loaded build agent took over a second and failed a scaffolded test that was right. What to do: nothing;
