@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { z } from "zod";
 
 import { jsonIn } from "#preset/verify-json.ts";
 import { inCi, lintFindings, withReportFile } from "#preset/verify-tools.ts";
@@ -78,6 +79,12 @@ describe("the lint stage's formatting", () => {
 
 describe(jsonIn, () => {
   const report = { diagnostics: [{ message: "a } and a { in a string", severity: "error" }] };
+  const diagnostic = z.object({ message: z.string(), severity: z.string() });
+  const reportSchema = z.object({ diagnostics: z.array(diagnostic) });
+  const read = (text: string): unknown => {
+    const found = jsonIn(text, reportSchema);
+    return found.success ? found.data : undefined;
+  };
 
   test.each([
     ["the report alone", JSON.stringify(report)],
@@ -88,17 +95,22 @@ describe(jsonIn, () => {
       `Using {config} from vite.config.ts\n${JSON.stringify(report)}`,
     ],
     ["a note before it with a { it never closes", `warning: { unread\n${JSON.stringify(report)}`],
+    [
+      "a note before it that holds an object",
+      `options: {}\n${JSON.stringify(report, undefined, 2)}`,
+    ],
     ["a line after it", `${JSON.stringify(report)}\nFinished in 12ms on 4 files {cached}.\n`],
   ])("reads the report from %s", (_name, text) => {
-    expect(jsonIn(text)).toStrictEqual(report);
+    expect(read(text)).toStrictEqual(report);
   });
 
   test.each([
     ["nothing", ""],
     ["no JSON", "the type-aware pass crashed {at src/a.ts}"],
     ["a report cut short", JSON.stringify(report).slice(0, -2)],
+    ["a report over several lines cut short", JSON.stringify(report, undefined, 2).slice(0, -4)],
   ])("reads no report from %s", (_name, text) => {
-    expect(jsonIn(text)).toBeUndefined();
+    expect(read(text)).toBeUndefined();
   });
 });
 

@@ -88,7 +88,7 @@ function testFindings(root: string): readonly Finding[] {
     const reporter = ["--reporter=json", `--outputFile=${output}`, "--includeTaskLocation"];
     const ran = vp(root, ["test", "--run", ...reporter]);
     passWarnings(ran);
-    const report = testReportSchema.safeParse(jsonIn(writtenTo(output)));
+    const report = jsonIn(writtenTo(output), testReportSchema);
     return report.success ? reportedTests(root, ran, report.data) : unread("vp test", ran);
   });
 }

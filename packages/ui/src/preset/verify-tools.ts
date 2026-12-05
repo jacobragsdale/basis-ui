@@ -184,7 +184,7 @@ function formatFindings(root: string): readonly Finding[] {
  * with no error in its report, as a type-aware pass that crashed after printing it, the one finding that says so. */
 function lintErrors(root: string): readonly Finding[] {
   const lint = vp(root, ["lint", "--format", "json"]);
-  const report = lintReportSchema.safeParse(jsonIn(lint.stdout));
+  const report = jsonIn(lint.stdout, lintReportSchema);
   const errors = report.success
     ? report.data.diagnostics.filter(({ severity }) => severity === "error")
     : [];
