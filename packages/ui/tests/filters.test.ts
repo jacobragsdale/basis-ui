@@ -4,7 +4,7 @@
 import { describe, expect, expectTypeOf, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { defineFilters, filterRows, filterSearchSchema } from "@basis/ui";
+import { defineFilters, filterRows, filterSearchSchema, pageSearchSchema } from "@basis/ui";
 import type { FilterFields, FilterValues } from "@basis/ui";
 
 import { filterValueText } from "#components/filter-text.ts";
@@ -157,6 +157,36 @@ describe(filterSearchSchema, () => {
     expect(() =>
       filterSearchSchema({ book: { kind: "choice", label: "Book", options: [] } }),
     ).toThrow("ERROR the filter book has no options.");
+  });
+});
+
+describe(pageSearchSchema, () => {
+  test("reads the page from 1, and none for the first, so the first page's address keeps no parameter", () => {
+    expect(pageSearchSchema().parse({ page: 3 })).toStrictEqual({ page: 3 });
+    expect(pageSearchSchema().parse({})).toStrictEqual({});
+  });
+
+  test("reads a page the address cannot hold as none, so a stale or hand-written link opens the first", () => {
+    for (const page of [0, -2, 1.5, "2", "x", null, [2]]) {
+      expect(pageSearchSchema().parse({ page }).page).toBeUndefined();
+    }
+  });
+
+  test("extends a FilterBar's schema, so a route holds its filters and its page", () => {
+    const schema = filterSearchSchema(tradeFilters).extend(pageSearchSchema().shape);
+    expect(schema.parse({ book: "rates", page: 4, sort: "par" })).toStrictEqual({
+      book: "rates",
+      page: 4,
+    });
+  });
+
+  test("types the page as an optional number, in a link and once read", () => {
+    expectTypeOf<z.input<ReturnType<typeof pageSearchSchema>>>().toEqualTypeOf<{
+      page?: number | undefined;
+    }>();
+    expectTypeOf<z.output<ReturnType<typeof pageSearchSchema>>>().toEqualTypeOf<{
+      page?: number | undefined;
+    }>();
   });
 });
 

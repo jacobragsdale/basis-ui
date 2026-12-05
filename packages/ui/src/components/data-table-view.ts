@@ -122,15 +122,20 @@ function useDataTableView<
   const { data, columns: all, getRowId, filterBy, pageSize = defaultPageSize, rowActions } = props;
   const kept = useKeptRows(data, filterBy);
   const selectable = props.selectable ?? false;
+  // A table of the API's pages holds one page, all of whose rows it shows, and sorts nothing.
+  const server = props.serverPages !== undefined;
   const { table, hidden, page, setPage } = useDataTable({
     columns: all,
     data,
     getRowId,
     kept,
     selectable,
+    sortable: !server,
     state: props,
   });
-  const shown = pageOf(table.getRowModel().rows, page, pageSize);
+  const shown = server
+    ? { page: 0, rows: table.getRowModel().rows }
+    : pageOf(table.getRowModel().rows, page, pageSize);
   const rowMenu = useRowMenu();
   const shared: RowsShared<TRow> = {
     columns: all.filter((column) => !hidden.includes(column.id)),
@@ -140,7 +145,7 @@ function useDataTableView<
     rowLabel: rowLabelFor(props.rowLabel, all[0]),
     selectable,
   };
-  const paged = props.pageSize !== undefined || data.length > pageSize;
+  const paged = !server && (props.pageSize !== undefined || data.length > pageSize);
   return {
     kept,
     page: shown.page,

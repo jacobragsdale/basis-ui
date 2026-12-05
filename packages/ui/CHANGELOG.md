@@ -9,6 +9,32 @@ anything of an app.
 
 ## Unreleased
 
+- `DataTable` takes `serverPages`, for rows the API sends a page at a time: the page, from 1, the page size, the
+  API's `total`, `onPageChange`, and optionally `stale` and `onPrefetch`. Its status line counts by the total, `Rows
+  51–100 of 1,240`, its Previous page and Next page buttons ask for the pages beside, and it shows every row of `data`
+  and sorts, filters and exports nothing of its one page. `pageSearchSchema()` keeps the page in the address as
+  `page`, absent on the first page and where it holds one it cannot read, and `usePageSearch({ pageSize })` reads it and moves to another
+  page, one history entry each; a FilterBar's change now removes `page`, going back to the first page. `stale:
+  query.isPlaceholderData` with `placeholderData: keepPreviousData` keeps the page before on screen, busy, while the
+  next loads, and `onPrefetch` hears the page a button would go to as the pointer rests on it or the focus reaches
+  it, for `queryClient.query`. The README's "A list the API pages" is the whole page and its test. What to do:
+  a page that pages the API by hand, with the page in `useState`, its own Previous and Next and its own count, moves
+  to `serverPages` and `pageSearchSchema`; one that fetches the next page in a `useEffect` moves it to `onPrefetch`.
+- `PaginationPrevious` and `PaginationNext` take `disabled`, at the first page and the last. A disabled link drops
+  its address and the router's link, so it is not a stop for Tab and goes nowhere, and keeps the link role with
+  `aria-disabled="true"`; given `onClick` and neither `href` nor `render`, one is a button, which stays a stop for Tab
+  while disabled and drops its click. What to do: a pager that left the link out at the ends, or drew it in a
+  `<span className="opacity-50">`, gives it `disabled` instead.
+- `FilterBar` loads its range of days and range of numbers only when a filter of either kind is in the bar, in one
+  chunk of their own, holding the field's label and space while it loads, so nothing moves when it comes. A bar of
+  text and choices no longer carries the date-range picker, its calendar grid, the business-day calendars and the
+  amount parser. Measured with `vp run budget` on the showcase, whose `/import` was given a bar of a text filter and a
+  choice for the purpose: `/import` loads 13.6 kB less JavaScript gzipped, 336.0 kB against 349.6 kB, of the bar's
+  41 kB. The split costs the app's other routes 1.7 to 2.8 kB each, as its shared chunks divide further, and
+  `/blotter`, whose bar has both ranges, 5.1 kB. What to do: a route whose budget was raised for a bar of text and
+  choices may lower it by about 13 kB; a test that reads a range control at once after rendering the bar finds it
+  with `findBy…` or `expect.element`, as it comes a moment after the bar.
+
 - `eslint(id-length)` no longer checks an object's property keys, which an API names, so a call to the generated
   client such as `searchCounterparties({ query: { q: text } })` passes an app's lint. A one-letter variable or
   parameter, a destructured key renamed to one among them, still fails, as before. What to do: nothing; a search

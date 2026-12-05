@@ -19,6 +19,7 @@ import {
   PaginationPrevious,
   TextLink,
 } from "@basis/ui";
+import { useState } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
 import { Section } from "#pages/section.tsx";
@@ -101,6 +102,59 @@ function BlotterPagination(): ReactElement {
   );
 }
 
+/** The first of a ten-page blotter's pages, through the router's link: Previous is disabled, so it goes nowhere and is
+ * not a stop for Tab. */
+function FirstPagePagination(): ReactElement {
+  return (
+    <Pagination aria-label="pagination, first page">
+      <PaginationContent>
+        <PaginationItem>
+          <PaginationPrevious disabled render={<RouterLink to="page-0" />} />
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationLink render={<RouterLink to="page-1" />} isActive>
+            1
+          </PaginationLink>
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationNext render={<RouterLink to="page-2" />} />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  );
+}
+
+/** Three pages the component holds, stepped by buttons, opening at the last, so Next is disabled. */
+function HeldPagination(): ReactElement {
+  const last = 3;
+  const [page, setPage] = useState(last);
+  return (
+    <Pagination aria-label="pagination, held by the page">
+      <PaginationContent>
+        <PaginationItem>
+          <PaginationPrevious
+            disabled={page === 1}
+            onClick={() => {
+              setPage(page - 1);
+            }}
+          />
+        </PaginationItem>
+        <PaginationItem>
+          <span className="px-2 text-sm tabular-nums">{`Page ${String(page)} of ${String(last)}`}</span>
+        </PaginationItem>
+        <PaginationItem>
+          <PaginationNext
+            disabled={page === last}
+            onClick={() => {
+              setPage(page + 1);
+            }}
+          />
+        </PaginationItem>
+      </PaginationContent>
+    </Pagination>
+  );
+}
+
 /** Links in text: one in a sentence, one in a description list's value, one through the router's link. */
 function BondLinks(): ReactElement {
   return (
@@ -147,10 +201,16 @@ function PaginationSection(): ReactElement {
   return (
     <Section
       title="Pagination"
-      description="Links to the pages of a long list, drawn as ButtonLinks; the current page is outlined."
+      description="Links to the pages of a long list, drawn as ButtonLinks; the current page is outlined. Previous and Next are disabled at the ends: a link then goes nowhere and leaves the tab order, and a button, for pages the page holds, keeps its focus."
     >
       <Demo label="page 2 of 10">
         <BlotterPagination />
+      </Demo>
+      <Demo label="the first page, through the router's link">
+        <FirstPagePagination />
+      </Demo>
+      <Demo label="buttons, at the last page">
+        <HeldPagination />
       </Demo>
     </Section>
   );
@@ -171,6 +231,8 @@ function TextLinkSection(): ReactElement {
 
 export {
   BlotterPagination,
+  FirstPagePagination,
+  HeldPagination,
   BondLinks,
   BreadcrumbSection,
   DeskBreadcrumb,

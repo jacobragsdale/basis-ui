@@ -1,9 +1,14 @@
 /* One filter's control in the filter bar, by its kind, each labelled by the filter's label: a search box for text, a
  * Select for a choice with "Any" for none, a multiple Combobox with chips for several, a DateRangePicker for a range of
  * days, and two AmountInputs for a range of numbers. A choice, the options and the dates go to the address as they are
- * picked; text and numbers go once typing pauses, one history entry each time the field is used (filter-draft.ts). */
+ * picked; text and numbers go once typing pauses, one history entry each time the field is used (filter-draft.ts).
+ *
+ * The range of days and the range of numbers load only once a filter of either kind is in the bar, from one module of
+ * their own: the calendar grid, the business-day calendars and the amount parser are most of a bar's weight, which a
+ * bar of text and choices would otherwise load. While one loads, its field holds its width, its label and a control's
+ * height, so the bar does not move when it comes. */
 
-import { useId } from "react";
+import { Suspense, lazy, useId } from "react";
 import type { ReactElement } from "react";
 
 import { SearchIcon } from "#vendor/lucide/search.tsx";
@@ -18,24 +23,23 @@ import {
   ComboboxList,
   ComboboxValue,
 } from "./combobox.tsx";
-import { DateRangePicker } from "./date-range-picker.tsx";
-import { chosenOf, isDateRangeValue, optionLabel, optionsOf } from "./filter-definitions.ts";
+import { chosenOf, optionLabel, optionsOf } from "./filter-definitions.ts";
 import type {
   AnyFilterValue,
   ChoiceFilter,
-  DateRangeFilter,
   FilterDefinition,
   MultiChoiceFilter,
   TextFilter,
 } from "./filter-definitions.ts";
 import { useFilterDraft } from "./filter-draft.ts";
-import { NumberRangeControl } from "./filter-number-range.tsx";
 import type { FilterWrite } from "./filter-state.ts";
 import { Field, FieldLabel } from "./field.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.tsx";
+import { Skeleton } from "./skeleton.tsx";
 
-interface ControlProps<TDefinition extends FilterDefinition> {
+/** What a filter's control is given. */
+interface FilterControlProps<TDefinition extends FilterDefinition> {
   readonly definition: TDefinition;
   /** The filter's value as the address holds it, or `undefined` while it is not active. */
   readonly value: AnyFilterValue | undefined;
@@ -43,7 +47,11 @@ interface ControlProps<TDefinition extends FilterDefinition> {
 }
 
 /** A text filter: a search box whose text goes to the address once typing pauses. */
-function TextControl({ definition, value, onChange }: ControlProps<TextFilter>): ReactElement {
+function TextControl({
+  definition,
+  value,
+  onChange,
+}: FilterControlProps<TextFilter>): ReactElement {
   const id = useId();
   const typed = useFilterDraft({
     commit: (text, replace) => {
@@ -76,7 +84,11 @@ function TextControl({ definition, value, onChange }: ControlProps<TextFilter>):
 }
 
 /** A choice: a Select of the options, after "Any", which clears it. */
-function ChoiceControl({ definition, value, onChange }: ControlProps<ChoiceFilter>): ReactElement {
+function ChoiceControl({
+  definition,
+  value,
+  onChange,
+}: FilterControlProps<ChoiceFilter>): ReactElement {
   const id = useId();
   const items = [{ label: "Any", value: null }, ...optionsOf(definition)];
   return (
@@ -109,7 +121,7 @@ function MultiChoiceControl({
   definition,
   value,
   onChange,
-}: ControlProps<MultiChoiceFilter>): ReactElement {
+}: FilterControlProps<MultiChoiceFilter>): ReactElement {
   const id = useId();
   const anchor = useComboboxAnchor();
   const labelOf = (option: string): string => optionLabel(definition, option);
@@ -153,38 +165,40 @@ function MultiChoiceControl({
   );
 }
 
-/** A range of days: a DateRangePicker, its range written as ISO 8601 dates. */
-function DateRangeControl({
-  definition,
-  value,
-  onChange,
-}: ControlProps<DateRangeFilter>): ReactElement {
-  const id = useId();
-  const range = isDateRangeValue(value) ? value : undefined;
-  return (
-    <Field data-slot="filter" className="w-80">
-      <FieldLabel htmlFor={id}>{definition.label}</FieldLabel>
-      <DateRangePicker
-        id={id}
-        placeholder="Any dates"
-        value={
-          range === undefined
-            ? null
-            : {
-                end: Temporal.PlainDate.from(range.end),
-                start: Temporal.PlainDate.from(range.start),
-              }
-        }
-        onValueChange={(next) => {
-          onChange(
-            next === null ? undefined : { end: next.end.toString(), start: next.start.toString() },
-          );
-        }}
-        calendar={definition.calendar}
-        min={definition.min}
-        max={definition.max ?? null}
-        presets={definition.presets}
-      />
+/** The range of days' control, loaded once a range of either kind is in the bar (filter-controls-ranges.tsx). */
+const DateRangeControl = lazy(async () => {
+  const { DateRangeControl: control } = await import("./filter-controls-ranges.tsx");
+  return { default: control };
+});
+
+/** The range of numbers' control, from the same module as the range of days'. */
+const NumberRangeControl = lazy(async () => {
+  const { NumberRangeControl: control } = await import("./filter-controls-ranges.tsx");
+  return { default: control };
+});
+
+/** The space a lazy control takes while its module loads: its field, of the width its own module gives it, its label,
+ * and a block of a control's height, so nothing moves when it comes. It is busy, and holds nothing to focus or press. */
+function ReservedControl({
+  kind,
+  label,
+}: {
+  readonly kind: "dateRange" | "numberRange";
+  readonly label: string;
+}): ReactElement {
+  const parts = (
+    <>
+      <FieldLabel>{label}</FieldLabel>
+      <Skeleton className="h-(--control-md-height) w-full" />
+    </>
+  );
+  return kind === "dateRange" ? (
+    <Field data-slot="filter" aria-busy="true" className="w-80">
+      {parts}
+    </Field>
+  ) : (
+    <Field data-slot="filter" aria-busy="true" className="w-64">
+      {parts}
     </Field>
   );
 }
@@ -193,7 +207,7 @@ function DateRangeControl({
 function FilterControl({
   definition,
   ...props
-}: ControlProps<FilterDefinition>): ReactElement | null {
+}: FilterControlProps<FilterDefinition>): ReactElement | null {
   switch (definition.kind) {
     case "text": {
       return <TextControl definition={definition} {...props} />;
@@ -205,10 +219,18 @@ function FilterControl({
       return <MultiChoiceControl definition={definition} {...props} />;
     }
     case "dateRange": {
-      return <DateRangeControl definition={definition} {...props} />;
+      return (
+        <Suspense fallback={<ReservedControl kind="dateRange" label={definition.label} />}>
+          <DateRangeControl definition={definition} {...props} />
+        </Suspense>
+      );
     }
     case "numberRange": {
-      return <NumberRangeControl definition={definition} {...props} />;
+      return (
+        <Suspense fallback={<ReservedControl kind="numberRange" label={definition.label} />}>
+          <NumberRangeControl definition={definition} {...props} />
+        </Suspense>
+      );
     }
     default: {
       return null;
@@ -217,3 +239,4 @@ function FilterControl({
 }
 
 export { FilterControl };
+export type { FilterControlProps };

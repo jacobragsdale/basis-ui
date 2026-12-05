@@ -1,7 +1,8 @@
 /* A page's filters as its address holds them: read from the router's search parameters through the filters' schema,
  * and written back through `navigate`, so Back and Forward step through the filters as they step through pages. Each
  * change is a history entry of its own, unless the caller replaces the one it made, as a text filter does while the
- * user types. A change keeps the page where it is scrolled, and keeps the route's other search parameters. */
+ * user types. A change keeps the page where it is scrolled, and keeps the route's other search parameters but `page`,
+ * the page of a list the API pages, which it takes back to the first. */
 
 import { useNavigate, useSearch } from "@tanstack/react-router";
 
@@ -87,7 +88,10 @@ function useFilters<const TFilters extends FilterDefinitions>(
     navigate({
       replace,
       resetScroll: false,
-      search: (previous: Readonly<Record<string, unknown>>) => withChanges(previous, changes),
+      // A change goes back to the first page of a list the API pages (pagination-search.ts), as the old page may be
+      // past the new last.
+      search: (previous: Readonly<Record<string, unknown>>) =>
+        withChanges(previous, { ...changes, page: undefined }),
       to: ".",
     }).catch(report);
   };

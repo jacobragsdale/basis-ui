@@ -8,6 +8,25 @@ import type { DataTableStateProps } from "./data-table-control.ts";
 import type { FilterDefinitions } from "./filter-definitions.ts";
 import type { FilterRowsOptions } from "./filter-rows.ts";
 
+/** The pages of rows an API sends a page at a time, as `usePageSearch` gives them with the API's total. */
+interface DataTableServerPages {
+  /** The page showing, from 1, as the API and the address count them; a page past the last shows no rows, and its
+   * Previous button goes to the last. */
+  readonly page: number;
+  /** How many rows a page holds, as the app asks the API for them. */
+  readonly pageSize: number;
+  /** How many rows there are on every page, as the API answers, or `undefined` before its first answer. */
+  readonly total: number | undefined;
+  /** Hears the page, from 1, that the Previous or Next button asks for. */
+  readonly onPageChange: (page: number) => void;
+  /** Whether the rows are still the page before's, kept while this one loads, as a query's `isPlaceholderData` says:
+   * the table is busy, and its status line says which rows are loading. No unless set. */
+  readonly stale?: boolean | undefined;
+  /** Hears the page a Previous or Next button would go to as the pointer rests on it or the focus reaches it, before
+   * it is pressed: fetch that page into the cache here, as with `queryClient.query`, so it shows at once. */
+  readonly onPrefetch?: ((page: number) => void) | undefined;
+}
+
 interface DataTableProps<
   TRow extends RowData,
   TFilters extends FilterDefinitions = FilterDefinitions,
@@ -41,14 +60,20 @@ interface DataTableProps<
   /** A FilterBar's filters, the values `useFilters` gives and how each reads its field, as `filterRows` takes them:
    * the table shows the rows they keep, and keeps the selection of rows they hide. */
   readonly filterBy?: FilterRowsOptions<TRow, TFilters> | undefined;
-  /** Whether the toolbar has the text filter; yes unless set. */
+  /** Whether the toolbar has the text filter; yes unless set, or no with `serverPages`. */
   readonly filterable?: boolean | undefined;
-  /** Whether the toolbar has the CSV export; yes unless set. */
+  /** Whether the toolbar has the CSV export; yes unless set, or no with `serverPages`. */
   readonly exportable?: boolean | undefined;
   /** The CSV file's name, without `.csv`; the label unless set. */
   readonly exportName?: string | undefined;
-  /** Rows a page; 50 unless set. A table of more rows than a page, or with a page size set, shows its pages. */
+  /** Rows a page; 50 unless set. A table of more rows than a page, or with a page size set, shows its pages. A table
+   * of `serverPages` takes theirs. */
   readonly pageSize?: number | undefined;
+  /** The API's pages, for rows it sends a page at a time: `data` is the page showing, its status line says which of
+   * every row they are, as "Rows 51–100 of 1,240", and its Previous and Next buttons ask for the pages beside it. The
+   * table then pages, sorts, filters and exports nothing itself, since it holds one page: a sort or a filter goes to
+   * the API. `page`, `defaultPage` and `onPageChange` are its own pages' and go unused. */
+  readonly serverPages?: DataTableServerPages | undefined;
   /** The most rows the table draws; 2,000 unless set. Past it the table shows an error in their place. */
   readonly rowCap?: number | undefined;
   /** Shows placeholder rows in place of the rows, as while a query is pending; while `data` is `undefined` and there
@@ -74,4 +99,4 @@ interface DataTableProps<
   readonly className?: string | undefined;
 }
 
-export type { DataTableProps };
+export type { DataTableProps, DataTableServerPages };

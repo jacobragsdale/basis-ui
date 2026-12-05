@@ -1170,3 +1170,30 @@ preset and the tests, and measures how agents of three sizes of model build an a
     type does not require a weighted mean's weight or a percentile's fraction, since the pivot's measure menu passes
     through a weighted mean with no weight; and charts still draw their labels without the letter spacing,
     as no DOM column sits beside them.
+19. **9.24 Pages from the server.** All six api-v2 trials built paging over the API by hand, in 5 to 16 calls each:
+    two kept the page in `useState`, out of the address, one fetched the next page in a `useEffect`, one restyled
+    `PaginationPrevious` with `opacity-50` for want of a disabled state. `DataTable` takes `serverPages`, the API's
+    page from 1, its size, its `total`, `onPageChange`, and optionally `stale` and `onPrefetch`: its status line
+    counts by the total, `Rows 51–100 of 1,240`, its Previous page and Next page ask for the pages beside, a page past
+    the last says so and goes back to the last, the rows of the page before stay on screen and busy while the next
+    loads (`Loading rows 51–100 of 1,240`), and it sorts, filters and exports nothing of its one page. A paged mode
+    rather than a composition with `Pagination`, since the table then works out the count and the ends from the
+    total, which an app wrote wrong or not at all. `pageSearchSchema()` keeps the page in the address as `page`,
+    absent on the first and for one it cannot read, extending a FilterBar's schema, and `usePageSearch` reads it and
+    moves a page in a history entry of its own; a FilterBar's change goes back to the first page. `onPrefetch` hears
+    the page a button would go to as the pointer rests on it or the focus reaches it, so the README's page fetches
+    it with `queryClient.query` then, with no effect, no page fetched that the trader does not move towards, and no
+    route loader, which would put the generated client in `src/routes.ts`. `PaginationPrevious` and `PaginationNext`
+    take `disabled`: a link drops its address and its tab stop and keeps the link role with `aria-disabled`, and one
+    given `onClick` alone is a button, which keeps its focus. The gallery's "DataTable of the API's pages" is the
+    README's "A list the API pages", tested in Chromium, with how a page test answers page 2; the build-a-page skill
+    points at it. And every change-page trial went over its route's budget by adding a FilterBar, about 41 kB: its
+    range of days and range of numbers now load in one chunk of their own when a filter of either kind is in the bar,
+    their fields holding their label and space meanwhile. On the showcase's `/import` with a bar of text and a choice,
+    `vp run budget` read 336.0 kB against 349.6 kB, 13.6 kB less; the other routes grew 1.7 to 2.8 kB as the app's
+    shared chunks divided further, and `/blotter`, with both ranges, 5.1 kB, where two chunks, one for each range,
+    had cost about twice as much. Built on 2026-12-05. Not yet: the page size is a constant of the page, not in the
+    address, and the table offers no choice of it; a sort sent to the API (`serverPages` turns the headings' sort
+    off); the selection holds only the page's rows; the multiple choice's Combobox, the next largest part of a bar,
+    still loads with every bar; and api-v2's check rejects a page that fetches the next page on rendering, which
+    `onPrefetch` does not, but nobody has run it on the README's page.

@@ -9,7 +9,7 @@ import { DataTableColumns, DataTableHeadRow, DataTableRow } from "./data-table-b
 import { sortedByOf } from "./data-table-columns.ts";
 import type { DataTableColumn } from "./data-table-columns.ts";
 import { copyRows, exportRows } from "./data-table-export.ts";
-import { FooterFor } from "./data-table-pagination.tsx";
+import { FooterFor, ServerFooterFor } from "./data-table-pagination.tsx";
 import { EmptyRow, LoadingRows } from "./data-table-parts.tsx";
 import type { DataTableProps } from "./data-table-props.ts";
 import type { OpenRowMenu } from "./data-table-row-menu.tsx";
@@ -34,6 +34,7 @@ type ViewProps<TRow extends RowData> = Pick<
   | "loading"
   | "density"
   | "striped"
+  | "serverPages"
 >;
 
 /** What the parts under DataTableView share: the table, the app's props, and the columns the menu shows. */
@@ -44,6 +45,12 @@ interface ViewParts<TRow extends RowData> {
 }
 
 const noActions: readonly never[] = [];
+
+/** Whether the toolbar has a tool that is on unless set: off for a table of the API's pages, which holds one page, so
+ * a filter or an export of its rows would read as one of every row. */
+function toolOn(set: boolean | undefined, props: Pick<ViewProps<RowData>, "serverPages">): boolean {
+  return set ?? props.serverPages === undefined;
+}
 
 /** The toolbar, from the table's state. */
 function ToolbarFor<TRow extends RowData>({
@@ -57,7 +64,7 @@ function ToolbarFor<TRow extends RowData>({
   return (
     <DataTableToolbar
       label={label}
-      filter={props.filterable === false ? undefined : filterOf(table)}
+      filter={toolOn(props.filterable, props) ? filterOf(table) : undefined}
       onFilterChange={(filter) => {
         table.setGlobalFilter(filter);
       }}
@@ -79,11 +86,11 @@ function ToolbarFor<TRow extends RowData>({
         table.getColumn(id)?.toggleVisibility(show);
       }}
       onExport={
-        props.exportable === false
-          ? undefined
-          : () => {
+        toolOn(props.exportable, props)
+          ? () => {
               exportRows(exportName, shownRows(table), columns);
             }
+          : undefined
       }
     />
   );
@@ -183,10 +190,11 @@ function TableFor<TRow extends RowData>({
   } else if (rows.length > 0) {
     body = <PageRows rows={rows} shared={shared} menuOpenFor={menuOpenFor} />;
   }
+  const busy = props.loading === true || props.serverPages?.stale === true;
   return (
     <Table
       aria-label={props.label}
-      aria-busy={props.loading === true ? true : undefined}
+      aria-busy={busy ? true : undefined}
       density={props.density ?? "default"}
       striped={props.striped ?? false}
     >
@@ -225,6 +233,16 @@ function FooterOf<TRow extends RowData>({
   const { paged, page, pageSize, onPageChange } = pages;
   if (props.loading === true) {
     return null;
+  }
+  if (props.serverPages !== undefined) {
+    return (
+      <ServerFooterFor
+        label={props.label}
+        shown={table.getRowModel().rows.length}
+        sortedBy={sortedByOf(table.state.sorting, props.columns)}
+        pages={props.serverPages}
+      />
+    );
   }
   return (
     <FooterFor
