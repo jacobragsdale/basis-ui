@@ -913,7 +913,8 @@ built for a personal picture-led app, Phase 8's picture components, phone layout
 library; the commit before is tagged `pre-work-scope`. The phase also fixes what four reviews of the code found that
 day, in the components' keyboard and screen-reader behaviour, their types, the theme, parallax's React layer, the
 preset and the tests, and measures how agents of three sizes of model build an app on the library.
-[Its plan](plan-phase-9.md) holds each step until the phase closes.
+The phase closed on 2026-12-05, and its plan is removed: the items below hold what each step built, and
+[the agent trials](evals.md) what the two rounds found.
 
 1. **9.1 The work scope.** The picture components, `AppShell`'s `phoneTabs` with its tab and back bars, the swipes,
    the safe-area utilities, `--gutter`, `--sticky-top` and the coarse-pointer rules, controls' `variant="overlay"`, the
@@ -1035,7 +1036,20 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `DataTable`'s toolbar and `EntitySearch`, the 15-digit limit of `AmountInput` and the filter's text), which each
     need a definition removed; the head script's preload of Inter, which 9.8 left to this step and which needs the
     app's build's file name; and splitting the render matrix by page and sharing its walk with `density.test.tsx`.
-11. **9.12 Docs an agent can afford to read.** `docs/design.md`, 120 KB that `AGENTS.md` told every agent to read
+11. **9.11 Agent trials.** `packages/eval` gives an agent a task in a fresh app and grades what it leaves: the app
+    is made from the checkout's packed packages over a small fixed-income API, Claude Code runs headless in it with
+    the app's own `AGENTS.md` and skills, and the grade is `vp run verify` in the app, a hidden check the agent never
+    saw, and counts read from the transcript: turns, cost, each failing `verify` and its cause, reads of the library's
+    built files, lookups, and obsolete React idioms and `useEffect` in what was written. `prove` holds each hidden
+    check to failing on the untouched app and passing on a reference. Twelve tasks. Round 1, 18 trials of six tasks
+    with Haiku, Sonnet and Opus 5.5, was passed whole and measured friction, which items 9.15 to 9.18 answer; round 2,
+    72 trials of all twelve, twice each, passed `verify` in every trial and its hidden check in 62, and the reading of
+    the ten failures found the check at fault in most, which 9.21 corrects; its friction is items 9.19 to 9.26.
+    [The agent trials](evals.md) holds both rounds, the smaller models' stumbles and the count of `useEffect`: one in
+    90 trials, so no rule for it. Built on 2026-12-05. Not yet: a round on the library as 9.19 to 9.26 left it, so
+    those changes are held by the suites and not yet by agents; round 2 graded again on the corrected checks; agents
+    other than Claude Code; a task on a second API.
+12. **9.12 Docs an agent can afford to read.** `docs/design.md`, 120 KB that `AGENTS.md` told every agent to read
     before any change, is a map of under 4 KB: a paragraph on what basis-ui is, a table of eleven pages under
     `docs/design/`, one for each area an agent works in, and the rule that a page changes with its decision. Its text
     moved into the pages unchanged but for the words that pointed above or below, which a script checked sentence by
@@ -1044,7 +1058,17 @@ preset and the tests, and measures how agents of three sizes of model build an a
     folder it changes, every link and code comment that named a section of the design names its page, and
     `docs-links.test.ts` fails on a relative link or anchor in the docs, the root's Markdown or a package's README or
     CONTRIBUTING that resolves to nothing. Built on 2026-12-05.
-12. **9.14 Obsolete React.** A probe of old React idioms in an app found class components, a state set in an effect
+13. **9.13 Integration.** Each step was built on a branch of its own and merged into `main` in turn, with the
+    roadmap and the changelog taken from both sides and the catalogue, the theme's CSS and the lockfile made again.
+    After the last merge every package's tests ran on `main`: `@basis/ui` in Node and Chromium, the gallery, parallax
+    with its engine built, the example, the showcase, the demo and the trials' own. The gallery's eleven whole-page
+    screenshots were recorded again in the pinned image, for compact rows of 24 px on the desk theme, the titles'
+    weight, the three themes, DataTable's status lines and server pages, and the stale-version section. `ApiError`
+    and `isApiError` moved to `api/api-error.ts`, re-exported where they were, to keep `fetch.ts` under its line
+    limit. Built on 2026-12-05. Not yet: the template's proof on Windows is left to CI, as it has no Windows machine
+    here; parallax's e2e screenshots were not recorded again; `/bonds/$cusip` of the showcase is still not rendered
+    in the Node DOM; the engine's message for an aggregate of the wrong type is not yet an `ERROR` line.
+14. **9.14 Obsolete React.** A probe of old React idioms in an app found class components, a state set in an effect
     and index keys refused, and `forwardRef`, `memo`, `useMemo`, `useCallback`, `useContext`, `<Ctx.Provider>` and
     the default React import passing. The preset's `basis/no-obsolete-react` refuses the five APIs, imported,
     re-exported or read off React as `React.memo`, and React imported whole, and `basis/no-context-provider` refuses
@@ -1056,7 +1080,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `useMemo` 12 in `@basis/ui`'s source, 8 in parallax's and 2 in the gallery's, `useCallback` 5 and 4, `memo` 3 in
     `@basis/ui`'s and `useContext` 2 in the gallery's, with no `forwardRef` or React imported whole; its two
     `<X.Provider>` tags are Base UI's, which the rule passes.
-13. **9.15 Scaffolds and a first test run that pass.** Three defects an agent met before its own work. The desk
+15. **9.15 Scaffolds and a first test run that pass.** Three defects an agent met before its own work. The desk
     scaffold test failed on `main`: `checkRoutes` took a route's sample only from a `GET`'s fixture, so the form
     `vp run new form` writes at `/book-trade/$deskId` was never opened; failing a `GET`, a 2xx fixture of another
     method whose operation takes the route's parameters gives it, as the form's own does. The first `vp test` after a
@@ -1083,7 +1107,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     is given one; a test that lints the README's samples with the app's rules, which needs the fragments' own
     declarations kept out of 1,190 hits; `id-length` refuses an API's one-letter key, such as `q`, in the generated
     client's call; and a 422 fixture whose body equals the success's example is left unmatched.
-14. **9.16 Looking things up.** In 18 agent trials, 21 calls grepped the built files or the catalogue for an icon's
+16. **9.16 Looking things up.** In 18 agent trials, 21 calls grepped the built files or the catalogue for an icon's
     name, 34 printed `openapi.json`'s operations with a script, 13 read the built files for a prop's description that
     `vp run docs` cut at about 60 characters, and the searches "gain loss", "percent input yield", "route filters
     lazy", "fixture body match", `Link` and "Writing a fixture" found nothing, as `signed` found only sign-in. `vp run
@@ -1097,7 +1121,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `node_modules/@basis/ui`, so `vp run doctor`'s first line is 75 characters where it was 268 in a scratch app, and
     verify's "Not recorded" line shows only when untracked files alone stop the record. Built on 2026-12-05. Not yet:
     Vite+'s `⊘ cache disabled` after each command, which no setting turns off.
-15. **9.17 Checks that measure and fix.** From 18 agent trials. `vp run verify` formats the app's files before it
+17. **9.17 Checks that measure and fix.** From 18 agent trials. `vp run verify` formats the app's files before it
     checks them and names them in one line, since formatting was the stage that failed most; in CI and in the hooks,
     which pass `--no-format`, it writes nothing. `vp run shot` starts and stops its own `vp dev`, as the skills, the
     template's `AGENTS.md` and the README now say; `vp dev` records its process and port, and `vp run dev-stop` stops
@@ -1113,7 +1137,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     whose reading was right. A shot passes a page whose only console errors are the API's 4xx answers to a query or a
     mutation, which `BasisApp` reports and the page shows, and quotes the first error that does fail it. The filters'
     docs say the route's file imports only types from the generated client. Built on 2026-12-05.
-16. **9.18 What the trials found in the library.** 18 agent trials building pages on the template found five places
+18. **9.18 What the trials found in the library.** 18 agent trials building pages on the template found five places
     where an agent worked around the library, each fixed in the library with a test that fails without it. A form the
     API refused on one field could not be sent until that very field changed, since TanStack Form keeps a 422's
     errors in the fields' submit errors and sends nothing while one holds any: `submitTo` now clears them as the next
@@ -1131,7 +1155,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     starts, not when its answer comes, so a submit the schema stops shows none of the API's until it is sent; and the
     show-data skill's page test was run as its parts, the fixture's handler in the example app and the focused cell's
     total in parallax's browser tests, since no app here commits a grouped positions fixture.
-17. **9.19 Leftovers the trials and the reviews found.** Five small ones, each checked first. `TextLink` had no
+19. **9.19 Leftovers the trials and the reviews found.** Five small ones, each checked first. `TextLink` had no
     gallery section, so the gallery's screenshots and axe check never saw it: the navigation and layout page shows it
     after Pagination, in a sentence, focused, in a description list's value and through the stand-in for the router's
     link, with tests of its name, its look, its focus ring and the router's link. `FormCheckboxField` calls
@@ -1149,7 +1173,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     the pointer rests on a point, as shown; the check adds that rule while axe runs where the DOM lacks it. Built on
     2026-12-05. Not yet: in a Node DOM the showcase's bond route still fails, since its fixtures' bodies are files,
     which only Chromium reads.
-18. **9.20 Parallax leftovers the trials found.** Five things the agent trials met in `@basis/parallax`, each with a
+20. **9.20 Parallax leftovers the trials found.** Five things the agent trials met in `@basis/parallax`, each with a
     test that fails without its fix. A measure of `{ aggregate: "count" }` with no column type-checked and then failed
     as the view opened, the engine refusing a column named `(none)`: a measure's type names its column unless it is
     `count_all`, which counts the rows, `checkLayout` refuses one from storage or a link before the engine sees it, and
@@ -1170,7 +1194,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     type does not require a weighted mean's weight or a percentile's fraction, since the pivot's measure menu passes
     through a weighted mean with no weight; and charts still draw their labels without the letter spacing,
     as no DOM column sits beside them.
-19. **9.22 Lint an agent can act on.** In round 2's 72 agent trials, lint failed 77 of the 86 failing `vp run verify`
+21. **9.22 Lint an agent can act on.** In round 2's 72 agent trials, lint failed 77 of the 86 failing `vp run verify`
     runs of the six harder tasks. A browser test is named `*.browser.test.ts`, and `.tsx` only when it holds JSX, in
     the README, the show-data skill, the app's `AGENTS.md` block, `fixtureBody`'s and the browser API's `ERROR` lines;
     the lint, which refused a `*.browser.test.tsx` with no JSX in all 12 parallax trials, accepts that name, and still
@@ -1189,7 +1213,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     prints Oxlint's own help, as only `verify` rewrites it; a test's helper in a file that is not `*.test.ts` keeps
     `max-statements`, since the preset tells a test by its name alone; and the stock rules met once or twice keep
     Oxlint's help, a web page where it has none.
-20. **9.23 When the API says no.** From the second round of 72 agent trials, where five of six amend-trade agents
+22. **9.23 When the API says no.** From the second round of 72 agent trials, where five of six amend-trade agents
     left `ErrorAlert` for an alert of their own to offer "Load the latest version" on a 409, four of them dropping the
     API's words, and import and cancel agents wrote the same helpers by hand. `ErrorAlert` takes `action`, `{ label,
     onClick }`, in place of "Try again", under the API's title and detail as it wrote them, its props taking
@@ -1210,7 +1234,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     status constants (`describe-error.ts`, `query-client.ts`) are not yet `httpStatus`'s; `StatCard` and
     `MetricStrip` show a whole number with two decimals, as before; and the security paste still fails whole when one
     of its searches fails, as it did, rather than naming that identifier among its problems.
-21. **9.24 Pages from the server.** All six api-v2 trials built paging over the API by hand, in 5 to 16 calls each:
+23. **9.24 Pages from the server.** All six api-v2 trials built paging over the API by hand, in 5 to 16 calls each:
     two kept the page in `useState`, out of the address, one fetched the next page in a `useEffect`, one restyled
     `PaginationPrevious` with `opacity-50` for want of a disabled state. `DataTable` takes `serverPages`, the API's
     page from 1, its size, its `total`, `onPageChange`, and optionally `stale` and `onPrefetch`: its status line
@@ -1237,7 +1261,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     off); the selection holds only the page's rows; the multiple choice's Combobox, the next largest part of a bar,
     still loads with every bar; and api-v2's check rejects a page that fetches the next page on rendering, which
     `onPrefetch` does not, but nobody has run it on the README's page.
-22. **9.25 What a test needs to know.** From the round-two agent trials, where 46 trials made 174 reads of the
+24. **9.25 What a test needs to know.** From the round-two agent trials, where 46 trials made 174 reads of the
     library's built files and 52 of them followed a `vp run docs` of the same name, which answered the name but not
     the shape. A class now prints its properties, how it is made and its methods: `vp run docs ApiError` gives
     `status`, `problem` and the `Problem` it holds, whose fields a loose Zod object and one schema extending another
@@ -1261,7 +1285,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     runs in happy-dom, so a name that only a real browser computes differently would pass it; a canvas cell is reached
     by a point read from the picture, not by its row and column; and `fixtures show` reads no Arrow body larger than
     memory holds, nor a record's body in `.fixtures/` that a newer `openapi.json` has left behind any differently.
-23. **9.26 Scaffolds for an edit, and a drill a test can find.** Round 2 of the agent trials rewrote by hand what the
+25. **9.26 Scaffolds for an edit, and a drill a test can find.** Round 2 of the agent trials rewrote by hand what the
     scaffolds wrote in five places, and met two things in `@basis/parallax`, each with a test that fails without its
     change. `vp run new form` for a PATCH or a PUT at a path with a parameter wrote a form for a new record: it now
     opens on the record, read with the GET at the same path, else the one that answers the same schema with the same
@@ -1288,7 +1312,6 @@ preset and the tests, and measures how agents of three sizes of model build an a
     ETag the API wants in an `If-Match` header, rather than the body, is not sent, since the generated client takes no
     header per call; a version is found only by its name; a change whose record no GET reads still fails rather than
     writing the form for a new one, which may be what the change means; an edit form opens at a record's values only
-    for fields of the same name and kind, so a field renamed between the record and the body starts empty; and
-    `drillLayout` keeps the pivot's `titles`, so a title of a measure, as `sum(market_value)`, names a header the flat
-    view lacks, which the engine's layout check refuses, as a trial found and worked around: leaving it out needs the
-    engine's measure labels in TypeScript, or the check to pass over a measure's title in a view with no measures.
+    for fields of the same name and kind, so a field renamed between the record and the body starts empty. `drillLayout` kept the pivot's `titles`, so a title of a
+    measure, as `sum(market_value)`, named a header the flat view lacks and the engine refused the drill, as a trial
+    found and worked around; it now leaves out the titles of the pivot's measures.

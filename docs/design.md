@@ -25,4 +25,5 @@ This page is a map. Read it, then the page for the area you are changing:
 | [Decisions](decisions.md)                             | Each dated decision and each option decided against, newest first, with its reason and page                  |
 
 A decision changes only when the maintainer says so, and the page that holds it changes in the same commit as the
-code. [The roadmap](roadmap.md) gives the build order.
+code. [The roadmap](roadmap.md) gives the build order. [The agent trials](evals.md) records how agents of three sizes of model fared
+building pages on the library, and what changed because of it.
