@@ -46,7 +46,9 @@ memory gate. `CARGO_BUILD_JOBS` (1 by default) and `CARGO_TARGET_DIR` reach para
 `trial` runs `claude -p` in the trial's app, in a systemd user scope with `MemoryMax` and no swap. The agent gets the
 shell, the file tools and the app's project skills. It gets no web tools, no subagents, no MCP servers, no user settings
 or memory, and no session saved to disk. It stops at the turn limit, or when the wall clock runs out, which stops the
-scope and every process in it.
+scope and every process in it. Inside the scope `bwrap` gives the agent a process namespace of its own, over the
+host's files as they are: trial agents stop the dev server they started with `pkill -f "vp dev"`, which would otherwise
+stop every other `vp dev` on the host. So `trial` needs `bwrap` as well as `systemd-run --user`.
 
 ## Tasks
 

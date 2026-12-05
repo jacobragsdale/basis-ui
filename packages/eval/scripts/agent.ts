@@ -40,8 +40,22 @@ interface AgentEnd {
   readonly timedOut: boolean;
 }
 
+/** The agent's own process namespace, from bubblewrap: it sees the host's files as they are and no process but its
+ * own, so a `pkill -f "vp dev"` of its, which trial agents do run, stops nothing else on the host. */
+const ownProcesses = [
+  "bwrap",
+  "--dev-bind",
+  "/",
+  "/",
+  "--unshare-pid",
+  "--proc",
+  "/proc",
+  "--die-with-parent",
+  "--",
+] as const;
+
 /** `systemd-run`'s arguments: a transient scope of the user's, its memory capped and its swap refused, running the
- * agent. */
+ * agent among its own processes. */
 function scopeArgs(job: AgentJob): readonly string[] {
   return [
     "--user",
@@ -54,6 +68,7 @@ function scopeArgs(job: AgentJob): readonly string[] {
     "-p",
     "MemorySwapMax=0",
     "--",
+    ...ownProcesses,
     "claude",
     ...job.args,
   ];
