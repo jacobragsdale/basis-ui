@@ -32,12 +32,47 @@ const isoDate = /^\d{4}-\d{2}-\d{2}$/u;
 /** The `YYYY-MM-DD` of an ISO timestamp. */
 const dateLength = 10;
 
-/** A row's value of column `name`, null where it has none. */
+/** What stands in the table's content for a value a chart cannot draw, such as a bigint or an object: text that
+ * says what it was, which a column then reports as its problem. JSON could write none of these, or would throw. */
+const unsupported = "parallax.unsupported";
+
+/** A `Date` as the `YYYY-MM-DD` of its day in UTC when it is a day's midnight there, or why it cannot be drawn. */
+function dayOf(date: Date): string | { readonly [unsupported]: string } {
+  const text = Number.isNaN(date.getTime()) ? "Invalid Date" : date.toISOString();
+  return text.endsWith("T00:00:00.000Z")
+    ? text.slice(0, dateLength)
+    : { [unsupported]: `the Date ${text}, which is no day's midnight in UTC` };
+}
+
+/** An object's JSON, as a problem names it, or what it is when JSON cannot write it, as one that holds itself. */
+function jsonOf(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? `a ${typeof value}`;
+  } catch {
+    return `a ${typeof value} JSON cannot write`;
+  }
+}
+
+/** A value a chart can draw as it is, a `Date` as its day, or a stand-in that says why it cannot be drawn. */
+function drawable(value: unknown): unknown {
+  if (value instanceof Date) {
+    return dayOf(value);
+  }
+  if (value === null || ["string", "number", "boolean"].includes(typeof value)) {
+    return value;
+  }
+  return {
+    [unsupported]: typeof value === "bigint" ? `the bigint ${String(value)}n` : jsonOf(value),
+  };
+}
+
+/** A row's value of column `name`, read as the row's own or inherited property, a getter's included; null where it
+ * has none. */
 function valueIn(row: object, name: string): unknown {
-  const value: unknown = Object.getOwnPropertyDescriptor(row, name)?.value;
+  const value: unknown = Reflect.get(row, name);
   return value === undefined || (typeof value === "number" && !Number.isFinite(value))
     ? null
-    : value;
+    : drawable(value);
 }
 
 /**
@@ -100,10 +135,16 @@ function typedColumn(
     : { kind, vector: vectorFromArray(values, new Float64()) };
 }
 
+/** A value as a problem names it: what a stand-in says it was, or its JSON. */
+function described(value: unknown): string {
+  const said: unknown =
+    typeof value === "object" && value !== null ? Reflect.get(value, unsupported) : undefined;
+  return typeof said === "string" ? said : JSON.stringify(value);
+}
+
 /** A column's values as an Arrow vector of the kind they share, or why they share none. */
 function columnOf(name: string, values: readonly unknown[]): Made {
-  const at = (index: number): string =>
-    `${JSON.stringify(values[index])} in row ${String(index + 1)}`;
+  const at = (index: number): string => `${described(values[index])} in row ${String(index + 1)}`;
   const kinds = values.map((value) => (value === null ? undefined : kindOfValue(value)));
   const odd = kinds.indexOf(null);
   if (odd !== -1) {

@@ -9,6 +9,10 @@ anything of an app.
 
 ## Unreleased
 
+- `<Chart rows={...}>` reads a row's getters and inherited properties, as a class's instances have, takes a `Date` at
+  a day's midnight in UTC as that day, and shows a problem in place of the plot for a bigint, another `Date` or an
+  object that holds itself, where it threw. It also reads the columns its settings name, `y_right`, `events`, `ohlc`
+  and `panes`, which it left out of its table. What to do: nothing.
 - A grid in a page that imports `@basis/ui/styles.css` but not `@basis/parallax/styles.css` now says it is unstyled,
   as one in a page with no stylesheet did: `@basis/ui`'s classes placed its scroll, so the check passed while the
   grid's own classes were missing. The grid reads `--px-styled`, which parallax's stylesheet sets, so a page whose
