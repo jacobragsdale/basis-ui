@@ -1,8 +1,8 @@
 /* A number's display format, as an API declares it: basis writes it into each number column's Arrow field metadata,
  * under `basis.format` as compact JSON, and into the API's document as `x-basis-format` on each number property's
- * schema (docs/design.md, Numbers). Parallax's grid, pivot and charts read it from the Arrow they load; `Formatted`
- * and DataTable take the same object, so a page never chooses decimals. Fields this version does not know are
- * ignored, and a kind it does not know is no format, so basis can add to the object. */
+ * schema (docs/design/numbers.md, Numbers). Parallax's grid, pivot and charts read it from the Arrow they load;
+ * `Formatted` and DataTable take the same object, so a page never chooses decimals. Fields this version does not know
+ * are ignored, and a kind it does not know is no format, so basis can add to the object. */
 
 import { z } from "zod";
 

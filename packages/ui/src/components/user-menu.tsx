@@ -1,5 +1,6 @@
 /* The user menu: who is signed in, the mode, density, motion and theme they see every app in, and signing in or out.
- * These are the cookie every app of the firm's shares (docs/design.md, The theme), so a change here reaches them all. */
+ * These are the cookie every app of the firm's shares (docs/design/shell.md, The user's preferences), so a change here
+ * reaches them all. */
 
 import { useState } from "react";
 import type { ReactElement } from "react";

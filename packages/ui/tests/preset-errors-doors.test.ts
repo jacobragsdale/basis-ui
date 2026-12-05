@@ -1,7 +1,7 @@
-/* The doors probes found open on 2026-11-09 (docs/design.md, The toolchain, at its strictest): each line of the probe
- * passed an app's lint then, and fails it now with one line that starts with ERROR and ends with its fix, held here by
- * its exact text, as preset-errors.test.ts holds the rest of the preset's errors. The probe runs `vp lint` in
- * packages/consumer, configured as ctzd configures an app. The drift check's doors, an app's own configuration and
+/* The doors probes found open on 2026-11-09 (docs/design/toolchain.md, The toolchain, at its strictest): each line of
+ * the probe passed an app's lint then, and fails it now with one line that starts with ERROR and ends with its fix,
+ * held here by its exact text, as preset-errors.test.ts holds the rest of the preset's errors. The probe runs `vp lint`
+ * in packages/consumer, configured as ctzd configures an app. The drift check's doors, an app's own configuration and
  * dependencies, and verify's step that reads suppressions as text are held in drift-check.test.ts. */
 
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";

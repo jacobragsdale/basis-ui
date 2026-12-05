@@ -1,5 +1,5 @@
-/* `basis/no-fetch`: an app calls its API only through the generated client (docs/design.md, The toolchain, at its
- * strictest), so `fetch` and the browser's other network APIs are refused, read as globals or through the global
+/* `basis/no-fetch`: an app calls its API only through the generated client (docs/design/toolchain.md, The toolchain,
+ * at its strictest), so `fetch` and the browser's other network APIs are refused, read as globals or through the global
  * object, as `window.fetch`, an alias of it, as `const w = window`, or destructured from it, as
  * `const { fetch: send } = globalThis`. Each message is one line that starts with `ERROR` and ends with its fix.
  * lint-plugin.ts registers it. */

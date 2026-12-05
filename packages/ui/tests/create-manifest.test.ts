@@ -1,6 +1,6 @@
 /* The template's pins, held to the repo's own: Node and pnpm, and the Node an install refuses below. `@basis/create`
  * names no `createConfig`, since a repo is made with its own creator, `vp dlx @basis/create NAME`, rather than with
- * `vp create`, which rewrites the app (docs/design.md, A UI repo); create-app.test.ts tests the creator. */
+ * `vp create`, which rewrites the app (docs/design/tasks.md, A UI repo); create-app.test.ts tests the creator. */
 
 import { readFileSync } from "node:fs";
 import path from "node:path";

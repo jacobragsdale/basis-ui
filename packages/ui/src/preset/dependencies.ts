@@ -1,7 +1,7 @@
 /* The packages a basis-ui app may depend on, which the drift check, `vp run sync --check`, holds its package.json to
- * (docs/design.md, Dependencies and the supply chain): a new one is basis-ui's maintainer's to approve, and is added
- * here, so every app may then use it. The libraries the design decided against are refused by name, each with what
- * replaces it, as the lint refuses their imports (lint-bans.ts). */
+ * (docs/design/toolchain.md, Dependencies and the supply chain): a new one is basis-ui's maintainer's to approve, and
+ * is added here, so every app may then use it. The libraries the design decided against are refused by name, each with
+ * what replaces it, as the lint refuses their imports (lint-bans.ts). */
 
 /** The packages an app may list in `dependencies` or `devDependencies`, the template's and the example's. */
 const allowed: ReadonlySet<string> = new Set([

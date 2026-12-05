@@ -1,10 +1,10 @@
 /* Every error the preset adds to an app's lint names its fix, since in an app agents write nobody reads the code
- * (docs/design.md, The idea): the libraries @basis/ui replaces, `fetch` and the generated files outside the client
- * layer, display rounding (docs/design.md, Numbers), and the classes that restyle a component or name a colour the
- * theme lacks. The probe runs `vp lint` in packages/consumer, the app configured exactly as the README says, on a file
- * of every banned import and call. The app's limits are held by its table page, which they pass. `vp run docs`'s
- * errors, for a name or a search it cannot answer, are held here by their text too, run in the same app. The doors
- * probes found open on 2026-11-09 are held beside it, in preset-errors-doors.test.ts. */
+ * (docs/design/scope.md, The idea): the libraries @basis/ui replaces, `fetch` and the generated files outside the
+ * client layer, display rounding (docs/design/numbers.md, Numbers), and the classes that restyle a component or name a
+ * colour the theme lacks. The probe runs `vp lint` in packages/consumer, the app configured exactly as the README says,
+ * on a file of every banned import and call. The app's limits are held by its table page, which they pass. `vp run
+ * docs`'s errors, for a name or a search it cannot answer, are held here by their text too, run in the same app. The
+ * doors probes found open on 2026-11-09 are held beside it, in preset-errors-doors.test.ts. */
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";

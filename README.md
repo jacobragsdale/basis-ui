@@ -15,8 +15,9 @@ rest. [The showcase](packages/showcase) is a fixed-income workbench made from th
 developer starts at [`@basis/ui`'s Getting started](packages/ui/README.md#getting-started). The design and the build
 order:
 
-- [The basis-ui design](docs/design.md): the toolchain, the stack, how agents see a UI, parallax in the browser, and
-  why.
+- [The basis-ui design](docs/design.md): a map of the pages on the toolchain, the stack, the components, the theme,
+  how agents see a UI, parallax in the browser, and why.
+- [Decisions](docs/decisions.md): what was decided and decided against, when and why.
 - [Roadmap](docs/roadmap.md): the phases, the steps in each, and which run at the same time.
 
 [parallax](packages/parallax) moved into this repo with its history, from

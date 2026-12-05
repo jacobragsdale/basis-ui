@@ -134,7 +134,7 @@ for the browser and sent the browser only the rows on screen, read them through
 connectors to databases and files, and copied small ones into the worker. The
 firm's tables fit within the browser's limit, and every app would have deployed
 a server beside it, so it was deleted;
-[basis-ui's design](../../../docs/design.md#parallax-basisparallax) has the
+[basis-ui's design](../../../docs/design/parallax.md#parallax-basisparallax) has the
 reasons. A table larger than the limit is narrowed by its API, which filters or
 aggregates it.
 

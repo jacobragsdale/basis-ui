@@ -1,7 +1,7 @@
 /* followPreferences and writePreferences on a page: a change another app on the shared domain makes reaches it, and
  * the cookie sits on the shared domain when the page is on it. The page is a stand-in, since a test in Chromium has one
  * origin and a cookie store on it; in Chromium 158 a sibling subdomain's change does reach the cookie store's change
- * event over HTTPS (docs/design.md, The theme). */
+ * event over HTTPS (docs/design/shell.md, The user's preferences). */
 
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 

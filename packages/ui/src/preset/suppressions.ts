@@ -1,6 +1,6 @@
-/* Comments that turn a check off (docs/design.md, The toolchain, at its strictest). An app turns off a lint rule only
- * where `suppressible` allows, and hides no type error: `@ts-expect-error`, `@ts-ignore` and `@ts-nocheck` are refused
- * everywhere. Three places read them through this module:
+/* Comments that turn a check off (docs/design/toolchain.md, The toolchain, at its strictest). An app turns off a lint
+ * rule only where `suppressible` allows, and hides no type error: `@ts-expect-error`, `@ts-ignore` and `@ts-nocheck`
+ * are refused everywhere. Three places read them through this module:
  *
  *   basis/no-suppressions   the lint rule, which reports each refused comment as it is written (lint-plugin.ts)
  *   suppressions            verify's suppressions stage, which reads every comment of src/, as Oxc's parser gives them,

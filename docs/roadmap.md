@@ -1,7 +1,8 @@
 # Roadmap
 
-This roadmap is the build order for basis-ui: eight phases, the steps in each, what each step needs first, and when it
-is done. Steps in different lanes run at the same time. For the reasons behind each piece, see [the design](design.md).
+This roadmap is the build order for basis-ui: ten phases, 0 to 9, the steps in each, what each step needs first, and
+when it is done. Steps in different lanes run at the same time. For the reasons behind each piece, see [the
+design](design.md).
 basis has [a roadmap of its own](https://github.com/jacobragsdale/basis/blob/main/docs/roadmap.md), and the two meet at
 the contract (basis's step 2.5, which this roadmap's step 1.3 builds on) and the pilot (basis's step 2.8 and this
 roadmap's step 3.2).
@@ -198,7 +199,7 @@ second consumer on 2026-11-07: 1.12 and 1.13 wait on basis's contract, and 1.14 
     and each calendar against its published holidays. The imports they replace are added to the preset's
     `no-restricted-imports` in a pull request of its own. Needs 1.2.
 
-12. **1.12 Numbers as doubles.** Bring `@basis/ui` to the design's [Numbers](design.md#numbers) rule:
+12. **1.12 Numbers as doubles.** Bring `@basis/ui` to the design's [Numbers](design/numbers.md#numbers) rule:
     - `Num`, `Money`, `Pct`, `Bps`, `Price32` and `DataTable`'s number columns take a number, and the decimal-string
       path for API values goes;
     - `Decimal` and its tests against Python's `decimal` go, by the maintainer's choice on 2026-11-07, since no API value needs one;
@@ -241,7 +242,7 @@ second consumer on 2026-11-07: 1.12 and 1.13 wait on basis's contract, and 1.14 
     `catalogue.json`, read by `src/catalogue/` with oxc's parser, 328 components in 74 families and 94 icons, as of
     2026-11-09, each example type-checked in `packages/consumer`.
 
-16. **1.16 ctzd's surface.** Keep working what the design's [Consumers](design.md#consumers) section says ctzd uses:
+16. **1.16 ctzd's surface.** Keep working what the design's [Consumers](design/scope.md#consumers) section says ctzd uses:
     - a test app in this repo whose `vite.config.ts`, `tsconfig.json` and `styles.css` are exactly the lines
       `packages/ui/README.md` shows, checked, tested and built in CI (built: `packages/consumer`, held to the README by
       `@basis/ui`'s `readme-config` test);
@@ -282,7 +283,7 @@ phase 1.
 7. **2.7 Demo and release.** Rebuild the demo as a React app on `@basis/ui` with fixture data, with its screenshot tests
    at threshold 0, and delete the Angular layer. Release `@basis/parallax` with the next basis-ui version, which step
    1.8's releases make. Needs 2.4 and 2.6. The demo and the deletion are done: the demo is `packages/parallax-demo`,
-   and [the design](design.md#parallax-basisparallax) records what was removed.
+   and [the design](design/parallax.md#parallax-basisparallax) records what was removed.
 8. **2.8 Fixed income.** Seven additions that fit parallax's charts to the firm's desks, from a study of what Aladdin,
    PORT, Yield Book, FactSet, BarraOne, ICE and Marquee show fixed-income portfolio managers and traders. Analytics stay
    in the API, which sends them as columns: curve fits, key-rate durations, scenario P&L and attribution. Parallax
@@ -1034,7 +1035,16 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `DataTable`'s toolbar and `EntitySearch`, the 15-digit limit of `AmountInput` and the filter's text), which each
     need a definition removed; the head script's preload of Inter, which 9.8 left to this step and which needs the
     app's build's file name; and splitting the render matrix by page and sharing its walk with `density.test.tsx`.
-11. **9.14 Obsolete React.** A probe of old React idioms in an app found class components, a state set in an effect
+11. **9.12 Docs an agent can afford to read.** `docs/design.md`, 120 KB that `AGENTS.md` told every agent to read
+    before any change, is a map of under 4 KB: a paragraph on what basis-ui is, a table of eleven pages under
+    `docs/design/`, one for each area an agent works in, and the rule that a page changes with its decision. Its text
+    moved into the pages unchanged but for the words that pointed above or below, which a script checked sentence by
+    sentence; `docs/decisions.md` holds the dated decisions and the options decided against, newest first, each with
+    its reason and its page. `AGENTS.md` and the CONTRIBUTING files send an agent to the map and the page for the
+    folder it changes, every link and code comment that named a section of the design names its page, and
+    `docs-links.test.ts` fails on a relative link or anchor in the docs, the root's Markdown or a package's README or
+    CONTRIBUTING that resolves to nothing. Built on 2026-12-05.
+12. **9.14 Obsolete React.** A probe of old React idioms in an app found class components, a state set in an effect
     and index keys refused, and `forwardRef`, `memo`, `useMemo`, `useCallback`, `useContext`, `<Ctx.Provider>` and
     the default React import passing. The preset's `basis/no-obsolete-react` refuses the five APIs, imported,
     re-exported or read off React as `React.memo`, and React imported whole, and `basis/no-context-provider` refuses
@@ -1046,7 +1056,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `useMemo` 12 in `@basis/ui`'s source, 8 in parallax's and 2 in the gallery's, `useCallback` 5 and 4, `memo` 3 in
     `@basis/ui`'s and `useContext` 2 in the gallery's, with no `forwardRef` or React imported whole; its two
     `<X.Provider>` tags are Base UI's, which the rule passes.
-12. **9.16 Looking things up.** In 18 agent trials, 21 calls grepped the built files or the catalogue for an icon's
+13. **9.16 Looking things up.** In 18 agent trials, 21 calls grepped the built files or the catalogue for an icon's
     name, 34 printed `openapi.json`'s operations with a script, 13 read the built files for a prop's description that
     `vp run docs` cut at about 60 characters, and the searches "gain loss", "percent input yield", "route filters
     lazy", "fixture body match", `Link` and "Writing a fixture" found nothing, as `signed` found only sign-in. `vp run
@@ -1060,7 +1070,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `node_modules/@basis/ui`, so `vp run doctor`'s first line is 75 characters where it was 268 in a scratch app, and
     verify's "Not recorded" line shows only when untracked files alone stop the record. Built on 2026-12-05. Not yet:
     Vite+'s `⊘ cache disabled` after each command, which no setting turns off.
-13. **9.17 Checks that measure and fix.** From 18 agent trials. `vp run verify` formats the app's files before it
+14. **9.17 Checks that measure and fix.** From 18 agent trials. `vp run verify` formats the app's files before it
     checks them and names them in one line, since formatting was the stage that failed most; in CI and in the hooks,
     which pass `--no-format`, it writes nothing. `vp run shot` starts and stops its own `vp dev`, as the skills, the
     template's `AGENTS.md` and the README now say; `vp dev` records its process and port, and `vp run dev-stop` stops
@@ -1076,7 +1086,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     whose reading was right. A shot passes a page whose only console errors are the API's 4xx answers to a query or a
     mutation, which `BasisApp` reports and the page shows, and quotes the first error that does fail it. The filters'
     docs say the route's file imports only types from the generated client. Built on 2026-12-05.
-14. **9.18 What the trials found in the library.** 18 agent trials building pages on the template found five places
+15. **9.18 What the trials found in the library.** 18 agent trials building pages on the template found five places
     where an agent worked around the library, each fixed in the library with a test that fails without it. A form the
     API refused on one field could not be sent until that very field changed, since TanStack Form keeps a 422's
     errors in the fields' submit errors and sends nothing while one holds any: `submitTo` now clears them as the next

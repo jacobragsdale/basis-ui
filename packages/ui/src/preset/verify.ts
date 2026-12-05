@@ -1,4 +1,4 @@
-/* `vp run verify`: every check of an app, one verdict (docs/design.md, What a developer sees).
+/* `vp run verify`: every check of an app, one verdict (docs/design/tasks.md, What a developer sees).
  *
  *   vp run verify                 runs every stage to its end, whatever fails, then prints one summary
  *   vp run verify --stage NAME    runs the stages named, each --stage one, in their order

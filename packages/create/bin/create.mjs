@@ -7,7 +7,7 @@
  * names the package and the page's title after the folder, runs git init, and prints the commands that come next. It
  * is plain Node with no dependency, since it runs before anything is installed, and it is the template's creator
  * rather than `vp create`, which rewrites every app it makes into a configuration the app's own drift check refuses
- * (docs/design.md, A UI repo). Every failure is one line that starts with ERROR and ends with the fix. */
+ * (docs/design/tasks.md, A UI repo). Every failure is one line that starts with ERROR and ends with the fix. */
 
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";

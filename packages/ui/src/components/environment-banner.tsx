@@ -1,5 +1,5 @@
 /* The banner that names the environment an app runs in, so no one mistakes a test system for production. Its colours
- * are the theme's env tokens (docs/design.md, The theme). It comes as a labelled bar, loud, for production, where
+ * are the theme's env tokens (docs/design/theme.md, The theme). It comes as a labelled bar, loud, for production, where
  * loudness protects the user; as a stripe, a thin rule in the environment's colour with no text, for development and
  * QA, where a full bar would be the most saturated thing on every page; and as a badge, the environment's name in its
  * colour, which AppShell sets in the sidebar's header beside a stripe. */

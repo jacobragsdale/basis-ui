@@ -1,7 +1,7 @@
 /* The words of @shadcn/lint's errors in an app, set through the rules' `message` and `contracts` options, since its
  * own name a path inside @basis/ui, suggest the chart colour nearest in hue, call a missing shadow a colour, and tell
  * an app to declare a class, a colour or a CSS rule in its stylesheet, which the drift check holds to @basis/ui's
- * (docs/design.md, The toolchain, at its strictest). `no-restyle` names each component's variants from the
+ * (docs/design/toolchain.md, The toolchain, at its strictest). `no-restyle` names each component's variants from the
  * catalogue @basis/ui ships, and the command that shows them. lint.ts applies them. */
 
 import { readFileSync } from "node:fs";

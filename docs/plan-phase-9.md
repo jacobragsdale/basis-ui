@@ -42,9 +42,10 @@ Every step follows these. They add to `AGENTS.md`, which still holds.
 - **A change comes with its test**, written so that it fails without the change: by role and accessible name, never by
   class. A test that needs layout, focus or real key events is a gallery or `*.browser.test.tsx` test; pure logic is
   a test in `packages/ui/tests`.
-- **The docs change in the same commit**: the design page where a decision changes, `packages/ui/README.md` where an
-  app's author reads of it, `CHANGELOG.md`'s Unreleased with "What to do:" where an app must change, and the
-  catalogue, `vp run @basis/ui#catalogue`. Mark the step "Built on DATE" in the roadmap, with what it left undone.
+- **The docs change in the same commit**: the design's page for the area, under `docs/design/`, where a decision
+  changes, with its entry in `docs/decisions.md`, `packages/ui/README.md` where an app's author reads of it,
+  `CHANGELOG.md`'s Unreleased with "What to do:" where an app must change, and the catalogue,
+  `vp run @basis/ui#catalogue`. Mark the step "Built on DATE" in the roadmap, with what it left undone.
 - **Done means** `vp check` passes, the tests the step touched pass, and the step's branch holds its commits on top of
   `main`. Report what was built, what was left and why, and every command that failed and was not fixed.
 - **Stay inside the step.** A defect found outside it goes in the report, not in the diff.
@@ -351,6 +352,7 @@ Needs every code step.
 ## Not in this phase
 
 - A preference that turns single-key shortcuts off; `Money`'s currency union; a theme's own typefaces.
-- Cutting the utilities no app calls yet (`chunk`, `keyBy`, tenors, settlement dates): the design page ships them
-  for apps, and a trading app will call them.
-- Everything under "Not yet verified" on the design page, which needs the firm's desktops.
+- Cutting the utilities no app calls yet (`chunk`, `keyBy`, tenors, settlement dates):
+  [the design](design/numbers.md#utilities) ships them for apps, and a trading app will call them.
+- Everything under ["Not yet verified"](design/facts.md#not-yet-verified) in the design, which needs the firm's
+  desktops.

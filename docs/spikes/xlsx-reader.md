@@ -1,7 +1,7 @@
 # Spike: reading Excel workbooks in the browser
 
 The design held reading uploaded spreadsheets back until a Rust reader had been measured against the JavaScript ones
-([Rust and WebAssembly](../design.md#rust-and-webassembly)). calamine, compiled to WebAssembly, reads an .xlsx at
+([Rust and WebAssembly](../design/parallax.md#rust-and-webassembly)). calamine, compiled to WebAssembly, reads an .xlsx at
 `FileImport`'s row limit 4.4 times faster than SheetJS, 3.2 times faster than exceljs and 1.9 times faster than
 read-excel-file. A dependency-free TypeScript reader, written for this spike and shipped as `readWorkbook` in
 `@basis/ui/utils`, comes within 1.4 times of calamine: 286 ms against 207 ms for 10,000 rows with the CPU held to a

@@ -4,25 +4,27 @@ This repo is basis-ui (a placeholder name): the TypeScript packages a firm's Rea
 `@basis/parallax`. It is the sibling of [basis](https://github.com/jacobragsdale/basis), whose APIs its apps call
 through [the contract on basis's design
 page](https://github.com/jacobragsdale/basis/blob/main/docs/design.md#what-a-ui-can-rely-on).
-[docs/design.md](docs/design.md) holds the decisions and their reasons, and [docs/roadmap.md](docs/roadmap.md) the
-phases, their steps, and the lanes that run at the same time. The code is a pnpm workspace run by Vite+'s `vp`, with
-`@basis/ui` in `packages/ui`, its gallery in `packages/gallery`, an example app on the app shell and a generated client
-in `packages/example`, an app configured by hand with exactly the README's lines, as ctzd writes its apps, in
-`packages/consumer`, parallax, moved in with its history, in `packages/parallax`: its Rust crates and the
-`@basis/parallax` package, parallax's demo, a React app on both packages, in `packages/parallax-demo`, the template a
-UI repo is made from, `@basis/create`, in `packages/create`, and the showcase, a fixed-income workbench made from the
-template as a firm's app is, in `packages/showcase`, with the data of the API it imagines written by
-`packages/showcase-data`.
-[packages/ui/README.md](packages/ui/README.md) says how an app uses `@basis/ui`, [packages/ui/CONTRIBUTING.md](packages/ui/CONTRIBUTING.md)
-how a component is added and the catalogue built, and [packages/parallax/README.md](packages/parallax/README.md) how an
-app uses `@basis/parallax`.
+[docs/design.md](docs/design.md) is the map of the decisions and their reasons, and [docs/roadmap.md](docs/roadmap.md)
+the phases, their steps, and the lanes that run at the same time. The code is a pnpm workspace run by Vite+'s `vp`:
+
+- `packages/ui`: `@basis/ui`. Its [README](packages/ui/README.md) says how an app uses it, and its
+  [CONTRIBUTING](packages/ui/CONTRIBUTING.md) how a component is added and the catalogue built.
+- `packages/gallery`: `@basis/ui`'s gallery.
+- `packages/example`: an example app on the app shell and a generated client.
+- `packages/consumer`: an app configured by hand with exactly the README's lines, as ctzd writes its apps.
+- `packages/parallax`: parallax, moved in with its history: its Rust crates and the `@basis/parallax` package, whose
+  [README](packages/parallax/README.md) says how an app uses it.
+- `packages/parallax-demo`: parallax's demo, a React app on both packages.
+- `packages/create`: `@basis/create`, the template a UI repo is made from.
+- `packages/showcase`: a fixed-income workbench made from the template as a firm's app is, with the data of the API it
+  imagines written by `packages/showcase-data`.
 
 ## Working here
 
 - basis-ui serves the firm's desktop apps alone, in Chrome and Edge on Citrix desktops: build, test and review nothing
   for a phone, a touch screen, Safari or WebKit.
-- Read `docs/design.md` before changing anything. A decision there changes only when the maintainer says so, and the
-  page changes in the same commit.
+- Before changing anything, read [the design's map](docs/design.md), then the page for the area you are changing (table
+  below). A decision changes only when the maintainer says so, and its page changes in the same commit as the code.
 - Work one roadmap step per branch and git worktree, named after the step's id, such as `1.3-app-shell`, and follow the
   roadmap's rules for working in parallel.
 - Changes to `@basis/ui`'s preset land one pull request at a time.
@@ -32,6 +34,25 @@ app uses `@basis/parallax`.
 - A step marked **(work)** needs the firm's environment. Hand it to the maintainer as the commands to run and what to
   send back.
 - Write "the firm", never a firm's real name, and use placeholder names in examples. This repo is public.
+
+## Which design page to read
+
+| You are changing                                                                    | Read                                               |
+| ----------------------------------------------------------------------------------- | -------------------------------------------------- |
+| What the library is for, or an export ctzd uses                                     | [Scope](docs/design/scope.md)                      |
+| `src/preset/lint*`, `suppressions.ts`, `dependencies.ts`, `orval*`, `src/api`       | [Toolchain and stack](docs/design/toolchain.md)    |
+| The tasks: `verify*`, `sync*`, `upgrade*`, `scaffold*`, `docs*`; `packages/create`  | [Tasks and a UI repo](docs/design/tasks.md)        |
+| `src/components`: a component, the data table, filters, saved views, board          | [Components](docs/design/components.md)            |
+| `src/format`, `numbers`, `dates`, `securities`, `utils`, the inputs and form fields | [Numbers, dates and forms](docs/design/numbers.md) |
+| `src/shell`, sidebar, shortcuts, user menu, `preferences*`, `head-script.ts`        | [The app shell](docs/design/shell.md)              |
+| `src/theme`, `src/theming`, `src/styles`                                            | [The theme](docs/design/theme.md)                  |
+| `src/fixtures`, `src/testing`, `shot*`, `fixture*`, `dev-*`, `packages/gallery`     | [Seeing the UI](docs/design/testing.md)            |
+| `budget*`, `precompress.ts`, the template's Dockerfile                              | [Serving](docs/design/serving.md)                  |
+| `packages/parallax`, `packages/parallax-demo`, a chart                              | [Parallax](docs/design/parallax.md)                |
+
+Paths are `packages/ui`'s, and a bare file name is in `src/preset/` or `src/theme/`. [Decisions](docs/decisions.md)
+lists each dated decision and each option decided against, and [the facts page](docs/design/facts.md) what they rest on
+and what is not yet verified.
 
 ## Checks
 

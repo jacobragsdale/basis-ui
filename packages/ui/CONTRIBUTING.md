@@ -2,10 +2,11 @@
 
 How `@basis/ui` itself is built and changed. An app's agent needs none of this: the package's
 [README](README.md) says how an app uses it, and `vp run docs` prints that and the catalogue in an app. The decisions
-behind the package are in [the basis-ui design](../../docs/design.md), and the build order in
-[the roadmap](../../docs/roadmap.md). basis-ui's `packages/gallery` shows every component, in every theme, mode and
-density, with its tests; `packages/example` is an app on the app shell with a generated client and fixtures, and
-`packages/consumer` an app configured by hand with exactly the README's lines.
+behind the package are in [the basis-ui design](../../docs/design.md): read that map, then the page for the area you
+are changing, which [AGENTS.md](../../AGENTS.md#which-design-page-to-read) names for each folder, such as
+[the theme's](../../docs/design/theme.md) for `src/theme`. The build order is in [the roadmap](../../docs/roadmap.md).
+basis-ui's `packages/gallery` shows every component, in every theme, mode and density, with its tests;
+`packages/example` is an app on the app shell with a generated client and fixtures, and `packages/consumer` an app configured by hand with exactly the README's lines.
 
 Run `vp run @basis/ui#build` before the gallery's or the example's checks: they read the build, not the source.
 
