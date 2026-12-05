@@ -11216,7 +11216,7 @@
         "usePageSearch"
       ],
       "variants": {},
-      "example": "import {\n  Pagination,\n  PaginationContent,\n  PaginationItem,\n  PaginationLink,\n  PaginationNext,\n  PaginationPrevious,\n} from \"@basis/ui\";\n\n<Pagination>\n  <PaginationContent>\n    <PaginationItem>\n      <PaginationPrevious href=\"?page=1\" />\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationLink href=\"?page=1\">1</PaginationLink>\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationLink href=\"?page=2\" isActive>\n        2\n      </PaginationLink>\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationNext disabled />\n    </PaginationItem>\n  </PaginationContent>\n</Pagination>;\n"
+      "example": "import {\n  Pagination,\n  PaginationContent,\n  PaginationItem,\n  PaginationLink,\n  PaginationNext,\n  PaginationPrevious,\n} from \"@basis/ui\";\n\n<Pagination>\n  <PaginationContent>\n    <PaginationItem>\n      <PaginationPrevious href=\"?page=1\" />\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationLink href=\"?page=1\">1</PaginationLink>\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationLink href=\"?page=2\" isActive>\n        2\n      </PaginationLink>\n    </PaginationItem>\n    <PaginationItem>\n      <PaginationNext href=\"?page=3\" disabled />\n    </PaginationItem>\n  </PaginationContent>\n</Pagination>;\n"
     },
     {
       "extends": [
@@ -17608,7 +17608,7 @@
           "type": "number | undefined"
         }
       ],
-      "purpose": "An entity an API searches for, such as a counterparty or an issuer, held as the value `itemValue` gives, `\"\"` while none is chosen unless it is `optional` or `nullable`. The picker shows the form's value: an edit form opened on a value finds its item through `find` or `search`, and `form.reset()` empties it.",
+      "purpose": "An entity an API searches for, such as a counterparty or an issuer, held as the value `itemValue` gives, `\"\"` while none is chosen unless it is `optional` or `nullable`. The picker shows the form's value: an edit form opened on a value finds its item through `find` or `search`, and `form.reset()` empties it. A lookup that fails says so under the field.",
       "use": "For the counterparty, issuer or account of a form on TanStack Form. For a security by its identifier, use FormSecurityField; outside a form, EntityPicker.",
       "with": [
         "EntityPicker",
@@ -19506,14 +19506,14 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "setTokenSource",
-      "purpose": "Sets where `apiFetch` gets the user's token, and how it renews one an API answered `invalid-token` to, sending the request once more. The app shell calls it once, at startup.",
-      "signature": "setTokenSource(source: TokenSource, renew?: TokenRenewal): void"
+      "purpose": "Sets where `apiFetch` gets the user's token, and how it renews one an API answered `invalid-token` to, sending the request once more. The app shell calls it while it is mounted; the returned function puts back the source before, so a request sent once the shell is gone carries no token of a user it no longer holds.",
+      "signature": "setTokenSource(source: TokenSource, renew?: TokenRenewal): () => void"
     },
     {
       "kind": "function",
       "module": "@basis/ui",
       "name": "errorsOnFields",
-      "purpose": "A 422's errors by the field each names, or `undefined` when the form's fields cannot hold the failure: any failure but a 422, a 422 that names no field, and one that names a field the form does not have. `fields` is the form's schema, whose shape names its fields, or their names.",
+      "purpose": "A 422's errors by the field each names, or `undefined` when the form's fields cannot hold the failure: any failure but a 422, a 422 that names no field, and one that names a field the form does not have. A field within one of the form's own, such as `legs[0].price` in a form with `legs`, is the form's. `fields` is the form's schema, whose shape names its fields, or their names.",
       "signature": "errorsOnFields(error: unknown, fields: FormFields): Record<string, readonly string[]> | undefined"
     },
     {
@@ -19527,7 +19527,7 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "submitTo",
-      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`; a refusal the page can answer, such as a 409 for a record changed since the form opened, gives that ErrorAlert an `action` while `isApiError(mutation.error, httpStatus.conflict)`. A field's error from the API goes once the user changes that field, and every error from the API once the form is submitted again, so a refused form is sent again whichever field changed, or none; the schema's own errors still stop a submit. The answer to it places its own.",
+      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`; a refusal the page can answer, such as a 409 for a record changed since the form opened, gives that ErrorAlert an `action` while `isApiError(mutation.error, httpStatus.conflict)`. A field's error from the API goes once the user changes that field, and every error from the API once the form is submitted again, so a refused form is sent again whichever field changed, or none; the schema's own errors still stop a submit. The answer to it places its own. A value the schema refuses at submit, as a refinement across fields may, is sent nowhere: its issues land on the fields they name, or are the form's own error, `message`.",
       "signature": "submitTo<TSchema extends z.ZodObject>(schema: TSchema, send: (data: z.output<TSchema>) => Promise<unknown>, { message = \"It was not sent.\" }: SubmitToOptions = {}): (submit: { readonly value: z.input<TSchema>; readonly formApi?: SubmittedForm | undefined; }) => Promise<SubmitErrors | undefined>",
       "use": "For every form that sends to an API, as `validators: { onChange: schema, onSubmitAsync: submitTo(schema, send) }`. For a failure placed by hand, use submitErrors.",
       "with": [
@@ -20243,7 +20243,7 @@
       "kind": "function",
       "module": "@basis/ui/securities",
       "name": "cusipToIsin",
-      "purpose": "The ISIN of a CUSIP-numbered security: its country code, the CUSIP, and a check digit. `country` is `\"US\"` by default; Canadian issues take `\"CA\"`.",
+      "purpose": "The ISIN of a CUSIP-numbered security: its country code, the CUSIP, and a check digit. `country` is `\"US\"` by default; Canadian issues take `\"CA\"`, in either case. A CUSIP with `*`, `@` or `#`, as a private placement's may have, has no ISIN, whose characters are letters and digits alone, and is refused with a `RangeError` saying so.",
       "signature": "cusipToIsin(cusip: Cusip, country = \"US\"): Isin"
     },
     {
@@ -30360,7 +30360,7 @@
           "type": "number"
         },
         {
-          "description": "Moves to `page`, from 1, in a history entry of its own, keeping the route's other search parameters.",
+          "description": "Moves to `page`, from 1, in a history entry of its own, keeping the route's other search parameters; a page below 1, or not a whole number, moves to the first, or its whole part.",
           "name": "onPageChange",
           "optional": false,
           "type": "(page: number) => void"
@@ -30374,7 +30374,7 @@
     {
       "fields": [
         {
-          "description": "How many rows a page asks the API for; 50 unless set.",
+          "description": "How many rows a page asks the API for, a whole number from 1; 50 unless set.",
           "name": "pageSize",
           "optional": true,
           "type": "number | undefined"

@@ -34,6 +34,7 @@ describe("amounts", () => {
     ["1.2.3", '"1.2.3" is not a number.'],
     ["12,34", '"12,34" has commas in the wrong places; group digits in threes.'],
     ["(-5)", '"(-5)" is negative twice.'],
+    ["(+100)", '"(+100)" is both positive and negative: parentheses mean a negative.'],
     ["5x", '"x" is not a suffix this field accepts: use k, m, mm, b, bn.'],
     ["25bp", '"bp" is not a suffix this field accepts: use k, m, mm, b, bn.'],
     [".", '"." has no digits.'],

@@ -6,7 +6,7 @@ import type { ReactElement, ReactNode } from "react";
 import type { EntitySearch } from "./entity-search.ts";
 import { EntityPicker } from "./entity-picker.tsx";
 import { Field, FieldDescription, FieldError, FieldLabel } from "./field.tsx";
-import { useHeldEntity } from "./form-entity-held.ts";
+import { useHeldEntity, withLookupError } from "./form-entity-held.ts";
 import type { EntityFind } from "./form-entity-held.ts";
 import { hold, holdEmpty, useFieldParts } from "./form-field-parts.ts";
 import type { FieldBinding, FormFieldProps } from "./form-field-parts.ts";
@@ -40,7 +40,8 @@ type FormEntityFieldProps<TItem> = FormFieldProps & FieldBinding<string> & Entit
 
 /** An entity an API searches for, such as a counterparty or an issuer, held as the value `itemValue` gives, `""` while
  * none is chosen unless it is `optional` or `nullable`. The picker shows the form's value: an edit form opened on a
- * value finds its item through `find` or `search`, and `form.reset()` empties it.
+ * value finds its item through `find` or `search`, and `form.reset()` empties it. A lookup that fails says so under
+ * the field.
  *
  * @use For the counterparty, issuer or account of a form on TanStack Form. For a security by its identifier, use
  * FormSecurityField; outside a form, EntityPicker.
@@ -88,7 +89,8 @@ function FormEntityField<TItem>({
   ...binding
 }: FormEntityFieldProps<TItem>): ReactElement {
   const parts = useFieldParts(binding.field, id);
-  const held = useHeldEntity({ find, itemValue, search, value: binding.field.state.value });
+  const lookup = { find, itemValue, minLength: minLength ?? 1, search };
+  const held = useHeldEntity(lookup, binding.field.state.value);
   return (
     <Field data-invalid={parts.invalid}>
       <FieldLabel htmlFor={parts.id}>{label}</FieldLabel>
@@ -117,7 +119,7 @@ function FormEntityField<TItem>({
       {description === undefined ? null : (
         <FieldDescription id={`${parts.id}-description`}>{description}</FieldDescription>
       )}
-      <FieldError id={`${parts.id}-error`} errors={parts.errors} />
+      <FieldError id={`${parts.id}-error`} errors={withLookupError(parts.errors, held.error)} />
     </Field>
   );
 }

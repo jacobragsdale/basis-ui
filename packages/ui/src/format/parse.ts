@@ -81,6 +81,16 @@ function refuse(reason: string): { readonly ok: false; readonly reason: string }
   return { ok: false, reason };
 }
 
+/** Why a sign inside parentheses, which already mean a negative, is refused, or `undefined` for none. */
+function signInBrackets(text: string, sign: string | undefined): string | undefined {
+  if (sign === "-") {
+    return `"${text}" is negative twice.`;
+  }
+  return sign === "+"
+    ? `"${text}" is both positive and negative: parentheses mean a negative.`
+    : undefined;
+}
+
 /** Checks the digits and sign `shape` matched. `bracketed` says the text was wrapped in parentheses. */
 function checkedParts(
   text: string,
@@ -95,15 +105,15 @@ function checkedParts(
   if (whole.includes(",") && !/^\d{1,3}(?:,\d{3})*$/u.test(whole)) {
     return refuse(`"${text}" has commas in the wrong places; group digits in threes.`);
   }
-  const minus = groups["sign"] === "-";
-  if (minus && bracketed) {
-    return refuse(`"${text}" is negative twice.`);
+  const signed = bracketed ? signInBrackets(text, groups["sign"]) : undefined;
+  if (signed !== undefined) {
+    return refuse(signed);
   }
   return {
     ok: true,
     value: {
       fraction,
-      negative: minus || bracketed,
+      negative: groups["sign"] === "-" || bracketed,
       suffix: (groups["suffix"] ?? "").toLowerCase(),
       whole,
       written: `${bracketed ? "-" : (groups["sign"] ?? "")}${groups["number"] ?? ""}`,

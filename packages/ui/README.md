@@ -1866,9 +1866,9 @@ The navigation and layout components keep shadcn's names, props and parts. Where
 - **Pages.** `PaginationPrevious` and `PaginationNext` take `disabled` at the first page and the last. A disabled link
   drops its address and the router's link, so it goes nowhere and is not a stop for Tab, and keeps the link role with
   `aria-disabled="true"`, so a screen reader still hears it as unavailable: `<PaginationPrevious disabled={page === 1}
-  render={<Link to="/trades" search={{ page: page - 1 }} />} />`. Given `onClick` and neither `href` nor `render`, one
-  is a button, for pages the page holds rather than the address, which stays a stop for Tab while disabled and drops
-  its click. Both look disabled by their own classes; a list the API pages in a `DataTable` takes `serverPages` instead
+  render={<Link to="/trades" search={{ page: page - 1 }} />} />`. Given neither `href` nor `render`, one is a button,
+  for pages the page holds rather than the address, which stays a stop for Tab while disabled and drops its click, its
+  `onClick` given or not. Both look disabled by their own classes; a list the API pages in a `DataTable` takes `serverPages` instead
   (see "A list the API pages").
 - **Keys.** Tabs move focus with the arrow keys and open the focused tab on Enter or Space. Accordion triggers are
   buttons in the tab order, without arrow-key movement between them, as Base UI 1.9 follows the WAI-ARIA authoring

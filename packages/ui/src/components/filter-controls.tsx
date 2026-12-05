@@ -6,11 +6,14 @@
  * The range of days and the range of numbers load only once a filter of either kind is in the bar, from one module of
  * their own: the calendar grid, the business-day calendars and the amount parser are most of a bar's weight, which a
  * bar of text and choices would otherwise load. While one loads, its field holds its width, its label and a control's
- * height, so the bar does not move when it comes. */
+ * height, so the bar does not move when it comes. A module that fails to load, as after a deploy has replaced its
+ * chunk, leaves that field saying so, and the rest of the bar and the page as they are. */
 
-import { Suspense, lazy, useId } from "react";
-import type { ReactElement } from "react";
+import { CatchBoundary } from "@tanstack/react-router";
+import { Suspense, createContext, lazy, use, useId, useMemo } from "react";
+import type { ReactElement, ReactNode } from "react";
 
+import { useTelemetry } from "#shell/telemetry.ts";
 import { SearchIcon } from "#vendor/lucide/search.tsx";
 
 import { useComboboxAnchor } from "./combobox-anchor.ts";
@@ -33,7 +36,7 @@ import type {
 } from "./filter-definitions.ts";
 import { useFilterDraft } from "./filter-draft.ts";
 import type { FilterWrite } from "./filter-state.ts";
-import { Field, FieldLabel } from "./field.tsx";
+import { Field, FieldError, FieldLabel } from "./field.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group.tsx";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select.tsx";
 import { Skeleton } from "./skeleton.tsx";
@@ -203,6 +206,55 @@ function ReservedControl({
   );
 }
 
+/** The lazy control a boundary holds, for what its field shows when the module fails to load. */
+const LazyFieldContext = createContext<{
+  readonly kind: "dateRange" | "numberRange";
+  readonly label: string;
+}>({ kind: "dateRange", label: "" });
+
+/** What a lazy control's field shows when its module fails to load: its label and why, in the reserved width. */
+function FailedControl(): ReactElement {
+  const { kind, label } = use(LazyFieldContext);
+  return (
+    <Field data-slot="filter" data-invalid className={kind === "dateRange" ? "w-80" : "w-64"}>
+      <FieldLabel>{label}</FieldLabel>
+      <FieldError>This filter could not load: reload the page to try again.</FieldError>
+    </Field>
+  );
+}
+
+/** The one key a lazy control's boundary holds: a module that failed to load fails again until the page reloads. */
+function noReset(): number {
+  return 0;
+}
+
+/** A lazy control, held in its reserved space while its module loads, and failing alone when it cannot. */
+function LazyControl({
+  kind,
+  label,
+  children,
+}: {
+  readonly kind: "dateRange" | "numberRange";
+  readonly label: string;
+  readonly children: ReactNode;
+}): ReactElement {
+  const telemetry = useTelemetry();
+  const field = useMemo(() => ({ kind, label }), [kind, label]);
+  return (
+    <LazyFieldContext value={field}>
+      <CatchBoundary
+        getResetKey={noReset}
+        errorComponent={FailedControl}
+        onCatch={(error) => {
+          telemetry.error(error, { source: "filter-bar" });
+        }}
+      >
+        <Suspense fallback={<ReservedControl kind={kind} label={label} />}>{children}</Suspense>
+      </CatchBoundary>
+    </LazyFieldContext>
+  );
+}
+
 /** A filter's control, by its kind. */
 function FilterControl({
   definition,
@@ -220,16 +272,16 @@ function FilterControl({
     }
     case "dateRange": {
       return (
-        <Suspense fallback={<ReservedControl kind="dateRange" label={definition.label} />}>
+        <LazyControl kind="dateRange" label={definition.label}>
           <DateRangeControl definition={definition} {...props} />
-        </Suspense>
+        </LazyControl>
       );
     }
     case "numberRange": {
       return (
-        <Suspense fallback={<ReservedControl kind="numberRange" label={definition.label} />}>
+        <LazyControl kind="numberRange" label={definition.label}>
           <NumberRangeControl definition={definition} {...props} />
-        </Suspense>
+        </LazyControl>
       );
     }
     default: {

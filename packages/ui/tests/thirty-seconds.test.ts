@@ -149,3 +149,20 @@ describe("parsing", () => {
     expect(parseThirtySeconds(text)).toEqual({ ok: false, reason });
   });
 });
+
+describe("the ends of a price", () => {
+  test("refuses digits too many for a double, never reading Infinity", () => {
+    const huge = `${"9".repeat(400)}-16`;
+    expect(parseThirtySeconds(huge)).toEqual({
+      ok: false,
+      reason: `"${huge}" has too many digits for a price.`,
+    });
+  });
+
+  test("reads a minus on a price of zero as no sign, so 0 never shows as -0", () => {
+    for (const text of ["-0", "-0-00"]) {
+      const result = parseThirtySeconds(text);
+      expect(result.ok && Object.is(result.value, 0)).toBe(true);
+    }
+  });
+});

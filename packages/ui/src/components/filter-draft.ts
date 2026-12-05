@@ -5,7 +5,7 @@
  * time. When the address changes from elsewhere, by Back, a chip's clear or a saved view, the draft takes its value,
  * and the next write adds an entry rather than replacing the one Back went to. */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Dispatch, FocusEvent, KeyboardEvent, SetStateAction } from "react";
 
 /** How long typing pauses before the draft goes to the address, in milliseconds. */
@@ -43,6 +43,8 @@ interface DraftState<TDraft> {
   readonly written: { readonly value: TDraft } | null;
   /** Whether the address moved from elsewhere since this field last wrote. */
   readonly moved: boolean;
+  /** How many times the address has moved from elsewhere, so a write scheduled before a move is dropped. */
+  readonly moves: number;
 }
 
 /** The draft and the address's value as the field last saw it. When the address moves to what this field wrote, the
@@ -54,19 +56,40 @@ function useDraftState<TDraft>(
   const [state, setState] = useState<DraftState<TDraft>>({
     draft: value,
     moved: false,
+    moves: 0,
     seen: value,
     written: null,
   });
   if (!same(value, state.seen)) {
     const ours = state.written !== null && same(value, state.written.value);
-    setState({ draft: ours ? state.draft : value, moved: !ours, seen: value, written: null });
+    setState({
+      draft: ours ? state.draft : value,
+      moved: !ours,
+      moves: ours ? state.moves : state.moves + 1,
+      seen: value,
+      written: null,
+    });
   }
   return [state, setState];
 }
 
+/** A ref to `value` as of the last render committed, for a callback that runs later, such as a timer's. */
+function useLatest<TValue>(value: TValue): { readonly current: TValue } {
+  const latest = useRef(value);
+  useLayoutEffect(() => {
+    latest.current = value;
+  });
+  return latest;
+}
+
 /** Writes a draft once typing pauses, or at once when flushed: the first write of each use of the field adds a history
- * entry and the rest replace it, until `leave` ends the use. */
-function usePausedWrite<TDraft>(write: (next: TDraft, replace: boolean) => boolean): {
+ * entry and the rest replace it, until `leave` ends the use. A pending write calls the latest `write`, not the one of
+ * the render that scheduled it, and is dropped once `moves` has changed since, as when the address moves from
+ * elsewhere, by Back, a chip's clear or a saved view, before typing pauses: what was typed is never written over it. */
+function usePausedWrite<TDraft>(
+  write: (next: TDraft, replace: boolean) => boolean,
+  moves: number,
+): {
   readonly schedule: (next: TDraft) => void;
   readonly flush: (draft: TDraft) => void;
   readonly leave: (draft: TDraft) => void;
@@ -74,6 +97,9 @@ function usePausedWrite<TDraft>(write: (next: TDraft, replace: boolean) => boole
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // Whether this use of the field has added its history entry yet.
   const pushed = useRef(false);
+  // The moves from elsewhere when the pending write was scheduled.
+  const scheduledAt = useRef(moves);
+  const latest = useLatest({ moves, write });
   useEffect(
     () => (): void => {
       clearTimeout(timer.current);
@@ -83,24 +109,27 @@ function usePausedWrite<TDraft>(write: (next: TDraft, replace: boolean) => boole
   const send = (next: TDraft): void => {
     clearTimeout(timer.current);
     timer.current = undefined;
-    if (write(next, pushed.current)) {
+    if (
+      latest.current.moves === scheduledAt.current &&
+      latest.current.write(next, pushed.current)
+    ) {
       pushed.current = true;
     }
   };
+  const flush = (draft: TDraft): void => {
+    if (timer.current !== undefined) {
+      send(draft);
+    }
+  };
   return {
-    flush: (draft) => {
-      if (timer.current !== undefined) {
-        send(draft);
-      }
-    },
+    flush,
     leave: (draft) => {
-      if (timer.current !== undefined) {
-        send(draft);
-      }
+      flush(draft);
       pushed.current = false;
     },
     schedule: (next) => {
       clearTimeout(timer.current);
+      scheduledAt.current = latest.current.moves;
       timer.current = setTimeout(() => {
         send(next);
       }, typingPause);
@@ -117,7 +146,7 @@ function useFilterDraft<TDraft>({ value, commit, same }: DraftOptions<TDraft>): 
     }
     setState((current) => ({ ...current, moved: false, written: { value: next } }));
     return true;
-  });
+  }, state.moves);
   return {
     change: (next) => {
       setState((current) => ({ ...current, draft: next }));

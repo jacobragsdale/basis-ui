@@ -9,6 +9,21 @@ anything of an app.
 
 ## Unreleased
 
+- Runtime fixes. Text typed in a FilterBar's field just before Back, a chip's clear or a saved view moved the address
+  is dropped rather than written over the move 300 ms later. `PaginationPrevious` and `PaginationNext` with neither
+  `href` nor `render` are buttons whether or not `onClick` is given, so a page that drops `onClick` at the last page
+  keeps the focus there. A request outside TanStack Query, as `arrowResponse`'s, stops waiting to retry as soon as its
+  signal aborts. `windowsSignIn` reads an empty or garbled JSON answer as one that holds no token, and keeps the token
+  in memory where local storage refuses it. `BasisApp` takes its token source back when it unmounts, and
+  `setTokenSource` returns the function that puts the one before back. `cusipToIsin` takes a country code in either
+  case and refuses a CUSIP holding `*`, `@` or `#` with a reason. A page or page size below 1, or past 2^53, reads as
+  1 in `pageSearchSchema`, `usePageSearch` and DataTable. A range filter whose chunk fails to load says so in its own
+  field rather than failing the page. `errorsOnFields` and `submitTo` place a 422 on a field within one of the form's,
+  as `legs[0].price`, and `submitTo` places the schema's issues on their fields rather than throwing when a value it
+  is given fails the schema. `parseAmount` refuses `(+100)`, and `parseThirtySeconds` refuses a price too long for a
+  double and reads `-0-00` as 0. `FormEntityField` says under the field when the lookup of the value it holds fails,
+  and searches for that value only when it is `minLength` long. What to do: nothing.
+
 - A test waits longer before it fails: `findBy...` and `waitFor` from `@basis/ui/testing` wait up to 3 seconds, where
   Testing Library's default is one, and a test in the Node DOM has 15 seconds, as one in Chromium has. A page's first
   render on a loaded build agent took over a second and failed a scaffolded test that was right. What to do: nothing;

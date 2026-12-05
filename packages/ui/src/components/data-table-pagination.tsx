@@ -11,6 +11,7 @@ import { ChevronRightIcon } from "#vendor/lucide/chevron-right.tsx";
 
 import { Button } from "./button.tsx";
 import type { DataTableServerPages } from "./data-table-props.ts";
+import { atLeastOne } from "./page-number.ts";
 
 const counts = new Intl.NumberFormat("en-US");
 
@@ -223,8 +224,18 @@ function serverRowsText({
   return `Rows ${counts.format(first)}–${counts.format(first + shown - 1)} ${of}`;
 }
 
+/** The app's page and page size, an app's 0, below it or not a whole number read as the first page, or a page of one
+ * row. */
+function wholePages(pages: DataTableServerPages): {
+  readonly page: number;
+  readonly pageSize: number;
+} {
+  return { page: atLeastOne(pages.page), pageSize: atLeastOne(pages.pageSize) };
+}
+
 /** The line under a table of the API's pages, at its page `page`, from 1, of `shown` rows: the rows of every row they
- * are, and the buttons to the pages beside it, which a page past the last leaves at the last. */
+ * are, and the buttons to the pages beside it, which a page past the last leaves at the last. A page or a size below 1
+ * reads as 1. */
 function ServerFooterFor({
   label,
   shown,
@@ -236,7 +247,8 @@ function ServerFooterFor({
   readonly sortedBy: readonly SortedBy[];
   readonly pages: DataTableServerPages;
 }): ReactElement {
-  const { page, pageSize, onPageChange, onPrefetch } = pages;
+  const { onPageChange, onPrefetch } = pages;
+  const { page, pageSize } = wholePages(pages);
   const total = pages.total ?? shown;
   const pageCount = Math.max(Math.ceil(total / pageSize), 1);
   const previous = Math.min(page - 1, pageCount);
