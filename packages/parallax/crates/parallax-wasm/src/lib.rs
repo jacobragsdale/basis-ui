@@ -161,7 +161,8 @@ impl Loading {
     /// The rows the stream holds, counted or estimated, and whether estimated.
     /// An estimate scales the rows of the batches read so far, the rest of the
     /// batch being sliced included, by the bytes the page expects over the bytes
-    /// those batches took.
+    /// those batches took, and is never more than the load's row limit: a
+    /// stream of more is refused, and a page's byte count may be anything.
     fn expected(&self) -> (Option<u64>, bool) {
         if let Some(rows) = self.counted {
             return (Some(rows), false);
@@ -170,8 +171,14 @@ impl Loading {
         let rows = self.announced();
         match self.expected_bytes {
             Some(bytes) if rows > 0 && read > 0 => {
-                let estimate = (rows as f64 * bytes as f64 / read as f64).round() as u64;
-                (Some(estimate.max(rows)), true)
+                let estimate = (rows as f64 * bytes as f64 / read as f64).round();
+                let most = self.load.max_rows.max(rows);
+                let estimate = if estimate.is_finite() {
+                    (estimate as u64).clamp(rows, most)
+                } else {
+                    most
+                };
+                (Some(estimate), true)
             }
             _ => (None, false),
         }
@@ -577,8 +584,8 @@ impl Worker {
     /// was, its views shown the failure.
     pub fn step(&mut self, name: &str) -> Result<Progress, String> {
         let stepped = self.step_once(name);
-        if stepped.is_err() {
-            self.abandon(name);
+        if let Err(reason) = &stepped {
+            self.give_up(name, reason);
         }
         stepped
     }
@@ -593,20 +600,41 @@ impl Worker {
     /// Returns the reason the load is refused, such as keys a reload repeats; the
     /// load is then over, as a refused step's is.
     pub fn finish(&mut self, name: &str) -> Result<u64, String> {
-        let finished = self.finish_once(name);
-        if finished.is_err() {
-            self.abandon(name);
+        let finished = self.finish_once(name).map_err(|e| format!("{name}: {e}"));
+        if let Err(reason) = &finished {
+            self.give_up(name, reason);
         }
-        finished.map_err(|e| format!("{name}: {e}"))
+        finished
     }
 
     /// Gives up a load, as when its stream failed on its way to the page: a first
     /// load's table leaves the catalog, and a reload's table stays as it was.
+    /// Views already open on a first load's rows say it failed.
     pub fn abandon(&mut self, name: &str) {
-        if let Some(loading) = self.loads.remove(name)
-            && !matches!(loading.target, Target::Reload { .. })
-        {
-            self.catalog.remove(name);
+        self.give_up(
+            name,
+            &format!("{name}'s load was given up before its stream ended"),
+        );
+    }
+
+    /// Gives up a load for `reason`, as [`Worker::abandon`] does.
+    fn give_up(&mut self, name: &str, reason: &str) {
+        let Some(loading) = self.loads.remove(name) else {
+            return;
+        };
+        match loading.target {
+            Target::Reload { .. } => {}
+            Target::First => {
+                self.catalog.remove(name);
+            }
+            Target::Growing { state, .. } => {
+                // Views open on the rows published so far keep the table until
+                // they close: they show it failed rather than those rows alone.
+                if let Ok(mut state) = state.write() {
+                    state.failed(reason.to_owned(), loading.load.now_micros);
+                }
+                self.catalog.remove(name);
+            }
         }
     }
 
@@ -694,7 +722,12 @@ impl Worker {
         let rows = loading.rows;
         let needed = usize::try_from(rows).unwrap_or(usize::MAX);
         if needed > loading.room {
-            loading.room = room_for(loading.announced(), loading.expected(), loading.room);
+            loading.room = room_for(
+                loading.announced(),
+                loading.expected(),
+                loading.room,
+                loading.load.max_rows,
+            );
         }
         let room = loading.room;
         let locked = || "the table is unavailable after an internal error".to_owned();
@@ -940,19 +973,29 @@ const ESTIMATE_MARGIN_PERCENT: u64 = 3;
 /// length, as a gzipped or chunked response does not, copies its columns a few
 /// times rather than once a batch; the table gives back what it did not use
 /// once the load ends.
-fn room_for(announced: u64, (expected, estimated): (Option<u64>, bool), room: usize) -> usize {
+fn room_for(
+    announced: u64,
+    (expected, estimated): (Option<u64>, bool),
+    room: usize,
+    max_rows: u64,
+) -> usize {
     let expected = expected.map_or(announced, |e| {
         if estimated {
-            e + e * ESTIMATE_MARGIN_PERCENT / 100
+            e.saturating_add(e.saturating_mul(ESTIMATE_MARGIN_PERCENT) / 100)
         } else {
             e
         }
     });
-    let wanted = usize::try_from(expected.max(announced)).unwrap_or(usize::MAX);
+    // Never room for more rows than the load may hold, whatever the stream
+    // announces or the page expects: a stream of more is refused.
+    let most = usize::try_from(max_rows.max(announced)).unwrap_or(usize::MAX);
+    let wanted = usize::try_from(expected.max(announced))
+        .unwrap_or(usize::MAX)
+        .min(most);
     if wanted <= room {
         return room;
     }
-    wanted.max(room.saturating_add(room / 2))
+    wanted.max(room.saturating_add(room / 2).min(most))
 }
 
 /// A load's status from its stream's schema, and its source time: the time the
@@ -1698,6 +1741,59 @@ mod tests {
         worker.abandon("app");
         assert!(worker.catalog.get("app").is_none());
         assert_eq!(worker.load("app", stream(500, None), &keyed), Ok(500));
+    }
+
+    #[test]
+    fn a_first_load_given_up_part_way_tells_its_open_views() {
+        let mut worker = Worker::new();
+        let mut bytes = stream(2_000, None);
+        bytes.truncate(bytes.len() - 8);
+        worker.begin("app", load(20_000), None).unwrap();
+        worker.add_bytes("app", Box::new(bytes)).unwrap();
+        assert_eq!(step_all(&mut worker, "app").len(), 2);
+        let (status, _) = open(&mut worker, 1, "app");
+        assert!(status.refresh_error.is_empty());
+        worker.abandon("app");
+        assert!(worker.catalog.get("app").is_none());
+        let errors: Vec<String> = worker
+            .session
+            .refresh()
+            .into_iter()
+            .filter_map(|m| match m.body {
+                Some(Body::TableStatus(s)) => Some(s.refresh_error),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            errors,
+            ["app's load was given up before its stream ended".to_owned()]
+        );
+    }
+
+    #[test]
+    fn room_for_a_load_is_never_more_than_its_row_limit() {
+        // An estimate or a count past every limit, with and without the margin.
+        for estimated in [true, false] {
+            assert_eq!(room_for(10, (Some(u64::MAX), estimated), 0, 1_000), 1_000);
+        }
+        // Rows outgrowing their room grow it by half, up to the limit.
+        assert_eq!(room_for(900, (None, false), 800, 1_000), 1_000);
+        assert_eq!(room_for(900, (None, false), 400, 1_000), 900);
+        assert_eq!(room_for(10, (None, false), 0, 1_000), 10);
+    }
+
+    #[test]
+    fn a_page_that_expects_more_bytes_than_memory_holds_estimates_no_more_than_the_limit() {
+        let mut worker = Worker::new();
+        let bytes = stream(10, None);
+        worker.begin("app", load(1_000), Some(u64::MAX)).unwrap();
+        // Not whole: the rows are estimated from the bytes, not counted.
+        worker.add_bytes("app", Box::new(bytes)).unwrap();
+        let progress = worker.step("app").unwrap();
+        assert_eq!(
+            (progress.expected_rows, progress.estimated),
+            (Some(1_000), true)
+        );
     }
 
     /// The bytes of a stream after its schema message.

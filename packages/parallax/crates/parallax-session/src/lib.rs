@@ -264,7 +264,13 @@ impl TableState {
     /// Records a refused reload, which the table's views show beside the last
     /// good data, until a load succeeds.
     pub fn refused(&mut self, error: &LoadError, now_micros: i64) {
-        self.refresh_error = Some((error.to_string(), now_micros));
+        self.failed(error.to_string(), now_micros);
+    }
+
+    /// Records a load that failed for `reason`, such as a first load given up
+    /// part way, whose views show the rows it published beside the reason.
+    pub fn failed(&mut self, reason: String, now_micros: i64) {
+        self.refresh_error = Some((reason, now_micros));
     }
 
     /// How many old row images the table holds for views that have not yet caught
