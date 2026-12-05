@@ -4,6 +4,7 @@
  * clock. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

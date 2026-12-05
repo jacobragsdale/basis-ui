@@ -1,4 +1,5 @@
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { Num, Table, TableBody, TableCell, TableRow } from "@basis/ui";
 import { useEffect, useRef } from "react";

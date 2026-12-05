@@ -9,6 +9,12 @@ anything of an app.
 
 ## Unreleased
 
+- A grid in a page that imports `@basis/ui/styles.css` but not `@basis/parallax/styles.css` now says it is unstyled,
+  as one in a page with no stylesheet did: `@basis/ui`'s classes placed its scroll, so the check passed while the
+  grid's own classes were missing. The grid reads `--px-styled`, which parallax's stylesheet sets, so a page whose
+  Tailwind scans parallax's sources by `@source` imports the stylesheet too. A theme whose letter spacing is in `rem` draws the canvas's text with that spacing,
+  where it was read as `em`. What to do: an app that sees the grid's ERROR line imports `@basis/parallax/styles.css`
+  after `@basis/ui/styles.css`, as the README says.
 - A pivot whose percentile measure has a title, such as `"p95(spread)"` or `"p99.5(spread)"`, drills down: the drill
   kept those titles, which the engine refused in the flat view, and it now also leaves out the pivot's `chart`,
   `detail` and `totals`. Removing a titled measure in the pivot's settings takes its title, and changing it carries

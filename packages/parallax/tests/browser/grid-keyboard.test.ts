@@ -4,6 +4,7 @@
  * desk, fund and market value. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { describe, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

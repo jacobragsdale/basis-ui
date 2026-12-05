@@ -3,6 +3,7 @@
  * and the handle scrolls to a cell and gives the selection. Rows are 24 px under a 30 px header. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { createRef } from "react";
 import { describe, expect, test, vi } from "vite-plus/test";

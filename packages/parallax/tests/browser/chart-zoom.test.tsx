@@ -1,6 +1,7 @@
 /* A chart's pan and zoom before the engine answers: the picture moves at once, and the answer then draws the chart. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";

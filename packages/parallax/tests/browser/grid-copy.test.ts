@@ -2,6 +2,7 @@
  * and a selection the view outgrew, as a search leaves fewer rows, copies the cells the view still has. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { createRef } from "react";
 import { describe, expect, test, vi } from "vite-plus/test";

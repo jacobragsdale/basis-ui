@@ -39,22 +39,49 @@ function loaded(fonts: FontFaceSet, font: string): boolean {
   return false;
 }
 
-/** A letter spacing as CSS writes one, `-0.006em` or `0.5px`, in pixels of text `fontSize` high; none for any other,
- * such as `normal`. */
-function trackingOf(letterSpacing: string, fontSize: string): string {
-  const unit = /(?<unit>em|px)$/u.exec(letterSpacing.trim())?.groups?.["unit"];
-  const amount = unit === undefined ? 0 : pixels(letterSpacing, 0);
-  const tracking = unit === "em" ? amount * pixels(fontSize, 0) : amount;
-  return `${String(tracking)}px`;
+/** A letter spacing as CSS writes one: its number and its unit. */
+const spacing = /^(?<amount>[+-]?(?:\d+\.?\d*|\.\d+))(?<unit>rem|em|px)$/iu;
+
+/** A root font size, as browsers start with, for a `rem` of a root whose size cannot be read. */
+const defaultRootPx = 16;
+
+/** The pixels in one of a letter spacing's `unit`: an `em` of `fontSize`, a `rem` of `rootFontSize`. */
+function unitPixels(unit: string | undefined, fontSize: string, rootFontSize: string): number {
+  switch (unit?.toLowerCase() ?? "") {
+    case "em": {
+      return pixels(fontSize, 0);
+    }
+    case "rem": {
+      return pixels(rootFontSize, defaultRootPx);
+    }
+    case "px": {
+      return 1;
+    }
+    default: {
+      return 0;
+    }
+  }
+}
+
+/** A letter spacing as CSS writes one, `-0.006em`, `-0.01rem` or `0.5px`, in pixels of text `fontSize` high, a `rem`
+ * of the page's `rootFontSize`; none for any other, such as `normal`. */
+function trackingOf(letterSpacing: string, fontSize: string, rootFontSize = "16px"): string {
+  const groups = spacing.exec(letterSpacing.trim())?.groups;
+  const amount = Number(groups?.["amount"] ?? 0);
+  return `${String(amount * unitPixels(groups?.["unit"], fontSize, rootFontSize))}px`;
 }
 
 /** A theme of every token, from a value for each, and whether its font has loaded in `fonts`, which starts loading
  * it if not: a canvas never asks for a face until it draws, and a face asked for by the first frame arrives after it.
  * Without `fonts`, the font counts as loaded. */
-function themeOf(value: (name: TokenName) => string, fonts?: FontFaceSet): Theme {
+function themeOf(
+  value: (name: TokenName) => string,
+  fonts?: FontFaceSet,
+  rootFontSize?: string,
+): Theme {
   const tokens = mapValues(specs, (_spec, name) => value(name));
   const font = `${tokens.fontSize} ${tokens.fontFamily}`;
-  const tracking = trackingOf(tokens.letterSpacing, tokens.fontSize);
+  const tracking = trackingOf(tokens.letterSpacing, tokens.fontSize, rootFontSize);
   return { ...tokens, font, fontLoaded: fonts === undefined || loaded(fonts, font), tracking };
 }
 
@@ -74,11 +101,16 @@ function schemeOf(element: Element): ResolvedScheme {
 function readTheme(element: Element): Theme {
   const style = getComputedStyle(element);
   const scheme = schemeOf(element);
-  return themeOf((name) => {
-    const entry = specs[name];
-    const value = style.getPropertyValue(`--_px-${entry.property}`).trim();
-    return value === "" ? plain(entry, scheme) : value;
-  }, element.ownerDocument.fonts);
+  const { documentElement, fonts } = element.ownerDocument;
+  return themeOf(
+    (name) => {
+      const entry = specs[name];
+      const value = style.getPropertyValue(`--_px-${entry.property}`).trim();
+      return value === "" ? plain(entry, scheme) : value;
+    },
+    fonts,
+    getComputedStyle(documentElement).fontSize,
+  );
 }
 
 /** Reads the chart colours in effect for `element`, falling back to its scheme's defaults. */
@@ -142,5 +174,6 @@ export {
   sameChartColors,
   sameGridTheme,
   sameTheme,
+  trackingOf,
 };
 export type { GridTheme, Theme };

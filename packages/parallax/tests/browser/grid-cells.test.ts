@@ -3,6 +3,7 @@
  * wide as the layout sets them, and rows and the header as tall as the theme's tokens. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { describe, expect, test } from "vite-plus/test";
 

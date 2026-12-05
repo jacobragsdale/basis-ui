@@ -1,4 +1,5 @@
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import type { ReactNode } from "react";
 import { describe, expect, onTestFinished, test, vi } from "vite-plus/test";
