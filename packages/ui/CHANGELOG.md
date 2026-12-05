@@ -9,6 +9,25 @@ anything of an app.
 
 ## Unreleased
 
+- Parallax refuses, where it trapped or misread, what no table or layout can mean. A `Decimal128` column whose
+  precision is outside 1 to 38, or whose scale is more than its precision, is refused when it loads. A grouped view
+  with more measures than the column limit, 10,000, is refused whether or not it splits by columns. A layout's
+  `version` must be a whole number no newer than the engine's: `"future"`, `-1`, `null` or 2^32 + 1 are refused, where
+  they read as the current version or as version 1. An exact sum or a chart's volume that reaches the least 128-bit
+  value reads as an overflow, a number axis too fine or too wide for doubles draws no ticks, a weighted mean whose
+  product passes the double range is infinite rather than NaN, and the median of the largest doubles of each sign is
+  their midpoint. What to do: nothing, unless an app sends one of these layouts or tables, which now shows its error.
+- A trading session that opens and closes at midnight, `opens: "00:00", closes: "00:00"`, trades all of its own day,
+  so a Friday's points sit on Friday, where every instant was placed on the next trading day. A session that opens and
+  closes at the same other time, such as 17:00, still opens the evening before. What to do: nothing.
+- A first load given up part way, as an unmount or a newer load of the same name gives one up, tells the views open
+  on it: they show the load's error, where they showed its partial rows as if whole. A column's list of distinct
+  values, as a filter's checklist reads it, holds at most 100,000 values. A layout link that inflates past 256 KB is
+  refused before it is read whole. An Excel export freezes no more columns than a sheet holds, and refuses a group
+  label longer than a cell as it does other text. What to do: nothing.
+- `useView`'s `handle` is `null` while the layout is invalid or its dataset cannot open, and the view opens afresh with
+  the latest layout and windows once the data loads, where it kept the closed handle of its last attempt and its old
+  state. What to do: a component that reads `handle` checks it for `null`, as its type already says.
 - Charts draw and say what they show more exactly. A bar chart or waterfall leaves room for its labels once, so a
   waterfall's bars are taller than before, and a short bar chart's bars keep their length. A scatter's dot at or
   below zero on a log axis is left out rather than drawn at the axis's foot. A chart's model takes the theme's line
