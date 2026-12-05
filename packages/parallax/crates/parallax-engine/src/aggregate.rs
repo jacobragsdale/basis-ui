@@ -442,7 +442,13 @@ fn add_square(sum: &mut ExactSum, x: f64, sign: i64) {
 /// Adds the exact product `x * w` to `sum`.
 fn add_product(sum: &mut ExactSum, x: f64, w: f64, sign: i64) {
     let hi = x * w;
-    let lo = libm::fma(x, w, -hi);
+    // A product past the double range is that infinity, with no rounding error
+    // to add: fma's would be the opposite infinity or NaN, and make the sum NaN.
+    let lo = if hi.is_finite() {
+        libm::fma(x, w, -hi)
+    } else {
+        0.0
+    };
     if sign > 0 {
         sum.add(hi);
         sum.add(lo);
@@ -953,8 +959,12 @@ fn finish_values(
             // give that value rather than inf - inf = NaN.
             if fraction == 0.0 || lo_value == hi_value {
                 MeasureValue::Float(lo_value)
-            } else {
+            } else if (hi_value - lo_value).is_finite() {
                 MeasureValue::Float(lo_value + fraction * (hi_value - lo_value))
+            } else {
+                // Neighbours further apart than the largest double: weigh each
+                // rather than take their difference, which is infinite.
+                MeasureValue::Float(lo_value * (1.0 - fraction) + hi_value * fraction)
             }
         }
         _ => unreachable!("values state for {:?}", measure.aggregate),

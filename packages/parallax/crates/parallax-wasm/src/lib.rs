@@ -1244,6 +1244,47 @@ mod tests {
         );
     }
 
+    /// A stream of one row whose decimal column's schema says `precision` and
+    /// `scale`, which Arrow itself would refuse to build.
+    fn decimal_stream(precision: u8, scale: i8) -> Vec<u8> {
+        let data_type = DataType::Decimal128(precision, scale);
+        let schema = Arc::new(Schema::new(vec![Field::new(
+            "amount",
+            data_type.clone(),
+            true,
+        )]));
+        let amounts =
+            arrow_array::Decimal128Array::from(vec![Some(12_345)]).with_data_type(data_type);
+        let batch = RecordBatch::try_new(Arc::clone(&schema), vec![Arc::new(amounts)]).unwrap();
+        let mut out = Vec::new();
+        let mut writer = arrow_ipc::writer::StreamWriter::try_new(&mut out, &schema).unwrap();
+        writer.write(&batch).unwrap();
+        writer.finish().unwrap();
+        drop(writer);
+        out
+    }
+
+    #[test]
+    fn a_decimal_arrow_does_not_allow_is_refused_rather_than_trapping() {
+        let mut worker = Worker::new();
+        for (precision, scale) in [(0, 0), (39, 2), (10, 12)] {
+            let error = worker
+                .load("amounts", decimal_stream(precision, scale), &load(10))
+                .unwrap_err();
+            assert_eq!(
+                error,
+                format!(
+                    "amounts: column amount has unsupported type Decimal128({precision}, {scale})"
+                )
+            );
+            assert!(worker.catalog.get("amounts").is_none());
+        }
+        assert_eq!(
+            worker.load("amounts", decimal_stream(10, 2), &load(10)),
+            Ok(1)
+        );
+    }
+
     #[test]
     fn the_status_comes_from_the_streams_metadata_unless_the_app_passes_it() {
         let mut worker = Worker::new();
