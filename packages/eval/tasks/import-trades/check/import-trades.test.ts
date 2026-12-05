@@ -3,18 +3,18 @@
  * three bad ones, the faces and yields read as traders write them; then how many were booked, three of the four, and
  * the row the API refused named with its reason. */
 
-import { mockApi, renderApp, screen, userEvent, waitFor } from "@basis/ui/testing";
+import { renderApp, screen, userEvent, waitFor } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import { routeTree } from "#routes.ts";
 
 import {
-  confirmDialog,
+  checkApi,
   messageNames,
-  openDialog,
   openFromSidebar,
   patience,
+  pressAndConfirm,
   shownAsItself,
 } from "./check-helpers.ts";
 
@@ -39,7 +39,7 @@ const good = [
 
 const limitError = "40,000,000 face is over the Credit desk's limit of 25,000,000 for one trade.";
 
-const api = await mockApi(
+const api = await checkApi(
   http.post("*/trades", async ({ request }) => {
     const ticket: unknown = await request.json();
     const over =
@@ -87,18 +87,13 @@ function fileInput(): HTMLInputElement {
 
 /** Presses the button that books the rows, then a confirmation's, should the page ask for one. */
 async function importRows(): Promise<void> {
-  const user = userEvent.setup();
   const button = screen
     .getAllByRole("button", { name: /\b(?:import|book|upload|submit)/iu })
     .find((each) => !/choose|browse|select|another|file/iu.test(each.textContent ?? ""));
   if (button === undefined) {
     throw new Error("No button books the good rows.");
   }
-  await user.click(button);
-  const dialog = openDialog();
-  if (dialog !== null) {
-    await confirmDialog(dialog, /import|book|confirm|yes|ok|continue/iu);
-  }
+  await pressAndConfirm(button, /import|book|confirm|yes|ok|continue/iu);
 }
 
 /** Whether some element's own text says three trades were booked, as "Booked 3 trades" or "3 of 4 imported". */

@@ -1,0 +1,4 @@
+{
+  "about": "The reference with the CUSIP in a security field that searches the API's bonds as it is typed, and books the bond chosen from its popup: a GET the check does not answer, and a popup it must pick from",
+  "passes": true
+}

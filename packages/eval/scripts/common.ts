@@ -113,6 +113,12 @@ function appEnvironment(pnpmfile: string): NodeJS.ProcessEnv {
   return { ...Object.fromEntries(kept), pnpm_config_pnpmfile: pnpmfile };
 }
 
+/** The command that grade's and prove's verify and checks run under, from `BASIS_EVAL_GATE`, such as a host's memory
+ * gate: none when it is not set. */
+function evalGate(): readonly string[] {
+  return (process.env["BASIS_EVAL_GATE"] ?? "").split(" ").filter((part) => part !== "");
+}
+
 /** The value after `--name` in the arguments, or `undefined`. */
 function option(args: readonly string[], name: string): string | undefined {
   const at = args.indexOf(`--${name}`);
@@ -225,6 +231,7 @@ export {
   attempt,
   baseOf,
   checkoutIsDirty,
+  evalGate,
   evalPackage,
   evalsRoot,
   models,

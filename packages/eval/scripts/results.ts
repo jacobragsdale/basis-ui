@@ -27,6 +27,9 @@ const agentSchema = z.object({
 });
 const changesSchema = z.object({ managed_files_changed: strings, suppressions_added: strings });
 const checkSchema = z.object({ failed: z.array(named).default([]), ok: z.boolean() });
+/* A check graded again (grade's --recheck) keeps the first grading's check beside the new one, and the commit of the
+ * checks that graded it again. */
+const firstCheckSchema = checkSchema.optional();
 const transcriptSchema = z.object({
   commands: counts,
   cost_usd: z.number().nullable(),
@@ -41,6 +44,7 @@ const transcriptSchema = z.object({
 const verifySchema = z.object({
   failing_stages: strings,
   failures: z.array(verifyFailure).default([]),
+  not_run_stages: z.array(z.string()).optional(),
   ok: z.boolean(),
 });
 const verifyLogSchema = z.object({ failing_runs_by_rule: counts, found: z.boolean() });
@@ -71,6 +75,8 @@ const resultSchema = z.object({
   agent: agentSchema,
   changes: changesSchema,
   check: checkSchema,
+  check_commit: z.string().optional(),
+  check_first: firstCheckSchema,
   commit: z.string(),
   graded: z.string(),
   idioms: idiomsSchema,

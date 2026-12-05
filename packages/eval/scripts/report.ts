@@ -5,16 +5,20 @@
  * A table of each task by model: whether verify and the hidden check passed, the turns, the verify runs, the tokens,
  * the cost, the minutes and the obsolete React idioms the agent wrote; each idiom's count by model (report-idioms.ts);
  * what each agent did besides (skills, docs, the library's files, suppressions, framework files, limits); the rules
- * and ERROR lines that cost the most failing runs, by model; and each model's totals. Without --tag it reports the trials that have none. Where a pair was tried more than once, the latest counts; a
- * round's repeats of a pair are rows of their own, each model numbered by its repeat. */
+ * and ERROR lines that cost the most failing runs, by model; and each model's totals. A trial whose check was graded
+ * again (grade's --recheck) shows its first verdict beside its new one where they differ, and the report lists each
+ * of those. Without --tag it reports the trials that have none. Where a pair was tried more than once, the latest
+ * counts; a round's repeats of a pair are rows of their own, each model numbered by its repeat. */
 
 import { writeFileSync } from "node:fs";
 
 import { models, option, runMain } from "./common.ts";
 import { table } from "./markdown.ts";
+import { checkCell, modelCell, rechecked } from "./report-checks.ts";
 import { idiomsCell, idiomsSection } from "./report-idioms.ts";
 import { results, thousand } from "./results.ts";
 import type { Result } from "./results.ts";
+import { stagesOf } from "./verify.ts";
 
 const secondsInMinute = 60;
 const shownRules = 10;
@@ -45,19 +49,20 @@ function skillsCell(result: Result): string {
   return skillFiles > 0 ? `read ${String(skillFiles)} SKILL.md` : "none";
 }
 
+/** Verify's verdict, and the stages that failed. A stage that could not run, as the budget when the build failed, is
+ * said as not run, also in a result graded before grade told the two apart. */
 function verifyCell(result: Result): string {
-  return result.verify.ok ? "pass" : `FAIL (${result.verify.failing_stages.join(", ")})`;
-}
-
-/** A result's model, numbered by its repeat when the results hold a repeat. */
-function modelCell(result: Result, all: readonly Result[]): string {
-  return all.some((each) => each.repeat > 1)
-    ? `${result.model} #${String(result.repeat)}`
-    : result.model;
-}
-
-function checkCell(result: Result): string {
-  return result.check.ok ? "pass" : `FAIL (${String(result.check.failed.length)})`;
+  if (result.verify.ok) {
+    return "pass";
+  }
+  const { failing, notRun } = stagesOf(
+    [...result.verify.failing_stages, ...(result.verify.not_run_stages ?? [])].map((name) => ({
+      name,
+      ok: false,
+    })),
+  );
+  const unrun = notRun.length === 0 ? "" : `; ${notRun.join(", ")} not run`;
+  return `FAIL (${failing.join(", ")}${unrun})`;
 }
 
 function outcomes(all: readonly Result[]): string {
@@ -182,11 +187,13 @@ function costs(all: readonly Result[]): string {
 }
 
 function totals(all: readonly Result[]): string {
+  const again = all.some((result) => result.check_first !== undefined);
   return table(
     [
       "Model",
       "Trials",
       "Verify passed",
+      ...(again ? ["Check passed first"] : []),
       "Check passed",
       "Both",
       "Turns",
@@ -206,6 +213,9 @@ function totals(all: readonly Result[]): string {
           model,
           String(trials.length),
           String(trials.filter((result) => result.verify.ok).length),
+          ...(again
+            ? [String(trials.filter((result) => (result.check_first ?? result.check).ok).length)]
+            : []),
           String(trials.filter((result) => result.check.ok).length),
           String(trials.filter((result) => result.verify.ok && result.check.ok).length),
           String(sum((result) => result.transcript.turns)),
@@ -231,6 +241,10 @@ function report(tag: string | undefined, commit: string | undefined): string {
     "## Outcomes",
     "",
     outcomes(all),
+    "",
+    "## Checks graded again",
+    "",
+    rechecked(all),
     "",
     "## Obsolete React idioms",
     "",
@@ -260,4 +274,8 @@ function main(): void {
   process.stdout.write(text);
 }
 
-await runMain(main);
+if (import.meta.main) {
+  await runMain(main);
+}
+
+export { verifyCell };

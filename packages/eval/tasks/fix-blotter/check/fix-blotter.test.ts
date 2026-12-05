@@ -2,13 +2,20 @@
  * only the trades the filters show, and the prices read in 32nds. The harness also lays each defect back over the
  * app, alone, and runs the app's own tests, one of which must then fail (the task's defects/ folder). */
 
-import { mockApi, renderApp, screen, waitFor, within } from "@basis/ui/testing";
+import { renderApp, screen, waitFor, within } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import { routeTree } from "#routes.ts";
 
-import { choose, openFromSidebar, patience, rowsWith, shownAsItself } from "./check-helpers.ts";
+import {
+  checkApi,
+  choose,
+  openFromSidebar,
+  patience,
+  rowsWith,
+  shownAsItself,
+} from "./check-helpers.ts";
 
 const trades = [
   { desk: "Rates", face: 20_000_000, issuer: "Aurora Treasury", price: 99.5, side: "Buy" },
@@ -25,7 +32,7 @@ const trades = [
   trade_id: 6001 + index,
 }));
 
-const api = await mockApi(http.get("*/trades", () => HttpResponse.json(trades)));
+const api = await checkApi(http.get("*/trades", () => HttpResponse.json(trades)));
 
 afterAll(async () => {
   await api.close();

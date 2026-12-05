@@ -3,14 +3,14 @@
  * whatever format the grid shows it. The grid draws on a canvas, so the check reads what it gives screen readers:
  * the grid by its role, the group panel's chips, and the totals row's text. Runs in Chromium, where the engine runs. */
 
-import { mockApi, renderApp, screen, waitFor } from "@basis/ui/testing";
+import { renderApp, screen, waitFor } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import fixture from "../../fixtures/positions.json";
 import { routeTree } from "#routes.ts";
 
-import { openFromSidebar } from "./check-helpers.ts";
+import { checkApi, openFromSidebar } from "./check-helpers.ts";
 
 /** The market value of every position in the fixture. */
 const totalMarketValue = 25_600_984_687.5;
@@ -22,7 +22,7 @@ const stream = Uint8Array.from(atob(fixture.response.body_base64), (character) =
   character.charCodeAt(0),
 );
 
-const api = await mockApi(
+const api = await checkApi(
   http.get("*/positions", () =>
     HttpResponse.arrayBuffer(stream.buffer, {
       headers: { "content-type": "application/vnd.apache.arrow.stream" },

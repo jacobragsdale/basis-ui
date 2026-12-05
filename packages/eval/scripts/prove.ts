@@ -4,20 +4,23 @@
  *
  * For each task it copies the base app as a trial does, runs the check on the app as the agent would find it, which
  * must fail, then lays the task's reference/ over the app, regenerates the client from the openapi.json that leaves,
- * and runs the check again, which must pass. `--verify` also runs `vp run verify` on the reference, which a reference
- * is written to pass. The apps are kept under $BASIS_UI_EVALS/prove/COMMIT/ for reading; a run replaces them.
- * `BASIS_EVAL_GATE` gates the checks as it does grade's. */
+ * and runs the check again, which must pass. Then each of the task's variants (variants.ts) is laid over the reference
+ * in turn, and put back after: the check must pass a variant that is another sound way of doing the task, and fail one
+ * that is wrong work, in the tests the variant names. `--verify` also runs `vp run verify` on the reference and on each
+ * variant the check must pass, which each is written to pass. The apps are kept under $BASIS_UI_EVALS/prove/COMMIT/
+ * for reading; a run replaces them. `BASIS_EVAL_GATE` gates the checks as it does grade's. */
 
 import { cpSync, mkdirSync, rmSync } from "node:fs";
 import path from "node:path";
 
 import { copyApp } from "./app-copy.ts";
-import { runCheck } from "./check.ts";
+import { layOver, runCheck } from "./check.ts";
 import type { CheckResult } from "./check.ts";
 import {
   EvalError,
   appEnvironment,
   attempt,
+  evalGate,
   evalsRoot,
   option,
   readBase,
@@ -27,6 +30,8 @@ import {
   taskIds,
   tasksFolder,
 } from "./common.ts";
+import { variantMiss, variantsOf } from "./variants.ts";
+import type { Variant } from "./variants.ts";
 
 function say(line: string): void {
   process.stdout.write(`${line}\n`);
@@ -61,7 +66,7 @@ interface Proving {
 function freshApp(task: string, commit: string): Proving {
   const base = readBase(commit);
   const env = appEnvironment(base.pnpmfile);
-  const gate = (process.env["BASIS_EVAL_GATE"] ?? "").split(" ").filter((part) => part !== "");
+  const gate = evalGate();
   const folder = path.join(evalsRoot(), "prove", commit, task);
   rmSync(folder, { force: true, recursive: true });
   mkdirSync(folder, { recursive: true });
@@ -88,36 +93,64 @@ function failures(stdout: string): string {
 /** `vp run verify` on the reference, and the lines that say what failed. A first run in a fresh install can fail on
  * its own, as the check's can, when Vite optimizes a dependency a test meets for the first time and reloads it with a
  * second copy of React, so a failure is run once more, and the first run's lines are said with the second's verdict. */
-function verifyReference(proving: Proving): void {
+function verifyReference(proving: Proving, name = "reference"): void {
   const { app, env, gate, task } = proving;
   const verify = (): ReturnType<typeof attempt> =>
     attempt([...gate, "vp", "run", "verify"], { cwd: app, env, quiet: true });
   const first = verify();
   if (first.ok) {
-    say(`${task}, reference verify: passed`);
+    say(`${task}, ${name} verify: passed`);
     return;
   }
   const second = verify();
   const verdict = second.ok ? "passed on its second run" : `failed\n  ${failures(second.stdout)}`;
-  say(`${task}, reference verify: ${verdict}; the first run failed\n  ${failures(first.stdout)}`);
+  say(`${task}, ${name} verify: ${verdict}; the first run failed\n  ${failures(first.stdout)}`);
 }
 
-/** Proves one task's check, and says whether it held both ways. */
+/** Lays a variant over the reference, runs the check, puts the reference back, and says whether the check made of
+ * the variant what it says. */
+function proveVariant(proving: Proving, variant: Variant, verify: boolean): boolean {
+  const name = `variant ${variant.name}`;
+  const putBack = layOver(proving.app, variant.files);
+  try {
+    if (verify && "passes" in variant.spec) {
+      verifyReference(proving, name);
+    }
+    const miss = variantMiss(variant.spec, checkAs(proving, name.replace(" ", "-")));
+    say(
+      `${proving.task}, ${name} (${variant.spec.about}): ${miss === undefined ? "as it says" : `ERROR ${miss}`}`,
+    );
+    return miss === undefined;
+  } finally {
+    putBack();
+  }
+}
+
+/** Lays the task's reference over the app, regenerates the client from the document it leaves, verifies it if asked,
+ * and runs the check. */
+function proveReference(proving: Proving, verify: boolean): CheckResult {
+  cpSync(path.join(tasksFolder, proving.task, "reference"), proving.app, { recursive: true });
+  run(["vp", "run", "client-pull"], { cwd: proving.app, env: proving.env, quiet: true });
+  if (verify) {
+    verifyReference(proving);
+  }
+  return checkAs(proving, "reference");
+}
+
+/** Proves one task's check, and says whether it held both ways, and on each variant. */
 function proveTask(
   task: string,
   options: { readonly commit: string; readonly verify: boolean },
 ): boolean {
   const proving = freshApp(task, options.commit);
   const untouched = checkAs(proving, "untouched");
-  cpSync(path.join(tasksFolder, task, "reference"), proving.app, { recursive: true });
-  run(["vp", "run", "client-pull"], { cwd: proving.app, env: proving.env, quiet: true });
-  if (options.verify) {
-    verifyReference(proving);
-  }
-  const reference = checkAs(proving, "reference");
-  const held = !untouched.ok && reference.ok;
+  const reference = proveReference(proving, options.verify);
+  const variants = variantsOf(task).filter(
+    (variant) => !proveVariant(proving, variant, options.verify),
+  );
+  const held = !untouched.ok && reference.ok && variants.length === 0;
   say(
-    `${task}: ${held ? "the check holds both ways" : "ERROR the check does not hold both ways"}\n`,
+    `${task}: ${held ? "the check holds both ways, and on each variant" : "ERROR the check does not hold both ways, or on each variant"}\n`,
   );
   return held;
 }
@@ -129,7 +162,7 @@ function main(): void {
   const failed = tasksOf(args).filter((task) => !proveTask(task, { commit, verify }));
   if (failed.length > 0) {
     throw new EvalError(
-      `ERROR the checks of ${failed.join(", ")} do not hold both ways: read the lines above.`,
+      `ERROR the checks of ${failed.join(", ")} do not hold both ways, or on each variant: read the lines above.`,
     );
   }
 }

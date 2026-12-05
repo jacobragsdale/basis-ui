@@ -1194,7 +1194,28 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
     type does not require a weighted mean's weight or a percentile's fraction, since the pivot's measure menu passes
     through a weighted mean with no weight; and charts still draw their labels without the letter spacing,
     as no DOM column sits beside them.
-21. **9.22 Lint an agent can act on.** In round 2's 72 agent trials, lint failed 77 of the 86 failing `vp run verify`
+21. **9.21 Checks that pass every right answer.** Round 2's 72 agent trials failed ten hidden checks, and most of
+    those failures were the checks'. `amend-trade` wanted its own mock's sentence for the 409; it now wants an alert,
+    a status, a dialog or a live region that says the trade changed since it was opened, in the API's words or the
+    app's, then the latest version loaded and sent. Every check answers a `GET` it does not test from the app's
+    fixtures, then orval's generated handlers, where a 501 failed a page that read the desks or searched the bonds.
+    `book-trade` picks the bond a CUSIP search offers, and a check presses a form's save once when the form is in a
+    dialog, where it took that dialog for a confirmation. `desk-risk` reads the DOM's tables before parallax's canvas
+    grids and each grid for at most 15 seconds, and reaches a canvas cell's drill by pressing points until that cell
+    takes the focus, then double-clicking there. `api-v2` accepts a prefetch of the next page, as its README now says,
+    and rejects a page that asks for more. Each task may hold `variants/`, the reference changed one way, each to
+    pass or to fail a named test; `prove` runs the check on every one, and eight prove the changes, among them a
+    Pivot with its own drill. `grade --recheck --tag` grades a round's trials again with the checkout's checks, never
+    rerunning an agent, and records the checks' commit and the first verdict, which the report shows beside the new.
+    The report counts only ERROR lines of commands that check the app, not `vp run docs`' examples, and calls a
+    budget the failed build left unweighed not run. Built on 2026-12-05. Not yet: a Pivot whose layout names `titles`
+    drills to no rows at the base the round ran on, since the drill's layout keeps the titles of the measures it
+    drops, and `drillLayout` on main keeps them too; a check still finds a canvas cell's point by pressing, about 20
+    seconds a grid, as parallax says no cell's place; `amend-trade` rejects a 409 told in words its pattern lacks,
+    such as "Your copy is behind"; `prove --verify` prints a passing variant's failed verify but still counts the
+    variant as holding, as it does the reference's; and round 2 has not been graded again with these checks: run
+    `grade --recheck --tag round2`, then `report --tag round2`.
+22. **9.22 Lint an agent can act on.** In round 2's 72 agent trials, lint failed 77 of the 86 failing `vp run verify`
     runs of the six harder tasks. A browser test is named `*.browser.test.ts`, and `.tsx` only when it holds JSX, in
     the README, the show-data skill, the app's `AGENTS.md` block, `fixtureBody`'s and the browser API's `ERROR` lines;
     the lint, which refused a `*.browser.test.tsx` with no JSX in all 12 parallax trials, accepts that name, and still
@@ -1213,7 +1234,7 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
     prints Oxlint's own help, as only `verify` rewrites it; a test's helper in a file that is not `*.test.ts` keeps
     `max-statements`, since the preset tells a test by its name alone; and the stock rules met once or twice keep
     Oxlint's help, a web page where it has none.
-22. **9.23 When the API says no.** From the second round of 72 agent trials, where five of six amend-trade agents
+23. **9.23 When the API says no.** From the second round of 72 agent trials, where five of six amend-trade agents
     left `ErrorAlert` for an alert of their own to offer "Load the latest version" on a 409, four of them dropping the
     API's words, and import and cancel agents wrote the same helpers by hand. `ErrorAlert` takes `action`, `{ label,
     onClick }`, in place of "Try again", under the API's title and detail as it wrote them, its props taking
@@ -1234,7 +1255,7 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
     status constants (`describe-error.ts`, `query-client.ts`) are not yet `httpStatus`'s; `StatCard` and
     `MetricStrip` show a whole number with two decimals, as before; and the security paste still fails whole when one
     of its searches fails, as it did, rather than naming that identifier among its problems.
-23. **9.24 Pages from the server.** All six api-v2 trials built paging over the API by hand, in 5 to 16 calls each:
+24. **9.24 Pages from the server.** All six api-v2 trials built paging over the API by hand, in 5 to 16 calls each:
     two kept the page in `useState`, out of the address, one fetched the next page in a `useEffect`, one restyled
     `PaginationPrevious` with `opacity-50` for want of a disabled state. `DataTable` takes `serverPages`, the API's
     page from 1, its size, its `total`, `onPageChange`, and optionally `stale` and `onPrefetch`: its status line
@@ -1261,7 +1282,7 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
     off); the selection holds only the page's rows; the multiple choice's Combobox, the next largest part of a bar,
     still loads with every bar; and api-v2's check rejects a page that fetches the next page on rendering, which
     `onPrefetch` does not, but nobody has run it on the README's page.
-24. **9.25 What a test needs to know.** From the round-two agent trials, where 46 trials made 174 reads of the
+25. **9.25 What a test needs to know.** From the round-two agent trials, where 46 trials made 174 reads of the
     library's built files and 52 of them followed a `vp run docs` of the same name, which answered the name but not
     the shape. A class now prints its properties, how it is made and its methods: `vp run docs ApiError` gives
     `status`, `problem` and the `Problem` it holds, whose fields a loose Zod object and one schema extending another
@@ -1285,7 +1306,7 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
     runs in happy-dom, so a name that only a real browser computes differently would pass it; a canvas cell is reached
     by a point read from the picture, not by its row and column; and `fixtures show` reads no Arrow body larger than
     memory holds, nor a record's body in `.fixtures/` that a newer `openapi.json` has left behind any differently.
-25. **9.26 Scaffolds for an edit, and a drill a test can find.** Round 2 of the agent trials rewrote by hand what the
+26. **9.26 Scaffolds for an edit, and a drill a test can find.** Round 2 of the agent trials rewrote by hand what the
     scaffolds wrote in five places, and met two things in `@basis/parallax`, each with a test that fails without its
     change. `vp run new form` for a PATCH or a PUT at a path with a parameter wrote a form for a new record: it now
     opens on the record, read with the GET at the same path, else the one that answers the same schema with the same

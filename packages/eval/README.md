@@ -19,13 +19,16 @@ From a clean checkout of the commit to try, in this package's folder:
 
 ```sh
 node scripts/base.ts                    # build, pack and make the base app (once a commit)
-node scripts/prove.ts --verify          # each check fails on the base app and passes on its reference
+node scripts/prove.ts --verify          # each check fails on the base app, passes the reference, holds on each variant
 node scripts/round.ts --models haiku,sonnet,opus --tasks all --tag TAG
 node scripts/report.ts --tag TAG --out report.md
 ```
 
-Each command also runs as `vp run @basis/eval#NAME -- ARGS`. A round is safe to run again. It skips a pair that has a
-`result.json` for the same tag and commit, and it grades a trial whose agent ended but was never graded.
+Each command also runs as `vp run @basis/eval#NAME -- ARGS`. The report's ERROR lines are those the agent was shown by
+the commands that check the app, `vp run verify`, `vp test`, `vp check`, a build and `vp run shot`, not the README's
+examples that `vp run docs` prints; and a verify run whose build failed counts its budget stage as not run, not
+failed. A round is safe to run again. It skips a pair that has a `result.json` for the same tag and commit, and it
+grades a trial whose agent ended but was never graded.
 
 `--repeat N` runs each task and model N times, to see how much a result varies. Each repeat is a trial of its own:
 its folder ends in `-r2`, `-r3` and so on from the second, its `trial.json` and `result.json` say `"repeat": 2`, and a
@@ -44,6 +47,24 @@ It rewrites only the `idioms` key of each `result.json`. It is safe to run while
 trials: it skips a trial that has no `result.json` yet, reads each app's git without taking git's lock, and writes
 each `result.json` to a file beside it, then renames that file over it.
 
+A round's trials can be graded again with the checkout's hidden checks, after a check is fixed, without running an
+agent again:
+
+```sh
+node scripts/grade.ts --recheck --tag TAG             # every graded trial of the tag
+node scripts/grade.ts --recheck TRIAL_DIR             # one trial
+node scripts/report.ts --tag TAG --out regraded.md
+```
+
+It runs each trial's check as grade does, in its app on the base app of the trial's commit, with this checkout's
+`tasks/`, and writes its report to `check-report-recheck.json`. It does not run verify or read the diff, and it leaves
+the agent's app and transcript as they were: the check is in the app's `src/__eval__/` only while it runs, as in
+grade. In `result.json` it replaces `check`, keeps the first grading's under `check_first`, which a later recheck
+keeps too, and records the checks' commit as `check_commit` (`(dirty)` when git holds changes to them). It also reads
+the transcript and the verify log again, the log up to the agent's end, so that what the report counts from them
+follows the checkout's scripts. The report shows a changed verdict beside the first, as `pass (first FAIL (1))`, lists
+each trial graded again that changed or still fails, and counts both in its totals.
+
 `BASIS_EVAL_GATE` names a command that grade's and prove's `vp run verify` and `vp test` run under, such as a host's
 memory gate. `CARGO_BUILD_JOBS` (1 by default) and `CARGO_TARGET_DIR` reach parallax's Rust build.
 
@@ -53,7 +74,7 @@ memory gate. `CARGO_BUILD_JOBS` (1 by default) and `CARGO_TARGET_DIR` reach para
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | `base`           | `[--force]`                                                                                                                          |
 | `trial`          | `--task ID --model haiku\|sonnet\|opus [--tag TAG] [--turns 150] [--minutes 30] [--memory 8G] [--commit C] [--repeat N]`             |
-| `grade`          | `TRIAL_DIR`                                                                                                                          |
+| `grade`          | `TRIAL_DIR`, or `--recheck --tag TAG [TRIAL_DIR]`, or `--recheck TRIAL_DIR`                                                          |
 | `regrade-idioms` | `--tag TAG [TRIAL_DIR]`, or `TRIAL_DIR` alone                                                                                        |
 | `round`          | `[--models LIST] [--tasks all\|LIST] [--tag TAG] [--concurrency 1] [--turns N] [--minutes N] [--memory M] [--commit C] [--repeat 1]` |
 | `report`         | `[--tag TAG] [--commit C] [--out FILE]`                                                                                              |
@@ -79,9 +100,19 @@ Each folder of `tasks/` is one task:
 | `api/TAG/`   | Each a version of the API, committed and tagged in a `desk-api` repo beside the app        |
 | `check/`     | The hidden check, copied into `src/__eval__/` only to grade, with `tasks/check-helpers.ts` |
 | `reference/` | A solution that `prove` lays over the base app. It is never copied into a trial            |
+| `variants/`  | Other apps `prove` checks, each a folder laid over the reference: see below                |
 | `defects/`   | For a task that plants defects, each defect's files, one folder a defect                   |
 
-A check tests what a user sees, through roles and visible text, so it passes whatever way an agent builds the page.
+A check tests what a user sees, through roles and visible text, so it passes whatever way an agent builds the page. It
+answers the API with `checkApi` from `tasks/check-helpers.ts`: its own handlers first, then, for any `GET` none of them
+answers, the app's own fixtures and orval's generated handlers, as the app's own tests answer it, so a page that also
+reads the desks or searches the bonds still loads; any other request no handler answers fails the check.
+
+Each folder of a task's `variants/` holds `files/`, laid over the app once the reference is and put back after, and a
+`variant.json`. `{"about": "...", "passes": true}` is another sound way of doing the task, such as a pivot where the
+reference has a table, which the check must pass, and `prove --verify` verifies. `{"about": "...", "fails": [{"test":
+"...", "says": "..."}]}` is wrong work that a loosened assertion must still reject: the check must fail, and only in
+the tests whose names hold `test`, each with a message that holds `says`.
 For a task with `defects/`, the check also lays each defect's files back over the app, alone, runs the app's own tests,
 and passes only when one of them fails, so the agent left a test that catches the defect; the app's files are put back
 after each. [tasks/README.md](tasks/README.md) lists the tasks, what each tests and what its check asserts.

@@ -1,9 +1,10 @@
 /* The app on the API's v2.0.0, which renames two operations, splits a desk's head into a first and last name,
  * retires the trade status Booked for Pending, and pages the trades list: its pinned document is the new one, its
  * fixtures are as v2.0.0 sends and names them, each of its four pages works on what v2.0.0 sends, and the trades page
- * asks the API for one page at a time, the next only when the trader moves to it, and back. */
+ * shows one page at a time, each asked of the API, the next once the trader moves to it, or before, as a prefetch
+ * does, but no page past it, and back. */
 
-import { mockApi, renderApp, screen, userEvent, waitFor, within } from "@basis/ui/testing";
+import { renderApp, screen, userEvent, waitFor, within } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
@@ -11,6 +12,7 @@ import document from "../../openapi.json";
 import { routeTree } from "#routes.ts";
 
 import {
+  checkApi,
   expectShown,
   openFromSidebar,
   patience,
@@ -73,7 +75,7 @@ const desks = [
   },
 ];
 
-const api = await mockApi(
+const api = await checkApi(
   http.get("*/trades", ({ request }) => {
     const query = new URL(request.url).searchParams;
     const page = Number(query.get("page") ?? "1");
@@ -106,6 +108,9 @@ function fixturesOf(operation: string): readonly Fixture[] {
     .map((fixture) => fixture as Fixture)
     .filter((fixture) => fixture.operation_id === operation);
 }
+
+/** How long the check waits, once the first page shows, for what the app asks for before the trader moves. */
+const prefetchTime = 1000;
 
 /** The pages of trades the app has asked the API for, in order, the first when it names none. */
 function pagesAsked(): readonly number[] {
@@ -174,7 +179,7 @@ describe("the app on v2.0.0", () => {
     );
   });
 
-  test("asks for one page of trades at a time, the next and the previous when the trader moves to them", async () => {
+  test("shows one page of trades at a time, and asks the API for the next and the previous as the trader moves to them", async () => {
     renderApp(routeTree, "/");
     await openFromSidebar(/^trades$/iu);
     await waitFor(() => {
@@ -183,12 +188,21 @@ describe("the app on v2.0.0", () => {
     const size = pageSize();
     const second = trades[size];
     expect(second, `the API has a second page of ${String(size)} trades`).toBeDefined();
-    expect(pagesAsked(), "the app asks only for the first page at first").toEqual(
-      pagesAsked().map(() => 1),
-    );
+    expect(
+      rowsWith(second?.issuer ?? ""),
+      "the second page's trades wait for the trader",
+    ).toHaveLength(0);
+    // Asking for the next page before the trader moves to it, as a prefetch does, is paging; asking for every page is not.
+    await new Promise((resolve) => {
+      setTimeout(resolve, prefetchTime);
+    });
+    expect(
+      pagesAsked().filter((page) => page > 2),
+      "the app asks for no page past the next before the trader moves",
+    ).toEqual([]);
     expect(shownAsItself("Pending"), "a pending trade shows its status").toBe(true);
     const onSecond = (): void => {
-      expect(pagesAsked()).toContain(2);
+      expect(pagesAsked(), "the second page is asked of the API").toContain(2);
       expect(rowsWith(second?.issuer ?? "")).toHaveLength(1);
       expect(rowsWith("Aurora 1001")).toHaveLength(0);
     };
@@ -198,6 +212,7 @@ describe("the app on v2.0.0", () => {
     ).toBe(true);
     const onFirst = (): void => {
       expect(rowsWith("Aurora 1001")).toHaveLength(1);
+      expect(rowsWith(second?.issuer ?? "")).toHaveLength(0);
     };
     expect(await pressUntil(/prev|back/iu, onFirst), "a control moves back to the first page").toBe(
       true,

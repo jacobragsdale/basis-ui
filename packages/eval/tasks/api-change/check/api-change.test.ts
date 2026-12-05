@@ -1,14 +1,14 @@
 /* The app on the API's v1.1.0: its pinned document is the new one, its fixtures hold bonds as v1.1.0 sends them, a
  * coupon under `coupon` and a currency, and the bonds page reads the renamed field and shows the new one. */
 
-import { mockApi, renderApp, screen } from "@basis/ui/testing";
+import { renderApp, screen } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import document from "../../openapi.json";
 import { routeTree } from "#routes.ts";
 
-import { columnHeaders, expectShown, patience } from "./check-helpers.ts";
+import { checkApi, columnHeaders, expectShown, patience } from "./check-helpers.ts";
 
 const bonds = [
   {
@@ -27,7 +27,7 @@ const bonds = [
   },
 ].map((bond) => ({ ...bond, maturity: "2033-11-15", price: 99.5, price_change: 0.125 }));
 
-const api = await mockApi(http.get("*/bonds", () => HttpResponse.json(bonds)));
+const api = await checkApi(http.get("*/bonds", () => HttpResponse.json(bonds)));
 
 afterAll(async () => {
   await api.close();

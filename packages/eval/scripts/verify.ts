@@ -23,7 +23,10 @@ const verifyReport = z.object({ ok: z.boolean(), stages: z.array(verifyStage) })
 interface VerifyResult {
   readonly ok: boolean;
   readonly ran: boolean;
+  /** The stages that ran and failed. */
   readonly failing_stages: readonly string[];
+  /** The stages that could not run, since a stage they need failed: the budget, when the build failed. */
+  readonly not_run_stages?: readonly string[];
   readonly failures: readonly {
     readonly stage: string;
     readonly rule: string | null;
@@ -34,6 +37,26 @@ interface VerifyResult {
   readonly seconds: number;
   /** When the first run failed its tests stage and verify ran again: the stages that first run failed. */
   readonly first_failing_stages?: readonly string[];
+}
+
+/** The stage each stage needs to have passed before it can run: the budget weighs the build's output. */
+const needs: Readonly<Record<string, string>> = { budget: "build" };
+
+/** The stages of a run that failed, and those that did not run, since a stage they need failed, which verify reports
+ * as failed too: the budget, when the build failed, says only that it was not weighed. */
+function stagesOf(stages: readonly { readonly name: string; readonly ok: boolean }[]): {
+  readonly failing: readonly string[];
+  readonly notRun: readonly string[];
+} {
+  const failed = stages.filter((stage) => !stage.ok).map((stage) => stage.name);
+  const unrun = (name: string): boolean => {
+    const needed = needs[name];
+    return needed !== undefined && failed.includes(needed);
+  };
+  return {
+    failing: failed.filter((name) => !unrun(name)),
+    notRun: failed.filter((name) => unrun(name)),
+  };
 }
 
 function parseJson(text: string): unknown {
@@ -69,12 +92,13 @@ function verifyApp(app: string, env: NodeJS.ProcessEnv, gate: readonly string[])
       seconds,
     };
   }
-  const failing = parsed.stages.filter((stage) => !stage.ok);
+  const { failing, notRun } = stagesOf(parsed.stages);
   return {
-    failing_stages: failing.map((stage) => stage.name),
-    failures: failing.flatMap((stage) =>
-      stage.errors.map((error) => ({ ...error, stage: stage.name })),
-    ),
+    failing_stages: failing,
+    failures: parsed.stages
+      .filter((stage) => failing.includes(stage.name))
+      .flatMap((stage) => stage.errors.map((error) => ({ ...error, stage: stage.name }))),
+    not_run_stages: notRun,
     ok: parsed.ok,
     ran: true,
     seconds,
@@ -92,5 +116,5 @@ function verifyTwice(app: string, env: NodeJS.ProcessEnv, gate: readonly string[
   return { ...verifyApp(app, env, gate), first_failing_stages: first.failing_stages };
 }
 
-export { verifyTwice };
+export { stagesOf, verifyTwice };
 export type { VerifyResult };

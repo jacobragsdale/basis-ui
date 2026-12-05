@@ -1,13 +1,13 @@
 /* The bonds page, changed: a Sector column and a filter by sector that narrows the rows, and a Change column whose
  * gains and losses read as such, each with its sign, where a plain number would show a gain unsigned. */
 
-import { mockApi, renderApp, screen } from "@basis/ui/testing";
+import { renderApp, screen } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import { routeTree } from "#routes.ts";
 
-import { choose, columnHeaders, patience, shownAsItself } from "./check-helpers.ts";
+import { checkApi, choose, columnHeaders, patience, shownAsItself } from "./check-helpers.ts";
 
 const bonds = [
   { cusip: "91282CJL6", issuer: "Aurora Treasury", price_change: -0.25, sector: "Treasury" },
@@ -17,7 +17,7 @@ const bonds = [
   { cusip: "64971XQM3", issuer: "New York City", price_change: 0.5, sector: "Municipal" },
 ].map((bond) => ({ ...bond, coupon_rate: 0.04, maturity: "2033-11-15", price: 99.5 }));
 
-const api = await mockApi(http.get("*/bonds", () => HttpResponse.json(bonds)));
+const api = await checkApi(http.get("*/bonds", () => HttpResponse.json(bonds)));
 
 afterAll(async () => {
   await api.close();

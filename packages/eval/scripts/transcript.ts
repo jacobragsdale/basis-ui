@@ -10,7 +10,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { z } from "zod";
 
 import { distinct, errorsShown, tally, verifyRunsShown } from "./shown.ts";
-import type { ErrorShown, VerifyRunsShown } from "./shown.ts";
+import type { ErrorShown, ToolOutput, VerifyRunsShown } from "./shown.ts";
 
 const toolUse = z.object({
   id: z.string(),
@@ -18,7 +18,11 @@ const toolUse = z.object({
   name: z.string(),
   type: z.literal("tool_use"),
 });
-const toolResult = z.object({ content: z.unknown(), type: z.literal("tool_result") });
+const toolResult = z.object({
+  content: z.unknown(),
+  tool_use_id: z.string().optional(),
+  type: z.literal("tool_result"),
+});
 const textBlocks = z.array(z.object({ text: z.string().optional() }));
 const usageSchema = z.object({
   cache_creation_input_tokens: z.number().optional(),
@@ -139,7 +143,8 @@ function written(use: ToolUse): string {
 /** What the transcript's lines hold: each tool call and result, each message's usage, the init and the result. */
 interface Gathered {
   readonly uses: readonly ToolUse[];
-  readonly results: readonly string[];
+  /** Each tool's result, with the shell command that printed it. */
+  readonly results: readonly ToolOutput[];
   readonly usage: readonly Usage[];
   readonly result: z.output<typeof resultLine> | undefined;
   readonly init: z.output<typeof initLine> | undefined;
@@ -163,7 +168,11 @@ function gather(all: readonly unknown[]): Gathered {
     result: all.flatMap((line) => resultLine.safeParse(line).data ?? []).at(-1),
     results: blocks
       .flatMap((block) => toolResult.safeParse(block).data ?? [])
-      .map((block) => resultText(block.content)),
+      .map((block) => {
+        const use = block.tool_use_id === undefined ? undefined : uses.get(block.tool_use_id);
+        const command = use?.name === "Bash" ? text(use.input["command"]) : null;
+        return { command, text: resultText(block.content) };
+      }),
     usage: [...usage.values()],
     uses: [...uses.values()],
   };

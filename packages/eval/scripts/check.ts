@@ -125,22 +125,37 @@ function restore(kept: readonly { readonly file: string; readonly held: Buffer |
   }
 }
 
-/** Runs the app's own tests with the defect in `folder` laid over its files, then puts them back as they were.
- * Whether a test failed, as one written to catch the defect does; a run that cannot load the defect fails too. */
-function testsCatch(options: CheckRun, defect: string, folder: string): boolean {
+/** Lays the files under `folder` over `app`'s, and returns what puts them back as they were, removing those the app
+ * did not have. */
+function layOver(app: string, folder: string): () => void {
   const files = filesUnder(folder);
   const kept = files.map((file) => {
-    const inApp = path.join(options.app, file);
+    const inApp = path.join(app, file);
     return { file: inApp, held: existsSync(inApp) ? readFileSync(inApp) : null };
   });
   try {
     for (const file of files) {
-      cpSync(path.join(folder, file), path.join(options.app, file));
+      mkdirSync(path.dirname(path.join(app, file)), { recursive: true });
+      cpSync(path.join(folder, file), path.join(app, file));
     }
+  } catch (error) {
+    restore(kept);
+    throw error;
+  }
+  return () => {
+    restore(kept);
+  };
+}
+
+/** Runs the app's own tests with the defect in `folder` laid over its files, then puts them back as they were.
+ * Whether a test failed, as one written to catch the defect does; a run that cannot load the defect fails too. */
+function testsCatch(options: CheckRun, defect: string, folder: string): boolean {
+  const putBack = layOver(options.app, folder);
+  try {
     const reportFile = options.reportFile.replace(/\.json$/u, `-${defect}.json`);
     return !runOnce({ ...options, reportFile }, []).ok;
   } finally {
-    restore(kept);
+    putBack();
   }
 }
 
@@ -186,5 +201,5 @@ function runCheck(options: CheckRun): CheckResult {
   return withDefects(options, result);
 }
 
-export { checkFolder, runCheck };
+export { checkFolder, layOver, runCheck };
 export type { CheckResult };

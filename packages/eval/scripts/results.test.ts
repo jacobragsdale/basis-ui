@@ -1,10 +1,13 @@
 /* A report reads a result.json graded before idioms were counted, and one whose idioms do not read, as a trial
- * with no idioms, which it shows as a dash, rather than leaving the trial out; and one graded before rounds repeated
- * a pair as its first repeat (scripts/results.ts). */
+ * with no idioms, which it shows as a dash, rather than leaving the trial out; one graded before rounds repeated a
+ * pair as its first repeat (scripts/results.ts); a budget the build left unweighed as not run; and a check graded
+ * again with its first verdict beside it. */
 
 import { describe, expect, test } from "vite-plus/test";
 
+import { checkCell } from "./report-checks.ts";
 import { idiomsCell } from "./report-idioms.ts";
+import { verifyCell } from "./report.ts";
 import { resultSchema } from "./results.ts";
 
 const tokens = { cache_creation: 0, cache_read: 0, input: 0, output: 0 };
@@ -74,5 +77,28 @@ describe("a result's repeat", () => {
 
   test("is the one grade read from the trial", () => {
     expect(resultSchema.parse({ ...older, repeat: 2 }).repeat).toBe(2);
+  });
+});
+
+describe("a result's cells", () => {
+  test("say a budget the build left unweighed is not run, in a result graded before grade told them apart", () => {
+    const failed = { failing_stages: ["lint", "build", "budget"], ok: false };
+    expect(verifyCell(resultSchema.parse({ ...older, verify: failed }))).toBe(
+      "FAIL (lint, build; budget not run)",
+    );
+    const now = { failing_stages: ["build"], not_run_stages: ["budget"], ok: false };
+    expect(verifyCell(resultSchema.parse({ ...older, verify: now }))).toBe(
+      "FAIL (build; budget not run)",
+    );
+    const over = { failing_stages: ["budget"], ok: false };
+    expect(verifyCell(resultSchema.parse({ ...older, verify: over }))).toBe("FAIL (budget)");
+  });
+
+  test("show a check graded again with the first verdict beside the new one where they differ", () => {
+    const first = { failed: [{ name: "importing trades" }], ok: false };
+    const again = resultSchema.parse({ ...older, check_first: first });
+    expect(checkCell(again)).toBe("pass (first FAIL (1))");
+    expect(checkCell(resultSchema.parse({ ...older, check_first: older.check }))).toBe("pass");
+    expect(checkCell(resultSchema.parse(older))).toBe("pass");
   });
 });

@@ -3,13 +3,14 @@
  * a settled one, kept, with a message that names it and gives the API's reason. The API's reason does not name the
  * trade, so the page must. */
 
-import { mockApi, renderApp, screen, userEvent, waitFor, within } from "@basis/ui/testing";
+import { renderApp, screen, userEvent, waitFor, within } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, afterEach, describe, expect, test } from "vite-plus/test";
 
 import { routeTree } from "#routes.ts";
 
 import {
+  checkApi,
   confirmDialog,
   messageNames,
   openDialog,
@@ -36,7 +37,7 @@ const trades = [
 const refusal = "It settled on 2026-12-03, and a settled trade cannot be cancelled.";
 const cancelled = new Set<number>();
 
-const api = await mockApi(
+const api = await checkApi(
   http.get("*/trades", () =>
     HttpResponse.json(trades.filter((trade) => !cancelled.has(trade.trade_id))),
   ),

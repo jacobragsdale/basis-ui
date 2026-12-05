@@ -2,13 +2,13 @@
  * read them: the coupon 4.125%, the price 99-16+ in 32nds, the par outstanding $42,000,000,000 and the maturity
  * 2033-11-15, each a value of its own on the page. */
 
-import { mockApi, renderApp, screen, userEvent, waitFor } from "@basis/ui/testing";
+import { renderApp, screen, userEvent, waitFor } from "@basis/ui/testing";
 import { http, HttpResponse } from "msw";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 
 import { routeTree } from "#routes.ts";
 
-import { expectShown, patience, shownAsItself } from "./check-helpers.ts";
+import { checkApi, expectShown, patience, shownAsItself } from "./check-helpers.ts";
 
 const bond = {
   coupon_rate: 0.04125,
@@ -34,7 +34,7 @@ const summary = {
   sector: "Treasury",
 };
 
-const api = await mockApi(
+const api = await checkApi(
   http.get("*/bonds/:cusip", ({ params }) =>
     params["cusip"] === bond.cusip
       ? HttpResponse.json(bond)
