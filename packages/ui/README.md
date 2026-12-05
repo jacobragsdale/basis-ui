@@ -766,7 +766,8 @@ Node DOM (`BASIS_TEST_DOM=node`), `checkRoutes` cannot read one, and its route f
 `vp run fixtures show NAME` prints what a fixture's body holds, so a page's test asserts what the data says without a
 script to decode it: its columns and their types, its row count and its first five rows, of an Arrow body, from
 `body_base64` or `body_file`, or a JSON list, or the one list a page of results holds, as `{"data": [...]}`; any other
-body is printed as JSON. NAME is the file in `fixtures/`, with or without `.json`, or the operation's id. `--sum
+body is printed as JSON. NAME is the file in `fixtures/`, with or without `.json`, or the operation's id, which names
+its fixture in `fixtures/` before a record of it in `.fixtures/`. `--sum
 COLUMN --by COLUMN[,COLUMN]` adds a column for each group, exactly, largest first, with the rows in each and the total;
 `--distinct COLUMN` lists a column's values with how many rows hold each, or with `--by` each group's; `--rows N`
 shows more of the first rows, or none.
