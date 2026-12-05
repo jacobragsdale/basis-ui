@@ -4163,6 +4163,34 @@ mod tests {
     }
 
     #[test]
+    fn a_tables_bytes_count_the_orders_and_filters_it_keeps_for_views() {
+        let mut table = Table::new(&day(0).schema(), TableOptions::default()).unwrap();
+        table.load(&[day(0)]).unwrap();
+        let bare = table.heap_bytes();
+        let config = ViewConfig {
+            sort: vec![Sort {
+                column: "price".into(),
+                descending: true,
+            }],
+            filters: vec![Filter::new(
+                "price",
+                crate::FilterOp::Gt(Scalar::Float64(2.0)),
+            )],
+            ..ViewConfig::default()
+        };
+        View::new(&table, config).unwrap();
+        // Ten slots sorted, of four bytes each, and a word of the filter's bits.
+        assert!(
+            table.heap_bytes() >= bare + 10 * 4 + 8,
+            "{}",
+            table.heap_bytes()
+        );
+        // A load forgets them.
+        table.load(&[day(1)]).unwrap();
+        assert_eq!(table.heap_bytes(), bare);
+    }
+
+    #[test]
     fn column_keys_no_row_has_are_forgotten_as_loads_bring_new_ones() {
         let mut table = Table::new(
             &day(0).schema(),
