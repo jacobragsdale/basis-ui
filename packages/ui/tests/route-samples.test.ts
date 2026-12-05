@@ -49,6 +49,38 @@ describe("the pages checkRoutes opens", () => {
     ]);
   });
 
+  test("failing a GET, opens it at a fixture of another method answered with a 2xx, as a form's own", () => {
+    const sent = (path: string, status: number): Record<string, unknown> => ({
+      ...fixture(path, status),
+      operation_id: "book_trade",
+      request: { method: "POST", path },
+    });
+    const forms = loadFixtureFiles("fixture", {
+      "fixtures/book-trade-7.json": sent("/desks/7/trades", 201),
+      "fixtures/book-trade-9-refused.json": sent("/desks/9/trades", 422),
+      "fixtures/desk-3.json": fixture("/desks/3", 200),
+    }).fixtures;
+    const parameters = {
+      "fixtures/book-trade-7.json": { deskId: "7" },
+      "fixtures/book-trade-9-refused.json": { deskId: "9" },
+      "fixtures/desk-3.json": { deskId: "3" },
+    };
+    const route = ["/book-trade/$deskId"];
+    // The GET's, though its file comes last.
+    expect(routeSamples(route, { fixtures: forms, parameters })).toStrictEqual([
+      { from: "fixtures/desk-3.json", path: "/book-trade/3", route: "/book-trade/$deskId" },
+    ]);
+    // With no GET, the POST answered with a 201, past the one refused with a 422.
+    const sends = forms.filter(({ file }) => file !== "fixtures/desk-3.json").toReversed();
+    expect(sends.map(({ file }) => file)).toStrictEqual([
+      "fixtures/book-trade-9-refused.json",
+      "fixtures/book-trade-7.json",
+    ]);
+    expect(routeSamples(route, { fixtures: sends, parameters })).toStrictEqual([
+      { from: "fixtures/book-trade-7.json", path: "/book-trade/7", route: "/book-trade/$deskId" },
+    ]);
+  });
+
   test("takes a sample from params, and says which parameter a sample lacks", () => {
     const params = {
       "/bonds/$security": { security: "US 1" },
@@ -66,7 +98,7 @@ describe("the pages checkRoutes opens", () => {
 
   test("a route with no sample fails, its line saying how to give it one", () => {
     expect(unsampledLine("/books/$book/trades/$")).toBe(
-      'ERROR /books/$book/trades/$: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a GET its page makes, or name a sample in checkRoutes\' params, as checkRoutes(routeTree, { params: { "/books/$book/trades/$": { book: "VALUE", _splat: "VALUE" } } }).',
+      'ERROR /books/$book/trades/$: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a request its page makes, or name a sample in checkRoutes\' params, as checkRoutes(routeTree, { params: { "/books/$book/trades/$": { book: "VALUE", _splat: "VALUE" } } }).',
     );
   });
 

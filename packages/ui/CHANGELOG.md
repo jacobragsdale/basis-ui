@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- `checkRoutes` opens a form's route at its own fixture. A route with a parameter opened only at a sample from a
+  fixture of a `GET`, so the form `vp run new form` writes at `/book-trade/$deskId`, whose page makes no `GET`, failed
+  its route's test with "takes a parameter no fixture in fixtures/ gives". Failing a `GET`, a fixture of another
+  method answered with a 2xx whose operation takes the route's parameters gives the sample, as the form's own
+  `POST /desks/{desk_id}/trades` fixture does.
 - `vp run docs` looks up what agents asked of it and did not find. `vp run docs icons` lists every icon by group, an
   older name in brackets after the one it stands for; `vp run docs ArrowUpDownIcon` says that an icon exists and how
   to import it, by its name or an older one, and a name `@basis/ui` lacks fails with the nearest ones; and

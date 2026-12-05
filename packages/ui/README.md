@@ -847,7 +847,7 @@ A route's test fails with one `ERROR` line, naming the page and ending with the 
 ```text
 ERROR /trades: No fixture or generated handler answers GET /trades: add a fixture of it to fixtures/, or run vp run client-pull if the API has gained the route.
 ERROR /positions: GET /positions?desk=US was answered by orval's generated handler, whose made-up data proves nothing about the page: run vp run fixtures new positions, then make its request GET /positions?desk=US, as the page asks, with values like the API's.
-ERROR /books/$book: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a GET its page makes, or name a sample in checkRoutes' params, as checkRoutes(routeTree, { params: { "/books/$book": { name: "VALUE" } } }).
+ERROR /books/$book: takes a parameter no fixture in fixtures/ gives, so its page was never opened: add a fixture of a request its page makes, or name a sample in checkRoutes' params, as checkRoutes(routeTree, { params: { "/books/$book": { name: "VALUE" } } }).
 ERROR /bonds/US0000000000: reported an error from its query /bonds/US0000000000, the API answered 404 No bond has that ISIN (No bond has the ISIN US0000000000.): answer the request with a fixture that succeeds, or name another sample in checkRoutes' params.
 ERROR /boom: reported an error from its route, whose error component caught it, Error: The page broke.: fix the code that threw.
 ERROR /toast: raised an error toast as it opened, "Something went wrong: The save failed.": a page opens without one, so answer what it asks with a fixture that succeeds, or fix the code that raised it.
@@ -868,8 +868,10 @@ A route with a parameter, such as `/bonds/$security`, opens at a sample taken fr
 with a 2xx, the first in file order. That is the first fixture whose path the route matches, such as
 `GET /bonds/US91282CRF04`. Failing that, it is the first whose operation in `openapi.json` takes path parameters with
 the route's names: `vp run new` names a route's parameters after its operation's, so its
-`/bond-terms/$security` opens at the `security` of `GET /bonds/{security}`. Name a sample where no fixture gives one,
-or to choose another:
+`/bond-terms/$security` opens at the `security` of `GET /bonds/{security}`. Failing a `GET`, it is the first fixture
+of another method answered with a 2xx whose operation takes them, so the form `vp run new form` writes at
+`/book-trade/$deskId` opens at the desk of its own fixture of `POST /desks/{desk_id}/trades`. Name a sample where no
+fixture gives one, or to choose another:
 
 ```ts
 checkRoutes(routeTree, { params: { "/books/$book": { book: "RATES" } } });
