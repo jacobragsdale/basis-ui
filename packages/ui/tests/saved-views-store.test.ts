@@ -190,4 +190,13 @@ describe(canonical, () => {
       canonical({ view: { sort: [2, { id: 4, desc: 3 }] }, book: 1 }),
     );
   });
+
+  test("orders keys by code unit, never through the locale's collation, as it runs at every render", () => {
+    const collated = vi.spyOn(String.prototype, "localeCompare");
+    expect(canonical({ book: 1, alpha: { desk: 2, Curve: 3 } })).toBe(
+      '{"alpha":{"Curve":3,"desk":2},"book":1}',
+    );
+    expect(collated).not.toHaveBeenCalled();
+    collated.mockRestore();
+  });
 });

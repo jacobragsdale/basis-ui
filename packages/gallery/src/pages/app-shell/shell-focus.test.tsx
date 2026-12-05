@@ -25,7 +25,7 @@ import {
 } from "@tanstack/react-router";
 import type { RouterHistory } from "@tanstack/react-router";
 import type { ReactElement } from "react";
-import { beforeEach, describe, expect, test } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
@@ -148,6 +148,10 @@ beforeEach(async () => {
   await cookieStore.delete("basis-ui-sidebar");
 });
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 describe("the skip link", () => {
   test("is the first stop for Tab, shown while it has the focus, and moves the focus to the main region", async () => {
     await openApp();
@@ -209,6 +213,20 @@ describe("a change of page", () => {
     await sidebar.getByRole("link", { name: "Held" }).click();
     await expect.element(heading("Held")).toHaveFocus();
     await expect.element(spoken).toHaveTextContent("Held");
+  });
+
+  test("to a page that waits for its data, stops its 10 s wait for the heading once the heading arrives", async () => {
+    const started = vi.spyOn(globalThis, "setTimeout");
+    const cleared = vi.spyOn(globalThis, "clearTimeout");
+    await openApp();
+    await sidebar.getByRole("link", { name: "Held" }).click();
+    await expect.element(heading("Held")).toHaveFocus();
+    const waits = started.mock.calls.flatMap(([, delay], index): unknown[] => {
+      const timer: unknown = started.mock.results[index]?.value;
+      return delay === 10_000 ? [timer] : [];
+    });
+    expect(waits).toHaveLength(1);
+    expect(cleared.mock.calls.map(([id]) => id)).toContain(waits[0]);
   });
 
   test("of its search parameters alone, as a filter writes them, moves nothing and speaks nothing", async () => {

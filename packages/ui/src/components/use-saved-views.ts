@@ -6,6 +6,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
+import { compareIdentifiers } from "#utils/sort.ts";
+
 import type { SavedView, SavedViewList, SavedViewStore } from "./saved-views-store.ts";
 
 interface SavedViewsOptions<TState> {
@@ -43,7 +45,8 @@ function canonical(value: unknown): string {
   return JSON.stringify(value, (_key, part: unknown) =>
     typeof part === "object" && part !== null && !Array.isArray(part)
       ? Object.fromEntries(
-          Object.entries(part).toSorted(([first], [second]) => first.localeCompare(second)),
+          // By code unit, which is all equality needs: the locale's collation costs far more, at every render.
+          Object.entries(part).toSorted(([first], [second]) => compareIdentifiers(first, second)),
         )
       : part,
   );

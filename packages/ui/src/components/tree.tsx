@@ -4,7 +4,7 @@
  * Right expands a branch or moves into it, Left collapses it or moves to its parent, and Enter or Space chooses. */
 
 import { cn } from "cn";
-import { useId, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, ReactElement } from "react";
 import { flushSync } from "react-dom";
 
@@ -81,7 +81,8 @@ function useTreeState<TValue extends string>(
   defaultExpanded: readonly TValue[] | undefined,
 ): TreeState<TValue> {
   const [expanded, expand] = useExpanded(nodes, chosen, defaultExpanded);
-  const rows = visibleRows(nodes, expanded);
+  // The same rows until the nodes or the branches expanded change, so a row's props hold as the focus moves.
+  const rows = useMemo(() => visibleRows(nodes, expanded), [nodes, expanded]);
   const [focusedOwn, setFocusedOwn] = useState<TValue | undefined>(chosen ?? undefined);
   const shown = rows.some((row) => row.node.value === focusedOwn);
   return {
@@ -187,6 +188,41 @@ function useChoice<TValue extends string>(
   };
 }
 
+/** The latest value, for a function that is made once to read when it runs. */
+function useLatest<TValue>(value: TValue): { readonly current: TValue } {
+  const latest = useRef(value);
+  useLayoutEffect(() => {
+    latest.current = value;
+  });
+  return latest;
+}
+
+/** What a row's chevron and label do, one function each for every row and every render, reading the tree as it is
+ * when they run. */
+function useRowActions<TValue extends string>(
+  tree: TreeState<TValue>,
+  choose: (row: TreeRow<TValue>) => void,
+): {
+  readonly onToggle: (row: TreeRow<TValue>) => void;
+  readonly onChoose: (row: TreeRow<TValue>) => void;
+} {
+  const latest = useLatest({ choose, tree });
+  const onToggle = useCallback(
+    (row: TreeRow<TValue>) => {
+      const now = latest.current.tree;
+      now.expand(row.node.value, !now.expanded.has(row.node.value));
+    },
+    [latest],
+  );
+  const onChoose = useCallback(
+    (row: TreeRow<TValue>) => {
+      latest.current.choose(row);
+    },
+    [latest],
+  );
+  return { onChoose, onToggle };
+}
+
 /** A tree to choose a node from. Name it with `aria-label`.
  *
  * @use For choosing from a hierarchy, such as a book under its desk or a strategy under its fund. In a form, use
@@ -216,6 +252,7 @@ function Tree<TValue extends string>({
   const initial = choice.value ?? choice.defaultValue ?? null;
   const tree = useTreeState(nodes, initial, defaultExpanded);
   const { chosen, canChoose, choose } = useChoice(tree, choice);
+  const { onChoose, onToggle } = useRowActions(tree, choose);
   const idPrefix = useId();
   const rowId = (rowValue: TValue): string => `${idPrefix}-${rowValue}`;
   return (
@@ -236,12 +273,8 @@ function Tree<TValue extends string>({
           focused={row.node.value === tree.focused}
           expanded={tree.expanded.has(row.node.value)}
           choosable={canChoose(row)}
-          onToggle={() => {
-            tree.expand(row.node.value, !tree.expanded.has(row.node.value));
-          }}
-          onChoose={() => {
-            choose(row);
-          }}
+          onToggle={onToggle}
+          onChoose={onChoose}
         />
       ))}
     </ul>
