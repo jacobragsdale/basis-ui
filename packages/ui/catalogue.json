@@ -22795,7 +22795,7 @@
       "exported": true,
       "module": "@basis/parallax",
       "name": "CellValue",
-      "purpose": "A cell value, typed by what the engine sent."
+      "purpose": "A cell value, typed by what the engine sent: `kind` says which, and the rest holds it, such as `{ kind: \"number\", value: 250.75 }` or `{ kind: \"text\", value: \"Atlas\" }`. An integer is a `bigint`, a decimal its unscaled digits and scale, a date days since 1970-01-01, and a timestamp microseconds since then: an instant in UTC when `zoned`, a wall-clock time when not. `pathValue` from `@basis/parallax/internals` makes one a plain number, string, boolean or null."
     },
     {
       "extends": [
@@ -24030,7 +24030,7 @@
           "type": "string"
         },
         {
-          "description": "Reads row `row` of the window.",
+          "description": "Reads row `row` of the window, from 0, as the engine typed it: a `CellValue`, an object whose `kind` says what it holds, never a bare number or string. A float is `{ kind: \"number\", value: 250.75 }`, text `{ kind: \"text\", value: \"Atlas\" }`, an Int64 `{ kind: \"integer\", value: 250n }`, a decimal `{ kind: \"decimal\", unscaled: 25075n, scale: 2 }`, and an empty cell `{ kind: \"null\" }`. Read `kind` first: `const cell = column.value(0); const sum = cell.kind === \"number\" ? cell.value : null;`. To check what the grid shows, read `text(row)`; for a plain number or string, `pathValue(column.value(row))` from `@basis/parallax/internals`, which writes a decimal, and an integer past 2^53, as its exact digits in a string.",
           "name": "value",
           "optional": false,
           "type": "(row: number) => CellValue"
@@ -24042,7 +24042,7 @@
           "type": "(row: number) => CellFlag"
         },
         {
-          "description": "Reads row `row`'s display text.",
+          "description": "Reads row `row`'s display text, as the grid shows it: `\"250.75\"`, `\"Atlas\"`.",
           "name": "text",
           "optional": false,
           "type": "(row: number) => string"

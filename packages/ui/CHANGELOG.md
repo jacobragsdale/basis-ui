@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- `FrameColumn.value(row)` says what it returns, in the catalogue and in the parallax README's new "Read a frame's
+  cells": a `CellValue`, an object whose `kind` says what it holds, such as `{ kind: "number", value: 250.75 }` or
+  `{ kind: "text", value: "Atlas" }`, never a bare number or string, with how to read a number and a text out of a
+  frame, and `pathValue` from `@basis/parallax/internals`, which makes a value a plain number or string. Nothing else
+  changed.
 - A measure names the column it reads, in its type and when a layout is checked. `{ aggregate: "count" }`
   type-checked and then failed as the view opened, the engine refusing a column named `(none)`: it is now a type
   error, as is any aggregate but `count_all` without a column, and a layout from storage or a link that has one is

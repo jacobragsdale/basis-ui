@@ -620,6 +620,41 @@ window asks for that window; neither reopens it. Bytes given to `useDataset`
 are copied before they move to the worker, so the app's copy, such as a query
 cache's, stays readable; a function's bytes or response move without a copy.
 
+### Read a frame's cells
+
+A view's `frame`, or each frame `onFrame` takes, is a window of its rows:
+`rowCount` of them from view row `firstRow`, its data `columns`, each a
+`FrameColumn`, and in a grouped view the `tree` of its groups. A column reads
+row `row` of the window, from 0, three ways: `text(row)` as the grid shows it,
+`copy(row)` with every digit, as a copy writes it, and `value(row)` as the
+engine typed it, a `CellValue`. A `CellValue` is an object whose `kind` says
+what it holds, never a bare number or string: a float is
+`{ kind: "number", value: 250.75 }`, text `{ kind: "text", value: "Atlas" }`,
+an Int64 `{ kind: "integer", value: 250n }`, a decimal
+`{ kind: "decimal", unscaled: 25075n, scale: 2 }`, and an empty cell
+`{ kind: "null" }`. Read `kind` before the value:
+
+```tsx
+function FundTotal(): ReactNode {
+  const view = useView(positions, {
+    group_by: ["fund"],
+    measures: [{ aggregate: "sum", column: "market_value" }],
+  });
+  const sums = view.frame?.columns[0];
+  const cell = sums?.value(0); // { kind: "number", value: 250.75 }
+  const sum = cell?.kind === "number" ? cell.value : null; // 250.75
+  const fund = view.frame?.groups[0]?.value(0); // { kind: "text", value: "Atlas" }
+  const name = fund?.kind === "text" ? fund.value : ""; // "Atlas"
+  // "Atlas: 250.75", as the grid shows it, and its sum as a number, for a check.
+  return <p data-sum={sum ?? undefined}>{`${name}: ${sums?.text(0) ?? ""}`}</p>;
+}
+```
+
+A test checks what the grid shows with `text(row)`, or a plain value with
+`pathValue(column.value(row))` from `@basis/parallax/internals`, which makes
+any `CellValue` a number, string, boolean or null, a decimal and an integer
+past 2^53 their exact digits as a string.
+
 ### A large table, as it arrives
 
 A source that returns the response itself, such as `() => fetch(url)`, streams
