@@ -5,7 +5,7 @@
 
 import type { Catalogue, CatalogueIcon } from "#catalogue/format.ts";
 
-import { wrap } from "./docs-entry.ts";
+import { wrap } from "./docs-text.ts";
 
 /** An icon, the group it is in, and the name it was asked for by, which may be an alias. */
 interface FoundIcon {

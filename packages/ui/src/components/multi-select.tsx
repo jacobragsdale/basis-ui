@@ -197,6 +197,12 @@ function triggerProps({
  * Select; for a search an API answers, EntityPicker with `multiple`; for a hierarchy, TreeSelect.
  * @see Select, EntityPicker, TreeSelect, Field, FieldLabel
  *
+ * @controls
+ * - combobox "{label}": the trigger, named by its FieldLabel or `aria-label`; it says what is chosen, as "None",
+ *   one option's label, "2 of 5 books" or "All books".
+ * - option "Select all": first in the list, which chooses every option, or none once all are.
+ * - option "{optionLabel}": each option, named by its label.
+ *
  * @example
  * ```tsx
  * import { Field, FieldLabel, MultiSelect } from "@basis/ui";

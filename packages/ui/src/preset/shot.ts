@@ -35,6 +35,7 @@ import type { ShotReport } from "./shot-report.ts";
 import { linesText, shootInTurn, shootRoute, shotsFolder } from "./shot-route.ts";
 import type { Run } from "./shot-route.ts";
 import { routerPaths, routesToShoot, skippedLine } from "./shot-routes.ts";
+import { checkStepFiles } from "./shot-step-parse.ts";
 import { runTask, TaskError, unexpectedLine } from "./task-error.ts";
 
 /** The routes to shoot: those named, and with `--all` the router's, with the paths it skipped. */
@@ -81,6 +82,7 @@ async function shootAll(run: Run): Promise<ShotReport> {
 /** Takes the shots the options ask for, against the app's `vp dev`, and reports them. */
 async function shoot(root: string, options: ShotOptions): Promise<ShotReport> {
   checkCompareFolder(root, options.compare);
+  checkStepFiles(root, options.steps);
   const origin = `http://localhost:${String(devPort(root))}`;
   const server = await devServer(origin, root);
   try {

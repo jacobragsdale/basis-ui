@@ -100,7 +100,13 @@ async function stepped({
 }: Shooting): Promise<readonly ShotProblem[]> {
   try {
     await takeSteps(
-      { files: files.png.replace(/\.png$/u, ""), page, route, settle: async () => settle(network) },
+      {
+        files: files.png.replace(/\.png$/u, ""),
+        page,
+        root: run.root,
+        route,
+        settle: async () => settle(network),
+      },
       run.options.steps,
     );
     return [];

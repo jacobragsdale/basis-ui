@@ -8,6 +8,7 @@
  *   vp run review [BRANCH]     a pull request's summary (review.ts)
  *   vp run fixtures [check]    the check of the fixtures in fixtures/, verify's fixtures stage (fixture-files.ts)
  *   vp run fixtures new OPERATION [--status N]   a fixture whose body the schema accepts (fixture-new.ts)
+ *   vp run fixtures show NAME [--sum C --by C]   what a fixture's body holds, summed by a group (fixture-show.ts)
  *   vp run new page|table|form NAME --operation ID   a page, its test, its fixture and its route (scaffold.ts)
  *   suppressions               the check of the comments that turn a check off, verify's stage (suppressions.ts)
  *   vp run docs [NAME]         the installed version's docs and catalogue (docs.ts)

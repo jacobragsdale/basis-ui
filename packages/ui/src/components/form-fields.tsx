@@ -45,6 +45,12 @@ type FormTextFieldProps = FormFieldProps &
  * FormDateField; for a choice, FormSelectField.
  * @see FormAmountField, FormDateField, FormSelectField, Field, fieldErrors
  *
+ * @controls
+ * - textbox "{label}": the field, named by `label`; FormAmountField's and FormDateField's are textboxes too,
+ *   FormSelectField's a combobox and FormCheckboxField's a checkbox.
+ * - alert holding "{error}": the field's error, once it is touched and the form's schema refuses it; its
+ *   description holds the error too, so `getByRole("textbox", { name: "ISIN", description: /Twelve/u })` finds it.
+ *
  * @example
  * ```tsx
  * import { FormTextField } from "@basis/ui";

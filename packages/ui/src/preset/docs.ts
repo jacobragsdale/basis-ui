@@ -21,7 +21,9 @@ import {
   operationJson,
   operationText,
 } from "./docs-api.ts";
-import { cut, entryJson, entryText, width, wrap } from "./docs-entry.ts";
+import { entryJson, entryText } from "./docs-entry.ts";
+import { functionLines } from "./docs-members.ts";
+import { cut, width, wrap } from "./docs-text.ts";
 import { iconJson, iconNamed, iconsJson, iconsText, iconText } from "./docs-icons.ts";
 import { docsOf, slugOf } from "./docs-read.ts";
 import type { Docs, Page } from "./docs-read.ts";
@@ -42,7 +44,11 @@ function familyLines({ catalogue }: Docs): string[] {
   );
 }
 
-/** The list `vp run docs` prints: each README's sections, the modules and each family's main component. */
+/** The module whose helpers an app's tests are written with, which the listing names one a line. */
+const testingModule = "@basis/ui/testing";
+
+/** The list `vp run docs` prints: each README's sections, the modules, each family's main component, and the
+ * helpers an app's tests are written with. */
 function listing(known: Docs): string {
   const sections = known.pages.filter((page) => page.part !== "subsection");
   const idWidth = Math.max(...sections.map((page) => page.id.length));
@@ -60,6 +66,9 @@ function listing(known: Docs): string {
     "",
     "Components, each family's main one:",
     ...familyLines(known),
+    "",
+    `Test helpers, from ${testingModule}:`,
+    ...functionLines(known.catalogue.functions.filter((fn) => fn.module === testingModule)),
     "",
     ...wrap(
       "Print one with vp run docs NAME: a component, hook, function, type, module, icon or page, such as vp run docs Select, vp run docs numberText or vp run docs ui/calling-the-api. vp run docs icons lists the icons, and vp run docs api the operations of the app's openapi.json. Find one by what it does with vp run docs --search WORDS, such as vp run docs --search date range. Add --json for JSON.",

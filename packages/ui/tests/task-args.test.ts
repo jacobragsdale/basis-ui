@@ -117,11 +117,8 @@ describe("the tasks' scripts", () => {
 
   test.each([
     ["tasks.ts", ["verify"], "Run vp run verify, with --stage NAME"],
-    [
-      "tasks.ts",
-      ["fixtures", "new"],
-      "Run vp run fixtures check, or vp run fixtures new OPERATION",
-    ],
+    ["tasks.ts", ["fixtures", "new"], "Run vp run fixtures check, vp run fixtures new OPERATION"],
+    ["tasks.ts", ["fixtures", "show"], "Run vp run fixtures show NAME, a fixture's file"],
     ["client.ts", ["pull"], "Run vp run client-pull PATH TAG"],
     ["shot.ts", [], "Run vp run shot ROUTE"],
   ])("%s %j --help prints how to run it and passes", (script, args, start) => {

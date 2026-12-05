@@ -4,6 +4,7 @@
 
 import { child, children, docComment, exampleOf, seeOf, summary, tagOf, text } from "./ast.ts";
 import type { Node } from "./ast.ts";
+import { classMembers } from "./classes.ts";
 import type { ExportedName, PublicModule } from "./exports.ts";
 import type { CatalogueFunction } from "./format.ts";
 import { valueDeclaration } from "./modules.ts";
@@ -69,7 +70,13 @@ function constantSignature({ found, name }: Signed, declaration: Node): string {
   const id = child(declarator, "id");
   const type = child(child(id, "typeAnnotation"), "typeAnnotation");
   const init = child(declarator, "init");
-  const value = init === undefined ? "" : text(found.file, init);
+  // A value's doc comments, as on a schema's fields, are its fields' docs, not its signature.
+  const value =
+    init === undefined
+      ? ""
+      : text(found.file, init)
+          .replaceAll(/\/\*[\s\S]*?\*\/\s*/gu, "")
+          .replaceAll(/\s+/gu, " ");
   if (type !== undefined) {
     return `const ${name}: ${text(found.file, type)}`;
   }
@@ -79,10 +86,15 @@ function constantSignature({ found, name }: Signed, declaration: Node): string {
   return `const ${name} = ${value.length > shownValue ? `${value.slice(0, shownValue - 1)}…` : value}`;
 }
 
-/** A class's signature, with the class it extends. */
-function classSignature({ found, name }: Signed, declaration: Node): string {
+/** A class's signature, with its type parameters and the class it extends, recording the types they name. */
+function classSignature({ found, name, references }: Signed, declaration: Node): string {
   const base = child(declaration, "superClass");
-  return `class ${name}${base === undefined ? "" : ` extends ${text(found.file, base)}`}`;
+  const generics = child(declaration, "typeParameters");
+  if (generics !== undefined) {
+    recordReferences(found.file, generics, references);
+  }
+  const typeParameters = generics === undefined ? "" : text(found.file, generics);
+  return `class ${name}${typeParameters}${base === undefined ? "" : ` extends ${text(found.file, base)}`}`;
 }
 
 function kindOf(name: string, declaration: Node, fn: Node | undefined): CatalogueFunction["kind"] {
@@ -104,8 +116,27 @@ function signatureOf(signed: Signed, declaration: Node, fn: Node | undefined): s
     : constantSignature(signed, declaration);
 }
 
+/** What a test does with each of Testing Library's functions `@basis/ui/testing` re-exports, after the line that says
+ * whose it is, so `vp run docs within` answers how it is used, as the library's own docs would. */
+const reexportUses: Readonly<Record<string, string>> = {
+  act: "Runs what changes React's state outside an event, as a timer's or a store's, and waits for the updates; `userEvent` and `findBy` queries need none.",
+  cleanup:
+    "Unmounts what a test rendered; `@basis/ui/testing` runs it after each test, so a test never calls it.",
+  render:
+    'Renders a component alone, as `render(<StatusDot status="live" />)`; a page at an address takes `renderApp`.',
+  screen:
+    'Queries the whole document, by role and accessible name first: `screen.getByRole("button", { name: "Save" })`, `findByRole` to wait for data, `queryByRole` to assert something is gone.',
+  userEvent:
+    'Clicks, types, presses and uploads as a user does, awaited: `await userEvent.click(button)`, `await userEvent.type(field, "100")`, `await userEvent.keyboard("{Enter}")`, `await userEvent.upload(input, file)`.',
+  waitFor:
+    "Retries an assertion until it passes or times out, for what no `findBy` query waits for, as a request sent: `await waitFor(() => { expect(api.requests).toHaveLength(1); })`.",
+  within:
+    'Queries inside one element, as a table\'s row or a dialog: `within(screen.getByRole("dialog", { name: "Cancel trade" })).getByRole("button", { name: "Cancel trade" })`.',
+};
+
 /** The entry of a name a module re-exports from a library the catalogue does not open, such as Testing Library. */
 function reexportEntry(module: PublicModule, { library, name }: ExportedName): CatalogueFunction {
+  const use = reexportUses[name];
   return {
     kind: "function",
     module: module.name,
@@ -115,6 +146,7 @@ function reexportEntry(module: PublicModule, { library, name }: ExportedName): C
         ? ""
         : `${library}'s \`${name}\`, re-exported, so a test imports it from here.`,
     signature: `export { ${name} } from "${library ?? "?"}"`,
+    ...(use === undefined ? {} : { use }),
   };
 }
 
@@ -132,7 +164,12 @@ function functionEntry(
   const fn = functionNode(declaration);
   const doc = docComment(entity.file, declaration);
   const example = exampleOf(doc);
+  const members =
+    declaration.type === "ClassDeclaration"
+      ? classMembers({ file: entity.file, name, references }, declaration)
+      : {};
   return {
+    ...members,
     kind: kindOf(name, declaration, fn),
     module: module.name,
     name,

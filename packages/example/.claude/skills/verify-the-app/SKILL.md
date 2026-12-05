@@ -32,6 +32,13 @@ Do what the line says, then run the stages that failed again. Do not:
   the route's largest scripts and what grew since it last passed. A lazy import is the first fix, and when the entry,
   which every route loads, grew, a value import in `src/routes.ts`, or in a module it imports, is the cause.
 
+When the `tests` stage fails on a query that finds nothing, look the name up rather than in the package's built files:
+`vp run docs NAME` lists, under "In a test", the roles and names of the controls a component renders, such as a
+DataTable's `checkbox "Select {rowLabel}"` and `button "Actions for {rowLabel}"`; `vp run docs ApiError` the fields a
+failed call's error has; and `vp run docs testing` every helper of `@basis/ui/testing`, each with an example. What a
+page should show of a fixture, a column's total by a group, is `vp run fixtures show positions.json --sum
+market_value --by desk`: never decode a fixture with a script of your own.
+
 `budget` weighs each route as a signed-in user opens it, with its data from `fixtures/`, and every route of the router:
 one with no budget of its own is held to the largest the app gives, and when it needs more the line names what to add.
 

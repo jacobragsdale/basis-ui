@@ -223,6 +223,15 @@ function ToastList(): ReactElement[] {
  * For a message that stays, use Alert; for a query's error on the page, ErrorAlert.
  * @see toast, toastError, BasisApp, Alert
  *
+ * @controls
+ * - region "Notifications": where the toasts are, a polite live region.
+ * - dialog "{title}": each toast, which Base UI makes a dialog that is not modal, named by its title; find it within
+ *   the region, as `within(screen.getByRole("region", { name: "Notifications" })).getByRole("dialog", { name:
+ *   "Trade booked" })`, never by `getByRole("dialog")` alone, which an open Dialog also answers.
+ * - button "Close notification": each toast's, which closes it; Base UI hides it from the accessibility tree until
+ *   the toasts are hovered or the user moves into them with F6, so a test presses `{F6}` before it finds it.
+ * - button "{actionLabel}": a toast's action, from `actionProps`.
+ *
  * @example
  * ```tsx
  * import { Button, Toaster, toast } from "@basis/ui";

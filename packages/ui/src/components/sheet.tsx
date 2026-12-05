@@ -24,6 +24,10 @@ import { sheetContentVariants, sheetOverlayVariants } from "./sheet-variants.ts"
  * middle of the page, use Dialog; for a panel swiped away on a touch screen, Drawer.
  * @see Dialog, Drawer, Button, Field
  *
+ * @controls
+ * - dialog "{title}": the sheet while open, named by its SheetTitle.
+ * - button "Close": the cross in its corner, unless `showCloseButton` is false.
+ *
  * @example
  * ```tsx
  * import { Button, Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@basis/ui";

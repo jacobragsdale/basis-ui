@@ -8,10 +8,15 @@ import { z } from "zod";
  * `detail` and `instance` as a string or `null`. Unknown members are kept, since a problem type may add its own, as
  * basis's `data` does. */
 const problemSchema = z.looseObject({
+  /** What went wrong with this request, in the API's words, for the user: show it as it is. */
   detail: z.string().nullish(),
+  /** The request it happened on, such as `/trades/1001`. */
   instance: z.string().nullish(),
+  /** The HTTP status, as the response's. */
   status: z.number().int().optional(),
+  /** What kind of problem it is, in a few words, the same for every request of its `type`. */
   title: z.string().optional(),
+  /** The problem's kind, as a word or a URI, such as `stale-version` or `invalid-token`: what code branches on. */
   type: z.string().default("about:blank"),
 });
 
@@ -23,11 +28,15 @@ const fieldErrorSchema = z.union([
 
 /** A 422's problem details, naming each field at fault. */
 const validationProblemSchema = problemSchema.extend({
+  /** Each field at fault, which `fieldErrors` reads by the form's field names. */
   errors: z.array(fieldErrorSchema),
 });
 
+/** Problem details, as RFC 9457 gives them: what an `ApiError`'s `problem` holds. */
 type Problem = z.infer<typeof problemSchema>;
+/** One field's error in a 422: a body field named by a JSON Pointer, or a query or path parameter by name. */
 type FieldError = z.infer<typeof fieldErrorSchema>;
+/** A 422's problem details, with each field at fault in `errors`. */
 type ValidationProblem = z.infer<typeof validationProblemSchema>;
 
 /** A fragment's text, percent-decoded, or `undefined` for one with a `%` the API did not encode, which names nothing this

@@ -1189,3 +1189,27 @@ preset and the tests, and measures how agents of three sizes of model build an a
     prints Oxlint's own help, as only `verify` rewrites it; a test's helper in a file that is not `*.test.ts` keeps
     `max-statements`, since the preset tells a test by its name alone; and the stock rules met once or twice keep
     Oxlint's help, a web page where it has none.
+20. **9.25 What a test needs to know.** From the round-two agent trials, where 46 trials made 174 reads of the
+    library's built files and 52 of them followed a `vp run docs` of the same name, which answered the name but not
+    the shape. A class now prints its properties, how it is made and its methods: `vp run docs ApiError` gives
+    `status`, `problem` and the `Problem` it holds, whose fields a loose Zod object and one schema extending another
+    now list, and an example that narrows an unknown error; a constructor marked `@internal`, as `FormatError`'s, is
+    left out. A component's `@controls` doc tag lists the role and accessible name of each control it renders, which
+    `vp run docs` prints under "In a test": DataTable's selection, sorting, row actions, filter, pages and status
+    lines, FilterBar's, FileImport's, EntityPicker's and SecurityPicker's, MultiSelect's, Dialog's, AlertDialog's and
+    Sheet's, the Toaster's, whose close button Base UI hides until the toasts are entered with F6, Pagination's,
+    Tabs', and Field's and FormTextField's error text; `tests/control-names.test.tsx` renders each in a Node DOM and
+    finds every name its docs list, and fails on a component given the tag without a scene. `vp run docs` ends with
+    `@basis/ui/testing`'s helpers, a module of few functions lists each with what it is for, Testing Library's
+    re-exports say how a test uses them, and `mockApi`, `fixtureBody`, `renderApp` and `workbookFile` print an
+    example. `vp run shot` takes `dblclick:TARGET`, a point `@X,Y` in the element for a cell a canvas draws, and
+    `upload:FILE` or `upload:TARGET=FILE`, a file of the app chosen in a file input by its label, hidden or not, or in
+    the chooser a button opens, its missing file failing before the page opens. `vp run fixtures show NAME` prints a
+    fixture's columns, row count and first rows, of an Arrow body or a JSON list, with `--sum COLUMN --by COLUMN` an
+    exact total by group and `--distinct COLUMN` a column's values; `@basis/ui` depends on apache-arrow for it, the
+    version parallax brings, imported by that command alone. Built on 2026-12-05. Not yet: function examples, as
+    `mockApi`'s and `ApiError`'s, are not compiled as the components' are, since several import an app's generated
+    client; `@controls` covers the fourteen components the trials queried, not every component; the controls test
+    runs in happy-dom, so a name that only a real browser computes differently would pass it; a canvas cell is reached
+    by a point read from the picture, not by its row and column; and `fixtures show` reads no Arrow body larger than
+    memory holds, nor a record's body in `.fixtures/` that a newer `openapi.json` has left behind any differently.

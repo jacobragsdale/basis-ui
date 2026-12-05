@@ -12,7 +12,7 @@
  * parallax: the two release together at one version, so the entries match the parallax an app installs, and one file
  * serves an agent that uses both. */
 
-import { docComment, exampleOf, propTagsOf, summary } from "./ast.ts";
+import { controlsOf, docComment, exampleOf, propTagsOf, summary } from "./ast.ts";
 import { exportedNames, headerOf, publicModules } from "./exports.ts";
 import type { ExportedName, Listed, PublicModule } from "./exports.ts";
 import type { Catalogue, CatalogueComponent, CatalogueFunction, CatalogueProp } from "./format.ts";
@@ -124,8 +124,10 @@ function componentEntry(
   }
   const doc = docComment(entity.file, declaration);
   const example = exampleOf(doc);
+  const controls = controlsOf(doc);
   const props = withNamedProps(shape.props, doc);
   return {
+    ...(controls === undefined ? {} : { controls }),
     extends: [...new Set(shape.extends)].filter(
       (type) => !pickedAll(type, { props, variants: shape.variants }),
     ),

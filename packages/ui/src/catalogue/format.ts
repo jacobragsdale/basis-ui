@@ -24,7 +24,19 @@ const variantSchema = z.object({
   options: z.array(z.string()),
 });
 
+/** A control a component renders, as a test finds it: by its role and accessible name, as
+ * `getByRole("checkbox", { name: "Select all rows" })`, or, with `holding`, by the text an element of the role holds,
+ * as a status line's. A name's `{braces}` stand for a prop or value it is made from, as `Select {rowLabel}`. */
+const controlSchema = z.object({
+  holding: z.literal(true).optional(),
+  name: z.string(),
+  note: z.string(),
+  role: z.string(),
+});
+
 const componentSchema = z.object({
+  /** The controls it renders, the `@controls` of its doc comment, which a test in the package finds by these names. */
+  controls: z.array(controlSchema).optional(),
   example: z.string().optional(),
   /** Types whose props the component also takes and the catalogue does not list, such as `ComponentProps<"div">`. */
   extends: z.array(z.string()),
@@ -41,12 +53,25 @@ const componentSchema = z.object({
   with: z.array(z.string()).optional(),
 });
 
+/** A class's constructor or one of its methods: its signature, as `new ApiError(status: number, ...)`, and what its doc
+ * comment says it does. */
+const classMemberSchema = z.object({
+  description: z.string(),
+  signature: z.string(),
+});
+
 /** A hook, a function, a class or a constant a module exports. */
 const functionSchema = z.object({
+  /** A class's constructor, unless only the library makes the class. */
+  construct: classMemberSchema.optional(),
   example: z.string().optional(),
   kind: z.enum(["hook", "function", "class", "constant"]),
+  /** A class's public methods. */
+  methods: z.array(classMemberSchema).optional(),
   module: moduleName,
   name: z.string(),
+  /** A class's public properties, each with its type and what it holds. */
+  properties: z.array(propSchema).optional(),
   purpose: z.string(),
   /** Its signature as the source declares it, such as `numberText(value: number, format?: NumberFormat): string`. */
   signature: z.string(),
@@ -106,7 +131,9 @@ const catalogueSchema = z.object({
 });
 
 type Catalogue = z.infer<typeof catalogueSchema>;
+type CatalogueClassMember = z.infer<typeof classMemberSchema>;
 type CatalogueComponent = z.infer<typeof componentSchema>;
+type CatalogueControl = z.infer<typeof controlSchema>;
 type CatalogueFunction = z.infer<typeof functionSchema>;
 type CatalogueIcon = z.infer<typeof iconSchema>;
 type CatalogueIconGroup = z.infer<typeof iconGroupSchema>;
@@ -118,7 +145,9 @@ type CatalogueVariant = z.infer<typeof variantSchema>;
 export { catalogueSchema };
 export type {
   Catalogue,
+  CatalogueClassMember,
   CatalogueComponent,
+  CatalogueControl,
   CatalogueFunction,
   CatalogueIcon,
   CatalogueIconGroup,

@@ -133,6 +133,13 @@ function MultipleEntityPicker<TItem>({
  * identifier, use SecurityPicker; for a list the page holds, Combobox or Select.
  * @see SecurityPicker, Combobox, Select, Field, FieldLabel
  *
+ * @controls
+ * - combobox "{label}": the text box, named by its FieldLabel or `aria-label`; typing searches.
+ * - status holding "{hint}": in the popup, what to type, "Type at least 2 characters to search." for a `minLength`
+ *   of 2, then "Searching…", "3 results" or "No matches for \"{text}\"."
+ * - option "{itemLabel}": each result, named by `itemLabel`.
+ * - button "Clear": empties the field, once it holds an entity.
+ *
  * @example
  * ```tsx
  * import { EntityPicker, Field, FieldLabel } from "@basis/ui";

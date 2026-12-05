@@ -87,6 +87,18 @@ function ControlsRow({
  * API. For a search box over one DataTable, DataTable's own filter is enough.
  * @see defineFilters, filterSearchSchema, useFilters, filterRows, DataTable, Page
  *
+ * @controls
+ * - search "{label}": the bar, a search landmark, named "Filters" unless `label` is set.
+ * - searchbox "{filterLabel}": a text filter, named by its definition's `label`; the address changes once typing
+ *   pauses.
+ * - combobox "{filterLabel}": a choice filter, a Select whose options are named by their labels, "Any" first, or a
+ *   multiChoice filter's text box, whose options appear as you type.
+ * - group "{filterLabel}": a numberRange filter, holding the textboxes "Min" and "Max".
+ * - list "Active filters": a chip for each active filter.
+ * - button "Clear {filterLabel}": an active filter's chip, which clears it.
+ * - button "Clear all": clears every filter, while any is active.
+ * - status holding "{count} results": with `resultCount`, "1 result" for one.
+ *
  * @example
  * ```tsx
  * import { DataTable, FilterBar, defineFilters, filterRows, filterSearchSchema, useFilters } from "@basis/ui";

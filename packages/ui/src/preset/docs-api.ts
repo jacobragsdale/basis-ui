@@ -11,7 +11,7 @@ import path from "node:path";
 
 import { camel, operationNamed, pascal, readApi, resolved } from "./api-operations.ts";
 import type { ApiDocument, ApiOperation, ApiParameter } from "./api-operations.ts";
-import { cut, width, wrap } from "./docs-entry.ts";
+import { cut, width, wrap } from "./docs-text.ts";
 import { described, namedWithin, schemaLines, typeOf } from "./docs-schema.ts";
 import { searchable } from "./docs-search.ts";
 import type { Searchable } from "./docs-search.ts";

@@ -1,92 +1,26 @@
-/* `vp run shot`'s steps: their grammar, each line a step that cannot be read fails with, and, in the Chromium the
- * preset's Playwright pins, each step taken on a small page and each line a step that cannot be taken fails with. */
+/* `vp run shot`'s steps taken, in the Chromium the preset's Playwright pins, on a small page, and each line a step that
+ * cannot be taken fails with; shot-step-parse.test.ts reads them. */
 
 import { once } from "node:events";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { RequestListener, Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 import { chromium } from "playwright";
 import type { Page } from "playwright";
 import { afterAll, describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { stepOf, takeSteps } from "#preset/shot-steps.ts";
+import { checkStepFiles, stepOf } from "#preset/shot-step-parse.ts";
+import { takeSteps } from "#preset/shot-steps.ts";
 import type { StepContext } from "#preset/shot-steps.ts";
 
-describe(stepOf, () => {
-  test("reads each action, a name or a CSS selector as its target, and the text to type", () => {
-    expect(
-      [
-        "click:Save",
-        "hover:#export",
-        "type:Amount=1,000",
-        "type:[name=amount]=100",
-        "type:#note=",
-        "press:Control+k",
-        "wait:500",
-        "wait:css=main table",
-      ].map((source) => stepOf(source)),
-    ).toStrictEqual([
-      { action: "click", source: "click:Save", target: { name: "Save" } },
-      { action: "hover", source: "hover:#export", target: { css: "#export" } },
-      { action: "type", source: "type:Amount=1,000", target: { name: "Amount" }, text: "1,000" },
-      {
-        action: "type",
-        source: "type:[name=amount]=100",
-        target: { css: "[name=amount]" },
-        text: "100",
-      },
-      { action: "type", source: "type:#note=", target: { css: "#note" }, text: "" },
-      { action: "press", key: "Control+k", source: "press:Control+k" },
-      { action: "wait", ms: 500, source: "wait:500" },
-      { action: "wait", source: "wait:css=main table", target: { css: "main table" } },
-    ]);
-  });
-
-  test("refuses each step that cannot be read with its own line", () => {
-    const refusals: readonly (readonly [string, string])[] = [
-      [
-        "Save",
-        `ERROR --step "Save" names no action: a step is click:TARGET, hover:TARGET, type:TARGET=TEXT, press:KEY, wait:MS or wait:TARGET, such as --step 'click:Save'.`,
-      ],
-      [
-        "jump:Save",
-        `ERROR --step "jump:Save" names no action: a step is click:TARGET, hover:TARGET, type:TARGET=TEXT, press:KEY, wait:MS or wait:TARGET, such as --step 'click:Save'.`,
-      ],
-      [
-        "click:",
-        `ERROR --step "click:" names nothing to click: give a control's name or a CSS selector, such as click:Save or click:#save.`,
-      ],
-      [
-        "hover: ",
-        `ERROR --step "hover: " names nothing to hover over: give a control's name or a CSS selector, such as hover:Export or hover:#export.`,
-      ],
-      [
-        "type:Amount",
-        `ERROR --step "type:Amount" gives no text to type: write type:TARGET=TEXT, such as type:#amount=100, with nothing after = to clear the field.`,
-      ],
-      [
-        "type:=100",
-        `ERROR --step "type:=100" names nothing to type into: write type:TARGET=TEXT, such as type:Amount=100 or type:#amount=100.`,
-      ],
-      [
-        "press:",
-        `ERROR --step "press:" names no key: give a key or a chord, such as press:Enter, press:Escape or press:Control+k.`,
-      ],
-      [
-        "wait:css=",
-        `ERROR --step "wait:css=" says nothing to wait for: give milliseconds or what to wait for, such as wait:500 or wait:Saved.`,
-      ],
-    ];
-    for (const [source, line] of refusals) {
-      expect(() => stepOf(source), source).toThrow(expect.objectContaining({ message: line }));
-    }
-  });
-});
-
 /** A form to act on: a field by its label, one by its placeholder, a button that shows a message, two buttons of one
- * name, a hidden button, and a disabled one. */
+ * name, a hidden button, a disabled one, a cell that keeps where it was double-clicked, and a hidden file input, named
+ * by its label, with the button that opens its chooser. */
 const formPage = `<!doctype html><title>Form</title>
 <label for="amount">Amount</label><input id="amount">
 <input placeholder="Note" id="note">
@@ -95,6 +29,10 @@ const formPage = `<!doctype html><title>Form</title>
 <button>Twice</button><button>Twice</button>
 <button hidden>Hidden</button>
 <button disabled>Locked</button>
+<p id="cell" ondblclick="this.dataset.at = event.offsetX + ',' + event.offsetY" style="width:200px;height:40px">Rates</p>
+<label for="file">CSV or Excel file</label><input id="file" type="file" style="display:none" onchange="document.querySelector('#chosen').textContent = this.files[0].name">
+<button id="choose" onclick="document.querySelector('#file').click()">Choose a file</button>
+<p id="chosen"></p>
 <script>document.addEventListener("keydown", (event) => { if (event.key === "Enter") document.title = "Entered"; });</script>`;
 
 /** The server the pages come from, on a free port, and its origin. */
@@ -116,9 +54,15 @@ const { server, origin } = await serve((_request, response) => {
 });
 const browser = await chromium.launch({ headless: true });
 
+/** The app's root the uploads are found from, holding `tests/trades.csv`. */
+const root = mkdtempSync(path.join(tmpdir(), "basis-ui-shot-steps-"));
+mkdirSync(path.join(root, "tests"));
+writeFileSync(path.join(root, "tests/trades.csv"), "CUSIP,Par\n91282CJL6,5000000\n");
+
 afterAll(async () => {
   await browser.close();
   server.close();
+  rmSync(root, { force: true, recursive: true });
 });
 
 /** A fresh page of the form, and the context its steps run in. */
@@ -128,6 +72,7 @@ async function form(): Promise<{ readonly page: Page; readonly context: StepCont
   const context: StepContext = {
     files: ".shots/form",
     page,
+    root,
     route: "/form",
     settle: async () => {
       await page.waitForTimeout(0);
@@ -152,6 +97,19 @@ async function failure(sources: readonly string[]): Promise<string> {
   }
 }
 
+/** What the form page shows after `sources`: the file chosen, and the point the cell was double-clicked at. */
+async function chosen(sources: readonly string[]): Promise<string> {
+  const { page, context } = await form();
+  await takeSteps(
+    context,
+    sources.map((source) => stepOf(source)),
+  );
+  const text = (await page.textContent("#chosen")) ?? "";
+  const at = (await page.getAttribute("#cell", "data-at")) ?? "";
+  await page.close();
+  return `${text} ${at}`.trim();
+}
+
 describe(takeSteps, () => {
   test("types by label, placeholder and selector, clicks, presses and waits for what shows", async () => {
     const { page, context } = await form();
@@ -174,6 +132,30 @@ describe(takeSteps, () => {
     await page.close();
   });
 
+  test("double-clicks at a point, and uploads a file of the app to a hidden input by its label, the page's one input, or the chooser a button opens", async () => {
+    expect(await chosen(["dblclick:Rates@30,12"])).toBe("30,12");
+    expect(await chosen(["dblclick:#cell"])).toBe("100,20");
+    expect(await chosen(["upload:CSV or Excel file=tests/trades.csv"])).toBe("trades.csv");
+    expect(await chosen(["upload:tests/trades.csv"])).toBe("trades.csv");
+    expect(await chosen(["upload:Choose a file=tests/trades.csv"])).toBe("trades.csv");
+  });
+
+  test("fails, before any page opens, on an upload of a file the app does not hold", () => {
+    expect(() => {
+      checkStepFiles(root, [stepOf("upload:tests/missing.csv")]);
+    }).toThrow(
+      `ERROR --step "upload:tests/missing.csv" names tests/missing.csv, which is not a file in the app: write the file first, or give the path of one from the app's root, such as upload:tests/trades.csv or upload:fixtures/trades.csv.`,
+    );
+    expect(() => {
+      checkStepFiles(root, [stepOf("upload:../outside.csv")]);
+    }).toThrow(
+      `ERROR --step "upload:../outside.csv" names ../outside.csv, which is outside the app: copy the file into the app, such as under tests/ or fixtures/, and give its path from the app's root, as upload:tests/trades.csv.`,
+    );
+    expect(() => {
+      checkStepFiles(root, [stepOf("upload:tests/trades.csv")]);
+    }).not.toThrow();
+  });
+
   test("fails with its own line when a step cannot be taken", { timeout: 60_000 }, async () => {
     expect(await failure(["type:Amount=1", "click:Nowhere"])).toBe(
       `ERROR step 2, click:Nowhere, found nothing named "Nowhere" on /form within 5 s: pick a name from .shots/form.aria.yml, written as the page stood, or give a CSS selector, as css=main button.`,
@@ -192,6 +174,9 @@ describe(takeSteps, () => {
     );
     expect(await failure(["click:Locked"])).toBe(
       "ERROR step 1, click:Locked, could not click on /form within 5 s, as the element stayed hidden, disabled or covered: add the step that makes it ready before it, then look at .shots/form.png, written as the page stood.",
+    );
+    expect(await failure(["upload:Save=tests/trades.csv"])).toBe(
+      "ERROR step 1, upload:Save=tests/trades.csv, found what it names on /form, but no file chooser opened within 5 s: name the file input itself, by its label, as upload:CSV or Excel file=tests/trades.csv, or give its CSS selector, as upload:css=input[type=file]=tests/trades.csv.",
     );
     expect(await failure(["click:css=main >>> ["])).toMatch(
       /^ERROR step 1, click:css=main >>> \[, failed on \/form \(.+\): look at \.shots\/form\.png and \.shots\/form\.aria\.yml, written as the page stood, and fix the step\.$/u,
