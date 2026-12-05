@@ -126,12 +126,37 @@ describe("Grid's menus and tools", () => {
     await expect.element(screen.getByRole("toolbar")).not.toBeInTheDocument();
     await expect.element(screen.getByRole("region", { name: "Groups" })).not.toBeInTheDocument();
   });
+});
 
+describe("Grid's check of its layout", () => {
   test("says why a layout is not valid", async () => {
     const { screen } = await renderGrid(
       { layout: { formats: { market_value: { decimals: 31 } } } },
       "0",
     );
-    await expect.element(screen.getByRole("alert")).toMatchTextContent(/^Invalid layout: /u);
+    await expect
+      .element(screen.getByRole("alert"))
+      .toMatchTextContent(/^ERROR The layout is not valid at formats\.market_value\.decimals: /u);
+  });
+
+  test("says a count with no column needs one, in one ERROR line that ends in the fix", async () => {
+    const errors: (string | null)[] = [];
+    const { screen } = await renderGrid(
+      {
+        grid: {
+          onError: (error) => {
+            errors.push(error);
+          },
+        },
+        // A layout from storage or a link, which TypeScript has not seen: a count names the column it counts.
+        // @ts-expect-error -- the type refuses it where it is written.
+        layout: { group_by: ["desk"], measures: [{ aggregate: "count" }] },
+      },
+      "0",
+    );
+    const line =
+      'ERROR The layout is not valid at measures[0]: count needs a column, the one whose values it reads: name it, as { aggregate: "count", column: "market_value" }, or count the rows with { aggregate: "count_all" }';
+    await expect.element(screen.getByRole("alert")).toHaveTextContent(line);
+    expect(errors).toStrictEqual([line]);
   });
 });

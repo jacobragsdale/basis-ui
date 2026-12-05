@@ -34,6 +34,21 @@ describe("a layout typed by a dataset's rows", () => {
     expect([good, column, sort, format]).toHaveLength(4);
   });
 
+  test("names the column of every measure but a count of the rows, as the engine needs", () => {
+    const counted: LayoutFor<Position> = {
+      group_by: ["desk"],
+      measures: [{ aggregate: "count_all" }, { aggregate: "count", column: "ticker" }],
+      totals: [{ aggregate: "count", column: "market_value" }],
+    };
+    // @ts-expect-error -- a count counts a column's values and names the column; count_all counts the rows.
+    const count: LayoutFor<Position> = { measures: [{ aggregate: "count" }] };
+    // @ts-expect-error -- as a layout of rows of no known type does.
+    const anyCount: LayoutInput = { measures: [{ aggregate: "count" }] };
+    // @ts-expect-error -- a sum of nothing.
+    const total: LayoutInput = { totals: [{ aggregate: "sum", column: null }] };
+    expect([counted, count, anyCount, total]).toHaveLength(4);
+  });
+
   test("takes any name for rows of no known type, as LayoutInput does", () => {
     expectTypeOf<LayoutFor<object>>().toEqualTypeOf<LayoutInput>();
     expectTypeOf<LayoutFor<Record<string, unknown>>>().toEqualTypeOf<LayoutInput>();

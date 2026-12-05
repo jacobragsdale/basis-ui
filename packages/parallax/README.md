@@ -90,6 +90,14 @@ on at its own version.
    <Grid dataset={positions} layout={{ sort: [{ column: "market_value_usd" }] }} />;
    ```
 
+   A measure names the column it reads: `{ aggregate: "count", column: "ticker" }`
+   counts the values a column holds, and `{ aggregate: "count_all" }` counts the
+   rows and names none. Any other measure without a column is a type error,
+   and one in a layout from storage or a link is refused before the engine
+   sees it, in one line where the rows would be, which `onError` hears too:
+   `ERROR The layout is not valid at measures[0]: count needs a column, …`,
+   ending in what to write. Every layout `checkLayout` refuses is said so.
+
 4. Or give the dataset to a component that opens its own view and draws its
    frames: [a grid](#show-a-grid), [a pivot](#pivot-a-table) or
    [a chart](#draw-a-chart).

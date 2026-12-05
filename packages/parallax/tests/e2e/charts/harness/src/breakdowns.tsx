@@ -5,7 +5,7 @@
 import type { ReactNode } from "react";
 
 import { Chart, useDataset } from "#index.ts";
-import type { Dataset, LayoutInput } from "#index.ts";
+import type { Dataset, LayoutInput, LayoutMeasureInput } from "#index.ts";
 
 import { datasetBytes, datasets } from "./api/datasets.ts";
 
@@ -25,11 +25,9 @@ const billions = { notional_usd: { abbreviate: "billions" } } as const;
 
 /** A measure and its share of the whole, which a pie's legend, slices and tooltip read; a count when `column` is null. */
 function withShare(column: string | null): LayoutInput["measures"] {
-  const aggregate = column === null ? "count_all" : "sum";
-  return [
-    { aggregate, column },
-    { aggregate, column, show_as: "percent_of_grand_total" },
-  ];
+  const measure: LayoutMeasureInput =
+    column === null ? { aggregate: "count_all" } : { aggregate: "sum", column };
+  return [measure, { ...measure, show_as: "percent_of_grand_total" }];
 }
 
 /** The `top` groups by the first measure, and the rest in one "Other" group if `other`. */

@@ -2,10 +2,14 @@
  * position, so removing or moving one renumbers them: removing a measure drops what named it, and moving one carries
  * its sort, filters and width with it. */
 
-import { measureOfWidthKey, measureWidthKey } from "#layout/layout.ts";
-import type { Layout, LayoutFormat, LayoutMeasure } from "#layout/layout.ts";
-
-type Aggregate = LayoutMeasure["aggregate"];
+import { measureOf, measureOfWidthKey, measureWidthKey } from "#layout/layout.ts";
+import type {
+  ColumnAggregate,
+  Layout,
+  LayoutFormat,
+  LayoutMeasure,
+  MeasureDraft,
+} from "#layout/layout.ts";
 
 /** Where each old position went: the new position, or null for a measure removed. */
 type Renumbering = (old: number) => number | null;
@@ -13,8 +17,8 @@ type Renumbering = (old: number) => number | null;
 /** The percentile a new percentile measure takes: the median. */
 const defaultPercentile = 0.5;
 
-/** A measure with every field at its default. */
-function measure(aggregate: Aggregate, column: string | null): LayoutMeasure {
+/** A measure of `column` with every other field at its default. */
+function measure(aggregate: ColumnAggregate, column: string): LayoutMeasure {
   return {
     aggregate,
     column,
@@ -25,6 +29,17 @@ function measure(aggregate: Aggregate, column: string | null): LayoutMeasure {
     weight: null,
   };
 }
+
+/** A count of the rows, with every other field at its default. */
+const rowCount: LayoutMeasure = {
+  aggregate: "count_all",
+  column: null,
+  format: null,
+  percentile: null,
+  show_as: "value",
+  unit_column: null,
+  weight: null,
+};
 
 /** Moves the item at `index` by `delta` places, or leaves the list as it is when it would leave the list. */
 function moved<TItem>(items: readonly TItem[], index: number, delta: number): readonly TItem[] {
@@ -127,11 +142,13 @@ function moveMeasure(layout: Layout, index: number, delta: number): Layout {
   return renumber(layout, measures, from);
 }
 
-/** Replaces fields of the measure at `index`. */
-function updateMeasure(layout: Layout, index: number, patch: Partial<LayoutMeasure>): Layout {
+/** Replaces fields of the measure at `index`, unless they leave an aggregate that reads a column without one. */
+function updateMeasure(layout: Layout, index: number, patch: Partial<MeasureDraft>): Layout {
   return {
     ...layout,
-    measures: layout.measures.map((kept, at) => (at === index ? { ...kept, ...patch } : kept)),
+    measures: layout.measures.map((kept, at) =>
+      at === index ? (measureOf({ ...kept, ...patch }) ?? kept) : kept,
+    ),
   };
 }
 
@@ -200,6 +217,7 @@ export {
   moved,
   moveMeasure,
   removeMeasure,
+  rowCount,
   updateMeasure,
   withMeasureFormat,
   withMeasureSort,

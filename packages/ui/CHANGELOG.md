@@ -9,6 +9,16 @@ anything of an app.
 
 ## Unreleased
 
+- A measure names the column it reads, in its type and when a layout is checked. `{ aggregate: "count" }`
+  type-checked and then failed as the view opened, the engine refusing a column named `(none)`: it is now a type
+  error, as is any aggregate but `count_all` without a column, and a layout from storage or a link that has one is
+  refused by `checkLayout` before the engine sees it. `count` counts the values a column holds; `count_all` counts
+  the rows and names none. Every layout `checkLayout` refuses is now one line,
+  `ERROR The layout is not valid at measures[0]: count needs a column, …`, each problem at its place and the last
+  ending in what to write, and a grid, a pivot and a chart show that line, and `onError` hears it, where they showed
+  `Invalid layout:` and Zod's lines. `LayoutMeasureInput` is a measure as written. What to do: give each measure its
+  column, or count rows with `count_all`; a test that matched `Invalid layout:` matches
+  `ERROR The layout is not valid`.
 - The README's `EntityPicker` and `SecurityPicker` examples, and the pickers' own, pass an app's lint: they read the
   search's answer as `const found = await ...; return found.data;`, since `(await ...).data` breaks
   `unicorn(no-await-expression-member)`, and the issuer search takes `name`, since a one-letter key such as `q` breaks

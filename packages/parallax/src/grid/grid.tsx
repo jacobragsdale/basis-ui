@@ -217,9 +217,8 @@ function useShownError(
   view: View,
   onError: GridProps["onError"],
 ): string | null {
-  const error =
-    snapshot.problem ??
-    (view.layout === null && view.error !== null ? `Invalid layout: ${view.error}` : view.error);
+  // A layout the check refuses is said in the check's own `ERROR` line, which names the field and the fix.
+  const error = snapshot.problem ?? view.error;
   useErrorReport(error, onError);
   return error;
 }

@@ -20098,7 +20098,7 @@
       "kind": "function",
       "module": "@basis/parallax",
       "name": "checkLayout",
-      "purpose": "Checks a layout from any source, filling in defaults, and describes any problem.",
+      "purpose": "Checks a layout from any source, filling in defaults, and describes any problem as one `ERROR` line, such as `ERROR The layout is not valid at measures[0]: count needs a column, …` for a count that names no column.",
       "signature": "checkLayout(value: unknown): LayoutCheck"
     },
     {
@@ -22848,7 +22848,7 @@
           "description": "The measures of a grouped view, each an aggregate of a column, such as the sum of `market_value_usd`.",
           "name": "measures",
           "optional": false,
-          "type": "LayoutMeasure[]"
+          "type": "unknown[]"
         },
         {
           "default": "[]",
@@ -22904,7 +22904,7 @@
           "description": "Display formats by source column, in place of the API's; a measure takes its column's unless it sets its own.",
           "name": "formats",
           "optional": false,
-          "type": "Record<string, LayoutFormat>"
+          "type": "Record<string, { decimals: number | null; thousands: boolean | null; percent: boolean; abbreviate: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative: \"minus\" | \"parentheses\"; zone: string | null; precision: \"seconds\" | \"milliseconds\" | \"microseconds\" }>"
         },
         {
           "default": "{}",
@@ -22946,7 +22946,7 @@
           "description": "The totals row of a flat or detail view: at most one measure of each column, such as its sum.",
           "name": "totals",
           "optional": false,
-          "type": "LayoutMeasure[]"
+          "type": "unknown[]"
         },
         {
           "default": "false",
@@ -23586,6 +23586,13 @@
       "module": "@basis/parallax",
       "name": "ChosenView",
       "purpose": "The view a choice of every row covers, as an app's API can find its rows: the layout's filters and search, and how many rows the view shows."
+    },
+    {
+      "definition": "Exclude<(typeof aggregates)[number], \"count_all\">",
+      "exported": false,
+      "module": "@basis/parallax",
+      "name": "ColumnAggregate",
+      "purpose": "An aggregate of a column's values: every one but `count_all`, which counts the rows."
     },
     {
       "extends": [
@@ -24809,7 +24816,7 @@
           "description": "The measures of a grouped view, each an aggregate of a column, such as the sum of `market_value_usd`.",
           "name": "measures",
           "optional": false,
-          "type": "LayoutMeasure[]"
+          "type": "unknown[]"
         },
         {
           "default": "[]",
@@ -24865,7 +24872,7 @@
           "description": "Display formats by source column, in place of the API's; a measure takes its column's unless it sets its own.",
           "name": "formats",
           "optional": false,
-          "type": "Record<string, LayoutFormat>"
+          "type": "Record<string, { decimals: number | null; thousands: boolean | null; percent: boolean; abbreviate: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative: \"minus\" | \"parentheses\"; zone: string | null; precision: \"seconds\" | \"milliseconds\" | \"microseconds\" }>"
         },
         {
           "default": "{}",
@@ -24907,7 +24914,7 @@
           "description": "The totals row of a flat or detail view: at most one measure of each column, such as its sum.",
           "name": "totals",
           "optional": false,
-          "type": "LayoutMeasure[]"
+          "type": "unknown[]"
         },
         {
           "default": "false",
@@ -25389,13 +25396,6 @@
         },
         {
           "default": "[]",
-          "description": "The measures of a grouped view, each an aggregate of a column, such as the sum of `market_value_usd`.",
-          "name": "measures",
-          "optional": true,
-          "type": "({ column?: string | null; aggregate: \"count\" | \"count_all\" | \"sum\" | \"mean\" | \"weighted_mean\" | \"min\" | \"max\" | \"first\" | \"last\" | \"distinct_count\" | \"variance\" | \"std_dev\" | \"median\" | \"percentile\"; percentile?: number | null; weight?: string | null; unit_column?: string | null; show_as?: \"value\" | \"percent_of_grand_total\" | \"percent_of_column_total\" | \"percent_of_row_total\" | \"percent_of_parent\" | \"running_total\"; format?: { decimals?: number | null; thousands?: boolean | null; percent?: boolean; abbreviate?: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative?: \"minus\" | \"parentheses\"; zone?: string | null; precision?: \"seconds\" | \"milliseconds\" | \"microseconds\" } | null })[]"
-        },
-        {
-          "default": "[]",
           "description": "The row filters, such as `{ column: \"ticker\", op: \"eq\", value: \"UST10Y\" }`.",
           "name": "filters",
           "optional": true,
@@ -25486,13 +25486,6 @@
           "type": "Record<string, string>"
         },
         {
-          "default": "[]",
-          "description": "The totals row of a flat or detail view: at most one measure of each column, such as its sum.",
-          "name": "totals",
-          "optional": true,
-          "type": "({ column?: string | null; aggregate: \"count\" | \"count_all\" | \"sum\" | \"mean\" | \"weighted_mean\" | \"min\" | \"max\" | \"first\" | \"last\" | \"distinct_count\" | \"variance\" | \"std_dev\" | \"median\" | \"percentile\"; percentile?: number | null; weight?: string | null; unit_column?: string | null; show_as?: \"value\" | \"percent_of_grand_total\" | \"percent_of_column_total\" | \"percent_of_row_total\" | \"percent_of_parent\" | \"running_total\"; format?: { decimals?: number | null; thousands?: boolean | null; percent?: boolean; abbreviate?: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative?: \"minus\" | \"parentheses\"; zone?: string | null; precision?: \"seconds\" | \"milliseconds\" | \"microseconds\" } | null })[]"
-        },
-        {
           "default": "false",
           "description": "Groups by `group_by` with the rows under them, in `sort` order and with `columns`, as a grid does, rather than as a pivot of measures.",
           "name": "detail",
@@ -25516,28 +25509,28 @@
           "name": "rules",
           "optional": true,
           "type": "Record<string, ({ when: { op: \"eq\" | \"ne\" | \"lt\" | \"le\" | \"gt\" | \"ge\" | \"in\" | \"not_in\" | \"is_null\" | \"is_not_null\" | \"contains\" | \"not_contains\" | \"starts_with\" | \"ends_with\"; value?: string | number | boolean | z.null(…); values?: (string | number | boolean | z.null(…))[] }; format: { tone?: \"positive\" | \"negative\" | \"warning\" | \"info\" | \"neutral\" | null; fill?: boolean; bold?: boolean } })[]>"
+        },
+        {
+          "description": "The measures of a grouped view, each an aggregate of the column it names, such as the sum of `market_value_usd`, or `count_all`, which counts the rows and names none.",
+          "name": "measures",
+          "optional": true,
+          "type": "LayoutMeasureInput[] | undefined"
+        },
+        {
+          "description": "The totals row of a flat or detail view: at most one measure of each column, such as its sum.",
+          "name": "totals",
+          "optional": true,
+          "type": "LayoutMeasureInput[] | undefined"
         }
       ],
       "exported": true,
       "module": "@basis/parallax",
       "name": "LayoutInput",
-      "purpose": "A layout as written by hand: every field may be left out."
+      "purpose": "A layout as written by hand: every field may be left out, and a measure names its column unless it counts rows."
     },
     {
+      "definition": "| (MeasureRest & { aggregate: \"count_all\"; column: string | null }) | (MeasureRest & { aggregate: ColumnAggregate; column: string })",
       "fields": [
-        {
-          "default": "null",
-          "description": "The column aggregated; none for `count_all`, which counts the rows.",
-          "name": "column",
-          "optional": false,
-          "type": "string | null"
-        },
-        {
-          "description": "The aggregate, such as `sum`, `mean`, `weighted_mean` or `percentile`.",
-          "name": "aggregate",
-          "optional": false,
-          "type": "\"count\" | \"count_all\" | \"sum\" | \"mean\" | \"weighted_mean\" | \"min\" | \"max\" | \"first\" | \"last\" | \"distinct_count\" | \"variance\" | \"std_dev\" | \"median\" | \"percentile\""
-        },
         {
           "default": "null",
           "description": "The percentile, from 0 to 1, for `percentile`: 0.5 is the median.",
@@ -25571,13 +25564,81 @@
           "description": "The display format, in place of the one taken from the column's.",
           "name": "format",
           "optional": false,
-          "type": "LayoutFormat | null"
+          "type": "{ decimals: number | null; thousands: boolean | null; percent: boolean; abbreviate: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative: \"minus\" | \"parentheses\"; zone: string | null; precision: \"seconds\" | \"milliseconds\" | \"microseconds\" } | null"
+        },
+        {
+          "description": "",
+          "name": "aggregate",
+          "optional": false,
+          "type": "\"count_all\" | ColumnAggregate"
+        },
+        {
+          "description": "",
+          "name": "column",
+          "optional": false,
+          "type": "string | null | string"
         }
       ],
       "exported": true,
       "module": "@basis/parallax",
       "name": "LayoutMeasure",
-      "purpose": "One measure of a layout."
+      "purpose": "One measure of a layout: an aggregate of the column it names, or `count_all`, which counts the rows and needs no column. The engine refuses any other aggregate without a column, so the type does too."
+    },
+    {
+      "definition": "| (MeasureRestInput & { aggregate: \"count_all\"; column?: string | null }) | (MeasureRestInput & { aggregate: ColumnAggregate; column: string })",
+      "fields": [
+        {
+          "default": "null",
+          "description": "The percentile, from 0 to 1, for `percentile`: 0.5 is the median.",
+          "name": "percentile",
+          "optional": true,
+          "type": "number | null"
+        },
+        {
+          "default": "null",
+          "description": "The weight column, for `weighted_mean`, such as market value for a yield.",
+          "name": "weight",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "default": "null",
+          "description": "A column naming each row's unit, such as its currency: a group whose rows mix units says so, not a value.",
+          "name": "unit_column",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "default": "\"value\"",
+          "description": "How the value is shown: itself, by default, a share of a total or of its parent group, or a running total.",
+          "name": "show_as",
+          "optional": true,
+          "type": "\"value\" | \"percent_of_grand_total\" | \"percent_of_column_total\" | \"percent_of_row_total\" | \"percent_of_parent\" | \"running_total\""
+        },
+        {
+          "default": "null",
+          "description": "The display format, in place of the one taken from the column's.",
+          "name": "format",
+          "optional": true,
+          "type": "{ decimals?: number | null; thousands?: boolean | null; percent?: boolean; abbreviate?: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative?: \"minus\" | \"parentheses\"; zone?: string | null; precision?: \"seconds\" | \"milliseconds\" | \"microseconds\" } | null"
+        },
+        {
+          "description": "",
+          "name": "aggregate",
+          "optional": false,
+          "type": "\"count_all\" | ColumnAggregate"
+        },
+        {
+          "description": "",
+          "name": "column",
+          "optional": true,
+          "type": "string | null | string"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/parallax",
+      "name": "LayoutMeasureInput",
+      "purpose": "One measure as written by hand: `{ aggregate: \"sum\", column: \"market_value_usd\" }`, or `{ aggregate: \"count_all\" }` for the rows. A `count` counts the values a column holds, and names it."
     },
     {
       "definition": "\"text\" | \"tenor\" | \"rating\" | { values: string[] } | { by: string }",
@@ -25968,34 +26029,98 @@
       "purpose": "What a measurement measures: the series by its value's text, the first by default, and the y column whose line it is, the chart's first by default, or an OHLC chart's close; a column the chart does not draw finds nothing."
     },
     {
-      "extends": [
-        "Omit<NonNullable<LayoutInput[\"measures\"]> extends readonly (infer TItem)[] ? TItem : never, \"column\" | \"unit_column\" | \"weight\">"
-      ],
-      "fields": [
-        {
-          "description": "",
-          "name": "column",
-          "optional": true,
-          "type": "TColumn | null"
-        },
-        {
-          "description": "",
-          "name": "weight",
-          "optional": true,
-          "type": "TColumn | null"
-        },
-        {
-          "description": "",
-          "name": "unit_column",
-          "optional": true,
-          "type": "TColumn | null"
-        }
-      ],
+      "definition": "ItemOf<\"measures\"> extends infer TMeasure ? TMeasure extends unknown ? RetypedMeasure<TMeasure, TColumn> : never : never",
       "exported": false,
       "module": "@basis/parallax",
       "name": "MeasureOf",
       "parameters": "<TColumn extends string>",
       "purpose": "A measure or a total whose column, weight and unit are columns of `TColumn`."
+    },
+    {
+      "fields": [
+        {
+          "default": "null",
+          "description": "The percentile, from 0 to 1, for `percentile`: 0.5 is the median.",
+          "name": "percentile",
+          "optional": false,
+          "type": "number | null"
+        },
+        {
+          "default": "null",
+          "description": "The weight column, for `weighted_mean`, such as market value for a yield.",
+          "name": "weight",
+          "optional": false,
+          "type": "string | null"
+        },
+        {
+          "default": "null",
+          "description": "A column naming each row's unit, such as its currency: a group whose rows mix units says so, not a value.",
+          "name": "unit_column",
+          "optional": false,
+          "type": "string | null"
+        },
+        {
+          "default": "\"value\"",
+          "description": "How the value is shown: itself, by default, a share of a total or of its parent group, or a running total.",
+          "name": "show_as",
+          "optional": false,
+          "type": "\"value\" | \"percent_of_grand_total\" | \"percent_of_column_total\" | \"percent_of_row_total\" | \"percent_of_parent\" | \"running_total\""
+        },
+        {
+          "default": "null",
+          "description": "The display format, in place of the one taken from the column's.",
+          "name": "format",
+          "optional": false,
+          "type": "{ decimals: number | null; thousands: boolean | null; percent: boolean; abbreviate: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative: \"minus\" | \"parentheses\"; zone: string | null; precision: \"seconds\" | \"milliseconds\" | \"microseconds\" } | null"
+        }
+      ],
+      "exported": false,
+      "module": "@basis/parallax",
+      "name": "MeasureRest",
+      "purpose": "The fields every measure has beside its aggregate and column."
+    },
+    {
+      "fields": [
+        {
+          "default": "null",
+          "description": "The percentile, from 0 to 1, for `percentile`: 0.5 is the median.",
+          "name": "percentile",
+          "optional": true,
+          "type": "number | null"
+        },
+        {
+          "default": "null",
+          "description": "The weight column, for `weighted_mean`, such as market value for a yield.",
+          "name": "weight",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "default": "null",
+          "description": "A column naming each row's unit, such as its currency: a group whose rows mix units says so, not a value.",
+          "name": "unit_column",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "default": "\"value\"",
+          "description": "How the value is shown: itself, by default, a share of a total or of its parent group, or a running total.",
+          "name": "show_as",
+          "optional": true,
+          "type": "\"value\" | \"percent_of_grand_total\" | \"percent_of_column_total\" | \"percent_of_row_total\" | \"percent_of_parent\" | \"running_total\""
+        },
+        {
+          "default": "null",
+          "description": "The display format, in place of the one taken from the column's.",
+          "name": "format",
+          "optional": true,
+          "type": "{ decimals?: number | null; thousands?: boolean | null; percent?: boolean; abbreviate?: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative?: \"minus\" | \"parentheses\"; zone?: string | null; precision?: \"seconds\" | \"milliseconds\" | \"microseconds\" } | null"
+        }
+      ],
+      "exported": false,
+      "module": "@basis/parallax",
+      "name": "MeasureRestInput",
+      "purpose": "The fields every measure as written has beside its aggregate and column."
     },
     {
       "fields": [
@@ -26263,6 +26388,31 @@
       "module": "@basis/parallax",
       "name": "ResolvedScheme",
       "purpose": "A scheme as drawn."
+    },
+    {
+      "extends": [
+        "Omit<TMeasure, \"column\" | \"unit_column\" | \"weight\">",
+        "TMeasure extends { readonly aggregate: \"count_all\" } ? { readonly column?: TColumn | null } : { readonly column: TColumn }"
+      ],
+      "fields": [
+        {
+          "description": "",
+          "name": "weight",
+          "optional": true,
+          "type": "TColumn | null"
+        },
+        {
+          "description": "",
+          "name": "unit_column",
+          "optional": true,
+          "type": "TColumn | null"
+        }
+      ],
+      "exported": false,
+      "module": "@basis/parallax",
+      "name": "RetypedMeasure",
+      "parameters": "<TMeasure, TColumn extends string>",
+      "purpose": "One kind of measure as written, its column, weight and unit columns of `TColumn`: `count_all` may name a column, and every other aggregate names one."
     },
     {
       "definition": "\"total\" | \"group\" | \"leaf\" | \"other\" | \"row\"",
@@ -26904,13 +27054,6 @@
         },
         {
           "default": "[]",
-          "description": "The measures of a grouped view, each an aggregate of a column, such as the sum of `market_value_usd`.",
-          "name": "measures",
-          "optional": true,
-          "type": "({ column?: string | null; aggregate: \"count\" | \"count_all\" | \"sum\" | \"mean\" | \"weighted_mean\" | \"min\" | \"max\" | \"first\" | \"last\" | \"distinct_count\" | \"variance\" | \"std_dev\" | \"median\" | \"percentile\"; percentile?: number | null; weight?: string | null; unit_column?: string | null; show_as?: \"value\" | \"percent_of_grand_total\" | \"percent_of_column_total\" | \"percent_of_row_total\" | \"percent_of_parent\" | \"running_total\"; format?: { decimals?: number | null; thousands?: boolean | null; percent?: boolean; abbreviate?: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative?: \"minus\" | \"parentheses\"; zone?: string | null; precision?: \"seconds\" | \"milliseconds\" | \"microseconds\" } | null })[]"
-        },
-        {
-          "default": "[]",
           "description": "The row filters, such as `{ column: \"ticker\", op: \"eq\", value: \"UST10Y\" }`.",
           "name": "filters",
           "optional": true,
@@ -27001,13 +27144,6 @@
           "type": "Record<string, string>"
         },
         {
-          "default": "[]",
-          "description": "The totals row of a flat or detail view: at most one measure of each column, such as its sum.",
-          "name": "totals",
-          "optional": true,
-          "type": "({ column?: string | null; aggregate: \"count\" | \"count_all\" | \"sum\" | \"mean\" | \"weighted_mean\" | \"min\" | \"max\" | \"first\" | \"last\" | \"distinct_count\" | \"variance\" | \"std_dev\" | \"median\" | \"percentile\"; percentile?: number | null; weight?: string | null; unit_column?: string | null; show_as?: \"value\" | \"percent_of_grand_total\" | \"percent_of_column_total\" | \"percent_of_row_total\" | \"percent_of_parent\" | \"running_total\"; format?: { decimals?: number | null; thousands?: boolean | null; percent?: boolean; abbreviate?: \"thousands\" | \"millions\" | \"billions\" | null; suffixes?: \"amount\" | \"par\"; bps?: boolean; thirty_seconds?: \"thirty_seconds\" | \"halves\" | \"quarters\" | \"eighths\"; negative?: \"minus\" | \"parentheses\"; zone?: string | null; precision?: \"seconds\" | \"milliseconds\" | \"microseconds\" } | null })[]"
-        },
-        {
           "default": "false",
           "description": "Groups by `group_by` with the rows under them, in `sort` order and with `columns`, as a grid does, rather than as a pivot of measures.",
           "name": "detail",
@@ -27031,6 +27167,18 @@
           "name": "rules",
           "optional": true,
           "type": "Record<string, ({ when: { op: \"eq\" | \"ne\" | \"lt\" | \"le\" | \"gt\" | \"ge\" | \"in\" | \"not_in\" | \"is_null\" | \"is_not_null\" | \"contains\" | \"not_contains\" | \"starts_with\" | \"ends_with\"; value?: string | number | boolean | z.null(…); values?: (string | number | boolean | z.null(…))[] }; format: { tone?: \"positive\" | \"negative\" | \"warning\" | \"info\" | \"neutral\" | null; fill?: boolean; bold?: boolean } })[]>"
+        },
+        {
+          "description": "The measures of a grouped view, each an aggregate of the column it names, such as the sum of `market_value_usd`, or `count_all`, which counts the rows and names none.",
+          "name": "measures",
+          "optional": true,
+          "type": "LayoutMeasureInput[] | undefined"
+        },
+        {
+          "description": "The totals row of a flat or detail view: at most one measure of each column, such as its sum.",
+          "name": "totals",
+          "optional": true,
+          "type": "LayoutMeasureInput[] | undefined"
         }
       ],
       "exported": false,
