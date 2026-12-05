@@ -492,8 +492,14 @@ theme.
    compact suits the rows of data more than the cards and forms around them; an icon is 12 pixels beside `text-xs` and 14 or 16 beside `text-sm`. The
    rule for an icon or a check is that its glyph reaches the capitals beside it: lucide draws in 20 of its 24 units
    and Inter's capitals are 0.727 em, so the box is at least 0.873 em; its stroke is 1.75 units, where lucide's 2 reads
-   heavier than the text (step 6.5.7). The heights are the default's: `desk`'s are 24, 25, 26 and 28 compact and 24,
-   26, 28 and 32 comfortable. They are variables, read as
+   heavier than the text (step 6.5.7). The heights are the default's: `desk`'s are 24, 24, 24 and 28 compact and 24,
+   26, 28 and 32 comfortable. A row's height, the `md` control's, which parallax's grid takes for its rows, and each of
+   a table's, is a multiple of 4 pixels in every theme and density, so that it is whole device pixels at Windows' 125 %,
+   150 % and 175 % scaling: the grid scrolls by copying its canvas only then, and paints every row again otherwise,
+   which a desktop that draws on the CPU feels on every frame (step 9.8, 2026-12-04). `desk`'s compact row was 26 and
+   is 24, the target, which its 12-pixel icon and 4-pixel gap already suited, a step below its comfortable 28 and the
+   default's compact 28, so its grid stays the denser; its `xs` and `sm`, which cannot be shorter, share the 24 and
+   differ by their text and padding. They are variables, read as
    `h-(--control-md-height)` and `size-(--control-md-icon)`, rather than named utilities, because `cn` merges an app's
    `h-9` over a variable and would keep both of two named classes; a gallery test measures every control in both
    densities for whole pixels and the rule. The stylesheet's base is the compact density, the default, and
@@ -580,8 +586,8 @@ function of a theme's inputs with no Node API, so that the studio of step 6.5.8 
 runs it on each file in `src/theme/themes` and reports each failure at the file's `defineTheme` call, in every
 `vp check`, the commit hook's and CI's, for a few milliseconds. A failure is one line that names the mode, the token,
 what it sits on or the pair, the figure and the floor, and ends with the nearest value of one input that passes: a
-lightness on a hue's curve, a surface's step, `gain`'s or `loss`'s lightness, or a chart colour's hex. In both modes it
-holds:
+lightness on a hue's curve, a surface's step, `gain`'s or `loss`'s lightness, a chart colour's hex, or a row's height.
+In both modes it holds:
 
 - text, `foreground`, `muted-foreground`, `primary`, each status's colour, `gain` and `loss`, at 5.5:1 on every surface
   and fill it can sit on: the page's surfaces, the sidebar, and the fills under a row or an item that is hovered,
@@ -601,7 +607,9 @@ holds:
   tells apart, as parallax's legend and tooltip do, while a scatter or a heatmap puts any two side by side. That
   validator finds no order of its eight colours that keeps every pair apart, so the default's are re-stepped: each
   moved by the least that passes, which takes light yellow to a dark gold;
-- `gain` and `loss` 0.1 apart in lightness, and 8 apart under each simulation.
+- `gain` and `loss` 0.1 apart in lightness, and 8 apart under each simulation;
+- and in both densities, every row's height, the `md` control's and each of a table's, a multiple of 4 pixels, ending
+  with the nearest multiple that passes, never under the 24-pixel target (step 9.8, 2026-12-04).
 
 Tests hold the rest:
 

@@ -9,6 +9,15 @@ anything of an app.
 
 ## Unreleased
 
+- `checkTheme` refuses a theme whose row is not a multiple of 4 pixels in either density: the `md` control's height,
+  which parallax's grid takes for its rows, and each of `tableRows`. A row of 26 pixels is 32.5 device pixels at
+  Windows' 125 % scaling, where the grid repaints every row on each scrolled frame rather than copying its canvas.
+  The `desk` theme's compact `md` and `sm` controls are 24 pixels, where they were 26 and 25, so its compact grid's
+  rows are 24. `ThemeInputs`' `fonts` takes two letter spacings, `headingTracking` and `capsTracking`.
+  What to do: in a theme file of your own, such as one the gallery's theme studio exported, set each row the `ERROR`
+  line names to the multiple of 4 it gives, and add `headingTracking: "-0.025em"` and `capsTracking: "0.1em"` to its
+  `fonts`, the shipped themes' values.
+
 - Letter spacing is the theme's: Tailwind's `tracking-*` utilities are removed, so `tracking-tight` and its kind are
   unknown classes, and `basis/theme-classes` refuses a `tracking-*` class on a plain element with an `ERROR` line.
   Headings take the theme's `tracking-heading`, and an eyebrow and a menu's shortcut `tracking-caps`, -0.025em and

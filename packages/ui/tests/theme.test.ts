@@ -152,7 +152,11 @@ describe("checkTheme", () => {
       hues: { ...hues, brand: { ...hues.brand, curve: curveWith(hues.brand, 8, 0.56) } },
     }));
     expect(
-      checkTheme(theme).map(({ mode, theme: name, tokens }) => ({ mode, name, tokens })),
+      checkTheme(theme).map((problem) =>
+        "mode" in problem
+          ? { mode: problem.mode, name: problem.theme, tokens: problem.tokens }
+          : problem,
+      ),
     ).toStrictEqual([{ mode: "dark", name: "default", tokens: ["ring", "accent"] }]);
   });
 });
