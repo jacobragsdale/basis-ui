@@ -54,9 +54,17 @@ async function writeRecord(file: string, commit: string): Promise<void> {
   await writeFile(file, `${JSON.stringify(record, null, 2)}\n`);
 }
 
+/** Why nothing uncommitted stops the record, when that is worth a line: only files git does not track, as an editor's
+ * folder may be. Changes to tracked files are work under way, and vp run review names the fix when it needs a record. */
+function untrackedOnly(root: string): string | undefined {
+  return git(root, ["status", "--porcelain", "--untracked-files=no"]) === ""
+    ? `Not recorded for vp run review: git sees files not committed${uncommittedList(root)}; commit them, or ${excludeAdvice}, then run vp run verify again.`
+    : undefined;
+}
+
 /** `vp run verify`'s last step, when every stage passed: records that it passed on HEAD, when the worktree holds
  * nothing uncommitted. */
-async function recordCheck(root: string): Promise<string> {
+async function recordCheck(root: string): Promise<string | undefined> {
   const commit = git(root, ["rev-parse", "HEAD"]);
   const file = commit === undefined ? undefined : recordFile(root, commit);
   if (commit === undefined || file === undefined) {
@@ -66,7 +74,7 @@ async function recordCheck(root: string): Promise<string> {
       : `Not recorded for vp run review: ${refused.replace(/^ERROR /u, "")}`;
   }
   if (git(root, ["status", "--porcelain"]) !== "") {
-    return `Not recorded for vp run review: the worktree has changes not committed${uncommittedList(root)}, so no commit holds what passed; ${excludeAdvice}.`;
+    return untrackedOnly(root);
   }
   await writeRecord(file, commit);
   return `Recorded for vp run review: vp run verify passed on ${commit.slice(0, shortId)}.`;

@@ -9,6 +9,12 @@ anything of an app.
 
 ## Unreleased
 
+- Every task's command, which Vite+ prints before the task's output, names its script by its path through the app's
+  `node_modules/@basis/ui`, 45 characters, where it named its absolute path in pnpm's store, over 200. Vite+
+  still prints `⊘ cache disabled` after it, which no setting turns off. `vp run verify` prints the line that it did
+  not record the commit for `vp run review` only when files git does not track are all that stop it, and says to
+  commit them or exclude them; while tracked files have changes, as during work, it prints nothing of it.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for
