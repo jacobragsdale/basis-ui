@@ -18,7 +18,9 @@ use parallax_datagen::positions::{Positions, PositionsOptions};
 use parallax_engine::format::exact_decimal;
 use parallax_engine::view::{meta, role};
 use parallax_engine::{Table, TableOptions, View};
-use parallax_export::{EXCEL_MAX_ROWS, ExportError, ExportSource, write_csv, write_xlsx};
+use parallax_export::{
+    EXCEL_MAX_ROWS, ExportError, ExportSource, write_csv, write_csv_through_frames, write_xlsx,
+};
 use parallax_protocol::layout::Layout;
 
 fn positions(rows: u64) -> Table {
@@ -958,4 +960,142 @@ fn a_group_label_longer_than_a_cell_is_refused_not_cut() {
         matches!(&error, ExportError::TextTooLong { length: 40_000, column, .. } if column == "Note"),
         "{error}"
     );
+}
+
+/// Every type the engine holds, with nulls, infinities, text that needs quoting
+/// or looks like a formula, and instants with and without a zone.
+fn every_type() -> Table {
+    use arrow_array::{BooleanArray, Date32Array, TimestampMicrosecondArray};
+    use arrow_schema::TimeUnit;
+    let rows = 600;
+    let pick = |i: usize, n: usize| (i * 7_919 + 13) % n;
+    let texts = [
+        "plain",
+        "a, b",
+        "say \"hi\"",
+        "two\nlines",
+        "=SUM(A1)",
+        "-5",
+        "",
+        "café",
+    ];
+    let floats = [
+        1.5,
+        -0.0,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        1e300,
+        0.1 + 0.2,
+        f64::NAN,
+    ];
+    let schema = Arc::new(Schema::new(vec![
+        Field::new("id", DataType::Int64, false),
+        Field::new("count", DataType::Int64, true),
+        Field::new("price", DataType::Float64, true),
+        Field::new("amount", DataType::Decimal128(24, 4), true),
+        Field::new("note", DataType::Utf8, true),
+        Field::new("flag", DataType::Boolean, true),
+        Field::new("day", DataType::Date32, true),
+        Field::new(
+            "at",
+            DataType::Timestamp(TimeUnit::Microsecond, Some("UTC".into())),
+            true,
+        ),
+        Field::new(
+            "wall",
+            DataType::Timestamp(TimeUnit::Microsecond, None),
+            true,
+        ),
+    ]));
+    let null = |i: usize| pick(i, 9) == 0;
+    let batch = RecordBatch::try_new(
+        schema,
+        vec![
+            Arc::new(Int64Array::from_iter_values(0..rows as i64)) as ArrayRef,
+            Arc::new(Int64Array::from_iter(
+                (0..rows).map(|i| (!null(i)).then(|| pick(i, 1_000) as i64 - 500)),
+            )),
+            Arc::new(Float64Array::from_iter(
+                (0..rows).map(|i| (!null(i + 1)).then(|| floats[pick(i, floats.len())])),
+            )),
+            Arc::new(
+                Decimal128Array::from_iter(
+                    (0..rows).map(|i| (!null(i + 2)).then(|| pick(i, 99_999) as i128 - 50_000)),
+                )
+                .with_precision_and_scale(24, 4)
+                .unwrap(),
+            ),
+            Arc::new(StringArray::from_iter(
+                (0..rows).map(|i| (!null(i + 3)).then(|| texts[pick(i, texts.len())])),
+            )),
+            Arc::new(BooleanArray::from_iter(
+                (0..rows).map(|i| (!null(i + 4)).then(|| pick(i, 2) == 0)),
+            )),
+            Arc::new(Date32Array::from_iter(
+                (0..rows).map(|i| (!null(i + 5)).then(|| 19_000 + pick(i, 800) as i32)),
+            )),
+            Arc::new(
+                TimestampMicrosecondArray::from_iter((0..rows).map(|i| {
+                    (!null(i + 6))
+                        .then(|| 1_700_000_000_000_000 + pick(i, 10_000) as i64 * 3_600_000_123)
+                }))
+                .with_timezone("UTC"),
+            ),
+            Arc::new(TimestampMicrosecondArray::from_iter((0..rows).map(|i| {
+                (!null(i + 7)).then(|| 1_700_000_000_000_000 + pick(i, 5_000) as i64 * 60_000_001)
+            }))),
+        ],
+    )
+    .unwrap();
+    table_of(&batch)
+}
+
+#[test]
+fn a_flat_csv_read_from_the_table_is_the_one_frames_wrote() {
+    let layouts = [
+        "{}",
+        r#"{"sort":[{"column":"price","descending":true},{"column":"note","descending":false}],
+            "filters":[{"column":"count","op":"gt","value":-200}],
+            "titles":{"note":"Note, \"quoted\"","at":"When (UTC)"},
+            "formats":{"price":{"decimals":1},"amount":{"abbreviate":"millions"},"at":{"zone":"Europe/London"}}}"#,
+        r#"{"columns":["wall","at","day","flag","note"],"pinned":["note"]}"#,
+        r#"{"filters":[{"column":"id","op":"lt","value":0}]}"#,
+    ];
+    let csv = |table: &Table, layout: &str, frames: bool| {
+        let layout = Layout::from_json(layout).unwrap();
+        let mut out = Vec::new();
+        let write = if frames {
+            write_csv_through_frames
+        } else {
+            write_csv
+        };
+        let summary = write(table, &layout, &ExportSource::default(), &mut out).unwrap();
+        (out, summary)
+    };
+    let positions_layouts = [
+        "{}",
+        r#"{"sort":[{"column":"fund","descending":false}],
+            "filters":[{"column":"market_value_usd","op":"gt","value":0}],
+            "formats":{"market_value_usd":{"abbreviate":"millions","negative":"parentheses"}}}"#,
+    ];
+    let cases = [
+        ("every type", every_type(), &layouts[..]),
+        ("positions", positions(3_000), &positions_layouts[..]),
+    ];
+    for (name, table, layouts) in &cases {
+        for layout in *layouts {
+            let (streamed, summary) = csv(table, layout, false);
+            let (framed, framed_summary) = csv(table, layout, true);
+            assert_eq!(summary, framed_summary, "{name}: {layout}");
+            assert!(
+                summary.rows > 100 || layout.contains(r#""lt""#),
+                "{name}: {layout}"
+            );
+            assert_eq!(
+                String::from_utf8(streamed).unwrap(),
+                String::from_utf8(framed).unwrap(),
+                "{name}: {layout}"
+            );
+        }
+    }
 }

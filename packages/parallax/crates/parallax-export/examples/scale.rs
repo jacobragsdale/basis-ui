@@ -120,7 +120,7 @@ fn input(arg: &str) -> Input {
 /// published each time its rows grow fourfold.
 fn grow(bytes: &[u8], key: Option<&str>) -> Table {
     let rows = parallax_protocol::ipc::stream_rows(bytes).expect("a stream");
-    let mut batches = parallax_protocol::ipc::StreamBatches::new(bytes).expect("a stream");
+    let batches = parallax_protocol::ipc::StreamBatches::new(bytes).expect("a stream");
     let schema = batches.schema().expect("a schema");
     let mut table = Table::new(
         &schema,
@@ -132,7 +132,7 @@ fn grow(bytes: &[u8], key: Option<&str>) -> Table {
     .expect("a table");
     table.reserve(usize::try_from(rows).expect("rows"));
     let (mut read, mut shown) = (0, 0);
-    while let Some(batch) = batches.next() {
+    for batch in batches {
         let batch = batch.expect("a batch");
         read += batch.num_rows();
         table.extend(&batch).expect("a batch");
@@ -150,9 +150,9 @@ fn grow(bytes: &[u8], key: Option<&str>) -> Table {
 /// a time, then applied whole.
 fn reload(table: &mut Table, bytes: &[u8]) {
     let rows = parallax_protocol::ipc::stream_rows(bytes).expect("a stream");
-    let mut batches = parallax_protocol::ipc::StreamBatches::new(bytes).expect("a stream");
+    let batches = parallax_protocol::ipc::StreamBatches::new(bytes).expect("a stream");
     let mut staging = table.staging(usize::try_from(rows).expect("rows"));
-    while let Some(batch) = batches.next() {
+    for batch in batches {
         staging.push(&batch.expect("a batch")).expect("a batch");
     }
     table.load_staged(staging).expect("a reload");

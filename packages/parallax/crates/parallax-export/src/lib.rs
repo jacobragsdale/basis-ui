@@ -961,6 +961,130 @@ fn csv_text(text: &str) -> String {
     }
 }
 
+/// Adds `text` to a CSV line as [`csv_field`] writes it, quoted only when it
+/// holds a comma, a quote or a line break.
+fn push_field(line: &mut String, text: &str) {
+    if text.contains([',', '"', '\n', '\r']) {
+        line.push('"');
+        line.push_str(&text.replace('"', "\"\""));
+        line.push('"');
+    } else {
+        line.push_str(text);
+    }
+}
+
+/// Adds row `i` of a flat view's column `values` to a CSV line as a frame's
+/// exact text of it writes it: every digit of a number, full timestamps, text
+/// as it is, guarded against running as a formula, and the display text of
+/// what else is not a finite number. A flat view's cells carry no flags.
+fn push_flat_cell(line: &mut String, values: &ArrayRef, i: usize, formatter: &Formatter) {
+    use std::fmt::Write as _;
+    if values.is_null(i) {
+        return;
+    }
+    // Writing into a String cannot fail.
+    let _ = match values.data_type() {
+        DataType::Float64 => {
+            let v = values.as_primitive::<Float64Type>().value(i);
+            if v.is_finite() {
+                write!(line, "{v:?}")
+            } else {
+                push_field(line, &formatter.float(v));
+                Ok(())
+            }
+        }
+        DataType::Int64 => write!(line, "{}", values.as_primitive::<Int64Type>().value(i)),
+        DataType::Decimal128(_, scale) => {
+            let v = values.as_primitive::<Decimal128Type>().value(i);
+            push_field(line, &exact_decimal(v, i32::from(*scale)));
+            Ok(())
+        }
+        DataType::Timestamp(_, zone) => {
+            let v = values
+                .as_primitive::<arrow_array::types::TimestampMicrosecondType>()
+                .value(i);
+            push_field(line, &formatter.timestamp_full(v, zone.is_some()));
+            Ok(())
+        }
+        DataType::Utf8 => {
+            let text = values.as_string::<i32>().value(i);
+            if formula_like(text) {
+                push_field(line, &csv_text(text));
+            } else {
+                push_field(line, text);
+            }
+            Ok(())
+        }
+        DataType::Boolean => {
+            push_field(line, Formatter::boolean(values.as_boolean().value(i)));
+            Ok(())
+        }
+        DataType::Date32 => {
+            push_field(
+                line,
+                &formatter.date(values.as_primitive::<Date32Type>().value(i)),
+            );
+            Ok(())
+        }
+        _ => {
+            push_field(line, &formatter.texts(&values.slice(i, 1))[0]);
+            Ok(())
+        }
+    };
+}
+
+/// Writes a flat view's CSV from the table: its rows a chunk at a time, each
+/// column's values gathered for the chunk, and each cell written as a frame of
+/// the chunk would have it, without a frame's display text for every cell.
+fn write_flat_csv<T: ReadTable + ?Sized, W: Write>(
+    tables: &T,
+    version: u64,
+    view: &View,
+    out: &mut W,
+) -> Result<(), ExportError> {
+    let first = read_at(tables, version)?;
+    let (all, columns) = view.flat_rows(&first).expect("a flat view");
+    let rows = all.len();
+    out.write_all("\u{feff}".as_bytes())?;
+    let mut line = String::new();
+    for (i, column) in columns.iter().enumerate() {
+        if i > 0 {
+            line.push(',');
+        }
+        push_field(&mut line, &csv_text(&column.title));
+    }
+    line.push('\n');
+    out.write_all(line.as_bytes())?;
+    drop(first);
+    let chunk = chunk_rows(columns.len());
+    for start in (0..rows).step_by(chunk) {
+        let table = read_at(tables, version)?;
+        let (all, _) = view.flat_rows(&table).expect("a flat view");
+        let slots: Vec<usize> = all[start..(start + chunk).min(rows)]
+            .iter()
+            .map(|&s| s as usize)
+            .collect();
+        let arrays: Vec<ArrayRef> = columns
+            .iter()
+            .map(|c| table.column(c.column).to_arrow(&slots))
+            .collect();
+        drop(table);
+        line.clear();
+        for i in 0..slots.len() {
+            for (c, (values, column)) in arrays.iter().zip(&columns).enumerate() {
+                if c > 0 {
+                    line.push(',');
+                }
+                push_flat_cell(&mut line, values, i, column.formatter);
+            }
+            line.push('\n');
+        }
+        out.write_all(line.as_bytes())?;
+    }
+    out.flush()?;
+    Ok(())
+}
+
 /// Writes the layout's view of a table as CSV, with every digit. A pivot writes
 /// a `level` column (0 for the grand total) and one column per group level, then
 /// the values. The file starts with a UTF-8 byte-order mark, which tells Excel
@@ -976,7 +1100,34 @@ pub fn write_csv<T: ReadTable + ?Sized, W: Write>(
     tables: &T,
     layout: &Layout,
     source: &ExportSource,
+    out: W,
+) -> Result<ExportSummary, ExportError> {
+    write_csv_with(tables, layout, source, out, true)
+}
+
+/// Writes the CSV as [`write_csv`] does, but a flat view's through frames too,
+/// as every view's was written before flat views were read from the table: for
+/// tests that the two write the same bytes.
+///
+/// # Errors
+///
+/// As [`write_csv`].
+#[doc(hidden)]
+pub fn write_csv_through_frames<T: ReadTable + ?Sized, W: Write>(
+    tables: &T,
+    layout: &Layout,
+    source: &ExportSource,
+    out: W,
+) -> Result<ExportSummary, ExportError> {
+    write_csv_with(tables, layout, source, out, false)
+}
+
+fn write_csv_with<T: ReadTable + ?Sized, W: Write>(
+    tables: &T,
+    layout: &Layout,
+    source: &ExportSource,
     mut out: W,
+    flat_from_table: bool,
 ) -> Result<ExportSummary, ExportError> {
     let first = tables.read().map_err(ExportError::Read)?;
     let version = check_load(&first, source)?;
@@ -984,6 +1135,15 @@ pub fn write_csv<T: ReadTable + ?Sized, W: Write>(
     let rows = view.num_rows(&first);
     let columns = view.num_columns(&first);
     let grouped = view.is_grouped();
+    if flat_from_table && !grouped {
+        drop(first);
+        write_flat_csv(tables, version, &view, &mut out)?;
+        return Ok(ExportSummary {
+            rows,
+            columns,
+            notes: Vec::new(),
+        });
+    }
     let key_formatters: Vec<Formatter> = layout
         .group_by
         .iter()

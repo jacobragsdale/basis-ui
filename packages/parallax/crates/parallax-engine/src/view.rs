@@ -1595,6 +1595,36 @@ impl View {
         }
     }
 
+    /// A flat view's rows, as the table's slots in the view's order, and its
+    /// data columns, for an export that reads each row from the table rather
+    /// than through frames; `None` for a grouped view. A frame of the same rows
+    /// holds the same values, under the same titles, formatted by the same
+    /// formatters.
+    #[must_use]
+    pub fn flat_rows(&self, table: &Table) -> Option<(&[u32], Vec<FlatColumn<'_>>)> {
+        let Kind::Flat(flat) = &self.kind else {
+            return None;
+        };
+        let columns = flat
+            .columns
+            .iter()
+            .map(|&column| {
+                let formatter = &self.formatters.columns[column];
+                let name = table.schema().field(column).name();
+                let zoned = matches!(
+                    table.column(column).column_type(),
+                    ColumnType::Timestamp { timezone: Some(_) }
+                );
+                FlatColumn {
+                    column,
+                    title: frame_title(column_title(&self.config, name), zoned, formatter),
+                    formatter,
+                }
+            })
+            .collect();
+        Some((flat.order.slots(), columns))
+    }
+
     /// Whether the view groups rows, as a pivot does, rather than listing them.
     #[must_use]
     pub fn is_grouped(&self) -> bool {
@@ -1774,6 +1804,27 @@ fn flat_window(
     (out.finish(), order.len(), flat.columns.len())
 }
 
+/// One data column of a flat view, as [`View::flat_rows`] gives it.
+#[derive(Debug)]
+pub struct FlatColumn<'v> {
+    /// The table column's index.
+    pub column: usize,
+    /// The header text, as a frame titles the column.
+    pub title: String,
+    /// The formatter of the column's display text in a frame.
+    pub formatter: &'v Formatter,
+}
+
+/// A data column's header text: a UTC instant is shown in its zone, which the
+/// header names in place of UTC.
+fn frame_title(title: String, zoned: bool, formatter: &Formatter) -> String {
+    if !zoned {
+        return title;
+    }
+    let title = title.strip_suffix(" (UTC)").unwrap_or(&title);
+    format!("{title} ({})", crate::titles::place(formatter.zone_name()))
+}
+
 /// A field with a role and other frame metadata.
 fn role_field(
     name: &str,
@@ -1830,14 +1881,8 @@ impl FrameBuilder {
     ) {
         let name = source.name().as_str();
         let data_type = values.data_type().clone();
-        let title = match &data_type {
-            DataType::Timestamp(_, Some(_)) => {
-                // A UTC instant is shown in its zone, which the header names in place of UTC.
-                let title = title.strip_suffix(" (UTC)").unwrap_or(&title);
-                format!("{title} ({})", crate::titles::place(formatter.zone_name()))
-            }
-            _ => title,
-        };
+        let zoned = matches!(data_type, DataType::Timestamp(_, Some(_)));
+        let title = frame_title(title, zoned, formatter);
         let at = [(meta::INDEX, index.to_string())];
         let mut text = formatter.texts(&values);
         if let Some(flags) = &flags {
