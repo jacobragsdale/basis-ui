@@ -35,6 +35,14 @@ anything of an app.
   What to do: where a test read a fixture with `import.meta.glob` or a JSON import and decoded its base64 itself,
   hand the generated handler `await fixtureBody(...)` instead.
 
+- A DataTable numeric column takes `signed`, as `Num` and `Formatted` do: it writes a gain's plus sign, colours a
+  gain and a loss with the `gain` and `loss` tokens, and leaves zero, once rounded, in neither, and the filter matches
+  the sign. `numberText(value, { signed: true })` writes the same text, `+0.25`, and its options' type is
+  `NumberTextFormat`. parallax's grid has no signed format: its cells are the engine's text, which this release
+  does not change.
+  What to do: where a column drew `cell: (row) => <Formatted value={row.change} format={...} signed />`, or wrote
+  its sign itself, write `signed: true` on the column and drop the `cell` and its `text`.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for

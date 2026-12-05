@@ -18714,8 +18714,8 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "numberText",
-      "purpose": "A number as text, for a string such as a toast's or an accessible name, by the same rule `Num` shows it with: `numberText(150000, { decimals: 0 })` is `150,000`.",
-      "signature": "numberText(value: NumericValue, format: NumberFormat = {}): string"
+      "purpose": "A number as text, for a string such as a toast's or an accessible name, by the same rule `Num` shows it with: `numberText(150000, { decimals: 0 })` is `150,000`, and `numberText(0.25, { signed: true })` is `+0.25`, as `<Num value={0.25} signed />` writes it.",
+      "signature": "numberText(value: NumericValue, format: NumberTextFormat = {}): string"
     },
     {
       "kind": "function",
@@ -27349,6 +27349,12 @@
           "name": "format",
           "optional": true,
           "type": "DisplayFormat | undefined"
+        },
+        {
+          "description": "Show the number's sign, as `<Formatted signed />` does, for a change such as a day's P&L: a plus sign before a gain, in the theme's `gain` colour, and a loss in `loss`; zero, once rounded, takes neither. The filter matches the sign too.",
+          "name": "signed",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "exported": true,
@@ -27424,6 +27430,12 @@
           "name": "format",
           "optional": true,
           "type": "DisplayFormat | undefined"
+        },
+        {
+          "description": "Show the number's sign, as `<Formatted signed />` does, for a change such as a day's P&L: a plus sign before a gain, in the theme's `gain` colour, and a loss in `loss`; zero, once rounded, takes neither. The filter matches the sign too.",
+          "name": "signed",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "exported": true,
@@ -28913,6 +28925,50 @@
       "module": "@basis/ui",
       "name": "NumberRangeFilterValue",
       "purpose": "An active number range filter: the least and greatest numbers it takes, at least one of them."
+    },
+    {
+      "fields": [
+        {
+          "description": "Digits after the point; each value type's default unless set.",
+          "name": "decimals",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Group thousands with commas; yes unless set.",
+          "name": "thousands",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Divide by a thousand, million or billion and show the suffix.",
+          "name": "abbreviate",
+          "optional": true,
+          "type": "Abbreviation | undefined"
+        },
+        {
+          "description": "`par` writes the abbreviation as bond markets write par amounts, `M`, `MM` and `BN`; `amount`'s `K`, `M` and `B` unless set.",
+          "name": "suffixes",
+          "optional": true,
+          "type": "SuffixStyle | undefined"
+        },
+        {
+          "description": "`-1,234.50` or `(1,234.50)`; `minus` unless set.",
+          "name": "negative",
+          "optional": true,
+          "type": "Negative | undefined"
+        },
+        {
+          "description": "Write a plus sign before a gain, as `<Num signed />` does; a loss keeps its minus, and zero, once rounded, takes neither.",
+          "name": "signed",
+          "optional": true,
+          "type": "boolean | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "NumberTextFormat",
+      "purpose": "How `numberText` writes a number: its format, and whether it shows its sign, as a `signed` Num does."
     },
     {
       "definition": "number | null | undefined",

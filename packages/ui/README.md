@@ -1567,7 +1567,8 @@ happened 3 times.", and `toastError` returns its id. Once the toast is closed, t
 reads the same in a card as in the grid. Pass `value` as the API sends it, a number, and for `DateTime` a Temporal value
 or ISO 8601 text. `null` shows the formatter's null text, which is empty, and NaN its `—`. The formatter rounds once,
 for display: to 15 significant digits, half away from zero, then to the decimals shown, two for a double unless
-`decimals` says otherwise. For a number inside text, such as a toast's, `numberText(value, { decimals })` gives the same text. Never
+`decimals` says otherwise. For a number inside text, such as a toast's, `numberText(value, { decimals })` gives the
+same text, and `numberText(change, { signed: true })` the sign a `signed` component writes. Never
 round a number yourself: the lint refuses `toFixed`, `toPrecision`, `toLocaleString`, `Math.round`,
 `Intl.NumberFormat` and `Math.ceil(n * 100) / 100` in an app, and each error names the component to use, or
 `roundToTick` from `@basis/ui/numbers` for a value rounded to a step; an integer that is not shown, such as an index or
@@ -1594,7 +1595,8 @@ import { Bps, DateTime, Money, Num, Pct, Price32 } from "@basis/ui";
 - **Money** takes an ISO 4217 `currency`, USD unless set, which gives the symbol, written after the sign, and the
   decimals: `€1,234.50`, `¥1,234`, `($1,234.50)` with `negative="parentheses"`.
 - **`signed`** colours a gain and a loss with the `gain` and `loss` tokens and always writes the sign. The direction is
-  the shown value's, so 0.001 at two decimals is `0.00`, in neither colour.
+  the shown value's, so 0.001 at two decimals is `0.00`, in neither colour. `Formatted` and a DataTable numeric
+  column take it too, and `numberText` writes the same text: `numberText(0.25, { signed: true })` is `+0.25`.
 - **Figures** are tabular. `align="end"` makes a number a block aligned right, for a column of figures outside a
   table; in a `Table`, the cell's `variant="numeric"` aligns it.
 - **`DateTime`** takes `zone`, `precision` (`seconds`, `milliseconds` or `microseconds`) and `show` (`date-time`,
@@ -1801,7 +1803,10 @@ const columns: readonly DataTableColumn<Position>[] = [
 
 - **Columns.** A column with `variant: "numeric"` takes a number as the API sends it, and aligns right in tabular
   figures, its heading too; it sorts by value, shows by its `format`, the display format the API declares, and exports
-  as a number. Any other column's value is text, a boolean or a number. `sortable`, `hideable` and `filterable` are on
+  as a number. `signed: true` writes its sign and colours a gain and a loss, as `<Formatted signed />` does, for a
+  change such as a day's P&L, whose filter matches `+0.25` as the cell shows it:
+  `{ id: "change", header: "Change", variant: "numeric", value: (row) => row.price_change, format:
+  displayFormats.Quote.price_change, signed: true }`. Any other column's value is text, a boolean or a number. `sortable`, `hideable` and `filterable` are on
   unless set to `false`. `width` sets a column's width in CSS pixels, which a wider cell widens.
 - **Sorting.** A heading sorts its column ascending, then descending, then not at all; Shift adds the column to the
   sort, and each sorted heading shows its place. Missing values sort last either way. Text sorts as people read it,

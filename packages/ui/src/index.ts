@@ -419,7 +419,12 @@ export {
   readDisplayFormat,
   type DisplayFormat,
 } from "./format/display-format.ts";
-export { numberText, type NumberFormat, type NumericValue } from "./components/num-text.ts";
+export {
+  numberText,
+  type NumberFormat,
+  type NumberTextFormat,
+  type NumericValue,
+} from "./components/num-text.ts";
 
 // Data: the firm's own components for small tables, boards of cards, filtering them, searching for an entity, and
 // importing a CSV file.

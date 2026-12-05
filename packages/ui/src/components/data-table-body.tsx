@@ -4,6 +4,7 @@
  * it or another row's checkbox, draws only the rows that changed. */
 
 import type { RowData } from "@tanstack/react-table";
+import { cn } from "cn";
 import { memo } from "react";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 
@@ -13,18 +14,34 @@ import { SelectAllHead, SelectRowCell, SortableHead } from "./data-table-parts.t
 import { RowActionsCell } from "./data-table-row-menu.tsx";
 import type { OpenRowMenu } from "./data-table-row-menu.tsx";
 import type { DataTableInstance } from "./data-table-state.ts";
-import { formattedText } from "./formatted-text.ts";
+import { formattedShown } from "./formatted-text.ts";
+import { textOf } from "./num-text.ts";
+import type { Shown } from "./num-text.ts";
 import { TableHead, TableRow } from "./table.tsx";
 import { tableCellClasses, tableRowClasses } from "./table-variants.ts";
 
+/** A signed number's text, with its sign, in the colour of the way it points, as `<Formatted signed />` shows it. */
+function SignedText({ shown }: { readonly shown: Shown }): ReactElement {
+  const { direction } = shown;
+  return (
+    <span
+      data-direction={direction}
+      className={cn(direction === "gain" && "text-gain", direction === "loss" && "text-loss")}
+    >
+      {textOf(shown, true)}
+    </span>
+  );
+}
+
 /** What a cell shows: the column's own drawing, a number's text by its column's display format, as `Formatted` shows
- * it in the cell's tabular figures, or the value's text. */
+ * it in the cell's tabular figures, signed and coloured when the column is `signed`, or the value's text. */
 function cellContent<TRow>(column: DataTableColumn<TRow>, row: TRow): ReactNode {
   if (column.cell !== undefined) {
     return column.cell(row);
   }
   if (column.variant === "numeric") {
-    return formattedText(column.value(row), column.format);
+    const shown = formattedShown(column.value(row), column.format);
+    return column.signed === true ? <SignedText shown={shown} /> : shown.text;
   }
   return cellText(cellOf(column, row));
 }
