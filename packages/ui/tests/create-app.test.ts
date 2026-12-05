@@ -1,7 +1,7 @@
 /* `@basis/create`'s creator, `vp dlx @basis/create NAME`, run as Node runs its bin: the app it makes is the template,
- * under the folder's name, with `.gitignore` back and a git repository; it refuses a folder that holds something, and a
- * name no package can take, each with one ERROR line ending in the fix. The proof (packages/create/scripts/prove.ts)
- * runs it through `vp dlx` from the packed tarball, and the app through every check. */
+ * under the folder's name, with `.gitignore` back and a git repository; it refuses a folder that holds something, a
+ * file of the name, and a name no package can take, each with one ERROR line ending in the fix. The proof
+ * (packages/create/scripts/prove.ts) runs it through `vp dlx` from the packed tarball, and the app through every check. */
 
 import { spawnSync } from "node:child_process";
 import {
@@ -89,6 +89,16 @@ describe("vp dlx @basis/create NAME", () => {
       `ERROR ${path.join(folder, "positions-ui")} exists and is not empty, and @basis/create makes a new app: name a new folder, or empty this one, then run it again.\n`,
     );
     expect(readdirSync(path.join(folder, "positions-ui"))).toStrictEqual(["notes.txt"]);
+  });
+
+  test("refuses a file of the name, and names the fix", () => {
+    writeFileSync(path.join(folder, "positions-ui"), "mine\n");
+    const made = create("positions-ui");
+    expect({ status: made.status, stderr: made.stderr }).toStrictEqual({
+      status: 1,
+      stderr: `ERROR ${path.join(folder, "positions-ui")} is a file, and @basis/create makes a new app in a folder: name a new folder, or move the file, then run it again.\n`,
+    });
+    expect(readFileSync(path.join(folder, "positions-ui"), "utf8")).toBe("mine\n");
   });
 
   test("refuses no name, two names, or one no package can take", () => {
