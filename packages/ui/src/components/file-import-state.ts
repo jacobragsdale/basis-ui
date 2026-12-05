@@ -125,7 +125,7 @@ async function stageAfterImport<TRow>(
       stage: "choosing",
     };
   } catch (error) {
-    return { ...preview, error, importing: false };
+    return { ...preview, error, importing: false, switching: false };
   }
 }
 
@@ -148,7 +148,8 @@ function useFileImport<TSchema extends ImportSchema>({
       }
     },
     confirm: async () => {
-      if (stage.stage === "previewing") {
+      // Not while another sheet is read: the rows shown are about to be replaced.
+      if (stage.stage === "previewing" && !stage.switching) {
         setStage({ ...stage, error: undefined, importing: true });
         setStage(await stageAfterImport(stage, onImport));
       }
