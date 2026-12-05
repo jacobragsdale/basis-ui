@@ -23,7 +23,7 @@ use arrow_array::cast::AsArray;
 use arrow_array::types::{Date32Type, Decimal128Type, Float64Type, Int64Type};
 use arrow_array::{Array, ArrayRef, Int32Array, Int64Array, RecordBatch, StringArray, UInt8Array};
 use arrow_schema::DataType;
-use parallax_engine::format::{Formatter, exact_decimal};
+use parallax_engine::format::{Formatter, decimal_to_f64, exact_decimal};
 use parallax_engine::view::{flag, meta, role};
 use parallax_engine::{ColumnType, ConfigError, Scalar, Table, View};
 use parallax_protocol::layout::{Layout, LayoutError};
@@ -348,6 +348,16 @@ fn significant_digits(digits: &str) -> usize {
         .count()
 }
 
+/// Significant digits of an exact decimal, as [`significant_digits`] counts
+/// them in its text: every digit of the unscaled value, which a scale of zero
+/// or more only pads with leading zeros.
+fn decimal_digits(unscaled: i128, scale: i32) -> usize {
+    match unscaled.unsigned_abs().checked_ilog10() {
+        Some(digits) if scale >= 0 => digits as usize + 1,
+        _ => significant_digits(&exact_decimal(unscaled, scale)),
+    }
+}
+
 /// Number formats for one column, made once.
 struct ColumnFormats {
     signed: Option<Format>,
@@ -433,14 +443,11 @@ fn write_cell(
             write_number(sheet, row, col, v as f64, text, formats)?;
         }
         DataType::Decimal128(_, scale) => {
-            let exact = exact_decimal(
-                values.as_primitive::<Decimal128Type>().value(i),
-                i32::from(*scale),
-            );
-            if significant_digits(&exact) > 15 {
+            let unscaled = values.as_primitive::<Decimal128Type>().value(i);
+            if decimal_digits(unscaled, i32::from(*scale)) > 15 {
                 notes.add("Some decimals have more than 15 significant digits; Excel keeps 15, so they show rounded in Excel. The CSV export has every digit.");
             }
-            let v: f64 = exact.parse().expect("an exact decimal parses as a double");
+            let v = decimal_to_f64(unscaled, i32::from(*scale));
             write_number(sheet, row, col, v, text, formats)?;
         }
         DataType::Boolean => {
@@ -511,6 +518,24 @@ fn tree_shape(view: &mut View, table: &Table, rows: usize) -> Vec<usize> {
     shape
 }
 
+/// Where each row's descendants end: the first row after it no deeper than it,
+/// or the end. One pass keeps the rows whose end is not yet found, deepest
+/// last, rather than searching onward from each row.
+fn group_ends(shape: &[usize]) -> Vec<usize> {
+    let mut ends = vec![shape.len(); shape.len()];
+    let mut open: Vec<usize> = Vec::new();
+    for (row, &depth) in shape.iter().enumerate() {
+        while let Some(&before) = open.last()
+            && shape[before] >= depth
+        {
+            ends[before] = row;
+            open.pop();
+        }
+        open.push(row);
+    }
+    ends
+}
+
 /// Groups each pivot row's descendants into an Excel outline, with the buttons
 /// beside the group rows, which come first as on screen.
 ///
@@ -519,11 +544,8 @@ fn tree_shape(view: &mut View, table: &Table, rows: usize) -> Vec<usize> {
 /// so collapsing groups here would leave buttons that toggle the wrong way.
 fn outline(sheet: &mut Worksheet, shape: &[usize], notes: &mut Notes) -> Result<(), XlsxError> {
     sheet.group_symbols_above(true);
-    for (i, &depth) in shape.iter().enumerate() {
-        let end = shape[i + 1..]
-            .iter()
-            .position(|&d| d <= depth)
-            .map_or(shape.len(), |p| i + 1 + p);
+    let ends = group_ends(shape);
+    for (i, (&depth, &end)) in shape.iter().zip(&ends).enumerate() {
         if end <= i + 1 {
             continue;
         }
@@ -1269,6 +1291,77 @@ mod tests {
         assert_eq!(csv_text("-5 bps"), "'-5 bps");
         assert_eq!(csv_text("@SUM(A1)"), "'@SUM(A1)");
         assert_eq!(csv_text("Atlas"), "Atlas");
+    }
+
+    #[test]
+    fn group_ends_are_the_next_row_no_deeper() {
+        let mut seed = 0x2545_f491_4f6c_dd1d_u64;
+        for case in 0..2_000 {
+            let len = case % 40;
+            let shape: Vec<usize> = (0..len)
+                .map(|_| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    (seed % 9) as usize
+                })
+                .collect();
+            let searched: Vec<usize> = (0..len)
+                .map(|i| {
+                    shape[i + 1..]
+                        .iter()
+                        .position(|&d| d <= shape[i])
+                        .map_or(len, |p| i + 1 + p)
+                })
+                .collect();
+            assert_eq!(group_ends(&shape), searched, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn decimals_count_and_convert_as_their_text_does() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let edges = [
+            0,
+            1,
+            -1,
+            9,
+            10,
+            (1 << 53) - 1,
+            1 << 53,
+            (1 << 53) + 1,
+            999_999_999_999_999,
+            1_000_000_000_000_000,
+            i128::MAX,
+            i128::MIN,
+            -(10i128.pow(38) - 1),
+        ];
+        let randoms = (0..2_000).map(|i| {
+            let wide = (i128::from(next()) << 64 | i128::from(next())) >> (i % 120);
+            if i % 2 == 0 { wide } else { -wide }
+        });
+        for unscaled in edges.into_iter().chain(randoms) {
+            for scale in [0, 1, 2, 4, 9, 18, 30, 38, -2] {
+                let exact = exact_decimal(unscaled, scale);
+                assert_eq!(
+                    decimal_digits(unscaled, scale),
+                    significant_digits(&exact),
+                    "{exact}"
+                );
+                let parsed: f64 = exact.parse().unwrap();
+                assert_eq!(
+                    decimal_to_f64(unscaled, scale).to_bits(),
+                    parsed.to_bits(),
+                    "{exact}"
+                );
+            }
+        }
     }
 
     #[test]
