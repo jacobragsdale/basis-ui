@@ -9,6 +9,28 @@ anything of an app.
 
 ## Unreleased
 
+- `vp run new form` for a PATCH or a PUT at a path with a parameter, as `PATCH /trades/{trade_id}`, writes a form that
+  opens on the record: the page reads it with the GET at the same path, or the one that answers the same schema with
+  the same path parameters, shows it through `QueryState`, and starts each field the record holds at its value. A
+  required `version`, `etag` or `revision` the record holds has no input: the form's schema leaves it out with
+  `.omit` and the form sends it back as it read it. Its test opens on the GET's fixture, `fixtures/NAME-current.json`
+  unless one in `fixtures/` answers it, and saves. With no GET that reads the record, it fails with one `ERROR` line
+  that ends in the fix. What to do: nothing; an edit form written from a scaffold before this may now be scaffolded.
+- A scaffolded table's `getRowId` is a function, `rowKey`, that reads the row's primary key, with a comment that names
+  the property and why: the path parameter of the GET that reads one row, as `trade_id` for `GET /trades/{trade_id}`,
+  else `id`, else the model's own id, else the one identifier. A page of one record, and an edit form's, is titled,
+  and its breadcrumb named, with the record's key, `Trade 12`. What to do: nothing.
+- A scaffolded form puts a price in `FormPrice32Field` by `format: price32` as well as `x-basis-format`'s `price32`,
+  and, with neither, by a name that says 32nds, as `price_32nds`; a plain `price` stays a decimal amount.
+- A scaffolded form no longer copies a field's `description` from the API into its help text, which read as the
+  API's words to its clients, as "a fraction: 0.0425 is 4.25%" over a field typed in percent. It stands in a JSX
+  comment above the field. What to do: give a field a `description` where the user needs one.
+- `drillLayout` takes the layout a page holds, `LayoutFor<Position>`, as `Grid` and `Pivot` do, and gives back a
+  `ChangedLayout<Position>`, so `setLayout(drillLayout(layout, ["Atlas"]))` type-checks without `parseLayout`.
+- A pivot's settings are named by its `label`, as `Exposure settings`, so two pivots on one page have settings a
+  screen reader and a test tell apart; a pivot without a label keeps "Pivot settings". What to do: a test that finds a
+  labelled pivot's settings by "Pivot settings" finds them by `${label} settings`.
+
 - `eslint(id-length)` no longer checks an object's property keys, which an API names, so a call to the generated
   client such as `searchCounterparties({ query: { q: text } })` passes an app's lint. A one-letter variable or
   parameter, a destructured key renamed to one among them, still fails, as before. What to do: nothing; a search

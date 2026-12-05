@@ -1170,3 +1170,34 @@ preset and the tests, and measures how agents of three sizes of model build an a
     type does not require a weighted mean's weight or a percentile's fraction, since the pivot's measure menu passes
     through a weighted mean with no weight; and charts still draw their labels without the letter spacing,
     as no DOM column sits beside them.
+19. **9.26 Scaffolds for an edit, and a drill a test can find.** Round 2 of the agent trials rewrote by hand what the
+    scaffolds wrote in five places, and met two things in `@basis/parallax`, each with a test that fails without its
+    change. `vp run new form` for a PATCH or a PUT at a path with a parameter wrote a form for a new record: it now
+    opens on the record, read with the GET at the same path, else the one that answers the same schema with the same
+    path parameters, shown through `QueryState` and keyed by the record's version, each field starting at the record's
+    value; a required `version`, `etag` or `revision` the record holds has no input, the schema leaves it out with
+    `.omit`, and the form sends it back as it read it. Its test opens on the GET's fixture,
+    `fixtures/NAME-current.json` unless one in `fixtures/` answers it, and saves; with no GET that reads the record it
+    fails with one `ERROR` line ending in the fix. A price went to `FormPrice32Field` by `x-basis-format` alone; it also
+    goes by `format: price32`, and by a name that says 32nds, never a plain `price`, which may be decimal. A form
+    copied each field's API description into its help text, words for the API's clients, as "a fraction: 0.0425 is
+    4.25%" over a field typed in percent: OpenAPI has no mark of text for the user, so the description stands in a
+    JSX comment above the field and the README says to write a description where the user needs one. A table named
+    its rows by a composite of identifiers, which every trial replaced with the trade's id: `getRowId` is `rowKey`,
+    which reads the primary key and says in a comment which property and why, the path parameter of the GET that reads
+    one row first. A page of one record was titled by the route's name alone: its title and breadcrumb carry the
+    record's key from the loaded record, the route's value until it loads, and its test finds that heading. In
+    parallax, `drillLayout` took a `Layout`, so a page holding `LayoutFor<Row>` parsed it first: it takes
+    `LayoutFor<TRow>` and gives `ChangedLayout<TRow>`, with a type test. The pivot's settings were "Pivot settings"
+    whatever its `label`, so two pivots on a page had the same; they are named `${label} settings`, "Pivot settings"
+    without one. The show-data skill and the README say a grouped pivot opens collapsed unless `expand_depth` is set,
+    and that a value drills on a double click or Enter, which 9.20 built. The default of no levels open stays, the
+    engine's in Rust and TypeScript alike: with one row grouping a pivot's groups hold no rows below them, so it shows
+    every group already, and with several over many rows it opens at a summary. Built on 2026-12-05. Not yet: an
+    ETag the API wants in an `If-Match` header, rather than the body, is not sent, since the generated client takes no
+    header per call; a version is found only by its name; a change whose record no GET reads still fails rather than
+    writing the form for a new one, which may be what the change means; an edit form opens at a record's values only
+    for fields of the same name and kind, so a field renamed between the record and the body starts empty; and
+    `drillLayout` keeps the pivot's `titles`, so a title of a measure, as `sum(market_value)`, names a header the flat
+    view lacks, which the engine's layout check refuses, as a trial found and worked around: leaving it out needs the
+    engine's measure labels in TypeScript, or the check to pass over a measure's title in a view with no measures.

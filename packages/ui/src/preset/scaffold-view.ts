@@ -5,6 +5,8 @@
 import { choiceReader, parameterArgument } from "./scaffold-code.ts";
 import { access } from "./scaffold-fields.ts";
 import type { Field } from "./scaffold-fields.ts";
+import { namesAnIdentifier } from "./scaffold-keys.ts";
+import { rowIdNote, rowKeyLines, titleLines, titleProps } from "./scaffold-names.ts";
 import { opening, skippedNote } from "./scaffold-plan.ts";
 import type { Scaffold } from "./scaffold-plan.ts";
 
@@ -84,11 +86,6 @@ function columnValue(field: Field): string {
   return field.required ? read : `${read} ?? null`;
 }
 
-/** A field whose name says it holds an identifier: an id, as `id`, `security_id` or `tradeId`, or a security's code. */
-const identifierName = /(?:^|_)(?:id|cusip|isin|sedol|figi)$/iu;
-/** A camel-case name ending in an id, `tradeId`, where `paid` is no id. */
-const camelIdentifierName = /[a-z]Id$/u;
-
 /** Whether a field holds a date or an instant, which DateTime shows. */
 function timed({ kind }: Field): boolean {
   return kind === "date" || kind === "instant";
@@ -98,9 +95,7 @@ function timed({ kind }: Field): boolean {
  * instant the row always holds shows through DateTime. */
 function columnLine(field: Field): string {
   const numeric = field.kind === "number";
-  const identifier =
-    field.kind === "text" &&
-    (identifierName.test(field.name) || camelIdentifierName.test(field.name));
+  const identifier = field.kind === "text" && namesAnIdentifier(field);
   const shownTime = timed(field) && field.required && !field.nullable;
   const parts = [
     ...(shownTime ? [`cell: (row) => <DateTime value={row${access(field.name)}} />`] : []),
@@ -114,51 +109,13 @@ function columnLine(field: Field): string {
   return `  { ${parts.join(", ")} },`;
 }
 
-/** Whether a field's name says it holds an identifier. */
-function namesAnIdentifier({ name }: Field): boolean {
-  return identifierName.test(name) || camelIdentifierName.test(name);
-}
-
-/** The fields that together name a row: `id` where there is one, else every field whose name says it holds an
- * identifier, as a position's book and security; none when no field does, since a column of values, as a side or a
- * book, repeats from row to row. */
-function keyFields(fields: readonly Field[]): readonly Field[] {
-  const present = fields.filter(
-    ({ kind, required, nullable }) =>
-      required && !nullable && (kind === "text" || kind === "choice" || kind === "number"),
-  );
-  const id = present.find(({ name }) => name === "id");
-  return id === undefined ? present.filter((field) => namesAnIdentifier(field)) : [id];
-}
-
-/** What names a row for `getRowId`: its key fields, joined where there are several, or the whole row where no field
- * names one. */
-function rowId(fields: readonly Field[]): string {
-  const reads = keyFields(fields).map((field) => {
-    const read = `row${access(field.name)}`;
-    return field.kind === "number" ? `String(${read})` : read;
-  });
-  const [only] = reads;
-  if (only === undefined) {
-    return "JSON.stringify(row)";
-  }
-  return reads.length === 1 ? only : `[${reads.join(", ")}].join(":")`;
-}
-
-/** What the table's comment says when no field names a row. */
-function rowIdNote(fields: readonly Field[]): string {
-  return keyFields(fields).length > 0
-    ? ""
-    : " No field names a row, so each row is named by its whole value: give getRowId the row's key once the API has one.";
-}
-
 /** `vp run new table`: a DataTable of the rows the operation answers. */
 function tablePage(scaffold: Scaffold): string {
   const { fields } = scaffold.fields;
   const times = fields.some((field) => timed(field) && field.required && !field.nullable);
   const ui = ["DataTable", "Page", "useTelemetry", ...(times ? ["DateTime"] : [])];
   const comment = opening(
-    `${scaffold.title}: a table of what operation ${scaffold.operation.id} answers (${scaffold.operation.method} ${scaffold.operation.template}), as vp run new table wrote it, a column for each field of a row, each number shown by the display format the API declares.${skippedNote(scaffold)}${rowIdNote(fields)}`,
+    `${scaffold.title}: a table of what operation ${scaffold.operation.id} answers (${scaffold.operation.method} ${scaffold.operation.template}), as vp run new table wrote it, a column for each field of a row, each number shown by the display format the API declares.${skippedNote(scaffold)}${rowIdNote(scaffold)}`,
   );
   return `${comment}
 
@@ -167,6 +124,8 @@ ${typeLine(scaffold, true)}${choiceReaders(scaffold)}
 const columns: readonly DataTableColumn<${scaffold.model.name}>[] = [
 ${fields.map((field) => columnLine(field)).join("\n")}
 ];
+
+${rowKeyLines(scaffold)}
 
 function ${scaffold.component}(): ReactElement {
 ${queryLines(scaffold, "rows")}
@@ -180,7 +139,7 @@ ${queryLines(scaffold, "rows")}
         label=${JSON.stringify(scaffold.title)}
         columns={columns}
         data={rows.data?.data}
-        getRowId={(row) => ${rowId(fields)}}
+        getRowId={rowKey}
         loading={rows.isPending}
         error={rows.error}
         onRetry={() => {
@@ -265,8 +224,9 @@ ${rows}
 
 function ${scaffold.component}(): ReactElement {
 ${queryLines(scaffold, "detail")}
+${titleLines(scaffold, "detail")}
   return (
-    <Page title=${JSON.stringify(scaffold.title)}>
+    <Page ${titleProps(scaffold)}>
       <QueryState query={detail}>{(response) => <Details value={response.data} />}</QueryState>
     </Page>
   );
@@ -276,4 +236,4 @@ export { ${scaffold.component} };
 `;
 }
 
-export { choiceReaders, columnLine, detailPage, paramsLine, tablePage };
+export { choiceReaders, columnLine, detailPage, importOf, paramsLine, tablePage };

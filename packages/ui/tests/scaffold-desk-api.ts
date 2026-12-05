@@ -2,11 +2,13 @@
  * found the scaffolder to fail: integer and enum path parameters, optional and nullable fields, a description with
  * quotes and braces, a summary with an apostrophe, a body with its own example, `format: time`, a list of an enum's
  * values, a price in 32nds, long text, a list whose rows have no unique column, a component whose name orval rewrites, and response properties left out of required. Its problem schemas are basis's, from the
- * example's document. */
+ * example's document. What round 2 of the trials asked for (step 9.26) is in scaffold-desk-edits.ts. */
 
 import { readFileSync } from "node:fs";
 
 import { z } from "zod";
+
+import { editPaths, editSchemas, json, problem, side } from "./scaffold-desk-edits.ts";
 
 const exampleText = readFileSync(new URL("../../example/openapi.json", import.meta.url), "utf8");
 const schemasSchema = z.record(z.string(), z.unknown());
@@ -14,19 +16,6 @@ const exampleDocument = z
   .object({ components: z.object({ schemas: schemasSchema }) })
   .parse(JSON.parse(exampleText));
 const { schemas } = exampleDocument.components;
-
-const problem = (description: string): unknown => ({
-  content: {
-    "application/problem+json": { schema: { $ref: "#/components/schemas/Problem" } },
-  },
-  description,
-});
-const json = (reference: string, description = "Successful Response"): unknown => ({
-  content: { "application/json": { schema: { $ref: `#/components/schemas/${reference}` } } },
-  description,
-});
-
-const side = { $ref: "#/components/schemas/Side" };
 
 /** The string formats orval 8.46's Zod output checks, each by a schema of its own. */
 const checkedFormats = [
@@ -105,8 +94,18 @@ const deskDocument = {
           settled: { format: "date", title: "Settled", type: "string" },
           side,
           trade_id: { title: "Trade Id", type: "integer" },
+          version: { title: "Version", type: "integer" },
         },
-        required: ["trade_id", "desk_id", "side", "quantity", "price", "cutoff", "booked"],
+        required: [
+          "trade_id",
+          "desk_id",
+          "side",
+          "quantity",
+          "price",
+          "cutoff",
+          "booked",
+          "version",
+        ],
         title: "Trade",
         type: "object",
       },
@@ -172,6 +171,7 @@ const deskDocument = {
         type: "object",
       },
       ValidationProblem: schemas["ValidationProblem"],
+      ...editSchemas,
       ...Object.fromEntries(
         Object.entries(schemas).filter(([name]) => name.endsWith("Error") || name === "JsonValue"),
       ),
@@ -180,6 +180,7 @@ const deskDocument = {
   info: { title: "desk", version: "0.1.0" },
   openapi: "3.1.0",
   paths: {
+    ...editPaths,
     "/books/{side}/orders": {
       get: {
         operationId: "list_orders",
@@ -244,21 +245,6 @@ const deskDocument = {
         operationId: "latest_trade_page",
         responses: { "200": json("Page_Trade_") },
         summary: "Latest Trade Page",
-      },
-    },
-    "/trades/{trade_id}": {
-      get: {
-        operationId: "get_trade",
-        parameters: [
-          {
-            in: "path",
-            name: "trade_id",
-            required: true,
-            schema: { title: "Trade Id", type: "integer" },
-          },
-        ],
-        responses: { "200": json("Trade"), "404": problem("unknown-trade: No trade has that id") },
-        summary: "Get Trade",
       },
     },
   },

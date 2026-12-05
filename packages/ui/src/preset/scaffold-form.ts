@@ -3,47 +3,28 @@
  * by AmountInput, a price in 32nds by Price32Input, a date by DatePicker, a time by TimeInput, a choice by NativeSelect,
  * a list of choices by MultiSelect, long text by Textarea and a flag by Checkbox, and sent with the generated mutation
  * through `submitTo`. A 422 lands on the fields its errors name, which the schema's shape names; any other
- * failure shows above the button; a success raises a toast. */
+ * failure shows above the button; a success raises a toast. A field's description in the API's document is written for
+ * the API's clients, in its terms, as a rate "as a fraction" under a field typed `4.25%`, so it is never the field's
+ * help text: it stands in a comment above the field, for the page's author to say what a trader needs, if anything.
+ * An edit form, of a PATCH or a PUT of one record, opens on the record (scaffold-form-edit.ts). */
 
-import { jsxAttribute, jsxText, parameterArgument } from "./scaffold-code.ts";
+import { commentText, jsxAttribute, jsxText, parameterArgument } from "./scaffold-code.ts";
 import { access } from "./scaffold-fields.ts";
-import { widgetOf } from "./scaffold-form-parts.ts";
-import type { Field, FieldKind } from "./scaffold-fields.ts";
+import {
+  bodySchema,
+  defaultLines,
+  editFormName,
+  editNote,
+  editPage,
+  recordImports,
+  recordType,
+  sentData,
+} from "./scaffold-form-edit.ts";
+import { emptiness, formFields, widgetOf } from "./scaffold-form-parts.ts";
+import type { Field } from "./scaffold-fields.ts";
 import { opening } from "./scaffold-plan.ts";
 import type { Scaffold } from "./scaffold-plan.ts";
-import { choiceReaders, paramsLine } from "./scaffold-view.ts";
-
-/** Each kind of field's starting value when the body requires it: empty text, no amount, unticked, the first choice,
- * or none of a list's. */
-const emptyValues: Readonly<Record<FieldKind, (field: Field) => string>> = {
-  boolean: () => "false",
-  choice: (field) => JSON.stringify(field.options[0] ?? ""),
-  choices: () => "[]",
-  date: () => '""',
-  instant: () => '""',
-  number: () => "null",
-  text: () => '""',
-  time: () => '""',
-};
-
-/** How a field may be empty, as step 7.3's form fields say it: `nullable` holds `null` while empty, `optional` holds
- * `undefined`, so the body leaves the field out, and a required field holds its kind's empty value. An amount's or a
- * price's `null` is its input's own, so it says only `optional`. */
-function emptiness(field: Field): "nullable" | "optional" | "required" {
-  if (field.nullable) {
-    return "nullable";
-  }
-  return field.required ? "required" : "optional";
-}
-
-/** A field's starting value, empty as its emptiness says. */
-function emptyValue(field: Field): string {
-  const empty = emptiness(field);
-  if (empty === "required") {
-    return emptyValues[field.kind](field);
-  }
-  return empty === "nullable" ? "null" : "undefined";
-}
+import { choiceReaders, importOf, paramsLine } from "./scaffold-view.ts";
 
 /** The prop that says how a field may be empty, if it says one. */
 function emptinessProps(field: Field): readonly string[] {
@@ -54,12 +35,12 @@ function emptinessProps(field: Field): readonly string[] {
   return [empty];
 }
 
-/** The fields a form has: each value the body takes, but a flag it does not require, since a checkbox holds no empty
- * state. */
-function formFields(scaffold: Scaffold): readonly Field[] {
-  return scaffold.fields.fields.filter(
-    (field) => field.kind !== "boolean" || emptiness(field) === "required",
-  );
+/** The comment above a field that holds the API's description of it, which is written for the API's clients and so
+ * is not the field's help text. */
+function descriptionComment(field: Field): string {
+  return field.description === undefined
+    ? ""
+    : `        {/* The API's description, for its clients rather than the user: ${commentText(field.description)} */}\n`;
 }
 
 function fieldElement(scaffold: Scaffold, field: Field): string {
@@ -67,7 +48,6 @@ function fieldElement(scaffold: Scaffold, field: Field): string {
   const props = [
     jsxAttribute("id", id),
     jsxAttribute("label", field.label),
-    ...(field.description === undefined ? [] : [jsxAttribute("description", field.description)]),
     ...emptinessProps(field),
     ...(field.kind === "choice" || field.kind === "choices"
       ? [
@@ -79,7 +59,7 @@ function fieldElement(scaffold: Scaffold, field: Field): string {
     // A rate is typed with its unit, `4.25%` or `425bp`, and held as the fraction the API takes.
     ...(field.rate ? ["suffixes={rateSuffixes}"] : []),
   ];
-  return `        <form.Field name=${JSON.stringify(field.name)}>
+  return `${descriptionComment(field)}        <form.Field name=${JSON.stringify(field.name)}>
           {(field) => <${widgetOf(field).component} ${props.join(" ")} field={field} />}
         </form.Field>`;
 }
@@ -102,13 +82,20 @@ function schemaLine(model: string, field: Field): string | undefined {
  * rule, and each field the body may leave out empty as `undefined`. */
 function schemaLines(scaffold: Scaffold, fields: readonly Field[]): string {
   const model = scaffold.model.name;
+  const base = bodySchema(scaffold);
   const lines = fields.flatMap((field) => schemaLine(model, field) ?? []);
+  const version = scaffold.resource?.version;
+  const kept =
+    version === undefined
+      ? ""
+      : `\n * The record's ${version.name} is no field: the form sends it back as it read it.`;
   if (lines.length === 0) {
-    return `const formSchema = ${model};`;
+    return `/** The body as the form holds it.${kept} */
+const formSchema = ${base};`;
   }
   return `/** The body as the form holds it: each amount or price is what its input holds, a number once its text reads as
- * one, and a field the body may leave out is \`undefined\` while empty. */
-const formSchema = ${model}.extend({
+ * one, and a field the body may leave out is \`undefined\` while empty.${kept} */
+const formSchema = ${base}.extend({
 ${lines.join("\n")}
 });`;
 }
@@ -136,31 +123,46 @@ const formParts = [
 ];
 
 function formImports(scaffold: Scaffold, fields: readonly Field[]): string {
-  const ui = new Set([
+  const ui = [
     ...formParts,
+    ...(scaffold.resource === undefined ? [] : ["QueryState"]),
     ...fields.flatMap((field) => [widgetOf(field).component, ...widgetOf(field).ui]),
-  ]);
-  const router =
-    scaffold.parameters.length > 0 ? `import { useParams } from "@tanstack/react-router";\n` : "";
-  return `import { ${[...ui].toSorted().join(", ")} } from "@basis/ui";
-import { useForm } from "@tanstack/react-form";
-${router}import type { ReactElement } from "react";
-import type { z } from "zod";
+  ];
+  const record = recordImports(scaffold.resource);
+  return [
+    ...importOf(ui, "@basis/ui"),
+    `import { useForm } from "@tanstack/react-form";`,
+    ...importOf(scaffold.parameters.length > 0 ? ["useParams"] : [], "@tanstack/react-router"),
+    `import type { ReactElement } from "react";`,
+    `import type { z } from "zod";`,
+    "",
+    ...importOf([scaffold.model.name, scaffold.client.hook, ...record.values], "#api/client.ts"),
+    ...importOf(record.types, "#api/client.ts", true),
+  ].join("\n");
+}
 
-import { ${[scaffold.model.name, scaffold.client.hook].toSorted().join(", ")} } from "#api/client.ts";`;
+/** The body the mutation is sent, as its argument's line: what the form holds, without the fields left empty where
+ * the body may leave them out. */
+function sentLine(scaffold: Scaffold, data: string, leaves: boolean): string {
+  if (leaves) {
+    return `data: ${scaffold.model.name}.parse(filled(${data}))`;
+  }
+  return data === "data" ? "data" : `data: ${data}`;
 }
 
 /** The form component's hooks: the route's parameters, the mutation, and the form, which sends what its schema
  * reads, without the fields left empty where the body may leave them out. */
 function formHooks(scaffold: Scaffold, fields: readonly Field[]): string {
+  const data = sentData(scaffold.resource, "data");
   const sent = [
     ...scaffold.parameters.map((parameter) =>
       parameter.kind === "text"
         ? parameter.variable
         : `${parameter.variable}: ${parameterArgument(parameter)}`,
     ),
-    leavesOut(fields) ? `data: ${scaffold.model.name}.parse(filled(data))` : "data",
+    sentLine(scaffold, data, leavesOut(fields)),
   ];
+  const opened = scaffold.resource === undefined ? "" : `${defaultLines(scaffold, fields, "  ")}\n`;
   return `${paramsLine(scaffold)}  const telemetry = useTelemetry();
   const report = (error: unknown): void => {
     telemetry.error(error, { source: ${JSON.stringify(scaffold.name)} });
@@ -173,8 +175,8 @@ function formHooks(scaffold: Scaffold, fields: readonly Field[]): string {
       },
     },
   });
-  const form = useForm({
-    defaultValues: emptyForm,
+${opened}  const form = useForm({
+    defaultValues: ${scaffold.resource === undefined ? "emptyForm" : "opened"},
     validators: {
       onChange: formSchema,
       onSubmitAsync: submitTo(formSchema, async (data) => sending.mutateAsync({ ${sent.join(", ")} })),
@@ -182,13 +184,9 @@ function formHooks(scaffold: Scaffold, fields: readonly Field[]): string {
   });`;
 }
 
-/** The form component: its fields, the mutation, and the submit. */
-function formComponent(scaffold: Scaffold, fields: readonly Field[], button: string): string {
-  return `function ${scaffold.component}(): ReactElement {
-${formHooks(scaffold, fields)}
-  return (
-    <Page title=${JSON.stringify(scaffold.title)}>
-      <form
+/** The form element: its fields, what went wrong, and the submit. */
+function formElement(scaffold: Scaffold, fields: readonly Field[], button: string): string {
+  return `      <form
         noValidate
         aria-label=${JSON.stringify(scaffold.title)}
         className="flex max-w-md flex-col gap-4"
@@ -204,10 +202,32 @@ ${fields.map((field) => fieldElement(scaffold, field)).join("\n")}
         <Button type="submit" disabled={sending.isPending} className="self-start">
           ${jsxText(button)}
         </Button>
-      </form>
+      </form>`;
+}
+
+/** The form component: its fields, the mutation, and the submit; an edit form's, of the record its page loaded. */
+function formComponent(scaffold: Scaffold, fields: readonly Field[], button: string): string {
+  const { resource } = scaffold;
+  const form = formElement(scaffold, fields, button);
+  if (resource === undefined) {
+    return `function ${scaffold.component}(): ReactElement {
+${formHooks(scaffold, fields)}
+  return (
+    <Page title=${JSON.stringify(scaffold.title)}>
+${form}
     </Page>
   );
 }`;
+  }
+  return `/** The form, opened on the record the page loaded. */
+function ${editFormName(scaffold)}({ value }: { readonly value: ${resource.model.name} }): ReactElement {
+${formHooks(scaffold, fields)}
+  return (
+${form}
+  );
+}
+
+${editPage(scaffold, resource, editFormName(scaffold))}`;
 }
 
 /** The submit button's text: the operation's summary, else the page's title, in sentence case unless it is in Title
@@ -220,11 +240,11 @@ function buttonText(scaffold: Scaffold): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
-/** `vp run new form`: a form for the operation's request body. */
+/** `vp run new form`: a form for the operation's request body, opened on the record for an edit. */
 function formPage(scaffold: Scaffold): string {
   const fields = formFields(scaffold);
   const flags = scaffold.fields.fields
-    .filter((field) => !fields.includes(field))
+    .filter((field) => !fields.includes(field) && field.name !== scaffold.resource?.version?.name)
     .map(({ name }) => name);
   const left = [...flags, ...scaffold.fields.skipped];
   const leftNote =
@@ -232,21 +252,19 @@ function formPage(scaffold: Scaffold): string {
       ? ""
       : ` It leaves out ${left.join(", ")}, a flag the body does not require or a field that holds an object or a list: add a field for each the page needs.`;
   const comment = opening(
-    `${scaffold.title}: a form for operation ${scaffold.operation.id} (${scaffold.operation.method} ${scaffold.operation.template}), as vp run new form wrote it, a field for each value its body takes, checked by the schema orval generates. A 422 lands on the fields its errors name; any other failure shows above the button.${leftNote}`,
+    `${scaffold.title}: a form for operation ${scaffold.operation.id} (${scaffold.operation.method} ${scaffold.operation.template}), as vp run new form wrote it, a field for each value its body takes, checked by the schema orval generates.${editNote(scaffold)} A 422 lands on the fields its errors name; any other failure shows above the button. A field's description in the API's document is for its clients, so it stands in a comment above the field rather than as its help: give a field a description where the user needs one.${leftNote}`,
   );
-  const empty = fields.map((field) => `  ${JSON.stringify(field.name)}: ${emptyValue(field)},`);
-  const helpers = [leavesOut(fields) ? filledLines : "", choiceReaders(scaffold).trim()].filter(
-    (block) => block !== "",
-  );
+  const helpers = [
+    scaffold.resource === undefined ? defaultLines(scaffold, fields, "") : "",
+    leavesOut(fields) ? filledLines : "",
+    choiceReaders(scaffold).trim(),
+  ].filter((block) => block !== "");
+  const record = scaffold.resource === undefined ? "" : recordType(scaffold.resource);
   return `${comment}
 
 ${formImports(scaffold, fields)}
-
+${record}
 ${schemaLines(scaffold, fields)}
-
-const emptyForm: z.input<typeof formSchema> = {
-${empty.join("\n")}
-};
 
 ${[...helpers, formComponent(scaffold, fields, buttonText(scaffold))].join("\n\n")}
 
@@ -254,4 +272,4 @@ export { ${scaffold.component} };
 `;
 }
 
-export { buttonText, emptiness, formFields, formPage };
+export { buttonText, formPage };

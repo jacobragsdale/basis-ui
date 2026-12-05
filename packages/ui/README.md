@@ -570,11 +570,17 @@ NAME. A table has a column for each field of a row, and a page a line for each f
 format the API declares, through `displayFormats`, a page's in a `DescriptionList`, and a date or an instant through
 `DateTime`. A label is the schema's `title` as written, as `CUSIP`, unless it is only the name in Title Case, as
 Pydantic writes `Security Id`, when it is made from the name with identifiers and codes in capitals, `Security ID`. A
-table's test finds the first row by a cell no other row shows, so it passes on a fixture whose rows share a desk. A table names a row by its `id`, else by every field whose name says
-it holds an identifier, as a position's book and security; with none, by the whole row, which its comment says to
-replace with the row's key. A form has a field for each value the body takes, on `@basis/ui`'s form fields: an amount
+table's test finds the first row by a cell no other row shows, so it passes on a fixture whose rows share a desk. A
+table's `getRowId` is a function, `rowKey`, that reads the row's primary key, with a comment that names the property
+and why: the path parameter of the GET that reads one row, as `trade_id` for `GET /trades/{trade_id}` beside
+`GET /trades`; else a required `id`; else the required `<model>_id`, as a `Trade`'s `trade_id`; else the one required
+field whose name says it is an identifier. With none, it reads every identifier together, as a position's book and
+security, or the whole row, which its comment says to replace with the row's key. A page of one record is titled, and
+its breadcrumb named, with the record's key from the loaded record, `Trade 12`, and the route's value until it loads,
+and its test finds that heading. A form has a field for each value the body takes, on `@basis/ui`'s form fields: an amount
 in `FormAmountField`, a rate, by a `pct` or `bps` display format or, with none, a name `rate`, `yield` or `coupon`,
-in `FormAmountField` with `rateSuffixes`, typed `4.25%` or `425bp`, a Treasury price in 32nds, which `x-basis-format`'s `price32` declares, in `FormPrice32Field`, a
+in `FormAmountField` with `rateSuffixes`, typed `4.25%` or `425bp`, a Treasury price in 32nds, which `x-basis-format`'s `price32` or `format: price32` declares or, with neither, a name
+that says 32nds, as `price_32nds` or `px32`, in `FormPrice32Field`, a plain `price` being a decimal one, a
 date in `FormDateField`, a time of day, `format: time`, in `FormTimeField` with its seconds, a choice in
 `FormSelectField`, a list of an enum's values in `FormMultiSelectField`, a flag in `FormCheckboxField`, text in
 `FormTextField`, and text of several lines, a `maxLength` over 200 or, with none, a name ending in notes, comment or
@@ -582,13 +588,33 @@ remarks, in `FormTextareaField`, each `optional` or `nullable` as the body decla
 one, a field left empty that the body may leave out is not sent, a 422 lands on the fields it names, and a success
 raises a toast. A table and a page show a list of choices as text, its values joined by commas. A field that holds an
 object or a list of anything but an enum's values, and a flag the body does not require, is left out, and the page's
-opening comment names it. A form's test sends what its fixture of success holds on the success's handler, and, where
+opening comment names it. A field's `description` in the API's document is not its help text: it is written for the
+API's clients, as "a fraction: 0.0425 is 4.25%" of a field the form types in percent, and OpenAPI has no mark of text
+for the user. It stands in a JSX comment above the field instead; give the field a `description` where the user
+needs one. A form's test sends what its fixture of success holds on the success's handler, and, where
 the operation declares a 422, a second test answers with the 422 fixture's problem, or one made from the schema, on
 `get<Operation>MockHandler422` and finds its first error on the page. Where `fixtures/` holds only a refusal of the
 request, it writes the success beside it and gives the refusal its own body as `request.body_match`, so fixture mode
 answers that body with the refusal and any other with the success. A form's test finds each field within the form, so a field whose label is the page's title,
 as a page `settle` with a field `settle`, is not taken for the form. A form imports `@tanstack/react-form`, which the template holds; in an app without it, the next steps name
-`vp add @tanstack/react-form`. Then it prints what to run next:
+`vp add @tanstack/react-form`.
+
+A form for a PATCH or a PUT at a path with a parameter, as `PATCH /trades/{trade_id}`, changes a record, so it opens
+on it: the page reads the record with the GET at the same path, else the GET that answers the same schema and takes the
+same path parameters, shows it through `QueryState`, and keys the form by the record's version, so a newer one opens a
+new form. Each field the record holds by the same name and kind starts at its value; a field the record lacks, as an
+amendment's reason, starts empty. A required field the body names `version`, `etag` or `revision`, which the record
+holds by the same name, has no input: the schema leaves it out with `.omit`, and the form sends it back as it read it,
+so the API refuses a change made on an older version. The page and its breadcrumb name the record by its key, as
+`Amend trade 12`. Its test answers the GET with the fixture of the record, `fixtures/NAME-current.json` unless a
+fixture in `fixtures/` answers the GET at that path already, types only the fields the record left empty, and expects
+the record's values, its version among them, in what it sends. An operation that no GET reads fails with one line:
+
+```text
+ERROR operation set_desk_limit (PUT /desks/{desk_id}/limit) changes one record, and openapi.json has no GET at /desks/{desk_id}/limit, or one that answers a DeskLimit, that reads it, so its form cannot open on the record: add that GET to the API, or write the form by hand.
+```
+
+Then it prints what to run next:
 
 ```text
 Wrote src/pages/positions.tsx, src/pages/positions.test.ts and fixtures/positions.json, and added the route /positions to src/routes.ts.

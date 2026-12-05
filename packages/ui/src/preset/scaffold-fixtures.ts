@@ -92,8 +92,12 @@ function refusalOf(
 }
 
 /** The other fixtures in `fixtures/` that answer the scaffold's request with success, so it writes none of its own. */
-function successesOf(root: string, scaffold: Scaffold, file: string): readonly string[] {
-  return answering(root, scaffold.fixture.request, file)
+function successesOf(
+  root: string,
+  { fixture: asked }: Pick<Scaffold, "fixture">,
+  file: string,
+): readonly string[] {
+  return answering(root, asked.request, file)
     .filter(({ fixture }) => succeeds(fixture))
     .map((one) => one.file);
 }
@@ -128,4 +132,4 @@ function matchBodies(root: string, files: readonly string[]): void {
   }
 }
 
-export { matchBodies, ownFixtures, refusalOf, refusalsToMatch, successOf, successesOf };
+export { matchBodies, ownFixtures, refusalOf, refusalsToMatch, succeeds, successOf, successesOf };

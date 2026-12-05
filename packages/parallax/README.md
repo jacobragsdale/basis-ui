@@ -348,7 +348,7 @@ function Exposure(): ReactNode {
 | `onError` | Takes the reason the pivot shows in place of its rows, or for a change the engine refused, each time it changes, and null once it clears |
 | `toolbar`             | The table's toolbar, as `<Grid>` takes it                                                          |
 | `defaultSettingsOpen` | Whether the settings start open; they do by default, and the user hides and shows them             |
-| `label`               | What screen readers call the table; the dataset's name by default                                  |
+| `label`               | What screen readers call the table, the dataset's name by default, and its settings, as `Exposure settings`; "Pivot settings" by default |
 | `asOf`                | The date the data is for, as `YYYY-MM-DD`, under the table and the rows behind a value, as `<Grid>` takes it |
 | `ref`                 | The table's `GridHandle`: `drawStats()`, `export(format)` and `distinctValues(column, search, limit)` |
 
@@ -366,11 +366,21 @@ filter editor, a list of the column's values with their counts, `(blank)` among
 them, or a condition; a field put in Filters shows `(All)` until a value is
 picked. The options set how many levels open and top-N.
 
+A grouped pivot opens collapsed: its first level of groups shows, and each
+group opens on a click or Space, unless the layout sets `expand_depth`, the number of
+levels open from the start. That is the engine's default, kept on purpose: a
+pivot of one row grouping shows every group already, since its groups hold no
+rows below them, and a pivot of several groupings over many rows opens at a
+summary rather than at every leaf. Set `expand_depth: 2` to open two levels.
+
 Double-clicking a value, or Enter on the focused one, opens the rows behind it
 in a grid below the pivot,
 filtered to its group and pivot values, which its toolbar searches and
 exports; it closes when the pivot's groups or filters change. `drillLayout`
-gives that view for an app that shows the rows elsewhere. Maximize, in the
+gives that view for an app that shows the rows elsewhere: it takes the layout
+as the page holds it, a `LayoutFor<Position>`, with the group's path and the
+cell's pivot values, and gives a `ChangedLayout<Position>`, so
+`setLayout(drillLayout(layout, ["Atlas"]))` needs no `parseLayout`. Maximize, in the
 table's toolbar, or Alt+Enter, makes the whole pivot fill the window, its
 settings and the rows behind a value with it. Every change is a
 layout, so a pivot round-trips through a link with `encodeLayout` and

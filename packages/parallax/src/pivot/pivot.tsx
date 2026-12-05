@@ -47,7 +47,8 @@ interface PivotProps<TRow extends AnyRow = AnyRow> {
   readonly toolbar?: GridProps["toolbar"];
   /** Whether the settings start open; they do by default. */
   readonly defaultSettingsOpen?: boolean | undefined;
-  /** What screen readers call the table; the dataset's name by default. */
+  /** What screen readers call the table, and its settings as `Exposure settings`; the table is the dataset's name and
+   * the settings "Pivot settings" by default. */
   readonly label?: string | undefined;
   /** The date the data is for, as `YYYY-MM-DD`, which the table's status bar, and that of the rows behind a value,
    * show as `as of 2026-11-06`; as `<Grid>` takes it. */
@@ -85,6 +86,8 @@ function useHandle(ref: PivotProps["ref"], grid: RefObject<GridHandle | null>): 
 }
 
 interface SettingsProps {
+  /** The pivot's label, which names its settings as `Exposure settings`; "Pivot settings" without one. */
+  readonly label: string | undefined;
   readonly layout: Layout | null;
   readonly fields: readonly SourceField[];
   readonly source: ValueSource;
@@ -93,12 +96,19 @@ interface SettingsProps {
 }
 
 /** The settings' side: the button that shows or hides them, and the panel. */
-function Settings({ layout, fields, source, onChange, defaultOpen }: SettingsProps): ReactNode {
+function Settings({
+  label,
+  layout,
+  fields,
+  source,
+  onChange,
+  defaultOpen,
+}: SettingsProps): ReactNode {
   const [open, setOpen] = useState(defaultOpen);
   const id = useId();
   return (
     <aside
-      aria-label="Pivot settings"
+      aria-label={`${label ?? "Pivot"} settings`}
       data-open={open}
       className="flex w-75 shrink-0 flex-col overflow-hidden rounded-xl border bg-card text-sm text-card-foreground data-[open=false]:w-auto"
     >
@@ -169,6 +179,7 @@ function PivotFrame(props: PivotFrameProps): ReactNode {
       className="flex h-full min-h-0 gap-3 data-maximized:fixed data-maximized:inset-4 data-maximized:z-50 data-maximized:h-auto data-maximized:rounded-xl data-maximized:border data-maximized:bg-background data-maximized:p-3 data-maximized:shadow-md"
     >
       <Settings
+        label={label}
         layout={valid}
         fields={fields}
         source={source}

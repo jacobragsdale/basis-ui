@@ -90,7 +90,11 @@ describe("vp run new on the desk's document", () => {
   });
 
   test("names a row by its whole value when no column is unique", () => {
-    expect(read("src/pages/orders.tsx")).toContain("getRowId={(row) => JSON.stringify(row)}");
+    const page = read("src/pages/orders.tsx");
+    expect(page).toContain("getRowId={rowKey}");
+    expect(page).toContain(
+      "function rowKey(row: Order): string {\n  return JSON.stringify(row);\n}",
+    );
   });
 
   test("adds each route to the root's own children, past the layout's and the comment", () => {

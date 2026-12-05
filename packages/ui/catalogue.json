@@ -18588,7 +18588,7 @@
           "type": "boolean | undefined"
         },
         {
-          "description": "What screen readers call the table; the dataset's name by default.",
+          "description": "What screen readers call the table, and its settings as `Exposure settings`; the table is the dataset's name and the settings \"Pivot settings\" by default.",
           "name": "label",
           "optional": true,
           "type": "string | undefined"
@@ -20063,8 +20063,8 @@
       "kind": "function",
       "module": "@basis/parallax",
       "name": "drillLayout",
-      "purpose": "A flat view of the rows behind one group: the pivot's filters plus one filter per group level and, for a cell under column pivots, one per pivot level, with the pivot's formats. An empty path is the grand total.",
-      "signature": "drillLayout(layout: Layout, path: readonly LayoutScalar[], split: readonly LayoutScalar[] | null = null): Layout"
+      "purpose": "A flat view of the rows behind one group: the pivot's filters plus one filter per group level and, for a cell under column pivots, one per pivot level, with the pivot's formats. An empty path is the grand total. It takes the layout as a page holds it, a `LayoutFor<Row>` with the defaults left out, and gives one that names the same rows' columns.",
+      "signature": "drillLayout<TRow extends AnyRow = AnyRow>(layout: LayoutFor<TRow>, path: readonly LayoutScalar[], split?: readonly LayoutScalar[] | null): ChangedLayout<TRow>"
     },
     {
       "kind": "constant",

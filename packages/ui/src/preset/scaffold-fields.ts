@@ -11,6 +11,7 @@ import { readDisplayFormat } from "#format/display-format.ts";
 
 import { displayFormatsOf } from "./display-formats.ts";
 import { isRate, labelOf } from "./scaffold-labels.ts";
+import { wordsOf } from "./schema-example.ts";
 
 /** What a field holds: a flag, one of an enum's values or a list of them, a date, an instant, a time of day
  * (`format: time`), a number, or text. */
@@ -29,6 +30,10 @@ interface Field {
   readonly format: string | undefined;
   /** The kind of display format its `x-basis-format` declares, as `price32` for a Treasury price in 32nds. */
   readonly formatKind: string | undefined;
+  /** Whether it holds a price typed in 32nds, as `99-16+`: by its `x-basis-format`'s `price32`, its schema's `format:
+   * price32`, or, with neither, a name that says 32nds, as `price_32nds`; a name `price` alone does not, since an FX
+   * rate or a share's price is one too. */
+  readonly price32: boolean;
   /** Whether it holds text of several lines: a `maxLength` over 200, or, with none, a name that says it holds notes
    * or a comment. */
   readonly long: boolean;
@@ -140,6 +145,9 @@ function access(name: string): string {
   return /^[$A-Z_a-z][\w$]*$/u.test(name) ? `.${name}` : `[${JSON.stringify(name)}]`;
 }
 
+/** A name that says a number is a price in 32nds, read as words: `price_32nds`, `priceIn32nds`, `clean_price_32`. */
+const price32Name = /\b(?:price|px) ?(?:in ?)?32(?:nds)?$/u;
+
 /** Where a scaffold reads fields: the document, and the component whose display formats they take. */
 interface Source {
   readonly document: Schema;
@@ -164,6 +172,11 @@ function fieldOf(
   const formatKind =
     kind === "number" ? readDisplayFormat(schema["x-basis-format"])?.kind : undefined;
   return {
+    price32:
+      kind === "number" &&
+      (formatKind === undefined
+        ? schema["format"] === "price32" || price32Name.test(wordsOf(name).toLowerCase())
+        : formatKind === "price32"),
     description: typeof description === "string" ? description.split("\n").join(" ") : undefined,
     format:
       component !== undefined && name in formats

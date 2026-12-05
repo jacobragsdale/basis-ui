@@ -49,7 +49,11 @@ const [layout, setLayout] = useState<LayoutFor<Position>>({
   in the right-click menu; the `ref`'s `scrollTo`, `getSelection`, `copy` and `export("xlsx" | "csv")`. Give the grid
   a `rowKey`, such as `trade_id`, and name a record by the event's `key`: its `row` is the view row, which the next
   sort or filter gives another record, so `rows[event.row]` opens the wrong one.
-- **Pivot**: `<Pivot>` groups rows and columns with measures; a double click shows the rows behind a value.
+- **Pivot**: `<Pivot>` groups rows and columns with measures. A grouped pivot opens collapsed, its first level of
+  groups shown, unless the layout sets `expand_depth`, the levels it opens: one row grouping shows every group either
+  way, and `expand_depth: 2` opens two. A double click on a value, or Enter on the focused one, shows the rows behind
+  it below the pivot; `drillLayout(layout, path)` gives that view from the `LayoutFor<Position>` the page holds. Give
+  each pivot a `label`, which names its table and its settings (`Exposure settings`), so two on a page differ.
 - **Charts**: `<Chart>` takes the same dataset and a layout whose `chart` section says what to draw: line, area, bar,
   scatter, heatmap, histogram, candlestick, OHLC, pie, donut or waterfall, with indicators and panes. It takes its
   parent's height, so give the parent one, such as a card's `h-80`; a tile-sized chart names its marks in a legend.
