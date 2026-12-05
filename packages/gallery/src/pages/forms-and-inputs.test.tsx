@@ -231,6 +231,7 @@ const sections = [
   "ToggleGroup",
   "Toolbar",
   "A form on TanStack Form",
+  "Every form field on TanStack Form",
 ];
 
 describe("the forms and inputs page", () => {

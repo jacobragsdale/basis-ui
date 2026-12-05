@@ -21,6 +21,30 @@ function StatementField(props: Partial<ComponentProps<typeof MonthPicker>>): Rea
 }
 
 describe("MonthPicker", () => {
+  test("with clearable, Clear empties it, hands null on and closes", async () => {
+    const onValueChange = vi.fn<(next: Temporal.PlainYearMonth | null) => void>();
+    const screen = await render(
+      <StatementField defaultValue={month("2026-10")} clearable onValueChange={onValueChange} />,
+    );
+    const trigger = screen.getByRole("button", { name: "Statement month" });
+    await userEvent.click(trigger);
+    await userEvent.click(page.getByRole("button", { name: "Clear" }));
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveTextContent("Pick a month");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    await userEvent.click(trigger);
+    await expect.element(page.getByRole("button", { name: "Clear" })).toBeDisabled();
+  });
+
+  test("without clearable, offers no Clear; a value of null shows no month", async () => {
+    const screen = await render(<StatementField value={null} />);
+    const trigger = screen.getByRole("button", { name: "Statement month" });
+    await expect.element(trigger).toHaveTextContent("Pick a month");
+    await userEvent.click(trigger);
+    await expect.element(page.getByRole("dialog")).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Clear" })).not.toBeInTheDocument();
+  });
+
   test("names its month, and opens on it, focused and pressed", async () => {
     const screen = await render(<StatementField defaultValue={month("2026-10")} />);
     const trigger = screen.getByRole("button", { name: "Statement month" });

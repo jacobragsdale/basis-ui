@@ -1085,7 +1085,8 @@ beside it. A page's own control-sized element, such as a toolbar's spacer, reads
 the sizes `xs`, `sm`, `md` and `lg`.
 
 Every input takes Select's two sizes, `size="sm"` for a dense row and the default: `Input`, `InputGroup`,
-`AmountInput`, `AsOfDatePicker`, `DatePicker`, `NumberField`, `ComboboxInput`, `EntityPicker` and `SecurityPicker`, and
+`AmountInput`, `Price32Input`, `TimeInput`, `AsOfDatePicker`, `DatePicker`, `NumberField`, `ComboboxInput`,
+`EntityPicker` and `SecurityPicker`, and
 the form fields, beside `Select`, `NativeSelect`, `MultiSelect`, `DateRangePicker`, `MonthPicker` and `TreeSelect`'s
 triggers; each stands as tall as a select of its size, so a filter row lines up.
 
@@ -1104,7 +1105,8 @@ telemetry that names `Combobox`. A list longer than its cap is a reason to filte
 `MultiSelect` chooses several of a short list the page holds, such as books: give it `options`, each a value and its
 words, and a `noun` for the count. Its trigger names the one choice, counts several, "3 of 8 books", or says "All
 books"; its list opens with "Select all", which chooses every option and, chosen again, clears them, and stays open
-as options are chosen. `onValueChange` gets the values in the options' order. `NumberField` is Base UI's number field,
+as options are chosen. `onValueChange` gets the values in the options' order. Its list is its own to open and close
+unless the page holds it, with `open` and `onOpenChange`, as `Select`'s is. `NumberField` is Base UI's number field,
 a count stepped by its buttons, the arrow keys or the wheel within `min` and `max`; an amount a user types, with `1.5m`
 or `25bp`, is `AmountInput`'s. `Toolbar` is a row of actions, `ToolbarButton`s, ghost and small unless set, in
 `ToolbarGroup`s between `ToolbarSeparator`s: Tab reaches it once and the arrow keys move along it.
@@ -1134,7 +1136,9 @@ ends, Right expands a branch or moves into it, Left collapses it or moves to its
 `selectable="leaves"` makes a branch expand where a leaf is chosen. A screen reader hears where each row sits among
 its parent's children, as "2 of 5", from its `aria-posinset` and `aria-setsize`. `TreeSelect` is the same tree in a popover from a
 button that shows the chosen node's path, "Credit / Investment grade / Financials", for a form; it opens on the chosen
-node with the branches above it expanded, and choosing closes it.
+node with the branches above it expanded, and choosing closes it. With `clearable`, Clear under the tree empties it and
+hands `onValueChange` `null`; without it, `onValueChange` is only ever handed a node, so its type never asks for
+`null`.
 
 ### The theme's tokens
 
@@ -1171,8 +1175,9 @@ of numbers takes `variant="numeric"` on its `TableHead` and each `TableCell`, wh
 ## Building a form
 
 A form's state is TanStack Form's, its schema the one orval generates, and its fields `@basis/ui`'s: `FormTextField`,
-`FormAmountField`, `FormDateField`, `FormSelectField`, `FormSecurityField` and `FormCheckboxField` each take
-`form.Field`'s field, a label
+`FormAmountField`, `FormDateField`, `FormSelectField`, `FormSecurityField` and `FormCheckboxField`, and
+`FormTextareaField`, `FormRadioField`, `FormSwitchField`, `FormEntityField`, `FormMultiSelectField`,
+`FormDateRangeField`, `FormMonthField`, `FormPrice32Field` and `FormTimeField`, each take `form.Field`'s field, a label
 and a description, and draw the label, the control, the description and the field's errors, the schema's issues and
 the API's details, once it has been touched, with `data-invalid` on the field and `aria-invalid` on its control, so an
 invalid field is never told by colour alone. `submitTo` is the form's whole `onSubmitAsync`, from its schema and its
@@ -1229,16 +1234,34 @@ const dirty = useSelector(
 `FormDateField` holds the ISO 8601 text a generated schema declares, on `DatePicker`, or on `AsOfDatePicker` with
 `asOf`; `FormAmountField` holds what `AmountInput` holds, which `amountSchema()` checks; `FormSelectField` takes its
 `options` as values and words; `FormSecurityField` holds the chosen security's identifier, and finds the security for
-an identifier the form opens on through its `search`. A field the six do not cover is built from `Field`,
-`FieldLabel`, its control and `FieldError` the same way.
+an identifier the form opens on through its `search`. The rest bind one control each, holding what a generated schema
+declares:
+
+| Field                  | Control           | Holds                                                                         |
+| ---------------------- | ----------------- | ----------------------------------------------------------------------------- |
+| `FormTextareaField`    | `Textarea`        | text, `""` while empty                                                        |
+| `FormRadioField`       | `RadioGroup`      | one of its `options`' values, as `FormSelectField` does                       |
+| `FormSwitchField`      | `Switch`          | a `boolean`                                                                   |
+| `FormEntityField`      | `EntityPicker`    | the chosen item's `itemValue`, `itemKey` unless set, found again by `find`    |
+| `FormMultiSelectField` | `MultiSelect`     | an array of its `options`' values, `[]` while none is chosen                  |
+| `FormDateRangeField`   | `DateRangePicker` | `{ start, end }`, each ISO 8601 text, as `DateRangeText` types it             |
+| `FormMonthField`       | `MonthPicker`     | ISO 8601 text, `2026-10`, `""` once Clear empties it                          |
+| `FormPrice32Field`     | `Price32Input`    | what `Price32Input` holds, which `price32Schema()` checks                     |
+| `FormTimeField`        | `TimeInput`       | ISO 8601 text, `15:00`, or `15:00:30` with `seconds`, as `z.iso.time()` takes |
+
+A required range has no empty value, so `FormDateRangeField`'s Clear leaves it as it was unless the field says
+`optional` or `nullable`. Each puts the field's errors, the schema's and a 422's that `submitTo` places, under its
+control. A field these do not cover is built from `Field`, `FieldLabel`, its control and `FieldError` the same way.
 
 - **A field of the right type.** Each form field takes only a field that can hold what its control writes, so a wrong
   pairing does not compile. `FormTextField` writes any text, so a field of an enum, such as `"Buy" | "Sell"`, takes
   `FormSelectField`, whose `options` are the enum's values, written `as const` or from the schema's `options`.
   `FormAmountField` writes what `AmountInput` holds, unparsed text and `null` among it, so its field is
   `amountSchema()`'s, never a `z.number()`. `FormCheckboxField` writes `false` too, so its field holds a `boolean`:
-  a box that must be ticked is `z.boolean().refine(Boolean)`, not `z.literal(true)`. `FieldBinding` is the type each
-  binding's props share.
+  a box that must be ticked is `z.boolean().refine(Boolean)`, not `z.literal(true)`, and `FormSwitchField` the same.
+  `FormMultiSelectField` writes a list of its options' values, so its field is an array of the enum, never the enum.
+  `FormPrice32Field`, as `FormAmountField`, takes `price32Schema()`'s field, never a `z.number()`. `FieldBinding` is
+  the type each binding's props share.
 - **An empty field.** A required text, date, choice or security holds `""` while empty, and an amount `null`. A field
   the schema lets be empty says so as the schema does: `optional`, for `.optional()`, holds `undefined`, so the form
   submits no such key, and `nullable`, for `.nullable()` or `.nullish()`, holds `null`; `FormAmountField` takes
@@ -1551,8 +1574,8 @@ import { displayFormats } from "#api/client.ts";
 
 ## Taking amounts and dates
 
-`AmountInput`, `AsOfDatePicker`, `DatePicker`, `MonthPicker` and `DateRangePicker` each go in a `Field` with a `FieldLabel` whose `htmlFor` is
-their `id`. The first two draw their field's error line themselves, so a form passes them the field's errors as
+`AmountInput`, `Price32Input`, `TimeInput`, `AsOfDatePicker`, `DatePicker`, `MonthPicker` and `DateRangePicker` each go
+in a `Field` with a `FieldLabel` whose `htmlFor` is their `id`. The first five draw their field's error line themselves, so a form passes them the field's errors as
 `errors` rather than drawing a `FieldError` of its own; while what was typed cannot be taken, their own reason replaces
 those errors.
 
@@ -1611,6 +1634,37 @@ const [par, setPar] = useState<number | null>(null);
 />;
 ```
 
+`Price32Input` takes a Treasury price as a trader types it: in 32nds, `99-16`, `99-16+` for a half or `99-162` for
+eighths of a 32nd, as `formatThirtySeconds` and `Price32` write them, as a decimal, `99.5`, or as a bare handle, `99`,
+read by `parsePrice32` from `@basis/ui/numbers`. It echoes the decimal under the input, `= 99.515625`, and shows the
+price in 32nds once the field is left. Its value is `AmountInput`'s shape, the price, `null` while empty, or the text
+while it reads as no price, which `price32Schema()` refuses with the parser's reason: `99-32` has more than 31 32nds,
+`99-1` writes a 32nd in one digit, and a decimal between two eighths of a 32nd, `99.51`, is refused with the nearest,
+`99-163`, so the price held is always the one shown.
+
+`TimeInput` holds a `Temporal.PlainTime` in New York's wall-clock time, such as a cut-off. It is a text input in the mono
+face with no popup: `9:30`, `0930`, `930`, `9.30`, `14:05` and `9:30 pm` are taken when the field is left or Enter
+pressed, and shown back in 24 hours, `09:30`, or `09:30:15` with `seconds`. Up and Down step it to the next whole
+multiple of `step` minutes, 1 unless set, within `min` and `max`. A time it cannot take leaves the value `null` and says
+why, as a date field does:
+
+```tsx
+import { Field, FieldLabel, TimeInput } from "@basis/ui";
+
+<Field>
+  <FieldLabel htmlFor="cut-off">Cut-off</FieldLabel>
+  <TimeInput
+    id="cut-off"
+    min={Temporal.PlainTime.from("08:00")}
+    max={Temporal.PlainTime.from("17:00")}
+    step={15}
+    onValueChange={(time) => {
+      setCutOff(time);
+    }}
+  />
+</Field>;
+```
+
 `AsOfDatePicker` holds a `Temporal.PlainDate`. It takes business days on its `calendar`, SIFMA's unless set, from
 `min` to `max`, where `max` is today in New York unless set and `null` leaves the future open. Uncontrolled, it starts
 at the last business day before today, which `defaultAsOfDate()` also gives a form's default values. A typed
@@ -1627,7 +1681,8 @@ opening on today.
 
 `MonthPicker` holds a `Temporal.PlainYearMonth`, such as a statement's month: its button opens the year, with the year
 before and after, and its twelve months; the arrows move a month, or a quarter up and down, Enter chooses, and months
-outside `min` and `max` are disabled. A button that steps a year, or in the date pickers' grid a month or a year, is
+outside `min` and `max` are disabled. With `clearable`, its popover offers Clear, which empties it and hands
+`onValueChange` `null`; without it, `onValueChange` is only ever handed a month. A button that steps a year, or in the date pickers' grid a month or a year, is
 disabled at the limit but keeps the focus, marked `aria-disabled`, so the focus that pressed it stays in the popover.
 
 `DateRangePicker` holds a `DateRange` from `@basis/ui/dates`, and offers presets beside the same grid: month, quarter

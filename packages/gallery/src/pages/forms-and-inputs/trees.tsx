@@ -54,7 +54,7 @@ function TreeSelectSection(): ReactElement {
   return (
     <Section
       title="TreeSelect"
-      description="A node of a hierarchy in a form: the button shows its path, and its popover opens on it with the branches above it expanded."
+      description="A node of a hierarchy in a form: the button shows its path, and its popover opens on it with the branches above it expanded; with clearable, Clear under the tree empties it."
     >
       <div className="flex flex-wrap items-start gap-6">
         <Demo label="a book, leaves only">
@@ -73,6 +73,17 @@ function TreeSelectSection(): ReactElement {
         <Demo label="none chosen">
           <Label htmlFor="desk">Desk or book</Label>
           <TreeSelect id="desk" nodes={books} pickerLabel="Desks and books" className="w-72" />
+        </Demo>
+        <Demo label="clearable">
+          <Label htmlFor="strategy-book">Strategy book</Label>
+          <TreeSelect
+            id="strategy-book"
+            nodes={books}
+            pickerLabel="Strategy books"
+            defaultValue="ig-fin"
+            clearable
+            className="w-72"
+          />
         </Demo>
       </div>
     </Section>

@@ -1,7 +1,7 @@
 /* The forms and inputs family, in the design's order: Button, every variant at every size and the states a page puts
  * it in, and ButtonLink, a link drawn as a Button, here; every other component, NumberField, MultiSelect, Tree,
  * TreeSelect and Toolbar among them, in its section's module under forms-and-inputs/, each in every variant, size and
- * state; and a form on TanStack Form. */
+ * state; a form on TanStack Form; and one with a form field for every other control. */
 
 import { ArrowRightIcon, Button, ButtonLink, DownloadIcon, PlusIcon, Spinner } from "@basis/ui";
 import type { ReactElement } from "react";
@@ -17,6 +17,7 @@ import { ComboboxSection } from "./forms-and-inputs/combobox.tsx";
 import { TreeSection, TreeSelectSection } from "./forms-and-inputs/trees.tsx";
 import { FieldSection, LabelSection } from "./forms-and-inputs/fields.tsx";
 import { InputGroupSection, InputSection, TextareaSection } from "./forms-and-inputs/inputs.tsx";
+import { InstructionFormSection } from "./forms-and-inputs/instruction-form.tsx";
 import { OrderFormSection } from "./forms-and-inputs/order-form.tsx";
 import { NativeSelectSection, SelectSection } from "./forms-and-inputs/selects.tsx";
 import { SliderSection } from "./forms-and-inputs/slider.tsx";
@@ -190,6 +191,7 @@ function FormsAndInputs(): ReactElement {
       <ToggleGroupSection />
       <ToolbarSection />
       <OrderFormSection />
+      <InstructionFormSection />
     </div>
   );
 }

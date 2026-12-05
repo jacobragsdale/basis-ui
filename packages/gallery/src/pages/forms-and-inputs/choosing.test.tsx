@@ -1,6 +1,8 @@
 import "#styles.css";
 
 import { MultiSelect, NumberField, Toolbar, ToolbarButton } from "@basis/ui";
+import { useState } from "react";
+import type { ReactElement } from "react";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
@@ -13,7 +15,81 @@ const books = [
 
 type Book = (typeof books)[number]["value"];
 
+/** A MultiSelect whose list the page holds open or closed, with a button that toggles it from outside. */
+function HeldOpen({
+  onOpenChange,
+}: {
+  readonly onOpenChange: (open: boolean) => void;
+}): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(!open);
+        }}
+      >
+        Toggle the list
+      </button>
+      <MultiSelect
+        aria-label="Books"
+        options={books}
+        noun="books"
+        open={open}
+        onOpenChange={(next) => {
+          onOpenChange(next);
+          setOpen(next);
+        }}
+      />
+    </>
+  );
+}
+
 describe("MultiSelect", () => {
+  test("opens and closes under the page's control, telling it of each change", async () => {
+    const onOpenChange = vi.fn<(open: boolean) => void>();
+    const screen = await render(<HeldOpen onOpenChange={onOpenChange} />);
+    await userEvent.click(screen.getByRole("button", { name: "Toggle the list" }));
+    await expect.element(page.getByRole("listbox")).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+    await userEvent.click(screen.getByRole("combobox", { name: "Books" }));
+    await expect.element(page.getByRole("listbox")).toBeVisible();
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+  });
+
+  test("a list held closed stays closed when its trigger is pressed", async () => {
+    const screen = await render(
+      <MultiSelect aria-label="Books" options={books} noun="books" open={false} />,
+    );
+    await userEvent.click(screen.getByRole("combobox", { name: "Books" }));
+    await expect.element(page.getByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  test("marks its trigger invalid and described, and hears the focus leave it", async () => {
+    const onBlur = vi.fn<() => void>();
+    const screen = await render(
+      <>
+        <MultiSelect
+          aria-label="Books"
+          options={books}
+          aria-invalid
+          aria-describedby="books-error"
+          onBlur={onBlur}
+        />
+        <p id="books-error">Choose at least one book.</p>
+      </>,
+    );
+    const trigger = screen.getByRole("combobox", { name: "Books" });
+    await expect.element(trigger).toHaveAttribute("aria-invalid", "true");
+    await expect.element(trigger).toHaveAccessibleDescription("Choose at least one book.");
+    trigger.element().focus();
+    await userEvent.tab();
+    expect(onBlur).toHaveBeenCalled();
+  });
+
   test("counts what is chosen, names one choice, and says All when every one is", async () => {
     const screen = await render(
       <>

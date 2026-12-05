@@ -376,6 +376,13 @@ export { AsOfDatePicker, type AsOfDatePickerProps } from "./components/as-of-dat
 export { DatePicker, type DatePickerProps } from "./components/date-picker.tsx";
 export { MonthPicker, type MonthPickerProps } from "./components/month-picker.tsx";
 export { NumberField, type NumberFieldProps } from "./components/number-field.tsx";
+export {
+  Price32Input,
+  type Price32Held,
+  type Price32InputProps,
+} from "./components/price-32-input.tsx";
+export { price32Schema } from "./components/price-32-schema.ts";
+export { TimeInput, type TimeInputProps } from "./components/time-input.tsx";
 export { Tree, type TreeProps } from "./components/tree.tsx";
 export { TreeSelect, type TreeSelectProps } from "./components/tree-select.tsx";
 export type { TreeNode } from "./components/tree-model.ts";
@@ -453,16 +460,42 @@ export type {
 export { FileImport, type FileImportProps } from "./components/file-import.tsx";
 export type { ImportHeaders, ImportSchema } from "./components/file-import-rows.ts";
 export { FilterBar, type FilterBarProps } from "./components/filter-bar.tsx";
-export { FormAmountField, FormDateField, FormTextField } from "./components/form-fields.tsx";
+export {
+  FormAmountField,
+  FormDateField,
+  FormTextareaField,
+  FormTextField,
+} from "./components/form-fields.tsx";
 export type {
   FormAmountFieldProps,
   FormDateFieldProps,
+  FormTextareaFieldProps,
   FormTextFieldProps,
 } from "./components/form-fields.tsx";
 export { FormCheckboxField, FormSelectField } from "./components/form-choice-fields.tsx";
 export type { FormSelectFieldProps, FormSelectOption } from "./components/form-choice-fields.tsx";
 export { FormSecurityField } from "./components/form-security-field.tsx";
 export type { FormSecurityFieldProps } from "./components/form-security-field.tsx";
+export {
+  FormMultiSelectField,
+  FormRadioField,
+  FormSwitchField,
+  type FormMultiSelectFieldProps,
+  type FormRadioFieldProps,
+  type FormSwitchFieldProps,
+} from "./components/form-option-fields.tsx";
+export {
+  FormDateRangeField,
+  FormMonthField,
+  FormTimeField,
+  type DateRangeText,
+  type FormDateRangeFieldProps,
+  type FormMonthFieldProps,
+  type FormTimeFieldProps,
+} from "./components/form-period-fields.tsx";
+export { FormPrice32Field, type FormPrice32FieldProps } from "./components/form-price-field.tsx";
+export { FormEntityField, type FormEntityFieldProps } from "./components/form-entity-field.tsx";
+export type { EntityFind } from "./components/form-entity-held.ts";
 export type { FieldBinding, FormFieldApi, FormFieldProps } from "./components/form-field-parts.ts";
 export {
   UnsavedChangesGuard,

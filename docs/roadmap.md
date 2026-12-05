@@ -973,7 +973,24 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `data-table-control.ts`'s `useControllable`, step 9.5's, and `TreeSelect`'s and the multiple `SecurityPicker`'s
    choices, which still keep their state by hand; parallax's chart toolbar and the demo's appearance menu keep the
    `unknown` checks the erased types asked for.
-7. **9.9 Parallax's React layer.** The theme watcher counts only the class, `data-theme`, `data-density` and
+7. **9.7 New inputs and form bindings.** `Price32Input` takes a Treasury price in 32nds as `formatThirtySeconds`
+   writes it, `99-16`, `99-16+` or `99-162`, as a decimal or as a handle, through `parsePrice32` in
+   `@basis/ui/numbers`, echoes the decimal, shows the price in 32nds once left, and refuses a decimal between two eighths
+   of a 32nd with the nearest rather than rounding it; `price32Schema()` checks it in a form. `TimeInput` takes a time
+   of day, `9:30`, `0930`, `930`, `9.30` or `9:30 pm`, as a `Temporal.PlainTime`, in the mono face and 24 hours, Up and
+   Down stepping it to whole multiples of `step` within `min` and `max`. `FormTextareaField`, `FormRadioField`,
+   `FormSwitchField`, `FormEntityField`, `FormMultiSelectField`, `FormDateRangeField`, `FormMonthField`,
+   `FormPrice32Field` and `FormTimeField` are typed as step 9.6 types the others, with a required, optional and
+   nullable type test each, and show a 422 that `submitTo` places. `MultiSelect` opens under control and takes its
+   trigger's `aria-invalid`, `aria-describedby` and `onBlur`; `MonthPicker` and `TreeSelect` take `clearable`, whose
+   Clear hands `onValueChange` `null`, typed so only a clearable one does. Built on 2026-12-04. Not yet: `vp run new
+   form` names none of the new fields, since its fields' kinds come from the schema's type and format alone, and a
+   time (`format: time`), a price in 32nds (`x-basis-format`'s `price32`) or an array of an enum is a new kind across
+   the scaffold's shared field reader, form, view and test writers, which step 9.10 is changing; `MultiSelect` takes no
+   `name`, since its "Select all" item's value would go into the form's data; `FormSwitchField` stands for the plan's
+   `FormToggleField`, Switch being the control for a flag besides Checkbox; and a required `FormDateRangeField` has no
+   empty value, so its Clear leaves the range as it was.
+8. **9.9 Parallax's React layer.** The theme watcher counts only the class, `data-theme`, `data-density` and
    `data-motion` of `<html>` and `<body>` and a stylesheet added to the head or taken from it, so a dialog's scroll
    lock, which writes their `style`, no longer makes every canvas read its tokens. The grid's search box sends its
    search once typing pauses for 150 ms, or at once on Enter, on clearing and on leaving the box. A selection repaints
@@ -987,7 +1004,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `--edge` or `--border` and `--ring`, since in the default theme each would change pixels, as the column line's 239,
    239, 239 in light to `--edge`'s 217, 220, 224, and the ring's 0, 88, 173 to `--ring`'s 76, 131, 201; so in the
    `high-contrast` theme the grid's lines stay faint until the screenshots are recorded again for it.
-8. **9.8 Theme and CSS.** Every row a theme sets, the `md` control's height that parallax's grid takes and each of
+9. **9.8 Theme and CSS.** Every row a theme sets, the `md` control's height that parallax's grid takes and each of
    `tableRows`, is a multiple of 4 pixels, whole device pixels at 125 %, 150 % and 175 %, and `checkTheme` refuses one
    that is not with the nearest that is; `desk`'s compact `md` and `sm` went from 26 and 25 to 24. A parallax unit test
    holds the grid's scroll copy in each theme at each scaling. Letter spacing is the theme's: `fonts.headingTracking`

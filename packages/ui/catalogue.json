@@ -13889,12 +13889,6 @@
           "type": "Temporal.PlainYearMonth | null | undefined"
         },
         {
-          "description": "Called with the month when one is chosen.",
-          "name": "onValueChange",
-          "optional": true,
-          "type": "((value: Temporal.PlainYearMonth) => void) | undefined"
-        },
-        {
           "description": "The earliest month the field takes; none unless set.",
           "name": "min",
           "optional": true,
@@ -13917,6 +13911,18 @@
           "name": "pickerLabel",
           "optional": true,
           "type": "string | undefined"
+        },
+        {
+          "description": "Whether the popover offers Clear, which empties the field; not unless set.",
+          "name": "clearable",
+          "optional": true,
+          "type": "false | undefined | true"
+        },
+        {
+          "description": "Called with the month when one is chosen.",
+          "name": "onValueChange",
+          "optional": true,
+          "type": "((value: Temporal.PlainYearMonth) => void) | undefined | ((value: Temporal.PlainYearMonth | null) => void) | undefined"
         }
       ],
       "purpose": "A month field. Name it with a FieldLabel's `htmlFor` and this `id`, or with `aria-label`.",
@@ -14157,6 +14163,134 @@
       "example": "import { Field, FieldLabel, NumberField } from \"@basis/ui\";\n\n<Field>\n  <FieldLabel htmlFor=\"lookback\">Look back, in days</FieldLabel>\n  <NumberField id=\"lookback\" defaultValue={30} min={1} max={365} />\n</Field>;\n"
     },
     {
+      "extends": [
+        "Omit<ComponentProps<\"input\">, \"value\" | \"defaultValue\" | \"onChange\" | \"type\" | \"children\" | \"size\">"
+      ],
+      "family": "price-32-input",
+      "module": "@basis/ui",
+      "name": "Price32Input",
+      "props": [
+        {
+          "description": "The field's height: the select's default, or `sm` for a dense row.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"sm\" | undefined"
+        },
+        {
+          "description": "The price, `null` for an empty field, or the text while it reads as no price. Leave it out for an uncontrolled field.",
+          "name": "value",
+          "optional": true,
+          "type": "Price32Held | undefined"
+        },
+        {
+          "description": "The value an uncontrolled field starts with, as `value` takes it.",
+          "name": "defaultValue",
+          "optional": true,
+          "type": "Price32Held | undefined"
+        },
+        {
+          "description": "Called with the new value as the person types, once each time it changes.",
+          "name": "onValueChange",
+          "optional": true,
+          "type": "((value: Price32Held) => void) | undefined"
+        },
+        {
+          "description": "The form's errors for the field, such as TanStack Form's `field.state.meta.errors`, shown under the input.",
+          "name": "errors",
+          "optional": true,
+          "type": "FieldErrors | undefined"
+        }
+      ],
+      "purpose": "A price field in 32nds. Label it with a FieldLabel's `htmlFor` and this `id`, and put it in a `Field`; it draws the line under the input that echoes the decimal, and the error line.",
+      "use": "For a Treasury price a trader types, in 32nds or as a decimal. For an amount or a rate, use AmountInput; to show a price in 32nds, Price32.",
+      "with": [
+        "Field",
+        "FieldLabel",
+        "price32Schema",
+        "parsePrice32",
+        "Price32",
+        "AmountInput",
+        "FormPrice32Field"
+      ],
+      "variants": {},
+      "example": "import { Field, FieldLabel, Price32Input } from \"@basis/ui\";\n\n<Field>\n  <FieldLabel htmlFor=\"price\">Price</FieldLabel>\n  <Price32Input id=\"price\" defaultValue={99.515625} onValueChange={() => undefined} />\n</Field>;\n"
+    },
+    {
+      "extends": [
+        "Omit<ComponentProps<\"input\">, \"value\" | \"defaultValue\" | \"onChange\" | \"type\" | \"min\" | \"max\" | \"step\" | \"children\" | \"size\">"
+      ],
+      "family": "time-input",
+      "module": "@basis/ui",
+      "name": "TimeInput",
+      "props": [
+        {
+          "description": "The field's height: the select's default, or `sm` for a dense row.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"sm\" | undefined"
+        },
+        {
+          "description": "The time, or `null` for none. Leave it out for an uncontrolled field.",
+          "name": "value",
+          "optional": true,
+          "type": "Temporal.PlainTime | null | undefined"
+        },
+        {
+          "description": "The time an uncontrolled field starts at; none unless set.",
+          "name": "defaultValue",
+          "optional": true,
+          "type": "Temporal.PlainTime | null | undefined"
+        },
+        {
+          "description": "Called with the time when one is typed and taken or stepped, and with `null` when the field is emptied or what was typed cannot be taken. A parent that keeps only times may ignore `null`: the refused text and its reason stay until the parent sets another time.",
+          "name": "onValueChange",
+          "optional": true,
+          "type": "((value: Temporal.PlainTime | null) => void) | undefined"
+        },
+        {
+          "description": "The earliest time the field takes; midnight unless set.",
+          "name": "min",
+          "optional": true,
+          "type": "Temporal.PlainTime | undefined"
+        },
+        {
+          "description": "The latest time the field takes; 23:59 unless set.",
+          "name": "max",
+          "optional": true,
+          "type": "Temporal.PlainTime | undefined"
+        },
+        {
+          "description": "The minutes Up and Down step by; 1 unless set.",
+          "name": "step",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Whether the field takes and shows seconds, `09:30:15`; hours and minutes only unless set.",
+          "name": "seconds",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "The form's errors for the field, such as TanStack Form's `field.state.meta.errors`, shown under the input.",
+          "name": "errors",
+          "optional": true,
+          "type": "FieldErrors | undefined"
+        }
+      ],
+      "purpose": "A time-of-day field. Label it with a FieldLabel's `htmlFor` and this `id`, and put it in a `Field`; it draws the error line under the input.",
+      "use": "For a time of day a desk types, such as a cut-off or a settlement time, in New York's wall-clock time. For a date, use DatePicker; for a moment shown, DateTime.",
+      "with": [
+        "Field",
+        "FieldLabel",
+        "DatePicker",
+        "FormTimeField",
+        "DateTime"
+      ],
+      "variants": {},
+      "example": "import { Field, FieldLabel, TimeInput } from \"@basis/ui\";\n\n<Field>\n  <FieldLabel htmlFor=\"cut-off\">Cut-off</FieldLabel>\n  <TimeInput\n    id=\"cut-off\"\n    defaultValue={Temporal.PlainTime.from(\"15:00\")}\n    min={Temporal.PlainTime.from(\"08:00\")}\n    max={Temporal.PlainTime.from(\"17:00\")}\n    step={15}\n  />\n</Field>;\n"
+    },
+    {
       "extends": [],
       "family": "tree",
       "module": "@basis/ui",
@@ -14254,12 +14388,6 @@
           "type": "TValue | null | undefined"
         },
         {
-          "description": "Called with the node's value each time one is chosen.",
-          "name": "onValueChange",
-          "optional": true,
-          "type": "((value: TValue) => void) | undefined"
-        },
-        {
           "description": "Which nodes can be chosen: any, the default, or only leaves.",
           "name": "selectable",
           "optional": true,
@@ -14276,6 +14404,18 @@
           "name": "pickerLabel",
           "optional": true,
           "type": "string | undefined"
+        },
+        {
+          "description": "Whether the popover offers Clear, which empties the field; not unless set.",
+          "name": "clearable",
+          "optional": true,
+          "type": "false | undefined | true"
+        },
+        {
+          "description": "Called with the node's value each time one is chosen.",
+          "name": "onValueChange",
+          "optional": true,
+          "type": "((value: TValue) => void) | undefined | ((value: TValue | null) => void) | undefined"
         }
       ],
       "purpose": "A select of a node in a hierarchy. Name it with a FieldLabel's `htmlFor` and this `id`, or with `aria-label`.",
@@ -14360,10 +14500,40 @@
           "type": "boolean | undefined"
         },
         {
-          "description": "Whether the list starts open.",
+          "description": "Whether the list is open, when the app controls it, with `onOpenChange`.",
+          "name": "open",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Whether the list starts open, when the select keeps it.",
           "name": "defaultOpen",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "Called with whether the list is open each time it opens or closes.",
+          "name": "onOpenChange",
+          "optional": true,
+          "type": "((open: boolean) => void) | undefined"
+        },
+        {
+          "description": "The ids of the elements that describe the trigger, such as its field's description and error.",
+          "name": "aria-describedby",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Marks the trigger invalid, as its field's validation finds it.",
+          "name": "aria-invalid",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Called when the focus leaves the trigger, as a form marks its field touched.",
+          "name": "onBlur",
+          "optional": true,
+          "type": "(() => void) | undefined"
         },
         {
           "description": "Places the select, as with `w-64`; its look is fixed.",
@@ -16095,7 +16265,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<: string | null | undefined, string | null> | FormFieldApi<: string | undefined, string | undefined> | FormFieldApi<: string, string>"
+          "type": "FormFieldApi<() => un | null | undefined, string | null> | FormFieldApi<() => un | undefined, string | undefined> | FormFieldApi<() => un, string>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -16147,6 +16317,63 @@
       "extends": [],
       "family": "form-fields",
       "module": "@basis/ui",
+      "name": "FormTextareaField",
+      "props": [
+        {
+          "description": "The field's label.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "A line under the control that says what to enter, such as \"Twelve capital letters and digits\".",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's id; one made from the field's name unless set.",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<() => un | null | undefined, string | null> | FormFieldApi<() => un | undefined, string | undefined> | FormFieldApi<() => un, string>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "An example of what to enter, such as \"Why the trade was amended\".",
+          "name": "placeholder",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "Text of several lines, such as a trade's comment, on Textarea, which grows with it.",
+      "use": "For a comment or an instruction of several lines in a form on TanStack Form. For one line, use FormTextField.",
+      "with": [
+        "Textarea",
+        "FormTextField"
+      ],
+      "variants": {}
+    },
+    {
+      "extends": [],
+      "family": "form-fields",
+      "module": "@basis/ui",
       "name": "FormTextField",
       "props": [
         {
@@ -16177,7 +16404,7 @@
           "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
           "name": "field",
           "optional": false,
-          "type": "FormFieldApi<: string | null | undefined, string | null> | FormFieldApi<: string | undefined, string | undefined> | FormFieldApi<: string, string>"
+          "type": "FormFieldApi<() => un | null | undefined, string | null> | FormFieldApi<() => un | undefined, string | undefined> | FormFieldApi<() => un, string>"
         },
         {
           "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
@@ -16419,6 +16646,580 @@
       ],
       "variants": {},
       "example": "import { FormSecurityField } from \"@basis/ui\";\n\ninterface Security {\n  readonly cusip: string;\n  readonly description: string;\n}\n\n// In a page, the field is `form.Field`'s render argument.\nconst field = {\n  handleBlur: () => undefined,\n  handleChange: (_value: string) => undefined,\n  name: \"cusip\",\n  state: { meta: { errors: [], isTouched: false }, value: \"\" },\n};\n\n<FormSecurityField\n  field={field}\n  label=\"Bond\"\n  search={async () => Promise.resolve<readonly Security[]>([])}\n  itemKey={(security) => security.cusip}\n  itemLabel={(security) => security.description}\n/>;\n"
+    },
+    {
+      "extends": [],
+      "family": "form-option-fields",
+      "module": "@basis/ui",
+      "name": "FormMultiSelectField",
+      "props": [
+        {
+          "description": "The field's label.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "A line under the control that says what to enter, such as \"Twelve capital letters and digits\".",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's id; one made from the field's name unless set.",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's height: the select's default, or `sm` for a dense form.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"sm\" | undefined"
+        },
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<readonly string[] | null | undefined, TOption[] | null> | FormFieldApi<readonly string[] | undefined, TOption[] | undefined> | FormFieldApi<readonly string[], TOption[]>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "The options, each its value and the words it shows, in the order the list shows them.",
+          "name": "options",
+          "optional": false,
+          "type": "readonly FormSelectOption<TOption>[]"
+        },
+        {
+          "description": "What the options are, in the plural, for the count, such as \"books\"; \"items\" unless set.",
+          "name": "noun",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "What the trigger says while none is chosen; \"None\" unless set.",
+          "name": "placeholder",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "Several of a short list on MultiSelect, held in the options' order, such as the books a report covers.",
+      "use": "For an array of an enum's values in a form on TanStack Form. For one choice, use FormSelectField.",
+      "with": [
+        "MultiSelect",
+        "FormSelectField"
+      ],
+      "variants": {}
+    },
+    {
+      "extends": [],
+      "family": "form-option-fields",
+      "module": "@basis/ui",
+      "name": "FormRadioField",
+      "props": [
+        {
+          "description": "The field's label.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "A line under the control that says what to enter, such as \"Twelve capital letters and digits\".",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's id; one made from the field's name unless set.",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<string | null | undefined, TOption | null> | FormFieldApi<string | undefined, TOption | undefined> | FormFieldApi<string, TOption>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "The options, each its value and the words it shows, about two to five.",
+          "name": "options",
+          "optional": false,
+          "type": "readonly FormSelectOption<TOption>[]"
+        }
+      ],
+      "purpose": "One of a few options, all shown at once on RadioGroup, such as a side or a settlement cycle. A choice cannot be taken back once made, as a radio group's cannot; a field the schema lets be empty holds `undefined` or `null` until one is chosen.",
+      "use": "For a choice of two to five options that should all show at once in a form on TanStack Form. For more, use FormSelectField.",
+      "with": [
+        "RadioGroup",
+        "FormSelectField"
+      ],
+      "variants": {},
+      "example": "import { FormRadioField } from \"@basis/ui\";\nimport type { FormFieldApi } from \"@basis/ui\";\n\n// In a page, the field is `form.Field`'s render argument, typed by the form's values.\nconst field: FormFieldApi<\"buy\" | \"sell\"> = {\n  handleBlur: () => undefined,\n  handleChange: () => undefined,\n  name: \"side\",\n  state: { meta: { errors: [], isTouched: false }, value: \"buy\" },\n};\n\n<FormRadioField\n  field={field}\n  label=\"Side\"\n  options={[\n    { label: \"Buy\", value: \"buy\" },\n    { label: \"Sell\", value: \"sell\" },\n  ]}\n/>;\n"
+    },
+    {
+      "extends": [],
+      "family": "form-option-fields",
+      "module": "@basis/ui",
+      "name": "FormSwitchField",
+      "props": [
+        {
+          "description": "The field's label.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "A line under the control that says what to enter, such as \"Twelve capital letters and digits\".",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's id; one made from the field's name unless set.",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<e }, val | null | undefined, boolean | null> | FormFieldApi<e }, val | undefined, boolean | undefined> | FormFieldApi<e }, val, boolean>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        }
+      ],
+      "purpose": "A setting, on or off, on Switch, its label beside it; off until set.",
+      "use": "For a setting a form submits that reads as on or off, such as \"Auto-confirm\". For a yes or no the user agrees to, use FormCheckboxField.",
+      "with": [
+        "Switch",
+        "FormCheckboxField"
+      ],
+      "variants": {}
+    },
+    {
+      "extends": [],
+      "family": "form-period-fields",
+      "module": "@basis/ui",
+      "name": "FormDateRangeField",
+      "props": [
+        {
+          "description": "The field's label.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "A line under the control that says what to enter, such as \"Twelve capital letters and digits\".",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's id; one made from the field's name unless set.",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's height: the select's default, or `sm` for a dense form.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"sm\" | undefined"
+        },
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<sx * im | null | undefined, DateRangeText | null> | FormFieldApi<sx * im | undefined, DateRangeText | undefined> | FormFieldApi<sx * im, DateRangeText>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "The calendar whose business days it takes; SIFMA's unless set.",
+          "name": "calendar",
+          "optional": true,
+          "type": "Calendar | undefined"
+        },
+        {
+          "description": "The earliest date it takes; none unless set.",
+          "name": "min",
+          "optional": true,
+          "type": "Temporal.PlainDate | undefined"
+        },
+        {
+          "description": "The latest date it takes: `today` unless set, and none when `null`.",
+          "name": "max",
+          "optional": true,
+          "type": "Temporal.PlainDate | null | undefined"
+        },
+        {
+          "description": "Today, which the presets and the latest date count from; today in New York unless set, as a test sets it.",
+          "name": "today",
+          "optional": true,
+          "type": "Temporal.PlainDate | undefined"
+        },
+        {
+          "description": "The presets offered, in order; all nine unless set.",
+          "name": "presets",
+          "optional": true,
+          "type": "readonly DateRangePreset[] | undefined"
+        }
+      ],
+      "purpose": "A range of business days, such as a report's period, on DateRangePicker, held as `{ start, end }` in ISO 8601 text.",
+      "use": "For a period in a form on TanStack Form, held as one field of two dates. For one date, use FormDateField; for a month, FormMonthField.",
+      "with": [
+        "DateRangePicker",
+        "FormDateField",
+        "FormMonthField"
+      ],
+      "variants": {}
+    },
+    {
+      "extends": [],
+      "family": "form-period-fields",
+      "module": "@basis/ui",
+      "name": "FormMonthField",
+      "props": [
+        {
+          "description": "The field's label.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "A line under the control that says what to enter, such as \"Twelve capital letters and digits\".",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's id; one made from the field's name unless set.",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's height: the select's default, or `sm` for a dense form.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"sm\" | undefined"
+        },
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<sx * im | null | undefined, string | null> | FormFieldApi<sx * im | undefined, string | undefined> | FormFieldApi<sx * im, string>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "The earliest month it takes; none unless set.",
+          "name": "min",
+          "optional": true,
+          "type": "Temporal.PlainYearMonth | undefined"
+        },
+        {
+          "description": "The latest month it takes; none unless set.",
+          "name": "max",
+          "optional": true,
+          "type": "Temporal.PlainYearMonth | undefined"
+        }
+      ],
+      "purpose": "A month, such as a statement's, on MonthPicker, held as ISO 8601 text, `2026-10`; its popover's Clear empties it.",
+      "use": "For a statement's or a report's month in a form on TanStack Form. For a day, use FormDateField.",
+      "with": [
+        "MonthPicker",
+        "FormDateField",
+        "FormDateRangeField"
+      ],
+      "variants": {}
+    },
+    {
+      "extends": [],
+      "family": "form-period-fields",
+      "module": "@basis/ui",
+      "name": "FormTimeField",
+      "props": [
+        {
+          "description": "The field's label.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "A line under the control that says what to enter, such as \"Twelve capital letters and digits\".",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's id; one made from the field's name unless set.",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's height: the select's default, or `sm` for a dense form.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"sm\" | undefined"
+        },
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<sx * im | null | undefined, string | null> | FormFieldApi<sx * im | undefined, string | undefined> | FormFieldApi<sx * im, string>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "The earliest time it takes; midnight unless set.",
+          "name": "min",
+          "optional": true,
+          "type": "Temporal.PlainTime | undefined"
+        },
+        {
+          "description": "The latest time it takes; 23:59 unless set.",
+          "name": "max",
+          "optional": true,
+          "type": "Temporal.PlainTime | undefined"
+        },
+        {
+          "description": "The minutes Up and Down step by; 1 unless set.",
+          "name": "step",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Whether it takes and holds seconds; hours and minutes unless set.",
+          "name": "seconds",
+          "optional": true,
+          "type": "boolean | undefined"
+        }
+      ],
+      "purpose": "A time of day, such as a cut-off, on TimeInput, held as ISO 8601 text, `09:30`, as `z.iso.time()` takes it.",
+      "use": "For a cut-off or a settlement time in a form on TanStack Form. For a date, use FormDateField.",
+      "with": [
+        "TimeInput",
+        "FormDateField"
+      ],
+      "variants": {},
+      "example": "import { FormTimeField } from \"@basis/ui\";\n\n// In a page, the field is `form.Field`'s render argument, for a field of `z.iso.time()`.\nconst field = {\n  handleBlur: () => undefined,\n  handleChange: (_value: string) => undefined,\n  name: \"cut_off\",\n  state: { meta: { errors: [], isTouched: false }, value: \"15:00\" },\n};\n\n<FormTimeField field={field} label=\"Cut-off\" step={15} max={Temporal.PlainTime.from(\"17:00\")} />;\n"
+    },
+    {
+      "extends": [
+        "Exclude<FieldBinding<Price32Held>, { readonly nullable: true }>"
+      ],
+      "family": "form-price-field",
+      "module": "@basis/ui",
+      "name": "FormPrice32Field",
+      "props": [
+        {
+          "description": "The field's label.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "A line under the control that says what to enter, such as \"Twelve capital letters and digits\".",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's id; one made from the field's name unless set.",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's height: the select's default, or `sm` for a dense form.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"sm\" | undefined"
+        },
+        {
+          "description": "An example of what to enter, such as \"99-16\".",
+          "name": "placeholder",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "A price in 32nds, read by Price32Input, so `99-16+` is 99.515625 and shows in 32nds once left; its value is Price32Input's, which `price32Schema()` checks.",
+      "use": "For a Treasury price in a form on TanStack Form. For an amount or a rate, use FormAmountField.",
+      "with": [
+        "Price32Input",
+        "price32Schema",
+        "FormAmountField"
+      ],
+      "variants": {},
+      "example": "import { FormPrice32Field } from \"@basis/ui\";\n\n// In a page, the field is `form.Field`'s render argument, for a field of `price32Schema()`.\nconst field = {\n  handleBlur: () => undefined,\n  handleChange: (_value: number | string | null) => undefined,\n  name: \"price\",\n  state: { meta: { errors: [], isTouched: false }, value: 99.515625 },\n};\n\n<FormPrice32Field field={field} label=\"Price\" placeholder=\"99-16\" />;\n"
+    },
+    {
+      "extends": [],
+      "family": "form-entity-field",
+      "module": "@basis/ui",
+      "name": "FormEntityField",
+      "props": [
+        {
+          "description": "The field's label.",
+          "name": "label",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "A line under the control that says what to enter, such as \"Twelve capital letters and digits\".",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's id; one made from the field's name unless set.",
+          "name": "id",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The control's height: the select's default, or `sm` for a dense form.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"sm\" | undefined"
+        },
+        {
+          "description": "The TanStack Form field, `form.Field`'s render argument, `null` while empty.",
+          "name": "field",
+          "optional": false,
+          "type": "FormFieldApi<TanStac | null | undefined, string | null> | FormFieldApi<TanStac | undefined, string | undefined> | FormFieldApi<TanStac, string>"
+        },
+        {
+          "description": "Holds `null` while empty, as `.nullable()` and `.nullish()` take.",
+          "name": "nullable",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Holds `undefined` while empty, so the form submits no such key, as `.optional()` takes.",
+          "name": "optional",
+          "optional": true,
+          "type": "true"
+        },
+        {
+          "description": "Finds the items matching the typed text; pass `signal` on to the request.",
+          "name": "search",
+          "optional": false,
+          "type": "EntitySearch<TItem>"
+        },
+        {
+          "description": "An item's stable id.",
+          "name": "itemKey",
+          "optional": false,
+          "type": "(item: TItem) => string"
+        },
+        {
+          "description": "An item as text, in the input once chosen and in the list.",
+          "name": "itemLabel",
+          "optional": false,
+          "type": "(item: TItem) => string"
+        },
+        {
+          "description": "What the field holds for a chosen item, such as its id; `itemKey` unless set.",
+          "name": "itemValue",
+          "optional": true,
+          "type": "((item: TItem) => string) | undefined"
+        },
+        {
+          "description": "Finds the item for a value the field holds that the picker did not choose, as an edit form opens on one, such as the generated client's get by id; unless set, `search` is called with the value, and the result whose `itemValue` it is shows.",
+          "name": "find",
+          "optional": true,
+          "type": "EntityFind<TItem> | undefined"
+        },
+        {
+          "description": "What a result shows in the list; its label unless set.",
+          "name": "renderItem",
+          "optional": true,
+          "type": "((item: TItem) => ReactNode) | undefined"
+        },
+        {
+          "description": "The input's text while it is empty, such as \"Search counterparties\".",
+          "name": "placeholder",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "An entity an API searches for, such as a counterparty or an issuer, held as the value `itemValue` gives, `\"\"` while none is chosen unless it is `optional` or `nullable`. The picker shows the form's value: an edit form opened on a value finds its item through `find` or `search`, and `form.reset()` empties it.",
+      "use": "For the counterparty, issuer or account of a form on TanStack Form. For a security by its identifier, use FormSecurityField; outside a form, EntityPicker.",
+      "with": [
+        "EntityPicker",
+        "FormSecurityField",
+        "FormSelectField"
+      ],
+      "variants": {},
+      "example": "import { FormEntityField } from \"@basis/ui\";\n\ninterface Counterparty {\n  readonly id: string;\n  readonly name: string;\n}\n\n// In a page, the field is `form.Field`'s render argument.\nconst field = {\n  handleBlur: () => undefined,\n  handleChange: (_value: string) => undefined,\n  name: \"counterparty_id\",\n  state: { meta: { errors: [], isTouched: false }, value: \"\" },\n};\n\n<FormEntityField\n  field={field}\n  label=\"Counterparty\"\n  search={async () => Promise.resolve<readonly Counterparty[]>([])}\n  itemKey={(counterparty) => counterparty.id}\n  itemLabel={(counterparty) => counterparty.name}\n/>;\n"
     },
     {
       "extends": [],
@@ -17840,6 +18641,20 @@
       "signature": "amountSchema(suffixes: Suffixes = amountSuffixes): z.ZodType<number, number | string | null>"
     },
     {
+      "kind": "function",
+      "module": "@basis/ui",
+      "name": "price32Schema",
+      "purpose": "Takes what a Price32Input holds and gives the price. It accepts the price the input read, and rejects the text the input holds while what was typed reads as no price, with the parser's reason, such as `\"99-32\" has more than 31 32nds: a point has 32, so write 00 to 31.` `null`, an empty field, fails with \"Enter a price, such as 99-16 or 99.5.\"; add `.nullable()` for a field that may stay empty. Its input type takes `null`, as a form's values do while the field is empty.",
+      "signature": "price32Schema(): z.ZodType<number, number | string | null>",
+      "use": "For the field of a form that FormPrice32Field binds. For an amount, use amountSchema.",
+      "with": [
+        "Price32Input",
+        "FormPrice32Field",
+        "parsePrice32",
+        "amountSchema"
+      ]
+    },
+    {
       "kind": "constant",
       "module": "@basis/ui",
       "name": "dateRangePresets",
@@ -18474,6 +19289,18 @@
       "name": "parseThirtySeconds",
       "purpose": "Reads a price typed in 32nds, `99-16`, `99-16+`, `99-162` or `99-164` (the same as `99-16+`), or a whole number of points such as `100`, into its value: `99-16+` is 99.515625, which a double holds exactly.",
       "signature": "parseThirtySeconds(text: string): ThirtySecondsResult"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/numbers",
+      "name": "parsePrice32",
+      "purpose": "Reads a price as a trader types it: `99-16` is 99.5, `99-16+` 99.515625, `99-162` 99.5078125, `99-164` the same as `99-16+`, `99.5` 99.5 and `99` 99. Every price `formatThirtySeconds` writes, but a negative one, reads back as the price it was written from. Refused, with a reason a field shows: empty text, a negative price, a 32nd past 31 (`99-32`), a 32nd not written in two digits (`99-1`), anything after the eighth (`99-16++`), and a decimal between two eighths of a 32nd, such as `99.51`, whose reason names the nearest.",
+      "signature": "parsePrice32(text: string): ThirtySecondsResult",
+      "use": "For a price typed into a field in 32nds, as Price32Input reads one. For a signed change in 32nds, use parseThirtySeconds; to write a price in 32nds, formatThirtySeconds.",
+      "with": [
+        "parseThirtySeconds",
+        "formatThirtySeconds"
+      ]
     },
     {
       "kind": "function",
@@ -26712,6 +27539,26 @@
       "purpose": "A preset's name."
     },
     {
+      "fields": [
+        {
+          "description": "",
+          "name": "start",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "",
+          "name": "end",
+          "optional": false,
+          "type": "string"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "DateRangeText",
+      "purpose": "A range of days as a generated schema holds it: its first and last days as ISO 8601 text."
+    },
+    {
       "definition": "\"date-time\" | \"date\" | \"time\"",
       "exported": true,
       "module": "@basis/ui",
@@ -26764,6 +27611,14 @@
       "module": "@basis/ui",
       "name": "DisplayFormat",
       "purpose": "How a number is shown, by its `kind`: a plain number, money in a currency, a fraction as a percentage or in basis points, a price, or a Treasury price in 32nds. An API declares one for a field under `x-basis-format`."
+    },
+    {
+      "definition": "(value: string, signal: AbortSignal) => Promise<TItem | null>",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "EntityFind",
+      "parameters": "<TItem>",
+      "purpose": "Finds the item a value names, or `null` when none does; pass `signal` on to the request."
     },
     {
       "definition": "(text: string, signal: AbortSignal) => Promise<readonly TItem[]>",
@@ -26937,6 +27792,20 @@
       "module": "@basis/ui",
       "name": "FieldErrors",
       "purpose": "An error, or a validator's list of them: TanStack Form types a field's errors as each validator's result, which is a list when a form validator returns several for one field, and flattens them only when it runs."
+    },
+    {
+      "definition": "NonNullable<ComponentProps<typeof FieldError>[\"errors\"]>",
+      "exported": false,
+      "module": "@basis/ui",
+      "name": "FieldErrors",
+      "purpose": ""
+    },
+    {
+      "definition": "NonNullable<ComponentProps<typeof FieldError>[\"errors\"]>",
+      "exported": false,
+      "module": "@basis/ui",
+      "name": "FieldErrors",
+      "purpose": ""
     },
     {
       "definition": "NonNullable<ComponentProps<typeof FieldError>[\"errors\"]>",
@@ -28043,6 +28912,13 @@
       "module": "@basis/ui",
       "name": "PreferencesRoot",
       "purpose": "The parts of the page's root element that the preferences set. An `HTMLElement` has them all; its document's window, when there is one, lets a change hold transitions off until it is drawn."
+    },
+    {
+      "definition": "number | string | null",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "Price32Held",
+      "purpose": "What Price32Input holds: the price, `null` while empty, or the text while it reads as no price."
     },
     {
       "definition": "z.looseObject(…)",

@@ -9,6 +9,35 @@ anything of an app.
 
 ## Unreleased
 
+- `Price32Input` takes a Treasury price as a trader types it, in 32nds, `99-16`, `99-16+` or `99-162`, as a decimal,
+  `99.5`, or as a handle, `99`; it echoes the decimal, shows the price in 32nds once left, and holds what
+  `AmountInput` holds: the price, `null`, or the text while it reads as none. `price32Schema()` checks it in a form,
+  and `parsePrice32` in `@basis/ui/numbers` reads the same text, refusing `99-32`, `99-1`, `99-16++`, a negative
+  price and a decimal between two eighths of a 32nd, which it names the nearest of.
+
+- `TimeInput` takes a time of day, such as a cut-off, as a `Temporal.PlainTime`: `9:30`, `0930`, `930`, `9.30` and
+  `9:30 pm`, shown in 24 hours once left, stepped by Up and Down to whole multiples of `step` minutes within `min` and
+  `max`, with `seconds` for `09:30:15`. A time it cannot take leaves it `null` with the reason, as a date field does.
+
+- Form fields for the controls that had none: `FormTextareaField`, `FormRadioField`, `FormSwitchField`,
+  `FormEntityField`, `FormMultiSelectField`, `FormDateRangeField`, `FormMonthField`, `FormPrice32Field` and
+  `FormTimeField`, each typed by what its control writes, as the others are, and each showing a 422's errors that
+  `submitTo` places. `FormEntityField` holds the chosen item's `itemValue` and finds the item for a value it opens on
+  with `find`, or with `search`; `FormDateRangeField` holds `{ start, end }` as ISO 8601 text, `DateRangeText`.
+  What to do: where a page builds one of these by hand from `Field`, `FieldLabel`, the control and `FieldError`,
+  use its form field.
+
+- `MultiSelect` opens under the page's control, `open` and `onOpenChange`, as `Select` does, and takes
+  `aria-invalid`, `aria-describedby` and `onBlur` for its trigger, as a form field gives them.
+
+- `MonthPicker` and `TreeSelect` can be emptied: with `clearable`, their popover offers Clear, which hands
+  `onValueChange` `null`. Without it, `onValueChange` is still only handed a month or a node, so its type does not
+  change; `value` takes `null` for none, as it did. `TreeSelect` now calls `onValueChange` only when the node changes,
+  not when the node already chosen is chosen again, as `MonthPicker` and `Select` do.
+  What to do: an app type that extends `MonthPickerProps` or `TreeSelectProps` in an `interface` writes it as a type
+  intersection, `type MyProps = MonthPickerProps & { ... }`, since each is now a union of its clearable and its
+  plain form.
+
 - `DataTable`'s column ids are typed. Columns written in place give the table their ids as a union, and a sort or a
   hidden column, its default and its change, names only those: `defaultSorting={[{ id: "prce" }]}` no longer
   compiles, and `onSortingChange` and `onHiddenColumnsChange` hand back those ids. `DataTableColumn`, `DataTableSort`
