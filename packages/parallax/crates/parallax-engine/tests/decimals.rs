@@ -136,3 +136,39 @@ fn a_value_past_a_word_widens_the_column_in_place() {
         [Some(-HUGE), Some(1), Some(2), Some(3)]
     );
 }
+
+#[test]
+fn a_sum_that_reaches_the_least_128_bit_value_overflows_rather_than_trapping() {
+    // Each half is a 38-digit decimal; their total is i128::MIN, past 38 digits,
+    // and has no i128 absolute value.
+    let half = i128::MIN / 2;
+    let batch = RecordBatch::try_new(
+        Arc::new(Schema::new(vec![
+            Field::new("id", DataType::Int64, false),
+            Field::new("amount", DataType::Decimal128(38, 0), true),
+        ])),
+        vec![
+            Arc::new(Int64Array::from(vec![0, 1])),
+            Arc::new(
+                Decimal128Array::from(vec![Some(half), Some(half)])
+                    .with_precision_and_scale(38, 0)
+                    .unwrap(),
+            ),
+        ],
+    )
+    .unwrap();
+    let mut t = Table::new(&batch.schema(), TableOptions::default()).unwrap();
+    t.load(&[batch]).unwrap();
+    let mut grand = View::new(
+        &t,
+        ViewConfig {
+            measures: vec![Measure::new(Aggregate::Sum, "amount")],
+            ..ViewConfig::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        grand.cells(&t)[0].values,
+        [parallax_engine::CellValue::Overflow]
+    );
+}

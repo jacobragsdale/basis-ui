@@ -175,3 +175,46 @@ fn a_day_number_past_the_calendar_reads_as_its_last_day() {
     assert_eq!(from_epoch_days(i32::MIN), "-009999-01-01".parse().unwrap());
     assert_eq!(epoch_days(from_epoch_days(20_759)), 20_759);
 }
+
+/// A request whose plot is `width` pixels wide, which asks for about one tick
+/// each [`parallax_engine::chart::TICK_SPACING`] pixels.
+fn request_of(x: (f64, f64), width: u32) -> ChartRequest {
+    ChartRequest {
+        x: Some(x),
+        y: None,
+        width,
+        height: 300,
+    }
+}
+
+#[test]
+fn a_number_axis_over_subnormals_or_the_largest_doubles_draws_finite_ticks() {
+    let table = table(Arc::new(Float64Array::from(vec![0.0, 1.0, 2.0])) as ArrayRef);
+    let view = ChartView::new(&table, config(ChartKind::Line, XAxis::Value)).unwrap();
+    for range in [(0.0, 5e-324), (5e-324, 1e-323), (-1e308, 1e307)] {
+        // One tick wanted, and five.
+        for width in [100, 500] {
+            let reduced = view.reduce(&table, &request_of(range, width));
+            assert!(
+                reduced.ticks.len() <= 8,
+                "{range:?} {width}: {:?}",
+                reduced.ticks
+            );
+            assert!(
+                reduced.ticks.iter().all(|t| t.x.is_finite()),
+                "{range:?} {width}: {:?}",
+                reduced.ticks
+            );
+        }
+    }
+}
+
+#[test]
+fn a_single_huge_x_value_is_shown_over_a_span() {
+    let huge = 2f64.powi(60);
+    let table = table(Arc::new(Float64Array::from(vec![huge])) as ArrayRef);
+    let view = ChartView::new(&table, config(ChartKind::Line, XAxis::Value)).unwrap();
+    let reduced = view.reduce(&table, &request(None));
+    let (from, to) = reduced.x;
+    assert!(from < huge && huge < to, "{from} {to}");
+}

@@ -97,8 +97,11 @@ impl TableState {
             return;
         }
         let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
+        // A status may repeat a column, and its counts are the API's to give:
+        // their total saturates rather than overflowing.
         for (column, count) in self.nans_to_null.iter().chain(upstream) {
-            *counts.entry(column.as_str()).or_default() += count;
+            let total = counts.entry(column.as_str()).or_default();
+            *total = total.saturating_add(*count);
         }
         let schema = self.table.schema();
         let mut merged: Vec<(String, usize)> = schema
@@ -219,5 +222,11 @@ mod tests {
         );
         state.count_upstream_nans(&[]);
         assert_eq!(state.nans_to_null.len(), 2);
+        // Counts a status repeats past the largest count saturate.
+        state.count_upstream_nans(&[("weight".to_owned(), usize::MAX), ("weight".to_owned(), 1)]);
+        assert_eq!(
+            state.nans_to_null,
+            vec![("price".to_owned(), 3), ("weight".to_owned(), usize::MAX)]
+        );
     }
 }

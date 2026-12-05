@@ -535,7 +535,10 @@ close shortens its day, so closed time still takes no space: a day's session
 starts where the trading days before it end, less what their early closes cut.
 A session that closes before it opens, as electronic Treasury trading's 18:00
 to 17:00 does, opens the evening before and trades for the next day, so the
-evening before a holiday belongs to no session. On such an axis a tick of a day
+evening before a holiday belongs to no session. One that opens when it closes
+trades all day: 00:00 to 00:00 is each trading day from midnight to midnight,
+and any other time, such as 17:00 to 17:00, opens the evening before as an
+overnight session does. On such an axis a tick of a day
 or more sits at a session's open and is labelled with the day it trades for,
 not the evening it opens on, and candles of a day or longer, and VWAP's daily
 sessions, are cut at that open rather than at midnight, so a day's candle is

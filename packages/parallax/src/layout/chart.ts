@@ -219,7 +219,8 @@ const chartSchema = z.strictObject({
   // How a tenor axis spaces tenors: the standard ones a step apart, or by length. Left out at its default, as in Rust.
   tenor_spacing: z.enum(["even", "length"]).optional(),
   // A trading-time axis's market, and the session it keeps in New York time, the market's regular one if unset: one
-  // that closes before it opens trades overnight, for the day it closes on. Left out when unset, as in Rust.
+  // that closes before it opens trades overnight, for the day it closes on, and one that opens when it closes trades
+  // all day, from midnight or from the evening before. Left out when unset, as in Rust.
   calendar: z.enum(["nyse", "sifma"]).optional(),
   /** The session a trading-time axis keeps, opening and closing as `HH:MM` in New York time. */
   session: z.strictObject({ opens: clock, closes: clock }).optional(),

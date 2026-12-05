@@ -189,9 +189,9 @@ fn weekday_closures() -> &'static [i32] {
 
 /// Weekdays in `0..days`, counted from the epoch, or minus the weekdays in
 /// `days..0` for days before it.
-fn weekdays_before(days: i32) -> i64 {
+fn weekdays_before(days: i64) -> i64 {
     // The epoch was a Thursday: Monday is day -3. Count from that Monday.
-    let from_monday = i64::from(days) + 3;
+    let from_monday = days + 3;
     let weeks = from_monday.div_euclid(7);
     let rest = from_monday.rem_euclid(7);
     5 * weeks + rest.min(5) - 3
@@ -231,7 +231,9 @@ impl Market {
 
 /// A trading day's session in New York time. A session that opens later in the
 /// day than it closes, such as electronic Treasury trading's 18:00 to 17:00,
-/// opens the evening before the trading day.
+/// opens the evening before the trading day. One that opens when it closes
+/// trades all day: from midnight to midnight when it opens at midnight, and
+/// otherwise from that time the evening before, as a 17:00 to 17:00 one does.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Session {
     /// When it opens.
@@ -244,12 +246,21 @@ impl Session {
     /// Whether it opens the evening before its trading day.
     #[must_use]
     pub fn overnight(self) -> bool {
-        self.closes <= self.opens
+        self.closes < self.opens || (self.closes == self.opens && self.opens != MIDNIGHT)
+    }
+
+    /// Whether it trades all day, opening when it closes.
+    #[must_use]
+    pub fn all_day(self) -> bool {
+        self.opens == self.closes
     }
 
     /// Its length in microseconds of the clock: a day less the hours it is shut.
     #[must_use]
     pub fn micros(self) -> i64 {
+        if self.all_day() {
+            return DAY_MICROS;
+        }
         let shut = i64::try_from(self.opens.duration_until(self.closes).as_micros()).unwrap_or(0);
         if self.overnight() {
             DAY_MICROS + shut
@@ -257,9 +268,24 @@ impl Session {
             shut
         }
     }
+
+    /// The microseconds from `at` to its close, on a day it closes early: to
+    /// the next midnight for one that trades from midnight to midnight.
+    fn cut_by(self, at: Time) -> i64 {
+        let cut = if self.all_day() && !self.overnight() {
+            at.duration_until(MIDNIGHT).as_micros() + i128::from(DAY_MICROS)
+        } else if self.overnight() || at < self.closes {
+            at.duration_until(self.closes).as_micros()
+        } else {
+            0
+        };
+        i64::try_from(cut).unwrap_or(0).clamp(0, self.micros())
+    }
 }
 
 const DAY_MICROS: i64 = 86_400_000_000;
+
+const MIDNIGHT: Time = time(0, 0, 0, 0);
 
 /// A market's irregular weekdays, as days since the epoch: the full closes, and
 /// each early close with its New York time.
@@ -327,12 +353,7 @@ impl TradingCalendar {
         let short: Vec<(i32, i64)> = early
             .iter()
             .filter_map(|&(day, at)| {
-                let cut = if session.overnight() || at < session.closes {
-                    at.duration_until(session.closes).as_micros()
-                } else {
-                    0
-                };
-                let lost = i64::try_from(cut).unwrap_or(0).clamp(0, session.micros());
+                let lost = session.cut_by(at);
                 (lost > 0).then_some((day, lost))
             })
             .collect();
@@ -357,9 +378,8 @@ impl TradingCalendar {
     #[must_use]
     pub fn evening_micros(&self) -> i64 {
         if self.session.overnight() {
-            let midnight = time(0, 0, 0, 0);
             DAY_MICROS
-                - i64::try_from(midnight.duration_until(self.session.opens).as_micros())
+                - i64::try_from(MIDNIGHT.duration_until(self.session.opens).as_micros())
                     .unwrap_or(0)
         } else {
             0
@@ -377,15 +397,21 @@ impl TradingCalendar {
     /// trading day.
     #[must_use]
     pub fn day_index(&self, days: i32) -> i64 {
+        self.index_of(i64::from(days))
+    }
+
+    /// [`TradingCalendar::day_index`] for a day past `i32`'s, as the day after
+    /// its last is.
+    fn index_of(&self, days: i64) -> i64 {
         // Every closure the calendar knows comes after the epoch.
-        let closed = self.closures.partition_point(|&c| c < days) as i64;
+        let closed = self.closures.partition_point(|&c| i64::from(c) < days) as i64;
         weekdays_before(days) - closed
     }
 
     /// Whether the market opens on `days`.
     #[must_use]
     pub fn is_open(&self, days: i32) -> bool {
-        self.day_index(days + 1) > self.day_index(days)
+        self.index_of(i64::from(days) + 1) > self.day_index(days)
     }
 
     /// The trading day numbered `index` by [`TradingCalendar::day_index`].
@@ -409,17 +435,21 @@ impl TradingCalendar {
     /// trading day before it, less what early closes cut.
     fn start(&self, days: i32) -> i64 {
         let before = self.short.partition_point(|s| s.0 < days);
-        self.day_index(days) * self.session_micros() - self.lost[before]
+        self.day_index(days)
+            .saturating_mul(self.session_micros())
+            .saturating_sub(self.lost[before])
     }
 
     /// The instant day `days`'s session opens: that day, or the evening before
-    /// for a session that opens the evening before.
+    /// for a session that opens the evening before. A day outside
+    /// [`TRADING_DAYS`] opens as its nearest does, so that it is an instant.
     fn opens(&self, days: i32) -> i64 {
         let day = if self.session.overnight() {
-            days - 1
+            days.saturating_sub(1)
         } else {
             days
-        };
+        }
+        .clamp(*TRADING_DAYS.start(), *TRADING_DAYS.end());
         from_epoch_days(day)
             .to_datetime(self.session.opens)
             .to_zoned(self.zone.clone())
@@ -438,11 +468,13 @@ impl TradingCalendar {
         let day = self.trading_date(micros);
         let start = self.start(day);
         let offset = if self.is_open(day) {
-            (micros - self.opens(day)).clamp(0, self.length(day))
+            micros
+                .saturating_sub(self.opens(day))
+                .clamp(0, self.length(day))
         } else {
             0
         };
-        (start + offset) as f64
+        start.saturating_add(offset) as f64
     }
 
     /// The instant at a place in trading time, in microseconds since the epoch;
@@ -488,7 +520,7 @@ impl TradingCalendar {
     pub fn session_of(&self, days: i32) -> Option<(i64, i64)> {
         self.is_open(days).then(|| {
             let opens = self.opens(days);
-            (opens, opens + self.length(days))
+            (opens, opens.saturating_add(self.length(days)))
         })
     }
 

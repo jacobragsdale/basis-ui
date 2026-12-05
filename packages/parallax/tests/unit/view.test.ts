@@ -58,6 +58,20 @@ describe("a connection", () => {
     );
     expect(errors).toStrictEqual(["unknown view"]);
   });
+
+  test("tells its error listeners of a message it cannot read, rather than throwing", () => {
+    const { connection } = recorded();
+    const errors: string[] = [];
+    connection.onError((message) => {
+      errors.push(message);
+    });
+    // The request id's tag, then a varint that never ends.
+    expect(() => {
+      connection.receive(new Uint8Array([0x08, 0x80]));
+    }).not.toThrow();
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toMatch(/^The engine sent a message that could not be read: /u);
+  });
 });
 
 describe("a view's measurements", () => {
@@ -157,6 +171,14 @@ function answer(viewId: number): ReturnType<typeof decodeChartFrame> {
 }
 
 describe("a view's chart windows", () => {
+  test("ask for at least a pixel each way when the plot measures no number", () => {
+    const { view, sent } = open("prices");
+    expect(() => {
+      view.setChartWindow({ height: Number.NaN, width: Number.POSITIVE_INFINITY });
+    }).not.toThrow();
+    expect(decoded(sent).at(-1)?.body.value).toMatchObject({ height: 1, width: 1 });
+  });
+
   test("keep one request in flight and send the newest waiting one when it is answered", () => {
     const { view, sent } = open("prices");
     view.setChartWindow({ height: 400, width: 800 });

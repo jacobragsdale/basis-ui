@@ -442,7 +442,13 @@ fn add_square(sum: &mut ExactSum, x: f64, sign: i64) {
 /// Adds the exact product `x * w` to `sum`.
 fn add_product(sum: &mut ExactSum, x: f64, w: f64, sign: i64) {
     let hi = x * w;
-    let lo = libm::fma(x, w, -hi);
+    // A product past the double range is that infinity, with no rounding error
+    // to add: fma's would be the opposite infinity or NaN, and make the sum NaN.
+    let lo = if hi.is_finite() {
+        libm::fma(x, w, -hi)
+    } else {
+        0.0
+    };
     if sign > 0 {
         sum.add(hi);
         sum.add(lo);
@@ -684,6 +690,12 @@ const HUGE: u128 = 1 << 100;
 /// The largest unscaled value of a 38-digit decimal.
 pub(crate) const MAX_DECIMAL_38: i128 = 99_999_999_999_999_999_999_999_999_999_999_999_999;
 
+/// Whether an unscaled value fits a 38-digit decimal. `i128::MIN` does not,
+/// and has no `i128` absolute value, so the test takes the unsigned one.
+pub(crate) const fn fits_decimal_38(value: i128) -> bool {
+    value.unsigned_abs() <= MAX_DECIMAL_38.unsigned_abs()
+}
+
 /// Splits an i256 into a sign and a magnitude.
 fn i256_parts(value: i256) -> (bool, BigUint) {
     let negative = value < i256::ZERO;
@@ -762,7 +774,7 @@ pub(crate) fn finish(
             }
             match measure.aggregate {
                 Aggregate::Sum => match sum.to_i128() {
-                    Some(v) if v.abs() <= MAX_DECIMAL_38 => MeasureValue::Decimal(v),
+                    Some(v) if fits_decimal_38(v) => MeasureValue::Decimal(v),
                     _ => MeasureValue::Overflow,
                 },
                 Aggregate::Mean => {
@@ -947,8 +959,12 @@ fn finish_values(
             // give that value rather than inf - inf = NaN.
             if fraction == 0.0 || lo_value == hi_value {
                 MeasureValue::Float(lo_value)
-            } else {
+            } else if (hi_value - lo_value).is_finite() {
                 MeasureValue::Float(lo_value + fraction * (hi_value - lo_value))
+            } else {
+                // Neighbours further apart than the largest double: weigh each
+                // rather than take their difference, which is infinite.
+                MeasureValue::Float(lo_value * (1.0 - fraction) + hi_value * fraction)
             }
         }
         _ => unreachable!("values state for {:?}", measure.aggregate),

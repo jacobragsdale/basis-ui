@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard, Weak};
 use arrow_array::RecordBatch;
 use arrow_schema::Schema;
 use parallax_engine::chart::{ChartRequest, ChartView};
+use parallax_engine::view::{meta, role};
 use parallax_engine::{ChangeSet, LoadError, LoadReport, Staging, Table, TableOptions, View};
 use parallax_protocol::PROTOCOL_VERSION;
 use parallax_protocol::ipc::{encode_batch, encode_schema};
@@ -264,7 +265,13 @@ impl TableState {
     /// Records a refused reload, which the table's views show beside the last
     /// good data, until a load succeeds.
     pub fn refused(&mut self, error: &LoadError, now_micros: i64) {
-        self.refresh_error = Some((error.to_string(), now_micros));
+        self.failed(error.to_string(), now_micros);
+    }
+
+    /// Records a load that failed for `reason`, such as a first load given up
+    /// part way, whose views show the rows it published beside the reason.
+    pub fn failed(&mut self, reason: String, now_micros: i64) {
+        self.refresh_error = Some((reason, now_micros));
     }
 
     /// How many old row images the table holds for views that have not yet caught
@@ -531,6 +538,10 @@ const CHART_HAS_NO_VIEWPORT: &str = "this view is a chart; ask for its chart win
 /// The most cells one [`FetchWindow`](parallax_protocol::v1::FetchWindow), or a
 /// view's viewport, may ask for.
 pub const MAX_FETCH_CELLS: u64 = 1_000_000;
+
+/// The most values a column's distinct-values list holds, whatever it asks
+/// for; it says the list was cut short past them.
+pub const MAX_DISTINCT_VALUES: usize = 100_000;
 
 /// The widest and tallest plot a [`SetChartWindow`](parallax_protocol::v1::SetChartWindow)
 /// may ask for, which bounds a reduction's size.
@@ -1276,21 +1287,25 @@ impl Session {
         let limit = if request.limit == 0 {
             1_000
         } else {
-            request.limit as usize
+            (request.limit as usize).min(MAX_DISTINCT_VALUES)
         };
         let window = view.window(&state.table, 1..limit.saturating_add(1), 0..1);
-        let column = |name: &str| {
-            window
-                .batch
-                .column_by_name(name)
-                .cloned()
-                .ok_or_else(|| format!("the distinct-values window has no {name} column"))
+        // Each by its role, since a source column may be named as the window's
+        // own columns are, such as `__label` or `count(*)`.
+        let column = |wanted: &str| {
+            let schema = window.batch.schema();
+            schema
+                .fields()
+                .iter()
+                .position(|f| f.metadata().get(meta::ROLE).map(String::as_str) == Some(wanted))
+                .map(|i| Arc::clone(window.batch.column(i)))
+                .ok_or_else(|| format!("the distinct-values window has no {wanted} column"))
         };
         // Fixed names, so no source column name can collide with them.
         let out = RecordBatch::try_from_iter([
-            ("value", column(&request.column)?),
-            ("text", column("__label")?),
-            ("count", column("count(*)")?),
+            ("value", column(role::GROUP)?),
+            ("text", column(role::LABEL)?),
+            ("count", column(role::VALUE)?),
         ])
         .map_err(|e| e.to_string())?;
         Ok(DistinctValuesResult {

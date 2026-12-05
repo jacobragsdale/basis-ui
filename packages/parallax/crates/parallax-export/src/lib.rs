@@ -44,6 +44,15 @@ const EXCEL_MAX_COLUMNS: usize = 16_384;
 /// cell; larger pivots stream without an outline.
 const OUTLINE_MAX_CELLS: usize = 2_000_000;
 
+/// The columns a sheet freezes: the group column, if any, and those pinned, at
+/// most the sheet's columns but one, since a layout may pin a column many times.
+fn frozen_columns(offset: u16, pinned: usize) -> u16 {
+    let frozen = usize::from(offset)
+        .saturating_add(pinned)
+        .min(EXCEL_MAX_COLUMNS - 1);
+    u16::try_from(frozen).unwrap_or(u16::MAX)
+}
+
 /// Rows read at a time for a view this wide.
 fn chunk_rows(columns: usize) -> usize {
     (CHUNK_CELLS / columns.max(1)).max(100)
@@ -658,33 +667,34 @@ fn write_sheet<T: ReadTable + ?Sized, W: Write + Seek + Send>(
         .set_bold()
         .set_border_bottom(FormatBorder::Thin);
     let offset: u16 = u16::from(grouped);
+    let title = if layout.group_by.is_empty() {
+        "Group".to_owned()
+    } else {
+        layout
+            .group_by
+            .iter()
+            .map(|g| layout.titles.get(g).unwrap_or(g).as_str())
+            .collect::<Vec<_>>()
+            .join(" › ")
+    };
     if grouped {
         if outlined {
             outline(sheet, &shape, &mut notes)?;
         } else {
             notes.add("This pivot is too large to outline in Excel, so its groups are listed without outline levels; the group column's indent shows each level.");
         }
-        let title = if layout.group_by.is_empty() {
-            "Group".to_owned()
-        } else {
-            layout
-                .group_by
-                .iter()
-                .map(|g| layout.titles.get(g).unwrap_or(g).as_str())
-                .collect::<Vec<_>>()
-                .join(" › ")
-        };
         sheet.write_string_with_format(0, 0, &title, &header)?;
         let width = layout.column_widths.get("__tree").copied().unwrap_or(260);
         sheet.set_column_width_pixels(0, width)?;
     }
-    // Pinned columns stay in view on screen, so they stay in view in Excel too.
+    // Pinned columns stay in view on screen, so they stay in view in Excel too,
+    // as far as the sheet's columns go: a layout may pin a column many times.
     let pinned = if grouped && !layout.detail {
         0
     } else {
-        u16::try_from(layout.pinned.len()).unwrap_or(0)
+        layout.pinned.len()
     };
-    sheet.set_freeze_panes(1, offset + pinned)?;
+    sheet.set_freeze_panes(1, frozen_columns(offset, pinned))?;
 
     let mut formats: Vec<ColumnFormats> = Vec::new();
     let mut total_formats: Vec<Option<ColumnFormats>> = Vec::new();
@@ -750,7 +760,16 @@ fn write_sheet<T: ReadTable + ?Sized, W: Write + Seek + Send>(
                 } else {
                     &labels[depth]
                 };
-                sheet.write_string_with_format(row, 0, tree.label(i), format)?;
+                let label = tree.label(i);
+                let length = label.chars().count();
+                if length > EXCEL_MAX_TEXT {
+                    return Err(ExportError::TextTooLong {
+                        row: view_row,
+                        column: title.clone(),
+                        length,
+                    });
+                }
+                sheet.write_string_with_format(row, 0, label, format)?;
             }
             for (j, column) in read.columns.iter().enumerate().take(formats.len()) {
                 let col = u16::try_from(usize::from(offset) + j).unwrap_or(u16::MAX);
@@ -1066,6 +1085,15 @@ pub fn write_csv<T: ReadTable + ?Sized, W: Write>(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn frozen_columns_stop_at_the_sheets_last_column() {
+        assert_eq!(frozen_columns(0, 2), 2);
+        assert_eq!(frozen_columns(1, 2), 3);
+        // A detail view that pins a column 65,535 times.
+        assert_eq!(frozen_columns(1, usize::from(u16::MAX)), 16_383);
+        assert_eq!(frozen_columns(1, usize::MAX), 16_383);
+    }
 
     #[test]
     fn csv_fields_are_quoted_only_when_needed() {

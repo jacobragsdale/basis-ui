@@ -1338,7 +1338,10 @@ pub enum LayoutError {
     Json(#[from] serde_json::Error),
     /// The version is newer than this build understands.
     #[error("layout version {0} is newer than {LAYOUT_VERSION}")]
-    Version(u32),
+    Version(u64),
+    /// The version is not a whole number.
+    #[error("layout version {0} is not a whole number")]
+    NotAVersion(String),
     /// A column is not in the table.
     #[error("column {0} is not in the table")]
     UnknownColumn(String),
@@ -1567,12 +1570,16 @@ impl Layout {
     /// Returns an error for malformed JSON, unknown fields, or a newer version.
     pub fn from_json(json: &str) -> Result<Self, LayoutError> {
         let mut value: Value = serde_json::from_str(json)?;
-        let version = value
-            .get("version")
-            .and_then(Value::as_u64)
-            .unwrap_or(u64::from(LAYOUT_VERSION)) as u32;
-        if version > LAYOUT_VERSION {
-            return Err(LayoutError::Version(version));
+        // A version, when given, is a whole number no newer than this build's,
+        // as the TypeScript schema says: a string, null or a negative number is
+        // refused rather than read as the current version.
+        if let Some(raw) = value.get("version") {
+            let version = raw
+                .as_u64()
+                .ok_or_else(|| LayoutError::NotAVersion(raw.to_string()))?;
+            if version > u64::from(LAYOUT_VERSION) {
+                return Err(LayoutError::Version(version));
+            }
         }
         // Migrations from older versions go here, one step at a time. Version 2
         // only added fields, whose defaults mean what version 1 did.
@@ -2151,6 +2158,29 @@ mod tests {
             Layout::from_json(r#"{"version":1,"grup_by":[]}"#).is_err(),
             "unknown fields"
         );
+    }
+
+    #[test]
+    fn a_version_is_a_whole_number_no_newer_than_this_builds() {
+        // Past 32 bits it is not truncated to an older version.
+        assert!(matches!(
+            Layout::from_json(r#"{"version":4294967297}"#),
+            Err(LayoutError::Version(4_294_967_297))
+        ));
+        for wrong in [r#""future""#, "-1", "null", "1.5", "true"] {
+            let error = Layout::from_json(&format!(r#"{{"version":{wrong}}}"#)).unwrap_err();
+            assert!(
+                matches!(&error, LayoutError::NotAVersion(raw) if raw == wrong),
+                "{wrong}: {error}"
+            );
+        }
+        for right in [r#"{"version":2}"#, r#"{"version":1}"#, "{}"] {
+            assert_eq!(
+                Layout::from_json(right).unwrap().version,
+                LAYOUT_VERSION,
+                "{right}"
+            );
+        }
     }
 
     #[test]

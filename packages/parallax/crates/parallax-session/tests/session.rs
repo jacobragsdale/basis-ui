@@ -1111,3 +1111,103 @@ mod requests {
         ));
     }
 }
+
+mod value_lists {
+    use std::sync::{Arc, RwLock};
+
+    use arrow_array::cast::AsArray;
+    use arrow_array::types::Int64Type;
+    use arrow_array::{ArrayRef, Int64Array, RecordBatch, StringArray};
+    use parallax_engine::{Table, TableOptions};
+    use parallax_protocol::ipc::decode_batches;
+    use parallax_protocol::v1::{
+        ClientMessage, DistinctValues, OpenView, client_message::Body as C, server_message::Body,
+    };
+    use parallax_session::{MemoryCatalog, Session, TableState};
+
+    /// A session over a table whose columns are named as a distinct-values
+    /// window names its own: `__label` and `count(*)`.
+    fn session() -> Session {
+        let batch = RecordBatch::try_from_iter([
+            (
+                "__label",
+                Arc::new(StringArray::from(vec!["b", "a", "b"])) as ArrayRef,
+            ),
+            (
+                "count(*)",
+                Arc::new(Int64Array::from(vec![7, 7, 9])) as ArrayRef,
+            ),
+        ])
+        .unwrap();
+        let mut table = Table::new(&batch.schema(), TableOptions::default()).unwrap();
+        table.load(&[batch]).unwrap();
+        let catalog = Arc::new(MemoryCatalog::new());
+        catalog.insert("named", Arc::new(RwLock::new(TableState::new(table, 1, 1))));
+        let mut session = Session::new(catalog);
+        session.handle(ClientMessage {
+            request_id: 1,
+            body: Some(C::OpenView(OpenView {
+                view_id: 1,
+                dataset: "named".into(),
+                parameters: Default::default(),
+                layout_json: "{}".into(),
+            })),
+        });
+        session
+    }
+
+    fn values(session: &mut Session, column: &str, limit: u32) -> RecordBatch {
+        let replies = session.handle(ClientMessage {
+            request_id: 2,
+            body: Some(C::DistinctValues(DistinctValues {
+                view_id: 1,
+                column: column.into(),
+                search: String::new(),
+                limit,
+            })),
+        });
+        let Some(Body::DistinctValues(list)) = replies.into_iter().next().and_then(|m| m.body)
+        else {
+            panic!("a value list for {column}");
+        };
+        decode_batches(&list.values).unwrap().remove(0)
+    }
+
+    #[test]
+    fn a_column_named_as_the_lists_own_columns_lists_its_values_and_counts() {
+        let mut s = session();
+        let labels = values(&mut s, "__label", 0);
+        let texts: Vec<&str> = labels
+            .column_by_name("value")
+            .unwrap()
+            .as_string::<i32>()
+            .iter()
+            .flatten()
+            .collect();
+        assert_eq!(texts, ["a", "b"]);
+        let counts: Vec<i64> = labels
+            .column_by_name("count")
+            .unwrap()
+            .as_primitive::<Int64Type>()
+            .iter()
+            .flatten()
+            .collect();
+        assert_eq!(counts, [1, 2]);
+        let numbers = values(&mut s, "count(*)", u32::MAX);
+        let listed: Vec<i64> = numbers
+            .column_by_name("value")
+            .unwrap()
+            .as_primitive::<Int64Type>()
+            .iter()
+            .flatten()
+            .collect();
+        let counts: Vec<i64> = numbers
+            .column_by_name("count")
+            .unwrap()
+            .as_primitive::<Int64Type>()
+            .iter()
+            .flatten()
+            .collect();
+        assert_eq!((listed, counts), (vec![7, 9], vec![2, 1]));
+    }
+}

@@ -187,6 +187,68 @@ fn a_column_pivot_at_its_limit_shows_every_key_and_one_past_it_is_refused() {
 }
 
 #[test]
+fn more_measures_than_the_column_limit_are_refused_with_or_without_column_pivots() {
+    let t = table(vec![
+        ("id", Arc::new(Int64Array::from(vec![1, 2]))),
+        ("x", floats(&[1.0, 2.0])),
+    ]);
+    let measures = vec![Measure::new(Aggregate::Sum, "x"); parallax_engine::view::MAX_COLUMNS + 1];
+    for split_by in [Vec::new(), vec!["id".to_owned()]] {
+        let err = View::new(
+            &t,
+            ViewConfig {
+                split_by: split_by.clone(),
+                measures: measures.clone(),
+                ..ViewConfig::default()
+            },
+        )
+        .unwrap_err();
+        assert!(
+            matches!(err, ConfigError::TooManyColumns(10_001, 10_000)),
+            "{split_by:?}: {err}"
+        );
+    }
+}
+
+#[test]
+fn a_weighted_mean_whose_product_overflows_is_infinite_not_nan() {
+    let t = table(vec![
+        ("x", floats(&[1e200, f64::INFINITY])),
+        ("w", floats(&[1e200, 1.0])),
+        ("only", floats(&[1e200, 0.0])),
+    ]);
+    // x * w past the largest double is infinite, as its exact sum is; an
+    // infinite x weighted by a finite w is too.
+    assert_eq!(
+        total(
+            &t,
+            vec![
+                Measure::weighted_mean("x", "w"),
+                Measure::weighted_mean("only", "w"),
+            ]
+        ),
+        vec![
+            CellValue::Float(f64::INFINITY),
+            CellValue::Float(f64::INFINITY)
+        ]
+    );
+}
+
+#[test]
+fn a_median_between_the_largest_doubles_of_each_sign_is_their_midpoint() {
+    let t = table(vec![("x", floats(&[-1e308, 1e308]))]);
+    assert_eq!(
+        total(&t, vec![Measure::new(Aggregate::Median, "x")]),
+        vec![CellValue::Float(0.0)]
+    );
+    let t = table(vec![("x", floats(&[f64::NEG_INFINITY, f64::NEG_INFINITY]))]);
+    assert_eq!(
+        total(&t, vec![Measure::new(Aggregate::Median, "x")]),
+        vec![CellValue::Float(f64::NEG_INFINITY)]
+    );
+}
+
+#[test]
 fn text_min_and_max_follow_the_engine_collation() {
     let names = StringArray::from(vec!["beta", "Alpha", "alpha", "Gamma"]);
     let t = table(vec![("s", Arc::new(names))]);

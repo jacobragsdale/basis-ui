@@ -1234,12 +1234,16 @@ impl View {
         let Kind::Grouped(g) = &self.kind else {
             return Ok(());
         };
+        // The row total alone takes a column for each measure.
+        if g.measures.len() > MAX_COLUMNS {
+            return Err(ConfigError::TooManyColumns(g.measures.len(), MAX_COLUMNS));
+        }
         if g.split_columns.is_empty() {
             return Ok(());
         }
         let per_key = g.measures.len().max(1);
         // The row total takes a key's columns too.
-        let limit = MAX_COLUMNS / per_key - 1;
+        let limit = (MAX_COLUMNS / per_key).saturating_sub(1);
         let mut seen: rustc_hash::FxHashSet<Box<[Key]>> = rustc_hash::FxHashSet::default();
         let mut keys = Vec::with_capacity(g.split_columns.len());
         let mask = mask(table, &self.filters);
@@ -3205,7 +3209,7 @@ impl Grouped {
             // Changes after the view opened can add column keys; keep within the
             // limit until the view is built again, which then refuses them
             // (see `View::over_limits`).
-            splits.truncate(MAX_COLUMNS / m.max(1) - 1);
+            splits.truncate((MAX_COLUMNS / m.max(1)).saturating_sub(1));
             let mut columns: Vec<(u32, usize)> = splits
                 .iter()
                 .flat_map(|&s| (0..m).map(move |i| (s, i)))
