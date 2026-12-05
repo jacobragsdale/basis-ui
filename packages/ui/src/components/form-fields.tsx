@@ -14,6 +14,7 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "./field.tsx";
 import { hold, holdEmpty, useFieldParts, useResets } from "./form-field-parts.ts";
 import type { FieldBinding, FormFieldProps } from "./form-field-parts.ts";
 import { Input } from "./input.tsx";
+import { Textarea } from "./textarea.tsx";
 
 /** The line under a field's control that says what to enter, when it has one. */
 function DescriptionLine({
@@ -77,6 +78,52 @@ function FormTextField({
         size={size}
         name={binding.field.name}
         type={type}
+        placeholder={placeholder}
+        value={binding.field.state.value ?? ""}
+        onBlur={binding.field.handleBlur}
+        onChange={(event) => {
+          const text = event.currentTarget.value;
+          if (text === "") {
+            holdEmpty(binding, "");
+          } else {
+            hold(binding, text);
+          }
+        }}
+        aria-invalid={parts.invalid}
+        aria-describedby={parts.describedBy}
+      />
+      <DescriptionLine id={parts.id} description={description} />
+      <FieldError id={`${parts.id}-error`} errors={parts.errors} />
+    </Field>
+  );
+}
+
+/** FormTextareaField's props: a field that holds any text, `""` while empty unless it says `optional` or `nullable`. */
+type FormTextareaFieldProps = Omit<FormFieldProps, "size"> &
+  FieldBinding<string> & {
+    /** An example of what to enter, such as "Why the trade was amended". */
+    readonly placeholder?: string | undefined;
+  };
+
+/** Text of several lines, such as a trade's comment, on Textarea, which grows with it.
+ *
+ * @use For a comment or an instruction of several lines in a form on TanStack Form. For one line, use FormTextField.
+ * @see Textarea, FormTextField
+ */
+function FormTextareaField({
+  label,
+  description,
+  id,
+  placeholder,
+  ...binding
+}: FormTextareaFieldProps): ReactElement {
+  const parts = useFieldParts(binding.field, id);
+  return (
+    <Field data-invalid={parts.invalid}>
+      <FieldLabel htmlFor={parts.id}>{label}</FieldLabel>
+      <Textarea
+        id={parts.id}
+        name={binding.field.name}
         placeholder={placeholder}
         value={binding.field.state.value ?? ""}
         onBlur={binding.field.handleBlur}
@@ -227,5 +274,10 @@ function FormDateField({
   );
 }
 
-export { FormAmountField, FormDateField, FormTextField };
-export type { FormAmountFieldProps, FormDateFieldProps, FormTextFieldProps };
+export { FormAmountField, FormDateField, FormTextareaField, FormTextField };
+export type {
+  FormAmountFieldProps,
+  FormDateFieldProps,
+  FormTextareaFieldProps,
+  FormTextFieldProps,
+};
