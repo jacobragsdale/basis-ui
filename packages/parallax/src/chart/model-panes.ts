@@ -273,8 +273,13 @@ function withPanes(
     return build(input);
   }
   const placed = placePanes(input, source, { height, specs });
+  // Each pane's labels as it draws them: a turned pane labels other values than an upright one.
   const labels = placed.flatMap(
-    (pane) => paneScale(pane.domain, pane.box, { style: specStyle(input, pane.spec) }).ticks,
+    (pane) =>
+      paneScale(pane.domain, pane.box, {
+        reversed: pane.spec.columns?.reverse === true,
+        style: specStyle(input, pane.spec),
+      }).ticks,
   );
   const main = build({
     ...input,
