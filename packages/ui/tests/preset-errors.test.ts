@@ -219,7 +219,7 @@ describe("vp run docs, for a name or a search it cannot answer", () => {
 
   test("suggests the entries that hold a name, and the page that mentions it most, for a name of another library", () => {
     expect(docsError("Link")).toBe(
-      "ERROR there is no Link in the installed catalogue or docs: did you mean ButtonLink, BreadcrumbLink, PaginationLink, ui/using-the-components? Run vp run docs NAME with one, or vp run docs --search WORDS to find one by what it does.\n",
+      "ERROR there is no Link in the installed catalogue or docs: did you mean TextLink, ButtonLink, BreadcrumbLink, ui/using-the-components? Run vp run docs NAME with one, or vp run docs --search WORDS to find one by what it does.\n",
     );
   });
 
