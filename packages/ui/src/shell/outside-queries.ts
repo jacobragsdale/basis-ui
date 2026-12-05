@@ -16,14 +16,33 @@ function retryDelay(failures: number): number {
   return Math.min(millisecondsPerSecond * 2 ** failures, longestDelay);
 }
 
-async function wait(milliseconds: number): Promise<void> {
-  const { promise, resolve } = Promise.withResolvers<undefined>();
-  setTimeout(resolve, milliseconds);
-  await promise;
+/** Waits `milliseconds`, or until `signal` aborts, when it rejects with the signal's reason at once. */
+async function wait(milliseconds: number, signal?: AbortSignal | null): Promise<void> {
+  signal?.throwIfAborted();
+  const { promise, resolve, reject } = Promise.withResolvers<undefined>();
+  const stop = new AbortController();
+  const timer = setTimeout(resolve, milliseconds);
+  signal?.addEventListener(
+    "abort",
+    () => {
+      clearTimeout(timer);
+      reject(signal.reason);
+    },
+    { once: true, signal: stop.signal },
+  );
+  try {
+    await promise;
+  } finally {
+    stop.abort();
+  }
 }
 
-/** Whether `error` is a request its caller stopped, which is nobody's failure. */
-function aborted(error: unknown): boolean {
+/** Whether `error` is a request its caller stopped, which is nobody's failure: an abort, or any failure once the
+ * request's own signal has aborted. */
+function aborted(error: unknown, signal?: AbortSignal | null): boolean {
+  if (signal?.aborted === true) {
+    return true;
+  }
   return error instanceof DOMException && error.name === "AbortError" && !isNetworkError(error);
 }
 
@@ -31,22 +50,28 @@ interface RunnerOptions {
   readonly telemetry: Telemetry;
   /** The shell's answer to a failure: a sign-in problem's toast or sign-out, and nothing for any other. */
   readonly answer: (failure: unknown) => void;
-  /** How long to wait before the next try; the backoff's by default, for a test to shorten. */
-  readonly delay?: (milliseconds: number) => Promise<void>;
+  /** How long to wait before the next try, ending at once when `signal` aborts; the backoff's by default, for a test to
+   * shorten. */
+  readonly delay?: (milliseconds: number, signal?: AbortSignal | null) => Promise<void>;
 }
 
 /** The runner every request outside TanStack Query goes through while `BasisApp` is mounted: it asks again after a
  * failure the query client would retry, a network failure or a 502, 503 or 504 (`keys-unavailable` among them), with
  * the same backoff, then reports the failure to telemetry as `source: "request"` with the request's name, answers its
- * sign-in problem, and throws it. A request its caller aborted is thrown at once, unreported. */
+ * sign-in problem, and throws it. A request its caller aborted is thrown at once, unreported, and an abort while it
+ * waits to ask again ends the wait at once, so a page left mid-backoff sends nothing more. */
 function requestRunner({ telemetry, answer, delay = wait }: RunnerOptions): RequestRunner {
-  return async <TResult>(request: () => Promise<TResult>, name: string): Promise<TResult> => {
+  return async <TResult>(
+    request: () => Promise<TResult>,
+    name: string,
+    signal?: AbortSignal | null,
+  ): Promise<TResult> => {
     for (let failures = 0; ; failures += 1) {
       try {
         // oxlint-disable-next-line no-await-in-loop -- each try waits for the one before it to fail.
         return await request();
       } catch (error) {
-        if (aborted(error)) {
+        if (aborted(error, signal)) {
           throw error;
         }
         if (!shouldRetry(failures, error)) {
@@ -56,7 +81,7 @@ function requestRunner({ telemetry, answer, delay = wait }: RunnerOptions): Requ
         }
       }
       // oxlint-disable-next-line no-await-in-loop -- as above.
-      await delay(retryDelay(failures));
+      await delay(retryDelay(failures), signal);
     }
   };
 }

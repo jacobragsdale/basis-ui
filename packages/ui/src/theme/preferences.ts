@@ -19,6 +19,7 @@ import type {
   Preferences,
   ThemeName,
 } from "./preferences-cookie.ts";
+import { followCookie } from "./follow-cookie.ts";
 import { themeNames } from "./theme-names.ts";
 
 type ResolvedMode = "light" | "dark";
@@ -138,15 +139,16 @@ function applyPreferences(
     motion: preferences.motion === "reduced" ? "reduced" : undefined,
     theme: preferences.theme,
   };
+  // Applied again unchanged, as on every focus of the window, it touches nothing.
+  if (!differs(root, shown)) {
+    return;
+  }
   const view = root.ownerDocument?.defaultView ?? null;
-  const changed = differs(root, shown);
-  if (view !== null && changed) {
+  if (view !== null) {
     holdTransitions(root, view);
   }
   show(root, shown);
-  if (changed) {
-    root.dispatchEvent?.(new Event(themeChangeEvent, { bubbles: true }));
-  }
+  root.dispatchEvent?.(new Event(themeChangeEvent, { bubbles: true }));
 }
 
 /** The preferences a first visit to this page starts in: the app's, as its root's `data-default-preferences`
@@ -171,29 +173,6 @@ function writePreferences(preferences: Preferences, options: CookieOptions = {})
   // oxlint-disable-next-line unicorn/no-document-cookie -- as above.
   document.cookie = serializePreferences(preferences, { domain });
   applyPreferences(document.documentElement, preferences, matchMedia(darkQuery).matches);
-}
-
-/* No event tells a page that another app, on another origin, changed a cookie they share: `storage` and
- * `BroadcastChannel` reach only the same origin. The cookie store's change event does, in Chromium, for every cookie the
- * page would be sent, a sibling subdomain's on the parent domain included, and it reaches a window left open in view,
- * which gets no other event. But the cookie store exists only on a secure page, so a page served over plain HTTP, or in
- * a browser without one, reads the cookie again whenever the user comes back to it, on focus or on being shown. Returns
- * a function that stops following it. */
-function followCookie(apply: () => void): () => void {
-  const store = (globalThis as { cookieStore?: EventTarget }).cookieStore;
-  const shownAgain = (): void => {
-    if (document.visibilityState === "visible") {
-      apply();
-    }
-  };
-  store?.addEventListener("change", apply);
-  globalThis.addEventListener("focus", apply);
-  document.addEventListener("visibilitychange", shownAgain);
-  return () => {
-    store?.removeEventListener("change", apply);
-    globalThis.removeEventListener("focus", apply);
-    document.removeEventListener("visibilitychange", shownAgain);
-  };
 }
 
 /** Applies the stored preferences now, and again whenever the cookie or the operating system's mode changes, the

@@ -1,8 +1,10 @@
 /* How FileImport reads a file it takes: a CSV with parseCsv, and an Excel workbook with readWorkbook, from
  * `@basis/ui/utils`. A workbook's sheet is the one the app names, or else the first visible worksheet that holds the
- * schema's columns; when several do, as a workbook with a tab for each month does, the preview lets the user choose
- * among them, and each is read and checked once, before the preview shows. A hidden sheet, which usually holds a
- * template's lists, is read only when the app names it or the workbook has no other.
+ * schema's columns. Only that sheet is unzipped and checked before the preview shows, and the sheets before it that
+ * could not be imported: a workbook with a tab for each month would otherwise be read whole for one month. The preview
+ * offers the visible worksheets from that one on, from the workbook's list of sheets, and reads and checks another
+ * when the user chooses it, once. A hidden sheet, which usually holds a template's lists, is read only when the app
+ * names it or the workbook has no other.
  *
  * The workbook reader, with its unzipping and XML, loads only when a workbook is chosen, as a chunk of its own, so an
  * app that imports CSV never fetches it. */
@@ -21,12 +23,15 @@ import type {
   ImportSchema,
 } from "./file-import-rows.ts";
 
-/** A file read and checked, and, for a workbook, the check of each sheet the user may choose instead. */
+/** Reads and checks one of a workbook's sheets, by name; a CSV's check is its own. */
+type SheetCheck<TRow> = (sheet: string) => Promise<ImportReading<TRow>>;
+
+/** A file read and checked, and, for a workbook, how to check another of its sheets, which the user may choose. */
 type FileReading<TRow> =
   | {
       readonly ok: true;
       readonly check: ImportCheck<TRow>;
-      readonly checkOf: (sheet: string) => ImportCheck<TRow>;
+      readonly checkOf: SheetCheck<TRow>;
     }
   | { readonly ok: false; readonly reason: string };
 
@@ -61,23 +66,55 @@ function noSheetReason(fileName: string, reasons: readonly string[]): string {
     : `None of the sheets in ${fileName} can be imported. ${reasons.join(" ")}`;
 }
 
-/** The checks of the sheets that can be imported, with every such sheet's name, or why none can. */
-function sheetChecks<TRow>(
+/** The check of each sheet, made when it is first asked for and kept, so a sheet chosen again is not read again. */
+function sheetChecker<TSchema extends ImportSchema>(
+  workbook: Workbook,
   fileName: string,
-  readings: readonly ImportReading<TRow>[],
-): FileReading<TRow> {
-  const checks = readings.flatMap((sheet) => (sheet.ok ? [sheet.check] : []));
-  const sheets = checks.map((check) => check.sheet ?? "");
-  const [first] = checks;
-  if (first === undefined) {
-    const reasons = readings.map((sheet) => (sheet.ok ? "" : sheet.reason));
-    return { ok: false, reason: noSheetReason(fileName, reasons) };
+  options: ImportOptions<TSchema>,
+): SheetCheck<z.output<TSchema>> {
+  const checks = new Map<string, Promise<ImportReading<z.output<TSchema>>>>();
+  return async (sheet) => {
+    const kept = checks.get(sheet) ?? checkSheet(workbook, { fileName, sheet }, options);
+    checks.set(sheet, kept);
+    return kept;
+  };
+}
+
+/** The first of the sheets, in the order of their tabs, that can be imported, with the sheets after it, or each
+ * one's reason. One at a time, so the sheets after the first that can be imported are not read. */
+async function firstImportable<TRow>(
+  sheets: readonly string[],
+  checkOf: SheetCheck<TRow>,
+  reasons: readonly string[] = [],
+): Promise<
+  | { readonly check: ImportCheck<TRow>; readonly after: readonly string[] }
+  | { readonly check?: undefined; readonly reasons: readonly string[] }
+> {
+  const [sheet, ...after] = sheets;
+  if (sheet === undefined) {
+    return { reasons };
   }
-  const checkOf = (sheet: string): ImportCheck<TRow> => ({
-    ...(checks.find((check) => check.sheet === sheet) ?? first),
-    sheets,
-  });
-  return { check: { ...first, sheets }, checkOf, ok: true };
+  const reading = await checkOf(sheet);
+  return reading.ok
+    ? { after, check: reading.check }
+    : firstImportable(after, checkOf, [...reasons, reading.reason]);
+}
+
+/** The first of the sheets tried that can be imported, offering the sheets after it, or why none can. */
+async function previewedSheet<TRow>(
+  fileName: string,
+  tried: readonly WorkbookSheet[],
+  checkOf: SheetCheck<TRow>,
+): Promise<FileReading<TRow>> {
+  const first = await firstImportable(
+    tried.map((sheet) => sheet.name),
+    checkOf,
+  );
+  if (first.check === undefined) {
+    return { ok: false, reason: noSheetReason(fileName, first.reasons) };
+  }
+  const sheets = [first.check.sheet ?? "", ...first.after];
+  return { check: { ...first.check, sheets }, checkOf, ok: true };
 }
 
 /** Why a workbook has no sheet to try: none of the name the app gives, or no worksheet at all. */
@@ -106,12 +143,7 @@ async function readWorkbookFile<TSchema extends ImportSchema>(
   if (tried.length === 0) {
     return { ok: false, reason: noCandidateReason(file.name, workbook, options.sheet) };
   }
-  const readings = await Promise.all(
-    tried.map(async (sheet) =>
-      checkSheet(workbook, { fileName: file.name, sheet: sheet.name }, options),
-    ),
-  );
-  return sheetChecks(file.name, readings);
+  return previewedSheet(file.name, tried, sheetChecker(workbook, file.name, options));
 }
 
 /** A CSV's rows checked against the schema, or why it is refused. */
@@ -124,7 +156,7 @@ async function readCsvFile<TSchema extends ImportSchema>(
     return { ok: false, reason: `${file.name} is not valid CSV. ${reading.reason}` };
   }
   const checked = checkRecords(file.name, reading.records, options);
-  return checked.ok ? { ...checked, checkOf: () => checked.check } : checked;
+  return checked.ok ? { ...checked, checkOf: async () => Promise.resolve(checked) } : checked;
 }
 
 /** Reads a file and checks its rows, or says why it is refused. */
@@ -142,4 +174,4 @@ async function readImport<TSchema extends ImportSchema>(
 }
 
 export { readImport };
-export type { FileReading };
+export type { FileReading, SheetCheck };

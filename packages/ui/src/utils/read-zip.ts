@@ -241,10 +241,19 @@ function dataStart(data: Bytes, file: ZipEntry): number {
   return start;
 }
 
+/** The bytes from `start` to `stop`: a view of them, not a copy, where they are an ArrayBuffer's, as a file's always
+ * are, since the Blob that takes them copies them once itself; a copy where they are shared memory's. */
+function partBytes(bytes: Uint8Array, start: number, stop: number): Uint8Array<ArrayBuffer> {
+  const { buffer } = bytes;
+  return buffer instanceof ArrayBuffer
+    ? new Uint8Array(buffer, bytes.byteOffset + start, stop - start)
+    : bytes.slice(start, stop);
+}
+
 /** An entry's bytes, inflated if they are deflated, as UTF-8 text. */
 async function entryText(data: Bytes, file: ZipEntry, maxBytes: number): Promise<string> {
   const start = dataStart(data, file);
-  const raw = new Blob([data.bytes.slice(start, start + file.compressedSize)]).stream();
+  const raw = new Blob([partBytes(data.bytes, start, start + file.compressedSize)]).stream();
   const inflated =
     file.method === method.deflated ? raw.pipeThrough(new DecompressionStream("deflate-raw")) : raw;
   const limit = limitBytes(maxBytes, `${file.name} unzips to more than ${String(maxBytes)} bytes.`);

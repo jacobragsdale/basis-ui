@@ -2,6 +2,7 @@
  * on a branch, which turns when it is expanded, and its label. */
 
 import { cn } from "cn";
+import { memo } from "react";
 import type { CSSProperties, ReactElement } from "react";
 
 import { ChevronRightIcon } from "#vendor/lucide/chevron-right.tsx";
@@ -18,13 +19,42 @@ interface RowProps<TValue extends string> {
   readonly focused: boolean;
   readonly expanded: boolean;
   readonly choosable: boolean;
-  readonly onToggle: () => void;
-  readonly onChoose: () => void;
+  /** Expands or collapses the row; the same function for every row and every render, so a row re-renders only when
+   * its own props change, as the focus moves through a tree of hundreds. */
+  readonly onToggle: (row: TreeRow<TValue>) => void;
+  /** Chooses the row, the same function throughout, as `onToggle` is. */
+  readonly onChoose: (row: TreeRow<TValue>) => void;
+}
+
+/** A branch's chevron, turned while it is expanded, which expands or collapses it; an empty space on a leaf. */
+function Chevron<TValue extends string>({
+  row,
+  expanded,
+  onToggle,
+}: Pick<RowProps<TValue>, "row" | "expanded" | "onToggle">): ReactElement {
+  return (
+    <span
+      aria-hidden="true"
+      className="flex size-(--control-md-icon) shrink-0 items-center justify-center"
+      onClick={(event) => {
+        if (row.branch) {
+          event.stopPropagation();
+          onToggle(row);
+        }
+      }}
+    >
+      {row.branch ? (
+        <span className={cn("flex", expanded && "rotate-90")}>
+          <ChevronRightIcon className="size-(--control-sm-icon)" />
+        </span>
+      ) : null}
+    </span>
+  );
 }
 
 /** One row: its chevron, if a branch, and its label. A click on the chevron expands or collapses it; on the label, it
  * chooses the row, or expands a branch that cannot be chosen. */
-function Row<TValue extends string>({
+function RowView<TValue extends string>({
   row,
   id,
   chosen,
@@ -51,27 +81,18 @@ function Row<TValue extends string>({
       data-chosen={chosen}
       style={indent}
       className="flex min-h-target cursor-default items-center gap-1 rounded-md py-1 pr-2 pl-(--tree-indent) text-sm outline-none select-none hover:bg-muted focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring data-[chosen=true]:bg-selection"
-      onClick={choosable ? onChoose : onToggle}
+      onClick={() => {
+        (choosable ? onChoose : onToggle)(row);
+      }}
     >
-      <span
-        aria-hidden="true"
-        className="flex size-(--control-md-icon) shrink-0 items-center justify-center"
-        onClick={(event) => {
-          if (row.branch) {
-            event.stopPropagation();
-            onToggle();
-          }
-        }}
-      >
-        {row.branch ? (
-          <span className={cn("flex", expanded && "rotate-90")}>
-            <ChevronRightIcon className="size-(--control-sm-icon)" />
-          </span>
-        ) : null}
-      </span>
+      <Chevron row={row} expanded={expanded} onToggle={onToggle} />
       <span className="truncate">{row.node.label}</span>
     </li>
   );
 }
+
+/** A row, rendered again only when its own props change. */
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- memo returns the component it is given, typed without its type parameter, which this puts back.
+const Row = memo(RowView) as typeof RowView;
 
 export { Row };

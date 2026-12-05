@@ -110,6 +110,13 @@ function rankOf(value: unknown): number {
 }
 
 function comparePresent(left: unknown, right: unknown): number {
+  // Two numbers or two strings, as most columns hold, order without finding their kinds.
+  if (typeof left === "number" && typeof right === "number") {
+    return numeric(left, right);
+  }
+  if (typeof left === "string" && typeof right === "string") {
+    return collator.compare(left, right);
+  }
   const byKind = rankOf(left) - rankOf(right);
   if (byKind !== 0) {
     return byKind;

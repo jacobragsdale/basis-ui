@@ -1,16 +1,20 @@
 import "#styles.css";
 
-import { DataTable, applyPreferences } from "@basis/ui";
-import type { DataTableRowAction, Preferences } from "@basis/ui";
-import type { ReactElement } from "react";
+import { applyPreferences } from "@basis/ui";
+import type { Preferences } from "@basis/ui";
+import { workbookFile } from "@basis/ui/testing";
 import { afterAll, beforeAll, describe, expect, inject, test } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
-import { z } from "zod";
 
-import { positionColumns } from "#pages/data/columns.tsx";
-import { positions } from "#pages/data/fixtures.ts";
-import type { Position } from "#pages/data/fixtures.ts";
+import { importCsv, importRows, importTable, qualcommTrades } from "#main-thread-data.ts";
+import { frames, pause, topObserver } from "#main-thread-measure.ts";
+import {
+  CappedTable,
+  FilteredTrades,
+  PositionsImport,
+  SortedMoneyTable,
+} from "#main-thread-scenes.tsx";
 import { BigBoard } from "#pages/data/board-big.tsx";
 import { arrowDownTo, cross, dragParts, found, quiet } from "#pages/data/board-measure.ts";
 import { dragEvent, ticketName } from "#pages/data/board-test-data.ts";
@@ -18,11 +22,12 @@ import { DialogExample } from "#pages/overlays-and-menus/dialogs.tsx";
 
 /* The main thread's budget, with the CPU slowed four times through DevTools, as spike 0.3's proxy for a Citrix
  * desktop: what `DataTable` at its row cap, a dialog opening, a key in the table's filter, a change of mode over it,
- * and an arrow key and a drag on a `Board` of 300 cards cost, as long animation frames, the frames whose work took over
- * 50 ms. Each budget is the count of such frames and their longest, set from measurement on the build host, an 8-core
+ * an arrow key and a drag on a `Board` of 300 cards, a key, a checkbox and a page turn in 2,000 rows sorted by money,
+ * a key in a `FilterBar` over them, and `FileImport`'s preview of 10,000 rows cost, as long animation frames, the
+ * frames whose work took over 50 ms (main-thread-scenes.tsx has the pages). Each budget is the count of such frames and their longest, set from measurement on the build host, an 8-core
  * Ryzen 7 8745HS, alone and beside the rest of the gallery's suite, while other agents' builds and tests shared the
  * host: the dialog's on 2026-11-09 (step 6.2c), the table's on 2026-11-10 (step 6.7.3), at a load average of 2 to 5,
- * the board's on 2026-12-04 (step 9.4). The counts held steady; the longest frames varied up to twice over, so their
+ * the board's on 2026-12-04 (step 9.4), the money table's, the FilterBar's and FileImport's on 2026-12-05. The counts held steady; the longest frames varied up to twice over, so their
  * budgets are about twice the worst seen. A change that adds frames, or makes one much longer, fails here. Step
  * 6.7.3's target was no frame over 200 ms: a key and a change of mode meet it alone, and the first render, which runs
  * the table's code for the first time, does not (PLAN.md, "Found while building").
@@ -43,44 +48,12 @@ const ciSlack = 4;
 const slowTimeout = 120_000;
 
 const slowdown = 4;
-const rowCap = 2000;
 
 interface Cost {
   /** Long animation frames: frames whose work took over 50 ms. */
   readonly longFrames: number;
   /** The longest of them, in milliseconds, or 0. */
   readonly longest: number;
-}
-
-/** The test runner's own window, which the tests' frame shares an event loop with. Chromium reports long animation
- * frames to the top window alone, for every frame of its origin, so the tests' frame observes through it. */
-function topObserver(): typeof PerformanceObserver {
-  const top = globalThis.top ?? globalThis;
-  return z
-    .custom<typeof PerformanceObserver>((value) => typeof value === "function")
-    .parse(Reflect.get(top, "PerformanceObserver"));
-}
-
-/** Waits for the next frame. */
-async function nextFrame(): Promise<void> {
-  const { promise, resolve } = Promise.withResolvers<number>();
-  requestAnimationFrame(resolve);
-  await promise;
-}
-
-/** Waits for `count` frames, one after another. */
-async function frames(count: number): Promise<void> {
-  if (count > 0) {
-    await nextFrame();
-    await frames(count - 1);
-  }
-}
-
-/** Waits `ms` milliseconds. */
-async function pause(ms: number): Promise<void> {
-  const { promise, resolve } = Promise.withResolvers<undefined>();
-  setTimeout(resolve, ms);
-  await promise;
 }
 
 /** What `run` costs the main thread, as the long animation frames from its start to two frames after it ends. */
@@ -98,44 +71,6 @@ async function cost(run: () => Promise<void>): Promise<Cost> {
   durations.push(...observer.takeRecords().map((entry) => entry.duration));
   observer.disconnect();
   return { longFrames: durations.length, longest: Math.round(Math.max(0, ...durations)) };
-}
-
-/** `rowCap` positions, each with its own id. */
-const capped: readonly Position[] = Array.from(
-  { length: rowCap },
-  (_unused, index) => index,
-).flatMap((index) => {
-  const position = positions[index % positions.length];
-  return position === undefined ? [] : [{ ...position, id: `p${String(index)}` }];
-});
-
-/** What an action does here: the test never runs one. */
-function nothing(): void {
-  // The menu is never opened.
-}
-
-/** A position's actions, as a desk's table lists them. */
-function actionsFor(row: Position): readonly DataTableRowAction[] {
-  return [
-    { label: "View position", onSelect: nothing },
-    { disabled: !row.settled, label: "Close position", onSelect: nothing },
-  ];
-}
-
-/** The positions at the row cap, with selection, the column menus and each row's actions on, as a desk's table would
- * have them, 50 rows a page, its default. */
-function CappedTable(): ReactElement {
-  return (
-    <DataTable
-      label="Positions"
-      columns={positionColumns}
-      data={capped}
-      getRowId={(row) => row.id}
-      rowLabel={(row) => row.cusip}
-      selectable
-      rowActions={actionsFor}
-    />
-  );
 }
 
 /** Runs the test runner's own first render, query and key, so the first test measures the page and not the runner:
@@ -257,6 +192,81 @@ describe(
       /* Measured likewise: no long frame, and 1 to 5 ms of script, since the crossing draws the two cells it leaves and
        * enters and no card. Before, 1 long frame of 73 to 129 ms, 81 ms of it the crossing's own script. */
       expect(within(spent, { longFrames: 0, longest: 0 })).toStrictEqual(spent);
+    });
+
+    test("a filter key, a checkbox and a page turn in 2,000 trades sorted by their money columns", async () => {
+      const screen = await render(<SortedMoneyTable />);
+      const filter = screen.getByRole("searchbox", { name: "Filter Trades" });
+      await expect.element(filter).toBeVisible();
+      await frames(2);
+      const keyed = await cost(async () => {
+        await userEvent.type(filter, "q");
+        await expect
+          .element(screen.getByText(`Rows 1–50 of ${String(qualcommTrades)}`))
+          .toBeVisible();
+        await pause(300);
+      });
+      const checked = await cost(async () => {
+        await screen
+          .getByRole("checkbox", { name: /^Select T-/u })
+          .first()
+          .click();
+        await expect
+          .element(screen.getByText(`1 of ${String(qualcommTrades)} selected`))
+          .toBeVisible();
+        await pause(100);
+      });
+      const paged = await cost(async () => {
+        await screen.getByRole("button", { name: "Next page" }).click();
+        await expect
+          .element(screen.getByText(`Rows 51–100 of ${String(qualcommTrades)}`))
+          .toBeVisible();
+        await pause(100);
+      });
+      /* Measured on 2026-12-05, seven runs alone at a load average of 5 to 13: the key, 1 long frame of 90 to 247 ms,
+       * filtering and sorting again the trades by Face and Proceeds; the checkbox, none, or 1 of 57 to 92 ms; the page
+       * turn, 1 of 93 to 217 ms. The worst of each came in the run at a load of 13. */
+      expect(within(keyed, { longFrames: 2, longest: 500 })).toStrictEqual(keyed);
+      expect(within(checked, { longFrames: 1, longest: 200 })).toStrictEqual(checked);
+      expect(within(paged, { longFrames: 2, longest: 450 })).toStrictEqual(paged);
+    });
+
+    test("a key in a FilterBar over 2,000 trades that filterRows keeps", async () => {
+      const screen = await render(<FilteredTrades />);
+      const issuer = screen.getByRole("searchbox", { name: "Issuer" });
+      await expect.element(issuer).toBeVisible();
+      await frames(2);
+      const spent = await cost(async () => {
+        await userEvent.type(issuer, "q");
+        await expect.element(screen.getByText(`${String(qualcommTrades)} results`)).toBeVisible();
+        await pause(300);
+      });
+      /* Measured likewise: 1 long frame of 118 to 269 ms, filterRows building the issuer's test once and keeping the
+       * trades, and the table drawing the page they leave. */
+      expect(within(spent, { longFrames: 2, longest: 550 })).toStrictEqual(spent);
+    });
+
+    test("FileImport's preview of 10,000 positions, from CSV and from a workbook", async () => {
+      const workbook = await workbookFile({ Positions: importTable }, { name: "positions.xlsx" });
+      const screen = await render(<PositionsImport />);
+      const input = screen.getByLabelText("CSV or Excel file");
+      const importAll = screen.getByRole("button", {
+        name: `Import ${importRows.toLocaleString("en-US")} rows`,
+      });
+      const fromCsv = await cost(async () => {
+        await userEvent.upload(input, importCsv());
+        await expect.element(importAll).toBeVisible();
+      });
+      await screen.getByRole("button", { name: "Choose another file" }).click();
+      const fromWorkbook = await cost(async () => {
+        await userEvent.upload(input, workbook);
+        await expect.element(importAll).toBeVisible();
+      });
+      /* Measured likewise: the CSV, 3 long frames, the longest 119 to 237 ms, reading, checking and drawing the preview;
+       * the workbook, 2, the longest 435 to 643 ms, unzipping and reading its one sheet's XML before checking it. Both
+       * read on the main thread. */
+      expect(within(fromCsv, { longFrames: 4, longest: 500 })).toStrictEqual(fromCsv);
+      expect(within(fromWorkbook, { longFrames: 3, longest: 1300 })).toStrictEqual(fromWorkbook);
     });
 
     test("a change of mode, over the table at its row cap", async () => {

@@ -5,7 +5,8 @@
 
 import type { NumberKind } from "./workbook-cells.ts";
 import { numberKind } from "./workbook-cells.ts";
-import { attribute, scanXml } from "./xml-scan.ts";
+import { attribute } from "./xml-attributes.ts";
+import { scanXml } from "./xml-scan.ts";
 import type { XmlScanner, XmlTag } from "./xml-scan.ts";
 
 /** A relationship's target, resolved to a part's name, and the last segment of its type, such as `worksheet`. */

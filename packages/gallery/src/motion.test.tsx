@@ -155,6 +155,8 @@ describe("motion", () => {
     await userEvent.click(page.getByRole("button", { name: "Terms" }));
     const panel = slotted("accordion-content");
     const full = transition(panel).longest;
+    // Its height and opacity alone, through styles.css's transition-panel, not every property.
+    expect(transition(panel).properties).toBe("height, opacity");
     applyPreferences(root, { ...shown, motion: "reduced" }, false);
     // 0.01 ms, the theme's reduced-motion rule, which ends the transition at once but still fires its events.
     expect([full, transition(panel).longest < 1]).toStrictEqual([150, true]);

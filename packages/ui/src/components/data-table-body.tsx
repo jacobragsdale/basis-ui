@@ -9,6 +9,7 @@ import { memo } from "react";
 import type { MouseEvent, ReactElement, ReactNode } from "react";
 
 import { cellOf, cellText } from "./data-table-columns.ts";
+import { choosesAny } from "./data-table-control.ts";
 import type { DataTableColumn } from "./data-table-columns.ts";
 import { SelectAllHead, SelectRowCell, SortableHead } from "./data-table-parts.tsx";
 import { RowActionsCell } from "./data-table-row-menu.tsx";
@@ -56,6 +57,23 @@ function selectShown<TRow extends RowData>(table: DataTableInstance<TRow>, selec
   );
 }
 
+/** How many of `rows` the selection chooses, counted without a list, and none at once when it chooses no row. */
+function selectedCount(
+  rows: readonly { readonly id: string }[],
+  selection: Readonly<Record<string, boolean>>,
+): number {
+  if (!choosesAny(selection)) {
+    return 0;
+  }
+  let count = 0;
+  for (const row of rows) {
+    if (selection[row.id] === true) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 /** The heading row: the select-all checkbox, a heading for each column, and one, read only by assistive technology,
  * over the actions. */
 function DataTableHeadRow<TRow extends RowData>({
@@ -70,7 +88,7 @@ function DataTableHeadRow<TRow extends RowData>({
   readonly actions: boolean;
 }): ReactElement {
   const shown = table.getFilteredRowModel().rows;
-  const selected = shown.filter((row) => row.getIsSelected()).length;
+  const selected = selectedCount(shown, table.state.rowSelection);
   const { sorting } = table.state;
   return (
     <TableRow>
@@ -200,7 +218,8 @@ function RowView<TRow>({
   onToggle,
   onRowClick,
 }: DataTableRowProps<TRow>): ReactElement {
-  const label = rowLabel(row);
+  // The label names the row's checkbox and its actions' button, and nothing else reads it.
+  const label = selectable || onOpenMenu !== undefined ? rowLabel(row) : "";
   return (
     <tr
       data-slot="table-row"

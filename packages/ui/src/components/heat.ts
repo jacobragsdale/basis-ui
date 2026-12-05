@@ -102,18 +102,37 @@ const inks = new Map<HeatToken, InkMeasure>();
 let version = 0;
 const listeners = new Set<() => void>();
 
+/** The canvas a pixel wide that colours are read back from, made once, or `null` where the page draws none; and the
+ * two inks' colours, read once until the theme, mode or density changes. */
+const reader: {
+  context?: CanvasRenderingContext2D | null;
+  inks?: { readonly foreground: Rgb; readonly background: Rgb } | undefined;
+} = {};
+
+/** The one canvas colours are read back from. */
+function readerContext(): CanvasRenderingContext2D | null {
+  // `null`, where the page draws no canvas, is kept too, so it is asked once.
+  if (reader.context === undefined) {
+    reader.context = document
+      .createElement("canvas")
+      .getContext("2d", { willReadFrequently: true });
+  }
+  return reader.context;
+}
+
 /** The ink with the greater contrast on `token`, as the stylesheet draws them on the page's root now, and whether it
  * clears the floor. */
 function measureInk(token: HeatToken): InkMeasure {
-  const context = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  const context = readerContext();
   if (context === null) {
     return { ink: "foreground", readable: true };
   }
   const style = getComputedStyle(document.documentElement);
   const colour = (name: string): Rgb => rgbOf(context, style.getPropertyValue(`--${name}`).trim());
+  reader.inks ??= { background: colour("background"), foreground: colour("foreground") };
   const step = colour(token);
-  const onForeground = contrast(colour("foreground"), step);
-  const onBackground = contrast(colour("background"), step);
+  const onForeground = contrast(reader.inks.foreground, step);
+  const onBackground = contrast(reader.inks.background, step);
   return onForeground >= onBackground
     ? { ink: "foreground", readable: onForeground >= textFloor }
     : { ink: "background", readable: onBackground >= textFloor };
@@ -121,7 +140,11 @@ function measureInk(token: HeatToken): InkMeasure {
 
 /** A step's measure, taken once until the theme, mode or density changes. */
 function measureOf(token: HeatToken): InkMeasure {
-  const measure = inks.get(token) ?? measureInk(token);
+  const cached = inks.get(token);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const measure = measureInk(token);
   inks.set(token, measure);
   return measure;
 }
@@ -151,6 +174,7 @@ function shownStep(token: HeatToken): { readonly token: HeatToken; readonly ink:
 /** Forgets every measure, as the theme, mode or density changed, and tells those that hear. */
 function forget(): void {
   inks.clear();
+  reader.inks = undefined;
   version += 1;
   for (const listener of listeners) {
     listener();

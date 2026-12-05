@@ -2,7 +2,7 @@
  * the rows the filter shows to a CSV file, both through `@basis/ui/utils`' writers, which prefix a text cell that
  * would run as a formula, and both with the columns the menu shows, as headed in the table. */
 
-import { downloadBlob, toCsv, toTsv } from "#utils/export.ts";
+import { csvRecords, downloadBlob, toTsv } from "#utils/export.ts";
 
 import { exportColumns } from "./data-table-columns.ts";
 import type { DataTableColumn } from "./data-table-columns.ts";
@@ -48,10 +48,11 @@ function exportRows<TRow>(
   rows: readonly TRow[],
   columns: readonly DataTableColumn<TRow>[],
 ): void {
-  const csv = toCsv(rows, exportColumns(columns));
+  // The records are the Blob's parts, so the file's text is never joined into one string beside them.
+  const records = csvRecords(rows, exportColumns(columns));
   downloadBlob(
     `${name.replaceAll(unsafeInFileName, "-")}.csv`,
-    new Blob([byteOrderMark, csv], { type: "text/csv;charset=utf-8" }),
+    new Blob([byteOrderMark, ...records], { type: "text/csv;charset=utf-8" }),
   );
 }
 

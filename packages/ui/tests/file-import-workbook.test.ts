@@ -47,7 +47,7 @@ const november = [
 ];
 
 describe(readImport, () => {
-  test("takes the first visible sheet that holds the schema's columns, and offers the others that do", async () => {
+  test("takes the first visible sheet that holds the schema's columns, and offers the visible sheets after it", async () => {
     const file = await workbookFile(
       {
         Lists: [["CUSIP", "Par"]],
@@ -64,10 +64,16 @@ describe(readImport, () => {
       sheets: ["October", "November"],
       valid: [{ cusip: "037833100", par: 1_000_000, settles: "2026-10-02" }],
     });
-    expect(reading.checkOf("November")).toMatchObject({
-      sheet: "November",
-      sheets: ["October", "November"],
-      valid: [{ cusip: "91282CRF0", par: 250_000, settles: "2026-11-09" }],
+    expect(await reading.checkOf("November")).toMatchObject({
+      check: {
+        sheet: "November",
+        valid: [{ cusip: "91282CRF0", par: 250_000, settles: "2026-11-09" }],
+      },
+      ok: true,
+    });
+    expect(await reading.checkOf("Notes")).toStrictEqual({
+      ok: false,
+      reason: "Sheet Notes of positions.xlsx has no rows under a header row.",
     });
   });
 

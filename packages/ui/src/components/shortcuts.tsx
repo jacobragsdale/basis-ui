@@ -54,6 +54,17 @@ function useRegistry(): ShortcutRegistry {
   );
 }
 
+/** The shortcut a key press runs, of the front layer's, the innermost scope's. Most keys match no shortcut, so the
+ * document is searched for an open dialog only when one does. */
+function shortcutFor(registry: ShortcutRegistry, event: KeyboardEvent): ScopedShortcut | undefined {
+  const matching = registry.list().filter((each) => matchesKeys(each.keys, event));
+  if (matching.length === 0) {
+    return undefined;
+  }
+  const front = frontDialog(document);
+  return winner(matching.filter((each) => inFront(each, front)));
+}
+
 /** Runs the shortcut each key press names, the innermost scope's of the front layer, once however long the key is
  * held, and none for a key something on the page already handled: the page's while no dialog is open, the front
  * dialog's while one is, so the page's `mod+s` never saves behind a dialog the user is working in. One without a
@@ -65,10 +76,7 @@ function useKeyListener(registry: ShortcutRegistry): void {
       if (event.repeat || event.defaultPrevented) {
         return;
       }
-      const front = frontDialog(document);
-      const shortcut = winner(
-        registry.list().filter((each) => matchesKeys(each.keys, event) && inFront(each, front)),
-      );
+      const shortcut = shortcutFor(registry, event);
       if (shortcut === undefined || (plainKeys(shortcut.keys) && typedIntoField(event, shortcut))) {
         return;
       }

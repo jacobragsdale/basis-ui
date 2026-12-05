@@ -212,7 +212,11 @@ function watchTabStop(list: Element): MutationObserver {
     const items = itemsOf(list);
     const stop = items.find((item) => item.getAttribute("aria-current") === "true") ?? items[0];
     for (const item of items) {
-      item.tabIndex = item === stop ? 0 : -1;
+      const want = item === stop ? 0 : -1;
+      // Written only where it changes: each write restyles the item, and the list may hold hundreds.
+      if (item.tabIndex !== want) {
+        item.tabIndex = want;
+      }
     }
   };
   place();

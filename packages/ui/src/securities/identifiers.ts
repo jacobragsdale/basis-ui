@@ -212,9 +212,21 @@ function isSedol(text: string): text is Sedol {
 }
 
 /** The ISIN of a CUSIP-numbered security: its country code, the CUSIP, and a check digit. `country` is `"US"` by
- * default; Canadian issues take `"CA"`. */
+ * default; Canadian issues take `"CA"`, in either case. A CUSIP with `*`, `@` or `#`, as a private placement's may
+ * have, has no ISIN, whose characters are letters and digits alone, and is refused with a `RangeError` saying so. */
 function cusipToIsin(cusip: Cusip, country = "US"): Isin {
-  const reading = parseIsin(`${country}${cusip}${String(isinCheckDigit(`${country}${cusip}`))}`);
+  if (/[*@#]/u.test(cusip)) {
+    throw new RangeError(
+      `"${cusip}" has no ISIN: an ISIN takes letters and digits alone, and this CUSIP holds *, @ or #.`,
+    );
+  }
+  const code = country.trim().toUpperCase();
+  if (!/^[A-Z]{2}$/u.test(code)) {
+    throw new RangeError(
+      `"${country}" is not a country code: an ISIN starts with a two-letter country code.`,
+    );
+  }
+  const reading = parseIsin(`${code}${cusip}${String(isinCheckDigit(`${code}${cusip}`))}`);
   if (!reading.ok) {
     throw new RangeError(`"${country}" is not a country code: ${reading.reason}`);
   }

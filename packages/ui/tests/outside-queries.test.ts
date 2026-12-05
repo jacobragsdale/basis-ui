@@ -91,6 +91,50 @@ describe("a request outside TanStack Query", () => {
     expect([reported, answered]).toStrictEqual([[], []]);
   });
 
+  test("ends its wait to ask again at once when the request's signal aborts, and sends nothing more", async () => {
+    vi.useFakeTimers();
+    try {
+      const reported: unknown[] = [];
+      const run = requestRunner({
+        answer: vi.fn<(failure: unknown) => void>(),
+        telemetry: {
+          error: (_error, attributes) => {
+            reported.push(attributes);
+          },
+          event: vi.fn<Telemetry["event"]>(),
+          timing: vi.fn<Telemetry["timing"]>(),
+        },
+      });
+      const controller = new AbortController();
+      const request = vi
+        .fn<() => Promise<string>>()
+        .mockRejectedValue(problem(503, "keys-unavailable"));
+      const running = run(request, "/trades", controller.signal);
+      const settled = expect(running).rejects.toHaveProperty("name", "AbortError");
+      // The first try fails and the runner waits a second to ask again; the page is left before then.
+      await vi.advanceTimersByTimeAsync(10);
+      controller.abort();
+      await settled;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(request).toHaveBeenCalledOnce();
+      expect(reported).toStrictEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("throws a failure that comes after its signal aborted at once, unreported", async () => {
+    const { run, waits, reported } = runner();
+    const controller = new AbortController();
+    const failure = problem(503, "keys-unavailable");
+    const request = async (): Promise<string> => {
+      controller.abort();
+      return Promise.reject(failure);
+    };
+    await expect(run(request, "/trades", controller.signal)).rejects.toBe(failure);
+    expect([waits, reported]).toStrictEqual([[], []]);
+  });
+
   test("backs off as TanStack Query does, to at most 30 seconds", () => {
     expect([0, 1, 2, 5, 10].map((failures) => retryDelay(failures))).toStrictEqual([
       1000, 2000, 4000, 30_000, 30_000,

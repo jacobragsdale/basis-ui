@@ -15,6 +15,7 @@ import type { RowsShared } from "./data-table-table.tsx";
 import type { FilterDefinitions } from "./filter-definitions.ts";
 import { filterRows } from "./filter-rows.ts";
 import type { FilterRowsOptions } from "./filter-rows.ts";
+import { atLeastOne } from "./page-number.ts";
 
 /** The rows `filterBy` keeps, or `data` itself without it. */
 function keptBy<TRow, TFilters extends FilterDefinitions>(
@@ -119,7 +120,7 @@ function useDataTableView<
 >(
   props: DataTableProps<TRow, TFilters, TColumnId> & { readonly data: readonly TRow[] },
 ): DataTableViewState<TRow> {
-  const { data, columns: all, getRowId, filterBy, pageSize = defaultPageSize, rowActions } = props;
+  const { data, columns: all, getRowId, filterBy, rowActions } = props;
   const kept = useKeptRows(data, filterBy);
   const selectable = props.selectable ?? false;
   // A table of the API's pages holds one page, all of whose rows it shows, and sorts nothing.
@@ -133,6 +134,8 @@ function useDataTableView<
     sortable: !server,
     state: props,
   });
+  // A page size below 1, or not a whole number, reads as a page of one row, or its whole part.
+  const pageSize = atLeastOne(props.pageSize ?? defaultPageSize);
   const shown = server
     ? { page: 0, rows: table.getRowModel().rows }
     : pageOf(table.getRowModel().rows, page, pageSize);
@@ -145,12 +148,11 @@ function useDataTableView<
     rowLabel: rowLabelFor(props.rowLabel, all[0]),
     selectable,
   };
-  const paged = !server && (props.pageSize !== undefined || data.length > pageSize);
   return {
     kept,
     page: shown.page,
     pageSize,
-    paged,
+    paged: !server && (props.pageSize !== undefined || data.length > pageSize),
     rowMenu,
     rows: shown.rows,
     onPageChange: setPage,

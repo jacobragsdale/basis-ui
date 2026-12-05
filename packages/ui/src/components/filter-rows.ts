@@ -67,33 +67,54 @@ function inNumberRange(cell: FilterCell, { min, max }: NumberRangeFilterValue): 
   );
 }
 
-/** Whether a field's cell passes one active filter's value; a value not of the filter's kind passes nothing. */
-function matchesFilter(definition: FilterDefinition, value: unknown, cell: FilterCell): boolean {
+/** A test that passes nothing, for a value not of its filter's kind. */
+function passesNothing(): boolean {
+  return false;
+}
+
+/** The test of a text filter: text a field holds, ignoring case, lowered once rather than for each row. */
+function textTest(value: unknown): (cell: FilterCell) => boolean {
+  if (typeof value !== "string") {
+    return passesNothing;
+  }
+  const wanted = value.toLowerCase();
+  return (cell) => textsOf(cell).some((text) => text.toLowerCase().includes(wanted));
+}
+
+/** The test of a filter of several choices: any of a field's texts among those chosen, looked up in a set. */
+function multiChoiceTest(value: unknown): (cell: FilterCell) => boolean {
+  const chosen = new Set(chosenOf(value));
+  return (cell) => textsOf(cell).some((text) => chosen.has(text));
+}
+
+/** The test one active filter's value makes of a field's cell, made once for every row: a value not of the filter's
+ * kind passes nothing. */
+function filterTest(definition: FilterDefinition, value: unknown): (cell: FilterCell) => boolean {
   switch (definition.kind) {
     case "text": {
-      const wanted = typeof value === "string" ? value.toLocaleLowerCase() : undefined;
-      return (
-        wanted !== undefined &&
-        textsOf(cell).some((text) => text.toLocaleLowerCase().includes(wanted))
-      );
+      return textTest(value);
     }
     case "choice": {
-      return typeof value === "string" && textsOf(cell).includes(value);
+      return typeof value === "string" ? (cell) => textsOf(cell).includes(value) : passesNothing;
     }
     case "multiChoice": {
-      const chosen = chosenOf(value);
-      return textsOf(cell).some((text) => chosen.includes(text));
+      return multiChoiceTest(value);
     }
     case "dateRange": {
-      return isDateRangeValue(value) && inDateRange(cell, value);
+      return isDateRangeValue(value) ? (cell) => inDateRange(cell, value) : passesNothing;
     }
     case "numberRange": {
-      return isNumberRangeValue(value) && inNumberRange(cell, value);
+      return isNumberRangeValue(value) ? (cell) => inNumberRange(cell, value) : passesNothing;
     }
     default: {
-      return false;
+      return passesNothing;
     }
   }
+}
+
+/** Whether a field's cell passes one active filter's value; a value not of the filter's kind passes nothing. */
+function matchesFilter(definition: FilterDefinition, value: unknown, cell: FilterCell): boolean {
+  return filterTest(definition, value)(cell);
 }
 
 interface FilterRowsOptions<TRow, TFilters extends FilterDefinitions> {
@@ -122,14 +143,12 @@ function filterRows<TRow, TFilters extends FilterDefinitions>(
     const field = fields[name];
     return definition === undefined || field === undefined || value === undefined
       ? []
-      : [{ definition, field, value }];
+      : [{ field, passes: filterTest(definition, value) }];
   });
   if (active.length === 0) {
     return rows;
   }
-  return rows.filter((row) =>
-    active.every(({ definition, field, value }) => matchesFilter(definition, value, field(row))),
-  );
+  return rows.filter((row) => active.every(({ field, passes }) => passes(field(row))));
 }
 
 export { filterRows, matchesFilter };

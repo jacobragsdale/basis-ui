@@ -60,7 +60,8 @@ interface FileImportProps<TSchema extends ImportSchema> {
   /** The drop zone's title; "Drop a CSV or Excel file here" unless set. */
   readonly title?: string | undefined;
   /** The workbook's sheet to import, by name, ignoring case; unless set, the first visible sheet that holds the
-   * schema's columns, and the user may choose another that does. A CSV has no sheets. */
+   * schema's columns, and the user may choose another of the visible sheets after it, read when chosen. A CSV has no
+   * sheets. */
   readonly sheet?: string | undefined;
 }
 
@@ -164,7 +165,9 @@ function FileImport<TSchema extends ImportSchema>({
           confirm().catch(reportError);
         }}
         onChoose={choose}
-        onSheet={chooseSheet}
+        onSheet={(name) => {
+          chooseSheet(name).catch(reportError);
+        }}
       />
     </div>
   );

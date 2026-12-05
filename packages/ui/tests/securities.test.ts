@@ -182,6 +182,19 @@ describe("cusipToIsin", () => {
   test("refuses a country code that is not two letters", () => {
     expect(() => cusipToIsin(cusip("037833100"), "U1")).toThrow(RangeError);
   });
+
+  test("reads a country code in either case", () => {
+    expect(cusipToIsin(cusip("037833100"), "us")).toBe(cusipToIsin(cusip("037833100")));
+  });
+
+  test("refuses a CUSIP with *, @ or #, which no ISIN can hold, saying why", () => {
+    const privatePlacement = parseCusip("12345*AB5");
+    const code = privatePlacement.ok ? privatePlacement.value : cusip("037833100");
+    expect(privatePlacement.ok).toBe(true);
+    expect(() => cusipToIsin(code)).toThrow(
+      `"${code}" has no ISIN: an ISIN takes letters and digits alone, and this CUSIP holds *, @ or #.`,
+    );
+  });
 });
 
 describe("SEDOLs", () => {

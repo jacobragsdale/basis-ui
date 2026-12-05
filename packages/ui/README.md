@@ -1867,9 +1867,9 @@ The navigation and layout components keep shadcn's names, props and parts. Where
 - **Pages.** `PaginationPrevious` and `PaginationNext` take `disabled` at the first page and the last. A disabled link
   drops its address and the router's link, so it goes nowhere and is not a stop for Tab, and keeps the link role with
   `aria-disabled="true"`, so a screen reader still hears it as unavailable: `<PaginationPrevious disabled={page === 1}
-  render={<Link to="/trades" search={{ page: page - 1 }} />} />`. Given `onClick` and neither `href` nor `render`, one
-  is a button, for pages the page holds rather than the address, which stays a stop for Tab while disabled and drops
-  its click. Both look disabled by their own classes; a list the API pages in a `DataTable` takes `serverPages` instead
+  render={<Link to="/trades" search={{ page: page - 1 }} />} />`. Given neither `href` nor `render`, one is a button,
+  for pages the page holds rather than the address, which stays a stop for Tab while disabled and drops its click, its
+  `onClick` given or not. Both look disabled by their own classes; a list the API pages in a `DataTable` takes `serverPages` instead
   (see "A list the API pages").
 - **Keys.** Tabs move focus with the arrow keys and open the focused tab on Enter or Space. Accordion triggers are
   buttons in the tab order, without arrow-key movement between them, as Base UI 1.9 follows the WAI-ARIA authoring
@@ -2633,7 +2633,9 @@ const [refused, setRefused] = useState<readonly EachResult<PositionRow, unknown>
   `2026-11-09T09:30:00`, `09:30:00`), a boolean as `TRUE` or `FALSE`, and a formula as its saved result. A cell holding
   an Excel error such as `#N/A`, or a formula Excel never calculated, refuses its row with the reason. The preview
   numbers rows as Excel does. The sheet is the one `sheet` names, ignoring case, or else the first visible sheet that
-  holds the schema's columns; when several do, as a workbook with a tab a month does, the preview has a Sheet select.
+  holds the schema's columns, and only it is read before the preview shows. When visible sheets follow it, as in a
+  workbook with a tab a month, the preview has a Sheet select of them, which reads a sheet when it is chosen, and says
+  why a sheet without the schema's columns cannot be imported and drops it from the select.
 - **Limits.** The drop zone states them: 5 MB and 10,000 rows unless `maxBytes` and `maxRows` say otherwise. A file
   over either, one that is neither CSV nor a workbook, or one that cannot be read is refused with the reason and what to
   do.

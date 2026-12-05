@@ -43,15 +43,18 @@ function announce(live: HTMLElement | null, text: string): void {
 }
 
 /** Focuses `region`, and watches it for the heading of a page that has not rendered it yet, which takes the focus
- * when it arrives if the user has left the focus where it was. Returns the watch. */
-function waitForHeading(region: HTMLElement): MutationObserver {
+ * when it arrives if the user has left the focus where it was. Returns the function that stops the watch, and its
+ * timer with it, so a page left before its heading arrives leaves nothing waiting. */
+function waitForHeading(region: HTMLElement): () => void {
   const doc = region.ownerDocument;
   focusOn(region);
+  let timer: ReturnType<typeof setTimeout> | undefined = undefined;
   const watcher = new MutationObserver(() => {
     const arrived = headingIn(region);
     if (arrived === null) {
       return;
     }
+    clearTimeout(timer);
     watcher.disconnect();
     if (doc.activeElement === region) {
       focusOn(arrived);
@@ -64,19 +67,23 @@ function waitForHeading(region: HTMLElement): MutationObserver {
     childList: true,
     subtree: true,
   });
-  setTimeout(() => {
+  timer = setTimeout(() => {
     watcher.disconnect();
   }, headingWait);
-  return watcher;
+  return (): void => {
+    clearTimeout(timer);
+    watcher.disconnect();
+  };
 }
 
 /** Takes the user to the page just shown in `region`: speaks its title, and moves the focus to its heading, or to the
- * region while the heading has not arrived. Returns the watch for a heading still to come, if there is one. */
+ * region while the heading has not arrived. Returns the function that stops the watch for a heading still to come, if
+ * there is one. */
 function arrive(
   region: HTMLElement,
   live: HTMLElement | null,
   title: string | undefined,
-): MutationObserver | null {
+): (() => void) | null {
   const doc = region.ownerDocument;
   const heading = headingIn(region);
   announce(live, heading?.textContent ?? title ?? doc.title);
@@ -109,9 +116,9 @@ function useRouteFocus(
     const region = main.current;
     const changed =
       region !== null && before !== undefined && pathname !== undefined && pathname !== before;
-    const watcher = changed ? arrive(region, live.current, latestTitle.current) : null;
+    const stopWatching = changed ? arrive(region, live.current, latestTitle.current) : null;
     return (): void => {
-      watcher?.disconnect();
+      stopWatching?.();
     };
   }, [pathname, main, live]);
 }

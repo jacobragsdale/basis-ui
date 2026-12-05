@@ -69,6 +69,42 @@ function browserStorage(): TokenStorage {
   }
 }
 
+/** `storage`, kept in memory where it throws, as local storage does when it is full or the browser refuses it: a token
+ * the endpoint answered then signs the user in for the page's life, rather than failing a sign-in that succeeded, and
+ * is not asked for again at every request. */
+function keptSafely(storage: TokenStorage): TokenStorage {
+  const memory = new Map<string, string>();
+  return {
+    getItem: (key) => {
+      const kept = memory.get(key);
+      if (kept !== undefined) {
+        return kept;
+      }
+      try {
+        return storage.getItem(key);
+      } catch {
+        return null;
+      }
+    },
+    removeItem: (key) => {
+      memory.delete(key);
+      try {
+        storage.removeItem(key);
+      } catch {
+        // Nothing the storage refused to hold is left to remove.
+      }
+    },
+    setItem: (key, value) => {
+      try {
+        storage.setItem(key, value);
+        memory.delete(key);
+      } catch {
+        memory.set(key, value);
+      }
+    },
+  };
+}
+
 /** The token the adapter holds, kept in storage: the stored one while it is fresh, otherwise one the endpoint answers,
  * asked once for however many callers wait. */
 function tokenKeeper(options: WindowsSignInOptions): {
@@ -87,7 +123,7 @@ function tokenKeeper(options: WindowsSignInOptions): {
   };
   const key = options.storageKey ?? defaultStorageKey;
   const renewBefore = (options.renewBefore ?? defaultRenewBefore) * millisecondsPerSecond;
-  const storage = options.storage ?? browserStorage();
+  const storage = keptSafely(options.storage ?? browserStorage());
   let asking: Promise<Held> | null = null;
   const again = async (): Promise<Held> => {
     asking ??= signInAt(endpoint)

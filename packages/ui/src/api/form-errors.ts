@@ -15,7 +15,7 @@ import { z } from "zod";
 
 import { isApiError } from "./fetch.ts";
 import { httpStatus } from "./http-status.ts";
-import { fieldErrors } from "./problem.ts";
+import { fieldErrors, fieldName } from "./problem.ts";
 
 /** What `onSubmitAsync` returns for a failure: a form error's text, or the errors of the fields a 422 names. */
 type SubmitErrors = string | { readonly fields: Record<string, readonly string[]> };
@@ -28,9 +28,16 @@ function namesOf(fields: FormFields): ReadonlySet<string> {
   return fields instanceof z.ZodObject ? new Set(Object.keys(fields.shape)) : new Set(fields);
 }
 
+/** The form's own field a field's name starts in: `legs` for `legs[0].price` or `legs.0`, the name itself for a field
+ * of the form's top level. */
+function topField(name: string): string {
+  return /^[^.[]*/u.exec(name)?.[0] ?? name;
+}
+
 /** A 422's errors by the field each names, or `undefined` when the form's fields cannot hold the failure: any failure
- * but a 422, a 422 that names no field, and one that names a field the form does not have. `fields` is the form's
- * schema, whose shape names its fields, or their names. */
+ * but a 422, a 422 that names no field, and one that names a field the form does not have. A field within one of the
+ * form's own, such as `legs[0].price` in a form with `legs`, is the form's. `fields` is the form's schema, whose shape
+ * names its fields, or their names. */
 function errorsOnFields(
   error: unknown,
   fields: FormFields,
@@ -40,7 +47,7 @@ function errorsOnFields(
   }
   const known = namesOf(fields);
   const named = [...fieldErrors(error.problem)];
-  return named.length > 0 && named.every(([name]) => known.has(name))
+  return named.length > 0 && named.every(([name]) => known.has(topField(name)))
     ? Object.fromEntries(named)
     : undefined;
 }
@@ -110,6 +117,23 @@ async function outcomeOf(
   }
 }
 
+/** What a value the schema refuses at submit leaves on the form, as a check only the whole value meets, such as a
+ * refinement across fields, can: each issue on the field its path names, or `message`, a form error, when an issue
+ * names none. Nothing is sent. */
+function issuesOnFields(issues: readonly z.core.$ZodIssue[], message: string): SubmitErrors {
+  if (issues.some((issue) => issue.path.length === 0)) {
+    return message;
+  }
+  const byField: Record<string, string[]> = {};
+  for (const issue of issues) {
+    const name = fieldName(
+      issue.path.map((segment) => (typeof segment === "symbol" ? String(segment) : segment)),
+    );
+    byField[name] = [...(byField[name] ?? []), issue.message];
+  }
+  return { fields: byField };
+}
+
 /** What `submitTo` says, besides the fields' errors. */
 interface SubmitToOptions {
   /** The form error for a failure the fields cannot hold, which the page shows with ErrorAlert: "It was not sent."
@@ -126,7 +150,8 @@ interface SubmitToOptions {
  * ErrorAlert an `action` while `isApiError(mutation.error, httpStatus.conflict)`. A field's error from the API goes
  * once the user changes that field, and every error from the API once the form is submitted again, so a refused form
  * is sent again whichever field changed, or none; the schema's own errors still stop a submit. The answer to it places
- * its own.
+ * its own. A value the schema refuses at submit, as a refinement across fields may, is sent nowhere: its issues land
+ * on the fields they name, or are the form's own error, `message`.
  *
  * @use For every form that sends to an API, as `validators: { onChange: schema, onSubmitAsync: submitTo(schema,
  * send) }`. For a failure placed by hand, use submitErrors.
@@ -140,7 +165,14 @@ function submitTo<TSchema extends z.ZodObject>(
   readonly formApi?: SubmittedForm | undefined;
 }) => Promise<SubmitErrors | undefined> {
   return async ({ value, formApi }) => {
-    const data = schema.parse(value);
+    const parsed = schema.safeParse(value);
+    if (!parsed.success) {
+      if (formApi !== undefined) {
+        clearOnNextSubmit(formApi);
+      }
+      return issuesOnFields(parsed.error.issues, message);
+    }
+    const { data } = parsed;
     const outcome = await outcomeOf(async () => send(data));
     return outcome.failed
       ? submitErrors(outcome.error, { fields: schema, form: formApi, message })
