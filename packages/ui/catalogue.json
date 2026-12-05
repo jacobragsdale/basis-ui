@@ -13648,6 +13648,31 @@
     },
     {
       "extends": [
+        "ComponentProps<\"a\">"
+      ],
+      "family": "text-link",
+      "module": "@basis/ui",
+      "name": "TextLink",
+      "props": [
+        {
+          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
+          "from": "@base-ui/react",
+          "name": "render",
+          "optional": true,
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
+        }
+      ],
+      "purpose": "A link in text, in the theme's look for one: an `<a>`, or the element `render` names, such as the router's Link.",
+      "use": "For a link within text or in a table's cell: to a page of the app as `<TextLink render={<Link to=\"/bonds/$security\" params={{ security }} />}>`, or elsewhere by `href`. For a link that looks like a button, use ButtonLink; for the app's navigation, the shell's sidebar.",
+      "with": [
+        "ButtonLink",
+        "Breadcrumb"
+      ],
+      "variants": {},
+      "example": "import { TextLink } from \"@basis/ui\";\nimport { Link } from \"@tanstack/react-router\";\n\n<TextLink render={<Link to=\"/bonds/$security\" params={{ security: \"US91282CRF04\" }} />}>\n  US91282CRF04\n</TextLink>;\n"
+    },
+    {
+      "extends": [
         "Omit<ComponentProps<\"input\">, \"value\" | \"defaultValue\" | \"onChange\" | \"type\" | \"children\" | \"size\">"
       ],
       "family": "amount-input",

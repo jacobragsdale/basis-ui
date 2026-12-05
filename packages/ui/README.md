@@ -1099,6 +1099,20 @@ import { ButtonLink } from "@basis/ui";
 </ButtonLink>;
 ```
 
+A link in text, such as a CUSIP in a table's cell, is a `TextLink`, in the theme's look for one: the primary colour,
+underlined, with the focus outline every control has. It takes the router's `Link` through `render` too, which keeps
+`to` and `params` typed. The router's `Link` renders a plain `<a>`, so the lint refuses a colour or a decoration on it,
+as `text-primary underline`, and its `ERROR` line names `TextLink` and `ButtonLink`; a class that only places it, as
+`mt-2`, passes.
+
+```tsx
+import { TextLink } from "@basis/ui";
+
+<TextLink render={<Link to="/bonds/$security" params={{ security: row.cusip }} />}>
+  {row.cusip}
+</TextLink>;
+```
+
 shadcn's Radix examples write `asChild` for this, which no component here takes: the lint's `basis/no-as-child` says to
 pass the element through `render` instead. Each component's props type is exported beside it, named for it, as
 `ButtonProps`, for a component that wraps one or passes its props on.
@@ -1761,7 +1775,7 @@ Declare each column's `value`, which it sorts, copies and exports by, and draw t
 text is not enough:
 
 ```tsx
-import { DataTable, Money, numberText } from "@basis/ui";
+import { DataTable, Money, numberText, TextLink } from "@basis/ui";
 import type { DataTableColumn } from "@basis/ui";
 
 // The text the price's cell shows, for the filter: `$99.97`, rounded by the formatter, as the cell is.
@@ -1772,7 +1786,11 @@ const columns: readonly DataTableColumn<Position>[] = [
     id: "cusip",
     header: "CUSIP",
     value: (row) => row.cusip,
-    cell: (row) => <Link to={`/bonds/${row.cusip}`}>{row.cusip}</Link>,
+    cell: (row) => (
+      <TextLink render={<Link to="/bonds/$cusip" params={{ cusip: row.cusip }} />}>
+        {row.cusip}
+      </TextLink>
+    ),
   },
   { id: "par", header: "Par", variant: "numeric", value: (row) => row.par },
   {

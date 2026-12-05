@@ -2,7 +2,12 @@
  * component's or let a class pass that Tailwind can generate (docs/design.md, The toolchain, at its strictest): a
  * `dark:` variant, `!important`, a selector that styles other elements, a filter, black or white, a letter spacing,
  * and a class built at run time. Each message is one line that starts with `ERROR` and ends with its fix.
- * lint-plugin.ts registers it. */
+ * lint-plugin.ts registers it.
+ *
+ * The router's `Link` renders a plain `<a>`, so its classes are this rule's too, where a token's colour passes. An
+ * agent gave it `text-primary underline` for a link in a table's cell, a look of its own that no other link has; on
+ * it the rule also refuses a text or background colour and a text decoration, and names TextLink and ButtonLink,
+ * which take the router's link as `render` and give it the theme's look. */
 
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
@@ -79,12 +84,38 @@ const classRules: readonly {
   },
 ];
 
-/** What is wrong with one class on a plain element, as its one line, or `undefined` for a class the theme allows. */
-function classProblem(token: string): string | undefined {
+/** One class, read into its variants and its utility. */
+function partsOfClass(token: string): ClassParts {
   const parts = partsOf(token);
   const utility = parts.at(-1) ?? "";
-  const read = { bare: utility.replace(/^!/u, ""), utility, variants: parts.slice(0, -1) };
+  return { bare: utility.replace(/^!/u, ""), utility, variants: parts.slice(0, -1) };
+}
+
+/** What is wrong with one class on a plain element, as its one line, or `undefined` for a class the theme allows. */
+function classProblem(token: string): string | undefined {
+  const read = partsOfClass(token);
   return classRules.find(({ breaks }) => breaks(read))?.message(token);
+}
+
+/** A `text-` class that sets no colour: a size, an alignment, a wrap or an overflow. */
+const textNotColour =
+  /^text-(?:xs|sm|base|lg|\d?xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)$/u;
+/** A class that decorates text: an underline, an overline or a strike, its colour, style, thickness or offset. */
+const decoration =
+  /^(?:underline|overline|line-through|no-underline|decoration-.+|underline-offset-.+)$/u;
+
+/** The router's module, whose `Link` renders a plain `<a>`. */
+const router = "@tanstack/react-router";
+
+/** What is wrong with one class on the router's `Link`, as its one line: a colour or a decoration of its own, which
+ * TextLink or ButtonLink gives instead; or what is wrong with it on any plain element. */
+function linkProblem(token: string): string | undefined {
+  const { bare } = partsOfClass(token);
+  const colour = (bare.startsWith("text-") && !textNotColour.test(bare)) || bare.startsWith("bg-");
+  if (colour || decoration.test(bare)) {
+    return `ERROR "${token}" gives the router's Link a look of its own, where every link takes the theme's: write a link in text or a table's cell as <TextLink render={<Link to="..." />}>, and one that looks like a button as <ButtonLink render={<Link to="..." />}>, both from @basis/ui, and give Link no classes of colour or decoration, as vp run docs TextLink shows.`;
+  }
+  return classProblem(token);
 }
 
 const hexOrPalette =
@@ -126,6 +157,29 @@ function rootName(name: ESTree.JSXElementName): ESTree.JSXIdentifier {
   return name.type === "JSXNamespacedName" ? name.name : name;
 }
 
+/** The name an import gives the module's export: `Link` of `import { Link as RouterLink }`. */
+function importedName(node: ESTree.Node): string {
+  if (node.type !== "ImportSpecifier") {
+    return "";
+  }
+  const { imported } = node;
+  return imported.type === "Identifier" ? imported.name : imported.value;
+}
+
+/** Whether `element` is the router's `Link`, imported from @tanstack/react-router under any name. */
+function isRouterLink(sourceCode: SourceCode, element: ESTree.JSXOpeningElement): boolean {
+  if (element.name.type !== "JSXIdentifier") {
+    return false;
+  }
+  const [definition] = variableAt(sourceCode, element.name, element.name.name)?.defs ?? [];
+  return (
+    definition?.type === "ImportBinding" &&
+    definition.parent?.type === "ImportDeclaration" &&
+    definition.parent.source.value === router &&
+    importedName(definition.node) === "Link"
+  );
+}
+
 /** Whether `element` is one of @basis/ui's or @basis/parallax's components, whose classes @shadcn/lint's rules read
  * against what each component lets an app change. A plain element, as `div`, and the app's own components, which
  * pass their classes on to one, are this rule's. */
@@ -163,15 +217,19 @@ function classValueOf(
   });
 }
 
-/** What reading reports, each problem once at the node it is written at, however many elements use it. */
-function readerFor(report: (node: ESTree.Node, message: string) => void): ClassReader {
+/** What reading reports, each problem once at the node it is written at, however many elements use it; a class's
+ * problem is `problemOf`'s, as `classProblem` for a plain element and `linkProblem` for the router's Link. */
+function readerFor(
+  report: (node: ESTree.Node, message: string) => void,
+  problemOf: (token: string) => string | undefined = classProblem,
+): ClassReader {
   return {
     built: (at) => {
       report(at, builtAtRunTime);
     },
     found: (at, value, hidden) => {
       for (const token of value.split(/\s+/u).filter((part) => part !== "")) {
-        const message = classProblem(token) ?? (hidden ? hiddenProblem(token) : undefined);
+        const message = problemOf(token) ?? (hidden ? hiddenProblem(token) : undefined);
         if (message !== undefined) {
           report(at, message);
         }
@@ -190,13 +248,15 @@ const themeClasses = defineRule({
     const returns = new Map<ESTree.Node, ESTree.Node[]>();
     const attributes: (ESTree.JSXAttribute | ESTree.JSXSpreadAttribute)[] = [];
     const reported = new Set<string>();
-    const reader = readerFor((node, message) => {
+    const report = (node: ESTree.Node, message: string): void => {
       const key = `${String(node.start)}:${message}`;
       if (!reported.has(key)) {
         reported.add(key);
         context.report({ message, node });
       }
-    });
+    };
+    const reader = readerFor(report);
+    const linkReader = readerFor(report, linkProblem);
     return {
       JSXAttribute(node): void {
         attributes.push(node);
@@ -207,11 +267,13 @@ const themeClasses = defineRule({
       // A helper may be declared below the element that calls it, so the classes are read once its returns are known.
       "Program:exit"(): void {
         const reading: Reading = { hidden: false, reader, returns, seen: new Map(), sourceCode };
+        const linkReading: Reading = { ...reading, reader: linkReader, seen: new Map() };
         for (const node of attributes) {
           const { parent } = node;
           if (parent.type === "JSXOpeningElement" && !isFrameworkComponent(sourceCode, parent)) {
+            const read = isRouterLink(sourceCode, parent) ? linkReading : reading;
             for (const value of classValueOf(sourceCode, node)) {
-              readClasses(reading, value);
+              readClasses(read, value);
             }
           }
         }
@@ -230,4 +292,4 @@ const themeClasses = defineRule({
   },
 });
 
-export { classProblem, themeClasses };
+export { classProblem, linkProblem, themeClasses };

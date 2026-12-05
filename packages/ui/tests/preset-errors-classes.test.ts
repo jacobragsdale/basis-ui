@@ -106,13 +106,37 @@ function Page({ kind }: { readonly kind: "bad" | "good" }): ReactElement {
 export { Page };
 `;
 
+const links = `import { TextLink, cn } from "@basis/ui";
+import { Link, Link as RouterLink } from "@tanstack/react-router";
+import type { ReactElement } from "react";
+
+const linkLook = "text-primary underline underline-offset-4";
+
+function Links({ wide }: { readonly wide: boolean }): ReactElement {
+  return (
+    <p className="text-sm">
+      <TextLink render={<Link to="/bonds" />}>Bonds</TextLink>
+      <Link to="/trades" className="mt-2 text-sm font-medium">Trades</Link>
+      <Link to="/bonds" className="text-primary underline underline-offset-4 hover:no-underline">Bonds</Link>
+      <RouterLink to="/trades" className={cn("p-2", wide && "bg-primary text-primary-foreground")} />
+      <Link to="/positions" className={linkLook} />
+      <Link to="/curves" className="decoration-2 tracking-tight" />
+    </p>
+  );
+}
+
+export { Links };
+`;
+
 rmSync(probeFolder, { force: true, recursive: true });
 mkdirSync(probeFolder, { recursive: true });
 writeFileSync(new URL("ordinary.tsx", probeFolder), ordinary);
 writeFileSync(new URL("evasions.tsx", probeFolder), evasions);
+writeFileSync(new URL("links.tsx", probeFolder), links);
 writeFileSync(new URL("stripe.ts", probeFolder), 'export const stripe = "p-2";\n');
 const ordinaryFound = lintDiagnostics(".lint-probe-classes/ordinary.tsx");
 const found = lintDiagnostics(".lint-probe-classes/evasions.tsx");
+const linksFound = lintDiagnostics(".lint-probe-classes/links.tsx");
 
 afterAll(() => {
   rmSync(probeFolder, { force: true, recursive: true });
@@ -185,5 +209,41 @@ describe("basis/theme-classes on a class written away from its element", () => {
   test("refuses classes from another module or a function's result, naming where to write them", () => {
     expect(at(rule, "className={stripe}")).toStrictEqual([cannotRead]);
     expect(at(rule, "const fromHook")).toStrictEqual([cannotRead]);
+  });
+});
+
+const ownLook = (token: string): string =>
+  `ERROR "${token}" gives the router's Link a look of its own, where every link takes the theme's: write a link in text or a table's cell as <TextLink render={<Link to="..." />}>, and one that looks like a button as <ButtonLink render={<Link to="..." />}>, both from @basis/ui, and give Link no classes of colour or decoration, as vp run docs TextLink shows.`;
+
+describe("basis/theme-classes on the router's Link", () => {
+  const atLink = findingsIn(linksFound, links);
+  test("passes TextLink rendering the router's Link, and a Link given classes that only place it", () => {
+    expect(atLink(rule, "<TextLink render=")).toStrictEqual([]);
+    expect(atLink(rule, 'to="/trades" className="mt-2')).toStrictEqual([]);
+  });
+
+  test("refuses a colour or a decoration of its own, naming TextLink, wherever the classes are written", () => {
+    expect(atLink(rule, 'to="/bonds" className="text-primary')).toStrictEqual([
+      ownLook("text-primary"),
+      ownLook("underline"),
+      ownLook("underline-offset-4"),
+      ownLook("hover:no-underline"),
+    ]);
+    expect(atLink(rule, "<RouterLink")).toStrictEqual([
+      ownLook("bg-primary"),
+      ownLook("text-primary-foreground"),
+    ]);
+    expect(atLink(rule, "const linkLook")).toStrictEqual([
+      ownLook("text-primary"),
+      ownLook("underline"),
+      ownLook("underline-offset-4"),
+    ]);
+  });
+
+  test("still refuses what it refuses on any plain element, after the link's own look", () => {
+    expect(atLink(rule, 'to="/curves"')).toStrictEqual([
+      ownLook("decoration-2"),
+      spacing("tracking-tight"),
+    ]);
   });
 });

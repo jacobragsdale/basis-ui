@@ -368,6 +368,7 @@ export {
   TypographyMuted,
   TypographyP,
 } from "./components/typography.ts";
+export { TextLink } from "./components/text-link.ts";
 
 // Numbers and dates: the firm's own components, which show and take values by parallax's rules.
 export { AmountInput } from "./components/amount-input.tsx";
@@ -1130,6 +1131,7 @@ export type {
   TableRowProps,
   TabsListProps,
   TextareaProps,
+  TextLinkProps,
   ToastProps,
   ToastActionProps,
   ToastCloseProps,

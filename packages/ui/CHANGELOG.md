@@ -43,6 +43,16 @@ anything of an app.
   What to do: where a column drew `cell: (row) => <Formatted value={row.change} format={...} signed />`, or wrote
   its sign itself, write `signed: true` on the column and drop the `cell` and its `text`.
 
+- `TextLink` gives a link in text, such as a CUSIP in a table's cell, the theme's look for one: the primary colour,
+  underlined, with the focus outline every control has. It takes the router's `Link` through `render`, as
+  `<TextLink render={<Link to="/bonds/$security" params={{ security }} />}>`, as `ButtonLink` does. `basis/theme-classes`
+  now reads the router's `Link`, which renders a plain `<a>`, and refuses a text or background colour and a text
+  decoration on it, such as `text-primary underline`, with an `ERROR` line that names `TextLink` and `ButtonLink`; a
+  class that only places it still passes.
+  What to do: `vp check` may fail on a `Link` from `@tanstack/react-router` given colour or decoration classes. Write
+  it as `<TextLink render={<Link to="..." />}>`, or as a `ButtonLink` where it looks like a button, with the classes
+  that place it, if any, on `TextLink`.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for
