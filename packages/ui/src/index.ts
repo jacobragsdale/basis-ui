@@ -344,7 +344,6 @@ export {
 } from "./components/toast.tsx";
 export { createToastManager, toast, useToastManager } from "./components/toast-manager.ts";
 export {
-  TypographyDisplay,
   TypographyEyebrow,
   TypographyH1,
   TypographyH2,
@@ -389,7 +388,6 @@ export { AppSidebar, type AppSidebarProps } from "./components/app-sidebar.tsx";
 export { CommandPalette, type PaletteCommand } from "./components/command-palette.tsx";
 export { EnvironmentBanner } from "./components/environment-banner.tsx";
 export { Page, type PageProps } from "./components/page.tsx";
-export type { PhoneTab } from "./components/phone-tabs.ts";
 export { RouteBreadcrumbs } from "./components/route-breadcrumbs.tsx";
 export { useRouteEntries, type RouteEntry } from "./components/route-entries.ts";
 export { ShortcutProvider, ShortcutScope } from "./components/shortcuts.tsx";
@@ -725,24 +723,6 @@ export {
   type StatComparison,
 } from "./components/stat-card.tsx";
 export type { SparkValue } from "./components/sparkline-geometry.ts";
-
-// Pictures: for picture-led apps, an image that holds its place, a card, a wall and a full-window viewer of pictures,
-// and a colour shown as itself.
-export { Lightbox, type LightboxPicture, type LightboxProps } from "./components/lightbox.tsx";
-export { Picture, type FocalPosition, type PictureProps } from "./components/picture.tsx";
-export {
-  PictureCard,
-  type PictureCardPicture,
-  type PictureCardProps,
-} from "./components/picture-card.tsx";
-export {
-  PictureWall,
-  type PictureWallItem,
-  type PictureWallProps,
-  type PictureWallSize,
-} from "./components/picture-wall.tsx";
-export { Swatch, type SwatchProps } from "./components/swatch.ts";
-export { useSwipe, type SwipeMoves, type SwipeOptions } from "./components/use-swipe.ts";
 
 // Workbench: the firm's own parts for a dense page of records, its sections' headings, a strip of figures, a list
 // beside its selected record, a status as a dot, a value copied, and what happened to a record.
@@ -1122,7 +1102,6 @@ export type {
   TooltipContentProps,
   TooltipProviderProps,
   TooltipTriggerProps,
-  TypographyDisplayProps,
   TypographyEyebrowProps,
   TypographyH1Props,
   TypographyH2Props,

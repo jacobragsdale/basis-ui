@@ -146,9 +146,8 @@ type TableRowName = "condensed" | "default" | "relaxed";
 /** The control sizes: `xs` and `sm` set their text at `text-xs`, `md` and `lg` at `text-sm`. */
 type ControlSizeName = "xs" | "sm" | "md" | "lg";
 
-/** The type scale's steps, which the components and parallax's canvases read as `text-*` and `--text-*`. The steps
- * above `2xl` are the display sizes, for a hero title and a page that opens with its subject's name. */
-type TypeStep = "2xs" | "xs" | "sm" | "base" | "lg" | "xl" | "2xl" | "3xl" | "4xl" | "5xl" | "6xl";
+/** The type scale's steps, which the components and parallax's canvases read as `text-*` and `--text-*`. */
+type TypeStep = "2xs" | "xs" | "sm" | "base" | "lg" | "xl" | "2xl";
 
 /** A step of the type scale: its font size, its line height and its tracking, as CSS. Tracking tightens as the size
  * grows, as the face's own metrics ask: a theme on Inter takes Inter's. */
@@ -179,9 +178,9 @@ interface ThemeInputs {
   readonly signed: { readonly gain: Shade; readonly loss: Shade };
   /** The chart palettes. */
   readonly charts: Charts;
-  /** Font stacks: text, code, the face with tabular figures that a canvas draws numbers in, and the face headings and
-   * display titles take, `font-display`, which a theme sets to its sans unless its headings have a face of their own.
-   * `headingWeight` is the weight headings take, `font-(--font-weight-heading)`, as a CSS font weight. */
+  /** Font stacks: text, code, the face with tabular figures that a canvas draws numbers in, and the face headings take,
+   * `font-display`, which a theme sets to its sans unless its headings have a face of their own. `headingWeight` is
+   * the weight headings take, `font-(--font-weight-heading)`, as a CSS font weight. */
   readonly fonts: {
     readonly sans: string;
     readonly mono: string;

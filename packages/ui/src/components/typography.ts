@@ -8,10 +8,10 @@
  * rhythm (`mt-6` between paragraphs), because a dashboard spaces its parts with a parent's `gap`; an app places them
  * with `className`, as it places any component.
  *
- * Headings take the theme's display face, `font-display`, at its heading weight, `font-(--font-weight-heading)`, written so because `cn` would read a
- * `font-heading` as a second face and drop the first: the sans in most
- * themes, a face of its own in a theme whose headings have one. `TypographyDisplay` is a title above the scale's
- * headings, for a page that opens with its subject, and `TypographyEyebrow` the small label over a title. */
+ * Headings take the theme's heading face, `font-display`, at its heading weight, `font-(--font-weight-heading)`,
+ * written so because `cn` would read a `font-heading` as a second face and drop the first. Every shipped theme sets
+ * them to its sans at 600; they are inputs so that a theme, such as the firm's brand, can give headings a face and a
+ * weight of their own. `TypographyEyebrow` is the small label over a title. */
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
@@ -122,29 +122,6 @@ function TypographyH4({
   });
 }
 
-/** A display title, larger than any heading, in an `<h1>`: the name a page opens with, over its picture or its
- * story, from `text-4xl` on a phone to `text-6xl` on a wide screen. A page has one, in place of TypographyH1. */
-function TypographyDisplay({
-  className,
-  render,
-  ...props
-}: useRender.ComponentProps<"h1">): ReactElement {
-  return useRender({
-    defaultTagName: "h1",
-    props: mergeProps<"h1">(
-      {
-        className: cn(
-          "scroll-m-20 font-display text-4xl font-(--font-weight-heading) tracking-tight text-balance md:text-5xl xl:text-6xl",
-          className,
-        ),
-      },
-      props,
-    ),
-    render,
-    state: { slot: "typography-display" },
-  });
-}
-
 /** A short label over a title, such as its section, its dates or its kind, in small capitals' manner: small, spaced
  * and muted, in a `<p>`. */
 function TypographyEyebrow({
@@ -246,7 +223,6 @@ function TypographyList({
 }
 
 export {
-  TypographyDisplay,
   TypographyEyebrow,
   TypographyH1,
   TypographyH2,

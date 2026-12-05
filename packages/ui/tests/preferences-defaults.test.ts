@@ -30,7 +30,7 @@ describe("an app's declared defaults", () => {
   /* An app's declared defaults, `data-default-preferences` on the root, with and without a cookie: the cookie's
    * parts win where it holds them, the declared ones fill the rest, and the library's anything neither names. */
   const declared = [
-    "dark.comfortable.full.gallery",
+    "dark.comfortable.full.desk",
     "dark",
     "light.comfortable",
     "sepia.huge",
@@ -59,11 +59,11 @@ describe("an app's declared defaults", () => {
   );
 
   test("a first visit starts in them, a part left out being the library's", () => {
-    expect(declaredDefaults("dark.comfortable.full.gallery")).toStrictEqual({
+    expect(declaredDefaults("dark.comfortable.full.desk")).toStrictEqual({
       density: "comfortable",
       mode: "dark",
       motion: "full",
-      theme: "gallery",
+      theme: "desk",
     });
     expect(declaredDefaults("dark")).toStrictEqual({ ...defaultPreferences, mode: "dark" });
     expect(declaredDefaults(null)).toStrictEqual(defaultPreferences);

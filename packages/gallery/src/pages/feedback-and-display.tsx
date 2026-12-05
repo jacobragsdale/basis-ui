@@ -8,7 +8,6 @@ import { AvatarSection } from "./feedback-and-display/avatar.tsx";
 import { BadgeSection } from "./feedback-and-display/badge.tsx";
 import { EmptySection } from "./feedback-and-display/empty.tsx";
 import { KbdSection } from "./feedback-and-display/kbd.tsx";
-import { PicturesSection } from "./feedback-and-display/pictures.tsx";
 import { ProgressSection } from "./feedback-and-display/progress.tsx";
 import { SkeletonSection } from "./feedback-and-display/skeleton.tsx";
 import { SpinnerSection } from "./feedback-and-display/spinner.tsx";
@@ -30,7 +29,6 @@ function FeedbackAndDisplay(): ReactElement {
       <EmptySection />
       <TableSection />
       <TypographySection />
-      <PicturesSection />
     </>
   );
 }

@@ -9,19 +9,6 @@ anything of an app.
 
 ## Unreleased
 
-- A phone's layout, for an app people open on their phones. `AppShell` takes `phoneTabs`, three to five
-  `{ to, label, icon, holds? }`, and below 768 pixels they take the sidebar's place as a tab bar across the foot of the
-  screen, a back bar takes the header's on every other page, and the document scrolls rather than the shell's column,
-  so the browser's bars shrink as the page scrolls. `Lightbox` takes swipes on a touch screen, across the picture to
-  step and down to close, and leaves out its edge buttons there; `useSwipe` takes the same swipes on an element of the
-  app's own. The shell and a `Page` set `--gutter` and `--sticky-top` for a picture that runs edge to edge and a part
-  that sticks under the back bar, and `pt-safe`, `pb-safe`, `pb-safe-1`, `pb-safe-4` and `top-safe-3` keep a fixed
-  part clear of the notch and the home indicator. A touch screen's taps light nothing grey, and a picture that is a
-  link or a button dims while pressed. A `PictureCard`'s caption is a little tighter below 768 pixels, and a
-  `DrawerFooter` keeps clear of the home indicator. An app without `phoneTabs` keeps its layout.
-  What to do: an app that people open on their phones gives `AppShell` its `phoneTabs`, and its `index.html`'s
-  viewport `viewport-fit=cover`; README's "On a phone" says the rest.
-
 - The default theme's look is refreshed. Its grey is calmer, a faint cool tint rather than a slate, and its light page
   sits a clear step below the white cards on it. The brand is an ink blue, less saturated than before. The sidebar
   recedes: the page's grey in light mode, below the cards in dark. Both shadows are layered, tinted with the neutral in
@@ -74,40 +61,22 @@ anything of an app.
   a thin stripe across the top, with a badge naming it beside the app's name, and keeps the labelled bar for
   production; `EnvironmentBanner` takes `variant="stripe"` and `variant="badge"`, and `AppSidebar` an `environment`.
 
-- Twelve icons join the set, for picture-led apps: `HeartIcon` and `HeartFilledIcon`, lucide's heart outlined and
-  filled, for a favourite that is not and is chosen; `ThumbsDownIcon`, `Undo2Icon`, `ShuffleIcon`, `DicesIcon`,
-  `SparklesIcon` (and its older name `StarsIcon`), `ImageIcon`, `ImagesIcon`, `ExpandIcon`, `CompassIcon` and
-  `LandmarkIcon`.
-
-- Pictures, for apps whose content is images. `Picture` holds its box from the picture's width and height before it
-  arrives, over a placeholder colour, shows a `lowSrc` until the full picture fades in, and fills a box by `fit`,
-  `cover` about a focal `position` or `contain`. `enlarge={false}` keeps a picture to its real size, centred on its colour, so a small
-  file is never stretched into a blur; PictureWall's items and Lightbox's picture take it too. `PictureCard` is a picture edge to edge with its title, meta and a
-  line under it or over its foot, one link through `render`. `PictureWall` lays pictures in justified rows at their
-  true proportions, draws only the rows near the screen, opens each through `renderItem` or `onOpen`, and takes a
-  `renderCaption` shown on hover and focus and a `renderAction` in each picture's corner. `Lightbox` is a full-window
-  viewer on the page's background with a side panel for the caller's content, a sheet under the picture on a phone,
-  previous and next over the picture's edges and on the arrow keys, and Escape to close. `Swatch` shows a colour as
-  itself. Button and Toggle take `variant="overlay"`, for a control that sits on a picture.
+- Twelve icons join the set: `HeartIcon` and `HeartFilledIcon`, lucide's heart outlined and filled, for a favourite
+  that is not and is chosen; `ThumbsDownIcon`, `Undo2Icon`, `ShuffleIcon`, `DicesIcon`, `SparklesIcon` (and its older
+  name `StarsIcon`), `ImageIcon`, `ImagesIcon`, `ExpandIcon`, `CompassIcon` and `LandmarkIcon`.
 
 - An app declares the preferences a first visit starts in on its `index.html`'s root element, in the cookie's form:
-  `<html lang="en" data-default-preferences="dark.comfortable.full.gallery">`. The head script applies them before the
+  `<html lang="en" data-default-preferences="dark.comfortable.full.desk">`. The head script applies them before the
   first paint, and `readPreferences`, the user menu and `followPreferences` read them wherever no choice is stored, so
   the page never flashes the library's defaults; the user's own choice still wins. `declaredDefaults`,
   `appDefaults` and `defaultPreferencesAttribute` are exported, and `parsePreferences` takes the defaults to fall back
   on. What to do: nothing, unless the app wrote preferences from its own code on a first visit, which it can now
   declare instead.
 
-- A fourth theme, `gallery`, for apps whose content is pictures: dark-first on a neutral near-black, a warm paper white
-  in light mode, low-chroma chrome, 16-pixel body text and controls a step taller, and headings in Source Serif 4, a
-  serif bundled with `@basis/ui` and downloaded only by a page that draws in it. The user menu offers it, and `vp run
-  shot --theme gallery` pictures a page in it.
-
-- Headings, and `Page`'s title, take the theme's display face and heading weight, `font-display` and `font-(--font-weight-heading)`, which every theme
-  shipped so far sets to its sans at 600, so nothing looks different. The type scale gains display sizes above
-  `text-2xl`: `text-3xl` to `text-6xl`. `TypographyDisplay` is a title larger than any heading, in an `<h1>`, for a page
-  that opens with its subject's name, and `TypographyEyebrow` the small, spaced label over a title. A theme's inputs
-  take `fonts.display` and `fonts.headingWeight`, and `type` its four display steps.
+- Headings, and `Page`'s and `SectionHeader`'s titles, take the theme's heading face and weight, `font-display` and
+  `font-(--font-weight-heading)`, which every shipped theme sets to its sans at 600, so nothing looks different; a
+  theme's inputs take them as `fonts.display` and `fonts.headingWeight`. `TypographyEyebrow` is the small, spaced
+  label over a title, in a `<p>`, as `Page`'s `eyebrow` sets it.
 
 - `AppShell` takes `badges`, what each page's sidebar item shows at its end by the page's path, such as a count of
   what needs doing there, and `sidebarSections`, what the sidebar holds below the pages, such as saved views.

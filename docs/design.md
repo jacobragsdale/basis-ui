@@ -18,6 +18,16 @@ same desktops, on Windows and in WSL, with no admin rights assumed and no Docker
 from the basis API it calls, and both deploy to the same AKS cluster. A custom sign-in system protects the UIs and
 issues JWTs. The repos have no CI yet.
 
+basis-ui is for the firm's desktop apps and nothing else, by the maintainer's decision of 2026-12-04. The firm trades
+fixed income, with other asset classes possible later, and its users sit at those Citrix desktops, in Chrome and Edge.
+No phone, touch screen, Safari or WebKit is supported, tested or reviewed for: every component, test and page of docs
+costs each app's agent its reading and each change its review, so the library holds only what a desk's app uses. The
+decision reverses those of 2026-11-28, that basis-ui serve picture-led apps as well, and of 2026-11-29, that an app
+open on phones take a phone's layout: step 9.1 removed the picture components, the phone's layout, the swipes, and
+the `gallery` theme with its serif. The commit before it is tagged `pre-work-scope`, and an app outside the firm that
+used them stays on the packages packed from that commit. Board and the Workbench components stay, since they came from
+work-bound tools and a dense operations page uses them.
+
 ## The idea
 
 basis-ui follows basis's rule: every rule is a check, and every check's failure says how to fix it. It differs in one
@@ -356,21 +366,10 @@ The firm's own components cover what shadcn does not:
   layout or a table's with its filter bar's values, over a store in the browser's storage or over the app's API, each
   reading a view back through the page's own parse so that an old view the page no longer takes is dropped (step
   6.6.3, 2026-11-11). Master and detail are `MasterDetail`, a list beside the selected record on a Resizable handle,
-  its selection in the address so that it is a link and Back steps through it (step 8.3, 2026-11-28); not yet: a
-  phone's layout, one pane at a time. The environment banner is a labelled bar in production, where loudness protects
+  its selection in the address so that it is a link and Back steps through it (step 8.3, 2026-11-28). The environment banner is a labelled bar in production, where loudness protects
   users, and a thin stripe with a badge beside the app's name in development and QA, where a full bar was the most
   saturated thing on every page (step 8.2). A page's header takes an eyebrow, meta beside its title and tabs flush to
   its rule; a section within it is a `SectionHeader`.
-- **A phone's layout.** The firm's apps are desktop apps, but an app that people open on their phones, as a
-  picture-led one is, gives `AppShell` its `phoneTabs`, by the maintainer's decision of 2026-11-29 (step 8.5): below
-  the `md` breakpoint a tab bar of three to five pages takes the sidebar's place, a back bar the header's, and the
-  document scrolls rather than the shell's column, so the browser's bars shrink as the page scrolls and a tap on the
-  status bar goes to the top, as research into the iPhone's apps and Safari found people expect; a hamburger menu
-  hides the navigation, and a column that scrolls inside a fixed shell keeps Safari's bars at their full height. The
-  bars keep clear of the notch and the home indicator through `env(safe-area-inset-*)`, in named utilities, since an
-  app writes no value off the theme. `Lightbox` and `useSwipe` take a phone's swipes, each also a control for a mouse
-  and the keys. An app without `phoneTabs` keeps the desktop's layout on every screen, so no existing app changes. Not
-  yet: MasterDetail's phone layout, and Safari's own check, which needs a Temporal polyfill the app loads.
 - **States.** One component shows a query's loading skeleton, its empty state, its error, read from problem details, and
   its staleness, as the time its data was current.
 - **Small charts.** `Sparkline` and an in-cell bar, drawn as SVG, for KPI cards and table cells, which are too small to
@@ -394,32 +393,6 @@ beside the spec. The maintainer approved `axe-core` for it on 2026-11-09. A rend
 page and alone, in Chromium and in a Node DOM, in both modes and densities, with no console error. `vp run shot` runs
 the same check on an app's pages, with Base UI's exceptions that hold in every app, each by its rule and a selector.
 
-## Pictures as well as data
-
-basis-ui began for the firm's data-led apps, whose content is numbers in grids and forms. The maintainer decided on
-2026-11-28 that it serves picture-led apps as well, apps whose content is images: a collection, a catalogue of
-products, a set of photographs or scans to browse. Such an app was built on the components as they stood and its
-lacks were listed; each is now the library's, so the next picture-led app starts with them and keeps every rule the
-data-led apps keep: no app CSS, looks from variants, the theme's tokens drawn whole.
-
-- **Type that can lead a page.** Headings read the theme's display face and heading weight (`font-display`,
-  `font-(--font-weight-heading)`), which a theme sets; the themes before this set them to their sans at 600, so nothing of theirs
-  changes. The type scale runs past `text-2xl` to display sizes, `TypographyDisplay` sets a page's opening title in
-  them, and `TypographyEyebrow` the small label over a title.
-- **Pictures as components.** `Picture` holds its box from the picture's size before it arrives, over its own
-  colour, and fades the full image in over a low-resolution one; `PictureCard` is a picture edge to edge with its
-  caption, since Card's padding would frame it; `PictureWall` lays pictures in justified rows at their true
-  proportions and draws only the rows near the screen, so a wall of thousands scrolls lightly; `Lightbox` shows one
-  picture as large as the window allows on the page's own background, with the caller's story beside it; `Swatch`
-  shows a colour as itself, the one place a component sets a colour from data. A control over a picture takes
-  `variant="overlay"`, on the veil's colour, so it reads on any picture without a filter.
-- **An app's own first impression.** An app declares the mode, density and theme a first visit starts in, on its
-  `index.html`'s root, `data-default-preferences`, which the head script applies before the first paint: a gallery
-  of pictures can open dark and roomy without a flash of the library's light, compact default. The declaration is in
-  the HTML, not a prop, because only the HTML is read before the page draws; the user's choice, once made, wins.
-- **A theme for pictures.** `gallery`, as [The theme](#the-theme) describes, with Source Serif 4 vendored beside the
-  stylesheet under its own licence, its Latin and Latin Extended files loaded only by a page that draws in it.
-
 ## The theme
 
 The library defines the themes, each in a light mode and a dark mode, and the user picks one as they pick a mode and a
@@ -429,7 +402,7 @@ theme and a user who needs it one of high contrast, while every app still looks 
 library's and not an app's. The default theme gets a look of its own, decided the same day, since the components read as
 shadcn's defaults: status colours with their own lightness, a neutral whose tint shows, elevation that reads, a dark
 primary that is not pastel, and a considered look for numbers. The firm's brand is ported onto the generator's inputs
-later, when the maintainer has its guidelines, and its values stay out of this public repo. Four themes ship (step
+later, when the maintainer has its guidelines, and its values stay out of this public repo. Three themes ship (step
 6.5.7, 2026-11-11). The default is a grey with a faint cool tint, its light page a clear step below white cards that
 an edge and a layered shadow lift, its sidebar on the page's grey so the content comes first, its brand an ink blue
 that in dark mode is vivid with dark text on it, and its amber the colour of amber where a banner fills with it. The
@@ -438,12 +411,8 @@ Vercel's Geist, Radix's and Carbon's among them: calmer greys than Tailwind's sl
 stock royal blue, a firmer type hierarchy, tracking by size, shadows in layers, and corners that nest. `desk` is dense and dark-first, for desks that live in the grid: a
 graphite near-black page, a teal brand, type a step smaller, tighter corners and shorter controls, and a dim grey
 light mode. `high-contrast` sets text near black on white and near white on black, edges and outlines dark enough to
-tell each surface by its line, and a wider focus ring set off its control. `gallery`, added on 2026-11-28 for picture-led apps, is
-dark-first on a near-black with the faintest warm bias, so it tints no picture on it, with a calm warm paper white for
-its light mode, a warm grey brand and quiet status hues, so no accent competes with the pictures, 16-pixel body text,
-and headings in Source Serif 4, whose optical sizes keep it refined at a 72-pixel title and sturdy at a 20-pixel
-heading; the theme's file says why it beat the other open serifs weighed. The choices of look await the maintainer's
-review.
+tell each surface by its line, and a wider focus ring set off its control. A fourth, `gallery`, for picture-led apps,
+left with them in step 9.1. The choices of look await the maintainer's review.
 
 A theme is one file of values and no code: `packages/ui/src/theme/themes/NAME.ts` exports a typed `ThemeInputs`
 through `defineTheme`, which checks what the type cannot, and the generator, pure functions of those inputs, writes
@@ -451,7 +420,7 @@ every shipped theme into the one stylesheet, `theme.css`, whose committed copy a
 produce. The inputs are each hue's angle, chroma and curve (each step's lightness in both modes and its share of the
 chroma, so a bright hue need not sit at a dark one's lightness), the neutral's tint, the step each surface takes in each
 mode (the elevation steps), the pressed primary, the veil's alpha, `gain` and `loss`, the chart palettes (categorical,
-sequential and diverging), the fonts for text, code and numbers, the type scale with each step's tracking, the radius and its multiples, the
+sequential and diverging), the fonts for text, code, numbers and headings with the headings' weight, the type scale with each step's tracking, the radius and its multiples, the
 spacing unit, the control lengths and the table row heights of each density, the two shadows in each mode, the focus ring and the durations.
 Which ramp step each token takes, the step's job, is the library's, the same in every theme; so are WCAG 2.2's target
 size, the stacking order, the pill's radius, the bundled faces, and reduced motion, which stops every transition in
@@ -569,7 +538,11 @@ and without the option every app keeps its own choice. A choice an app kept for 
 domain when the app starts, since a browser lists the older cookie first and it would hide the shared one. A browser
 lists cookies of one path oldest first, keeping a cookie's first creation time when it is written again, so an app
 without the option, on a host under another app's shared domain, is sent both cookies in no order that tells them
-apart: the cookie an app keeps for itself carries `.host` after the four parts, and both readers take it first.
+apart: the cookie an app keeps for itself carries `.host` after the four parts, and both readers take it first. An app
+declares the preferences a first visit starts in, in the cookie's form, on its `index.html`'s root,
+`data-default-preferences`, which the head script applies before the first paint (2026-11-27): an app for one desk can
+open in `desk` without a flash of the default. It is the HTML, not a prop, because only the HTML is read before the
+page draws; the user's choice, once made, wins.
 
 No event tells a page that another origin changed a cookie they share: `storage` and `BroadcastChannel` stay within
 one origin. The cookie store's change event does cross: in Chromium 158, over HTTPS, a page on one subdomain received
@@ -950,6 +923,9 @@ managed by `vp env`.
 | Storybook visual tests, Argos, Lost Pixel                             | Storybook's visual tests send stories to Chromatic's cloud, Argos's maintainers do not support self-hosting, and Lost Pixel was archived in April 2026. Playwright compares screenshots locally.                                                                                   |
 | @hey-api/openapi-ts                                                   | It lists `typescript` as a peer, and TypeScript 7 ships no compiler API. orval also depends on TypeScript 6 since 8.45, but runs with it overridden to 7 (spike 0.2); hey-api was not tried that way.                                                                              |
 | Starting fixture mode from each app's entry module                    | Every app would carry the same lines, and one without them would call nothing in `vp dev`; the preset starts it from `index.html`.                                                                                                                                                 |
+| A phone's layout                                                      | The maintainer's call on 2026-12-04: the firm's users sit at Citrix desktops. A narrow desktop window still takes the sidebar as a sheet below `md`. AppShell's `phoneTabs`, built in step 8.5, left in step 9.1.                                                                  |
+| Picture components                                                    | The maintainer's call on 2026-12-04: the firm's apps are data-led. `Picture`, `PictureCard`, `PictureWall`, `Lightbox`, `Swatch`, controls' `variant="overlay"` and the `gallery` theme left in step 9.1.                                                                          |
+| Touch, Safari and WebKit                                              | The maintainer's call on 2026-12-04: the firm's users work in Chrome and Edge with a mouse and keys. Nothing is built, tested or reviewed for them; swipes and the coarse-pointer rules left in step 9.1.                                                                          |
 
 ## Facts behind the decisions
 

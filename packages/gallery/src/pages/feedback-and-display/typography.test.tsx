@@ -1,7 +1,6 @@
 import "#styles.css";
 
 import {
-  TypographyDisplay,
   TypographyEyebrow,
   TypographyH1,
   TypographyH2,
@@ -98,38 +97,37 @@ describe("Typography", () => {
     expect(getComputedStyle(code).backgroundColor).toBe(computedColour("var(--muted)"));
   });
 
-  test("the display title is a level-one heading larger than any other, in the display face", async () => {
+  test("an eyebrow is a small muted label over a title, in a paragraph", async () => {
     const screen = await render(
       <>
         <TypographyEyebrow>Desk notes</TypographyEyebrow>
-        <TypographyDisplay>The week ahead</TypographyDisplay>
         <TypographyH1>Morning note</TypographyH1>
       </>,
     );
-    const display = screen.getByRole("heading", { level: 1, name: "The week ahead" }).element();
-    const h1 = screen.getByRole("heading", { level: 1, name: "Morning note" }).element();
-    expect(fontSize(display)).toBeGreaterThan(fontSize(h1));
-    expect(getComputedStyle(display).fontFamily).toBe(getComputedStyle(h1).fontFamily);
     const eyebrow = screen.getByText("Desk notes").element();
     expect(eyebrow.tagName).toBe("P");
     expect(getComputedStyle(eyebrow).textTransform).toBe("uppercase");
     expect(getComputedStyle(eyebrow).color).toBe(computedColour("var(--muted-foreground)"));
+    expect(fontSize(eyebrow)).toBeLessThan(
+      fontSize(screen.getByRole("heading", { level: 1, name: "Morning note" }).element()),
+    );
   });
 
-  test("in a theme whose headings have a face of their own, every heading and the display title take it", async () => {
+  test("every heading is set in the body's face at weight 600", async () => {
     const screen = await render(
-      <div data-theme="gallery">
-        <TypographyDisplay>The week ahead</TypographyDisplay>
+      <>
+        <TypographyH1>Morning note</TypographyH1>
         <TypographyH2>Overnight</TypographyH2>
+        <TypographyH3>Risk</TypographyH3>
+        <TypographyH4>Calendar</TypographyH4>
         <TypographyP>Body</TypographyP>
-      </div>,
+      </>,
     );
-    const display = screen.getByRole("heading", { level: 1, name: "The week ahead" }).element();
-    const h2 = screen.getByRole("heading", { level: 2, name: "Overnight" }).element();
-    expect(getComputedStyle(display).fontFamily).toContain("Source Serif 4");
-    expect(getComputedStyle(h2).fontFamily).toContain("Source Serif 4");
-    expect(getComputedStyle(screen.getByText("Body").element()).fontFamily).toContain("Inter");
-    expect(getComputedStyle(display).fontWeight).toBe("460");
+    const body = getComputedStyle(screen.getByText("Body").element()).fontFamily;
+    for (const heading of screen.getByRole("heading").elements()) {
+      expect(getComputedStyle(heading).fontFamily).toBe(body);
+      expect(getComputedStyle(heading).fontWeight).toBe("600");
+    }
   });
 
   test("a list is a bulleted list of its items", async () => {

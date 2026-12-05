@@ -1,7 +1,6 @@
 /* Typography on the feedback and display page: every text component, in the order a desk's morning note uses them. */
 
 import {
-  TypographyDisplay,
   TypographyEyebrow,
   TypographyH1,
   TypographyH2,
@@ -23,12 +22,11 @@ function TypographySection(): ReactElement {
       title="Typography"
       description="Headings, paragraphs, lists and inline code on the theme's type scale, so no app styles text by hand."
     >
-      <div className="flex max-w-2xl flex-col gap-1">
-        <TypographyEyebrow>Desk notes · Thursday</TypographyEyebrow>
-        <TypographyDisplay render={<p>The week ahead</p>} />
-      </div>
       <div className="flex max-w-2xl flex-col gap-3">
-        <TypographyH1>Rates desk: morning note</TypographyH1>
+        <div className="flex flex-col gap-1">
+          <TypographyEyebrow>Desk notes · Thursday</TypographyEyebrow>
+          <TypographyH1>Rates desk: morning note</TypographyH1>
+        </div>
         <TypographyLead>
           Positions, risk and the day’s calendar, as of the overnight close.
         </TypographyLead>

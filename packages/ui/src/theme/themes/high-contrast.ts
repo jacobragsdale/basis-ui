@@ -218,10 +218,6 @@ const theme = defineTheme({
     lg: { letterSpacing: "-0.014em", lineHeight: "calc(1.75 / 1.125)", size: "1.125rem" },
     xl: { letterSpacing: "-0.017em", lineHeight: "calc(1.75 / 1.25)", size: "1.25rem" },
     "2xl": { letterSpacing: "-0.019em", lineHeight: "calc(2 / 1.5)", size: "1.5rem" },
-    "3xl": { letterSpacing: "-0.021em", lineHeight: "2.25rem", size: "1.875rem" },
-    "4xl": { letterSpacing: "-0.022em", lineHeight: "2.5rem", size: "2.25rem" },
-    "5xl": { letterSpacing: "-0.022em", lineHeight: "3.25rem", size: "3rem" },
-    "6xl": { letterSpacing: "-0.022em", lineHeight: "4rem", size: "3.75rem" },
   },
 });
 

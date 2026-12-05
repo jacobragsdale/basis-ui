@@ -270,8 +270,8 @@ them (`followPreferences`), and gives `apiFetch` the adapter's token, so every r
 - **Preferences.** The user's mode, density, motion and theme live in the `basis-ui-preferences` cookie, which the user
   menu writes and the head script reads before the first paint. A first visit, before the user has chosen, starts in the app's
   declared defaults where it declares them, on the root element of its `index.html`, in the cookie's form: `<html
-  lang="en" data-default-preferences="dark.comfortable.full.gallery">` starts dark, comfortable, with full motion, in
-  the gallery theme. A part left out, as in `"dark"`, is the library's default. They are in the HTML rather than a
+  lang="en" data-default-preferences="dark.comfortable.full.desk">` starts dark, comfortable, with full motion, in
+  the desk theme. A part left out, as in `"dark"`, is the library's default. They are in the HTML rather than a
   prop of `BasisApp` so that the head script applies them before the first paint, with no flash and nothing written
   from the app's code; the user's own choice, once made, wins. Without `preferencesDomain` the cookie is the app's
   alone. With it, as `<BasisApp preferencesDomain="apps.example.com" ...>`, the cookie sits on that domain, so a choice
@@ -1073,9 +1073,8 @@ function's result are refused, since no check can read them, so write them in th
 Text takes its look from the Typography components (`TypographyH1` to `TypographyH4`, `TypographyP`, `TypographyLead`,
 `TypographyMuted`, `TypographyInlineCode` and `TypographyList`), never from classes on a plain element. `render`
 changes a heading's level and keeps its look, as in `<TypographyH2 render={<h3>Risk</h3>} />`. Headings take the
-theme's display face and heading weight, `font-display` and `font-(--font-weight-heading)`. A page that opens with its subject's name,
-such as an item over its picture, sets it in `TypographyDisplay`, a title larger than any heading, from `text-4xl` to
-`text-6xl` with the window, with `TypographyEyebrow`, the small label of its kind or dates, over it. In a `Table`, a column
+theme's heading face and weight, `font-display` and `font-(--font-weight-heading)`, the sans at 600 in every shipped
+theme. `TypographyEyebrow` is the small label over a title, such as its desk or its kind. In a `Table`, a column
 of numbers takes `variant="numeric"` on its `TableHead` and each `TableCell`, which aligns it right in tabular figures.
 
 ## Building a form
@@ -1261,53 +1260,15 @@ const positions = createRoute({
 
 `AppShell` takes:
 
-| Prop            | What it is                                                                                                                                                                                                                   |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `appName`       | The app's name, at the top of the sidebar.                                                                                                                                                                                   |
-| `environment`   | `dev`, `qa` or `prod`, which a banner names; none unless set.                                                                                                                                                                |
-| `commands`      | The palette's commands beside the pages: each `{ id, label, run }`, with `keywords`, `group`, `icon` and `shortcut`.                                                                                                         |
-| `header`        | What the header holds after the breadcrumbs, such as the data's as-of date.                                                                                                                                                  |
-| `sidebarHeader` | What the sidebar's header holds under the app's name, such as a choice of desk.                                                                                                                                              |
-| `sidebarFooter` | The sidebar's footer in place of the user menu; put `<UserMenu />` in it to keep the menu.                                                                                                                                   |
-| `collapsible`   | `offcanvas` (the default) slides the sidebar away; `icon` folds it to a rail of icons, each named by a tooltip, and wants a `sidebarFooter` of `SidebarMenuButton`s, since the user menu needs the sidebar's width.          |
-| `phoneTabs`     | A phone's layout, for an app people open on their phones: three to five tabs, each `{ to, label, icon }`, with `holds` for the other paths that light it. Below `md` they take the sidebar's place; see "On a phone", below. |
-
-### On a phone
-
-An app that people open on their phones gives `AppShell` its `phoneTabs`, and below the `md` breakpoint, 768 pixels,
-the shell is laid out as a phone's app; without them a phone gets the desktop's layout, its sidebar a sheet behind the
-header's button. The tabs sit across the foot of the screen, each an icon over a one-word name, the current one lit and
-a `badges` count on its page's tab; pressing the lit tab scrolls its page to the top. On every page that is not a tab's
-own, a back bar takes the header's place: back to the page the user came from, named by its route's title, or, with no
-page to go back to, up to the page one step up, or the tab the page sits under. It slides away as the page scrolls down
-and comes back as it scrolls up. The document scrolls, rather than the shell's column, so the browser's own bars shrink
-as the page scrolls and a tap on the status bar goes back to the top; a `Page` that scrolls grows with its content, and
-one with `layout="fill"` takes the window's height.
-
-```tsx
-const phoneTabs: readonly PhoneTab[] = [
-  { icon: SparklesIcon, label: "Discover", to: "/" },
-  { holds: ["/artists", "/movements"], icon: CompassIcon, label: "Browse", to: "/browse" },
-  { icon: SearchIcon, label: "Search", to: "/search" },
-  { icon: HeartIcon, label: "Kept", to: "/kept" },
-];
-
-<AppShell appName="Pictures" phoneTabs={phoneTabs} badges={{ "/kept": kept.length }} />;
-```
-
-- **The notch and the home indicator.** Give `index.html`'s viewport `viewport-fit=cover`, as
-  `<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />`: the page then runs
-  under the status bar and the home indicator, and the tab bar, the back bar, the Lightbox and a Drawer's footer keep
-  clear of them. `pt-safe`, `pb-safe`, `pb-safe-1`, `pb-safe-4` and `top-safe-3` do the same for a part of the app's
-  own fixed to an edge.
-- **Sticking under the back bar.** A part of a page that sticks to its top, such as a row of jump links, takes
-  `top-(--sticky-top)`: 0 on a wide screen, and on a phone under the back bar while it shows, else under the status
-  bar.
-- **Edge to edge.** The shell's column and a `Page` set `--gutter` to the side padding they set their content in, and
-  a picture that runs to the screen's edges on a phone, as a wall or a strip of pictures does in a phone's photo app,
-  steps out of it with `max-md:-mx-(--gutter)`.
-- **Touch.** On a touch screen a tap lights nothing grey and waits for no second tap to zoom, and a link or a button
-  holding a `Picture` dims while pressed. Give a control a phone's thumb presses 44 pixels, `h-11`.
+| Prop            | What it is                                                                                                                                                                                                          |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `appName`       | The app's name, at the top of the sidebar.                                                                                                                                                                          |
+| `environment`   | `dev`, `qa` or `prod`, which a banner names; none unless set.                                                                                                                                                       |
+| `commands`      | The palette's commands beside the pages: each `{ id, label, run }`, with `keywords`, `group`, `icon` and `shortcut`.                                                                                                |
+| `header`        | What the header holds after the breadcrumbs, such as the data's as-of date.                                                                                                                                         |
+| `sidebarHeader` | What the sidebar's header holds under the app's name, such as a choice of desk.                                                                                                                                     |
+| `sidebarFooter` | The sidebar's footer in place of the user menu; put `<UserMenu />` in it to keep the menu.                                                                                                                          |
+| `collapsible`   | `offcanvas` (the default) slides the sidebar away; `icon` folds it to a rail of icons, each named by a tooltip, and wants a `sidebarFooter` of `SidebarMenuButton`s, since the user menu needs the sidebar's width. |
 
 Each route's content is a `Page`: its `title`, the page's one level-1 heading, a `description` under it and its
 `actions` at the header's end, and below them its content. `layout="scroll"`, the default, scrolls the content under
@@ -1391,54 +1352,6 @@ The navigation and layout components keep shadcn's names, props and parts. Where
 - **Keys.** Tabs move focus with the arrow keys and open the focused tab on Enter or Space. Accordion triggers are
   buttons in the tab order, without arrow-key movement between them, as Base UI 1.9 follows the WAI-ARIA authoring
   practices.
-
-## Showing pictures
-
-An app whose content is images shows each through `Picture`, never a bare `<img>`: give it the picture's `width` and
-`height`, or any two numbers in its proportions, so its box is laid out before it arrives and nothing on the page
-moves, and its `placeholder` colour, such as the picture's average, which the box shows until then. A `lowSrc`, such as
-the thumbnail a wall already loaded, shows until the full picture has arrived and fades in over it. `fit="cover"`
-crops a picture to its box about its focal `position` (`"center"`, `"top"`, `"50% 20%"`), and `fit="contain"` shows
-it whole, as for a tall figure in a square card. `fill` fills the box its parent gives it rather than taking its own
-proportions. With `enlarge={false}`, `width` and `height` are the picture's real size, and a box larger than
-that shows the picture at its own size on its colour rather than stretched into a blur, as for a 300-pixel file in
-a viewer.
-
-```tsx
-<Picture
-  src={full}
-  lowSrc={thumb}
-  alt="Harbour at dawn, A. Painter, 1890"
-  width={1600}
-  height={1200}
-  placeholder="#6b5a3c"
-/>
-```
-
-- **Cards.** `PictureCard` is a picture edge to edge with its `title`, in the display face, its `meta` and a line as
-  its children, under the picture or `caption="over"` its foot; the whole card is one link, through `render`, such as
-  the router's `<Link />`. Give every card of a grid one `ratio`.
-- **Walls.** `PictureWall` lays `items`, each an `id`, `src`, `alt`, `width`, `height` and `placeholder`, in justified
-  rows at their true proportions, `size` `sm`, `md` or `lg`, and draws only the rows near the screen, so a wall of
-  thousands scrolls as lightly as one of twenty. Each picture opens through `renderItem`, a link of its own, or
-  `onOpen`. `renderCaption` draws over a picture's foot while the pointer rests on it or it has focus, and
-  `renderAction` puts a control in its corner, such as a favourite's `Toggle` with `variant="overlay"`, shown at rest
-  too while `actionShownFor` says so.
-- **The viewer.** `Lightbox` shows one picture as large as the window allows, on the page's own background, with the
-  caller's content in a side panel that becomes a sheet under the picture on a phone. `onPrevious` and `onNext` put
-  controls over the picture's edges and answer the arrow keys; Escape and its close button call `onOpenChange(false)`.
-  On a touch screen a swipe across the picture calls `onNext` or `onPrevious`, the picture following the finger, and
-  a swipe down from the top calls `onOpenChange(false)`; the controls over the edges are left out there. Give the
-  picture an address of its own, such as a search parameter, open the lightbox from it, and close it by going
-  back, so a link opens it and Back closes it.
-- **Swipes of the app's own.** `useSwipe(element, { left, right, down }, { showing })` takes the same swipes on any
-  element, such as a feed's picture, given as a callback ref sets it in state; `showing`, such as the picture's
-  address, slides the next one in from the side the finger came from. Give each move a control too: a swipe is only
-  the shortcut.
-- **Colours.** `Swatch` shows a colour as itself, named by its `label`, as a chip or a `shape="bar"`, and becomes a
-  link through `render`, such as to the works of that colour.
-- **Controls on a picture.** Button and Toggle take `variant="overlay"`, drawn on the veil's colour, which reads on
-  any picture without a filter.
 
 ## Raising a toast
 

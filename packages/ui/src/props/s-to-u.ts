@@ -42,7 +42,6 @@ import type {
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-  TypographyDisplay,
   TypographyEyebrow,
   TypographyH1,
   TypographyH2,
@@ -92,7 +91,6 @@ type TooltipProps = ComponentProps<typeof Tooltip>;
 type TooltipContentProps = ComponentProps<typeof TooltipContent>;
 type TooltipProviderProps = ComponentProps<typeof TooltipProvider>;
 type TooltipTriggerProps = ComponentProps<typeof TooltipTrigger>;
-type TypographyDisplayProps = ComponentProps<typeof TypographyDisplay>;
 type TypographyEyebrowProps = ComponentProps<typeof TypographyEyebrow>;
 type TypographyH1Props = ComponentProps<typeof TypographyH1>;
 type TypographyH2Props = ComponentProps<typeof TypographyH2>;
@@ -142,7 +140,6 @@ export type {
   TooltipContentProps,
   TooltipProviderProps,
   TooltipTriggerProps,
-  TypographyDisplayProps,
   TypographyEyebrowProps,
   TypographyH1Props,
   TypographyH2Props,

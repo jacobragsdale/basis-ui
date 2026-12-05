@@ -173,7 +173,7 @@ describe("the preset's lint against a class that restyles a component or names a
 
   test("names the component's variants and sizes and vp run docs NAME, not a file inside @basis/ui", () => {
     expect(classFinding(found, "shadcn(no-restyle)", "bg-blue-600")).toStrictEqual([
-      'ERROR "bg-blue-600" restyles Button, whose look is its own: set variant (default, outline, secondary, ghost, destructive, destructive-solid, link or overlay) or size (default, xs, sm, lg, icon, icon-xs, icon-sm or icon-lg), give className only margin, width, and flex or grid placement, and run vp run docs Button to see each.',
+      'ERROR "bg-blue-600" restyles Button, whose look is its own: set variant (default, outline, secondary, ghost, destructive, destructive-solid or link) or size (default, xs, sm, lg, icon, icon-xs, icon-sm or icon-lg), give className only margin, width, and flex or grid placement, and run vp run docs Button to see each.',
     ]);
     expect(classFinding(found, "shadcn(no-restyle)", "font-bold")).toStrictEqual([
       'ERROR "font-bold" restyles Badge, whose look is its own: set variant (default, secondary, outline, ghost, link, success, warning, info or destructive), give className only margin, width, and flex or grid placement, and run vp run docs Badge to see each.',

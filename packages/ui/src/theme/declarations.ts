@@ -98,19 +98,7 @@ function shadowDeclarations(theme: ThemeInputs, inMode: Mode): string {
 }
 
 /** The type scale's steps, from the smallest. */
-const typeSteps: readonly TypeStep[] = [
-  "2xs",
-  "xs",
-  "sm",
-  "base",
-  "lg",
-  "xl",
-  "2xl",
-  "3xl",
-  "4xl",
-  "5xl",
-  "6xl",
-];
+const typeSteps: readonly TypeStep[] = ["2xs", "xs", "sm", "base", "lg", "xl", "2xl"];
 
 /** The named radii, from the smallest. */
 const radiusNames: readonly RadiusName[] = ["sm", "md", "lg", "xl"];

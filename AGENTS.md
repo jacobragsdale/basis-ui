@@ -19,6 +19,8 @@ app uses `@basis/parallax`.
 
 ## Working here
 
+- basis-ui serves the firm's desktop apps alone, in Chrome and Edge on Citrix desktops: build, test and review nothing
+  for a phone, a touch screen, Safari or WebKit.
 - Read `docs/design.md` before changing anything. A decision there changes only when the maintainer says so, and the
   page changes in the same commit.
 - Work one roadmap step per branch and git worktree, named after the step's id, such as `1.3-app-shell`, and follow the

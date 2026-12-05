@@ -886,8 +886,8 @@ Its steps were built at once in three worktrees and merged into the first.
    stripe and a badge outside production, the sidebar's brand mark, StatCard's comparison, Tooltip's shortcut and
    DescriptionList's grid. Built on 2026-11-28.
 3. **8.3 Six components for a dense page.** SectionHeader, MetricStrip, MasterDetail, StatusDot, CopyButton and
-   Timeline, a Workbench family with its gallery page. Built on 2026-11-28. Not yet: MasterDetail's phone layout, one
-   pane at a time; Escape to clear its selection; and CopyButton inside a tooltip's trigger.
+   Timeline, a Workbench family with its gallery page. Built on 2026-11-28. Not yet: Escape to clear its selection,
+   and CopyButton inside a tooltip's trigger.
 4. **8.4 The showcase on them.** The overview's sections under headers, its chart cards banded and its alerts quiet
    but the critical; a bond's figures in a strip, its identifiers to copy and its coupons on a timeline. Built on
    2026-11-28, with the gallery's baselines recorded again, and parallax's chart, grid and pivot screenshots, whose
@@ -896,7 +896,13 @@ Its steps were built at once in three worktrees and merged into the first.
    specs and reference pictures deleted.
 5. **8.5 The phone.** `AppShell`'s `phoneTabs`, a tab bar and a back bar below `md` with the document scrolling,
    `Lightbox`'s swipes, `useSwipe`, the safe-area utilities, `--gutter` and `--sticky-top`, and a touch screen's
-   pressed pictures, for the picture-led app the maintainer's friends open on their iPhones. Built on 2026-11-29.
+   pressed pictures, for a picture-led app opened on phones. Built on 2026-11-29; removed in step 9.1 on 2026-12-04.
+
+Before the refresh, on 2026-11-27, the same picture-led app's needs were built outside these steps: `Picture`,
+`PictureCard`, `PictureWall`, `Lightbox`, `Swatch` and controls' `variant="overlay"`, the `gallery` theme with Source
+Serif 4, and display type, a heading face and weight a theme sets, `text-3xl` to `text-6xl` and `TypographyDisplay`.
+They were removed in step 9.1 on 2026-12-04, but for `TypographyEyebrow`, which `Page` uses, the heading face and
+weight, `data-default-preferences` and the twelve icons.
 
 ## Phase 9: work scope and agent readiness
 
@@ -907,3 +913,12 @@ library; the commit before is tagged `pre-work-scope`. The phase also fixes what
 day, in the components' keyboard and screen-reader behaviour, their types, the theme, parallax's React layer, the
 preset and the tests, and measures how agents of three sizes of model build an app on the library.
 [Its plan](plan-phase-9.md) holds each step until the phase closes.
+
+1. **9.1 The work scope.** The picture components, `AppShell`'s `phoneTabs` with its tab and back bars, the swipes,
+   the safe-area utilities, `--gutter`, `--sticky-top` and the coarse-pointer rules, controls' `variant="overlay"`, the
+   `gallery` theme and Source Serif 4, and display type, `TypographyDisplay` and the steps past `text-2xl`, removed.
+   The headings' face and weight stay theme inputs, `fonts.display` and `fonts.headingWeight`, the sans at 600 in
+   every remaining theme, since the headings, `Page` and `SectionHeader` read them and step 9.8 extends the weight to
+   card and stat titles. Board, the Workbench family, the sidebar's sheet below `md`, `Drawer`, `Resizable`'s handle and
+   `data-default-preferences` stay. Built on 2026-12-04. Not yet: the gallery's whole-page baselines, whose theme
+   picker and feedback page changed, are recorded again in step 9.13.

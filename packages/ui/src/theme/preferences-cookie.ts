@@ -97,7 +97,7 @@ function preferencesOf(parts: readonly (string | undefined)[], fallback: Prefere
 }
 
 /** The attribute on the page's root element, written in the app's `index.html`, that names the preferences a first
- * visit starts in, in the cookie's form: `<html data-default-preferences="dark.comfortable.full.gallery">`. A part
+ * visit starts in, in the cookie's form: `<html data-default-preferences="dark.comfortable.full.desk">`. A part
  * left out or unknown is the library's default, so `"dark"` alone starts a visit dark. The user's own choice, once made,
  * wins. It is in the page's HTML, rather than a prop, so that the head script reads it before the first paint. */
 const defaultPreferencesAttribute = "data-default-preferences";

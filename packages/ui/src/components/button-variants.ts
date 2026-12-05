@@ -28,8 +28,6 @@ const buttonVariants = cva(
         "destructive-solid":
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive-hover active:bg-destructive-active focus-visible:outline-destructive",
         link: "text-primary underline-offset-4 hover:underline",
-        overlay:
-          "bg-overlay text-foreground hover:bg-popover hover:text-popover-foreground aria-expanded:bg-popover",
       },
       size: {
         default:

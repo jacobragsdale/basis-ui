@@ -5,7 +5,6 @@ import type { ReactElement } from "react";
 
 import { CommandSection } from "./overlays-and-menus/command.tsx";
 import { DialogSections } from "./overlays-and-menus/dialogs.tsx";
-import { LightboxSection } from "./overlays-and-menus/lightbox.tsx";
 import { MenubarSection } from "./overlays-and-menus/menubar.tsx";
 import { MenuSections } from "./overlays-and-menus/menus.tsx";
 import { PanelSections } from "./overlays-and-menus/panels.tsx";
@@ -18,7 +17,6 @@ function OverlaysAndMenus(): ReactElement {
       <DialogSections />
       <TypedConfirmDialogSection />
       <PanelSections />
-      <LightboxSection />
       <PopupSections />
       <MenuSections />
       <MenubarSection />
