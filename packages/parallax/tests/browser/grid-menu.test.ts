@@ -78,4 +78,13 @@ describe("Grid's cell events", () => {
       .poll(() => gridRef.current?.getSelection())
       .toStrictEqual({ bottom: 4, columns: ["market_value"], top: 4 });
   });
+
+  test("selects nothing when asked to scroll to a row of a view with none", async () => {
+    const gridRef = createRef<GridHandle>();
+    const nothing = { filters: [{ column: "desk", op: "eq" as const, value: "Nowhere" }] };
+    const { grid } = await renderGrid({ gridRef, layout: nothing }, "0");
+    gridRef.current?.scrollTo(4, "market_value");
+    expect(gridRef.current?.getSelection()).toBeNull();
+    await expect.element(grid).not.toHaveAttribute("aria-activedescendant");
+  });
 });

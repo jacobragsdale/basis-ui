@@ -139,9 +139,13 @@ class GridActions {
     this.#host.change((layout) => withPinned(layout, column, pinned));
   }
 
-  /** Scrolls view row `row`, and column `column` when given, into view, and selects that cell. */
+  /** Scrolls view row `row`, and column `column` when given, into view, and selects that cell; a view of no rows has
+   * none to scroll to. */
   public scrollTo(row: number, column?: string): void {
     const { geometry, totalRows } = this.#host.model;
+    if (totalRows === 0) {
+      return;
+    }
     const found = column === undefined ? 0 : this.#indexOf(column);
     const ref = { column: Math.max(0, found), row: Math.max(0, Math.min(row, totalRows - 1)) };
     this.#host.select({ anchor: ref, focus: ref });

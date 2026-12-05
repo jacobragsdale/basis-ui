@@ -10,7 +10,7 @@ import type { Ranges } from "#grid/filters.ts";
 
 import type { CellAt, RowAt } from "./cells.ts";
 import type { Look } from "./rich.ts";
-import { richFront } from "./rich-front.ts";
+import { richFront, underline } from "./rich-front.ts";
 import type { Pass } from "./scene.ts";
 import { clipText } from "./text.ts";
 
@@ -123,8 +123,8 @@ function styledText(
   const color = ink ?? (link ? pass.theme.accent : style.color);
   const bold = look?.rule?.bold === true;
   const cut = inkedText(pass, { at, cell, style }, { bold, ink: color, text: shown.text });
-  if (link && look !== null) {
-    richFront(pass, { at, cell }, { look, text: shown.text });
+  if (link && shown.text !== "") {
+    underline(pass, { at, cell }, { bold, right: style.right, text: shown.text });
   }
   return cut;
 }
