@@ -13692,7 +13692,7 @@
         }
       ],
       "purpose": "An amount or rate field. Label it with a FieldLabel's `htmlFor` and this `id`, and put it in a `Field`; it draws the line under the input that echoes the number and the error line.",
-      "use": "For an amount, a par or a rate the user types, such as `1.5MM` or `25bp`. For text, use Input; for a value on a scale, Slider.",
+      "use": "For an amount, a par or a rate the user types, such as `1.5MM` or `25bp`: a rate input, such as a yield, a coupon or a spread in percent or basis points, takes `rateSuffixes`. For text, use Input; for a value on a scale, Slider.",
       "with": [
         "Field",
         "FieldLabel",
@@ -16223,7 +16223,7 @@
         }
       ],
       "purpose": "An amount, read by AmountInput, so `1mm` is 1,000,000; its value is AmountInput's, which `amountSchema()` checks.",
-      "use": "For a face amount, a quantity or a price in a form on TanStack Form.",
+      "use": "For a face amount, a quantity or a price in a form on TanStack Form, or, with `suffixes={rateSuffixes}`, a rate input, such as a yield or a spread typed in percent or basis points.",
       "with": [
         "AmountInput",
         "amountSchema",
@@ -20189,6 +20189,506 @@
       "signature": "const tokenProperties: readonly string[]"
     }
   ],
+  "iconGroups": [
+    {
+      "icons": [
+        {
+          "aliases": [],
+          "lucide": "arrow-down",
+          "name": "ArrowDownIcon"
+        },
+        {
+          "aliases": [
+            "SortDescIcon"
+          ],
+          "lucide": "arrow-down-wide-narrow",
+          "name": "ArrowDownWideNarrowIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "arrow-left",
+          "name": "ArrowLeftIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "arrow-right",
+          "name": "ArrowRightIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "arrow-up",
+          "name": "ArrowUpIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "arrow-up-down",
+          "name": "ArrowUpDownIcon"
+        },
+        {
+          "aliases": [
+            "SortAscIcon"
+          ],
+          "lucide": "arrow-up-narrow-wide",
+          "name": "ArrowUpNarrowWideIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "arrow-up-right",
+          "name": "ArrowUpRightIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "chevron-down",
+          "name": "ChevronDownIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "chevron-left",
+          "name": "ChevronLeftIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "chevron-right",
+          "name": "ChevronRightIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "chevron-up",
+          "name": "ChevronUpIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "chevrons-down-up",
+          "name": "ChevronsDownUpIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "chevrons-left",
+          "name": "ChevronsLeftIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "chevrons-right",
+          "name": "ChevronsRightIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "chevrons-up-down",
+          "name": "ChevronsUpDownIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "refresh-cw",
+          "name": "RefreshCwIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "trending-down",
+          "name": "TrendingDownIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "trending-up",
+          "name": "TrendingUpIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "undo-2",
+          "name": "Undo2Icon"
+        }
+      ],
+      "name": "Arrows and chevrons"
+    },
+    {
+      "icons": [
+        {
+          "aliases": [
+            "CandlestickChartIcon"
+          ],
+          "lucide": "chart-candlestick",
+          "name": "ChartCandlestickIcon"
+        },
+        {
+          "aliases": [
+            "BarChart3Icon"
+          ],
+          "lucide": "chart-column",
+          "name": "ChartColumnIcon"
+        },
+        {
+          "aliases": [
+            "LineChartIcon"
+          ],
+          "lucide": "chart-line",
+          "name": "ChartLineIcon"
+        },
+        {
+          "aliases": [
+            "PieChartIcon"
+          ],
+          "lucide": "chart-pie",
+          "name": "ChartPieIcon"
+        },
+        {
+          "aliases": [
+            "ScatterChartIcon"
+          ],
+          "lucide": "chart-scatter",
+          "name": "ChartScatterIcon"
+        },
+        {
+          "aliases": [
+            "FilterIcon"
+          ],
+          "lucide": "funnel",
+          "name": "FunnelIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "gauge",
+          "name": "GaugeIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "group",
+          "name": "GroupIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "sigma",
+          "name": "SigmaIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "table",
+          "name": "TableIcon"
+        }
+      ],
+      "name": "Charts and data"
+    },
+    {
+      "icons": [
+        {
+          "aliases": [],
+          "lucide": "check",
+          "name": "CheckIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "circle",
+          "name": "CircleIcon"
+        },
+        {
+          "aliases": [
+            "CheckCircle2Icon"
+          ],
+          "lucide": "circle-check",
+          "name": "CircleCheckIcon"
+        },
+        {
+          "aliases": [
+            "CheckCircleIcon"
+          ],
+          "lucide": "circle-check-big",
+          "name": "CircleCheckBigIcon"
+        },
+        {
+          "aliases": [
+            "AlertCircleIcon",
+            "CircleAlertIcon"
+          ],
+          "lucide": "circle-exclamation-point",
+          "name": "CircleExclamationPointIcon"
+        },
+        {
+          "aliases": [
+            "XCircleIcon"
+          ],
+          "lucide": "circle-x",
+          "name": "CircleXIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "info",
+          "name": "InfoIcon"
+        },
+        {
+          "aliases": [
+            "Loader2Icon"
+          ],
+          "lucide": "loader-circle",
+          "name": "LoaderCircleIcon"
+        },
+        {
+          "aliases": [
+            "XOctagonIcon"
+          ],
+          "lucide": "octagon-x",
+          "name": "OctagonXIcon"
+        },
+        {
+          "aliases": [
+            "AlertTriangleIcon",
+            "TriangleAlertIcon"
+          ],
+          "lucide": "triangle-exclamation-point",
+          "name": "TriangleExclamationPointIcon"
+        }
+      ],
+      "name": "Status and alerts"
+    },
+    {
+      "icons": [
+        {
+          "aliases": [],
+          "lucide": "copy",
+          "name": "CopyIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "download",
+          "name": "DownloadIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "expand",
+          "name": "ExpandIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "external-link",
+          "name": "ExternalLinkIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "eye",
+          "name": "EyeIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "eye-off",
+          "name": "EyeOffIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "log-out",
+          "name": "LogOutIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "maximize-2",
+          "name": "Maximize2Icon"
+        },
+        {
+          "aliases": [],
+          "lucide": "minimize-2",
+          "name": "Minimize2Icon"
+        },
+        {
+          "aliases": [],
+          "lucide": "minus",
+          "name": "MinusIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "pencil",
+          "name": "PencilIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "pin",
+          "name": "PinIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "plus",
+          "name": "PlusIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "search",
+          "name": "SearchIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "shuffle",
+          "name": "ShuffleIcon"
+        },
+        {
+          "aliases": [
+            "EditIcon",
+            "PenBoxIcon",
+            "PenSquareIcon"
+          ],
+          "lucide": "square-pen",
+          "name": "SquarePenIcon"
+        },
+        {
+          "aliases": [
+            "Trash2Icon"
+          ],
+          "lucide": "trash",
+          "name": "TrashIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "upload",
+          "name": "UploadIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "x",
+          "name": "XIcon"
+        }
+      ],
+      "name": "Actions"
+    },
+    {
+      "icons": [
+        {
+          "aliases": [
+            "PanelsLeftRightIcon"
+          ],
+          "lucide": "columns-3",
+          "name": "Columns3Icon"
+        },
+        {
+          "aliases": [
+            "MoreHorizontalIcon"
+          ],
+          "lucide": "ellipsis",
+          "name": "EllipsisIcon"
+        },
+        {
+          "aliases": [
+            "MoreVerticalIcon"
+          ],
+          "lucide": "ellipsis-vertical",
+          "name": "EllipsisVerticalIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "grip-vertical",
+          "name": "GripVerticalIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "layout-dashboard",
+          "name": "LayoutDashboardIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "menu",
+          "name": "MenuIcon"
+        },
+        {
+          "aliases": [
+            "SidebarIcon"
+          ],
+          "lucide": "panel-left",
+          "name": "PanelLeftIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "settings",
+          "name": "SettingsIcon"
+        }
+      ],
+      "name": "Layout and menus"
+    },
+    {
+      "icons": [
+        {
+          "aliases": [],
+          "lucide": "calendar",
+          "name": "CalendarIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "clock",
+          "name": "ClockIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "compass",
+          "name": "CompassIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "dices",
+          "name": "DicesIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "heart",
+          "name": "HeartIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "heart-filled",
+          "name": "HeartFilledIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "image",
+          "name": "ImageIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "images",
+          "name": "ImagesIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "inbox",
+          "name": "InboxIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "landmark",
+          "name": "LandmarkIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "palette",
+          "name": "PaletteIcon"
+        },
+        {
+          "aliases": [
+            "StarsIcon"
+          ],
+          "lucide": "sparkles",
+          "name": "SparklesIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "sun",
+          "name": "SunIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "sun-moon",
+          "name": "SunMoonIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "thumbs-down",
+          "name": "ThumbsDownIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "user",
+          "name": "UserIcon"
+        },
+        {
+          "aliases": [],
+          "lucide": "users",
+          "name": "UsersIcon"
+        }
+      ],
+      "name": "Things and people"
+    }
+  ],
   "icons": [
     "AlertCircleIcon",
     "AlertTriangleIcon",
@@ -20245,7 +20745,6 @@
     "GroupIcon",
     "HeartFilledIcon",
     "HeartIcon",
-    "IconProps",
     "ImageIcon",
     "ImagesIcon",
     "InboxIcon",

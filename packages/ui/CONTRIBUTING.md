@@ -193,9 +193,11 @@ To add one:
    export { EllipsisIcon, EllipsisIcon as MoreHorizontalIcon } from "./vendor/lucide/ellipsis.tsx";
    ```
 
-4. Import it under its current name in `packages/gallery/src/pages/icons.tsx` and add that name to the page's `icons`
+4. Add `NAME` to the group it belongs in, in `src/catalogue/icons.ts`, which `vp run docs icons` lists the icons by,
+   and run `vp run @basis/ui#catalogue`: the catalogue's build fails while an icon is in no group.
+5. Import it under its current name in `packages/gallery/src/pages/icons.tsx` and add that name to the page's `icons`
    object; its older names need no entry. The page's test fails while an exported icon is missing from the page.
-5. Run `vp run @basis/ui#build`, then `vp run -r test`. `tests/icons.test.tsx` checks that every `*Icon` export renders
+6. Run `vp run @basis/ui#build`, then `vp run -r test`. `tests/icons.test.tsx` checks that every `*Icon` export renders
    lucide's SVG.
 
 ## Making a theme
