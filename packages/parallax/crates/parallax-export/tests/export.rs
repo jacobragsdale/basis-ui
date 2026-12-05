@@ -909,3 +909,53 @@ fn rich_cells_and_rules_export_as_conditional_formats_and_notes() {
         "{notes}"
     );
 }
+
+#[test]
+fn column_widths_wider_than_excel_allows_are_held_to_its_widest() {
+    // rust_xlsxwriter holds a width to Excel's 255 characters itself.
+    let table = positions(5);
+    let layout = r#"{"group_by":["fund"],"columns":["position_id"],
+        "measures":[{"column":"market_value_usd","aggregate":"sum"}],
+        "column_widths":{"__tree":4000000000,"__measure:0":4000000000}}"#;
+    let xml = zipped(&xlsx(&table, layout), "xl/worksheets/sheet1.xml");
+    let widths: Vec<f64> = xml
+        .split(r#" width=""#)
+        .skip(1)
+        .map(|rest| rest.split('"').next().unwrap().parse().unwrap())
+        .collect();
+    // Columns of the same width share an element.
+    assert!(!widths.is_empty(), "{xml}");
+    assert!(widths.iter().all(|&w| w <= 255.72), "{widths:?}");
+}
+
+#[test]
+fn a_group_label_longer_than_a_cell_is_refused_not_cut() {
+    let batch = RecordBatch::try_new(
+        Arc::new(Schema::new(vec![
+            Field::new("note", DataType::Utf8, false),
+            Field::new("n", DataType::Int64, false),
+        ])),
+        vec![
+            Arc::new(StringArray::from(vec![
+                "short".to_owned(),
+                "x".repeat(40_000),
+            ])) as ArrayRef,
+            Arc::new(Int64Array::from(vec![1, 2])) as ArrayRef,
+        ],
+    )
+    .unwrap();
+    let layout = r#"{"group_by":["note"],"measures":[{"column":"n","aggregate":"sum"}],
+        "titles":{"note":"Note"}}"#;
+    let error = write_xlsx(
+        &table_of(&batch),
+        &Layout::from_json(layout).unwrap(),
+        &ExportSource::default(),
+        None,
+        Cursor::new(Vec::new()),
+    )
+    .unwrap_err();
+    assert!(
+        matches!(&error, ExportError::TextTooLong { length: 40_000, column, .. } if column == "Note"),
+        "{error}"
+    );
+}
