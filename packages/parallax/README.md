@@ -105,21 +105,24 @@ that `useDataset` loads and a layout, and it opens its own view:
 
 ```tsx
 import { Grid, useDataset } from "@basis/parallax";
-import type { LayoutInput } from "@basis/parallax";
+import type { LayoutFor } from "@basis/parallax";
 
 function Positions(): ReactNode {
-  const positions = useDataset("positions", positionsBytes, {
+  const positions = useDataset<Position>("positions", positionsBytes, {
     primaryKey: "position_id",
   });
-  const [layout, setLayout] = useState<LayoutInput>({ pinned: ["ticker"] });
+  const [layout, setLayout] = useState<LayoutFor<Position>>({ pinned: ["ticker"] });
   return <Grid dataset={positions} layout={layout} onLayoutChange={setLayout} />;
 }
 ```
 
 Every change the user makes, a sort, a width, a filter, a group, is a new
 layout, handed to `onLayoutChange`; keep it in state, the URL or a saved view.
-Without `onLayoutChange`, the grid keeps the user's changes itself until
-`layout` changes.
+The layout it hands over is a `ChangedLayout<Position>`: a whole `Layout`, every
+default filled in, that names only the dataset's columns, so a state of
+`LayoutFor<Position>`, `LayoutInput` or `Layout` takes it; the pivot and the
+charts hand over the same. Without `onLayoutChange`, the grid keeps the user's
+changes itself until `layout` changes.
 
 `<Grid>` draws on a Canvas 2D surface, which a desktop without a GPU draws on
 its CPU. It opens its view with `useView` and takes the view's frames outside

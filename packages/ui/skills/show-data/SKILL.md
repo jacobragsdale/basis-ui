@@ -12,7 +12,9 @@ LayoutInput` print each one's props and fields.
 
 ```tsx
 import { Grid, ParallaxProvider, useDataset } from "@basis/parallax";
+import type { LayoutFor } from "@basis/parallax";
 import { arrowResponse } from "@basis/ui";
+import { useState } from "react";
 
 // Once, around the pages that use it: it starts the engine's worker.
 <ParallaxProvider prewarm>{children}</ParallaxProvider>;
@@ -24,11 +26,11 @@ const positions = useDataset<Position>(
   async ({ signal }) => arrowResponse(getPositionsUrl(), { signal }),
   { primaryKey: "position_id" },
 );
-<Grid
-  dataset={positions}
-  layout={{ sort: [{ column: "market_value_usd", descending: true }] }}
-  asOf="2026-11-06"
-/>;
+// The layout is the page's state, typed by the rows, and the grid hands back each change the user makes.
+const [layout, setLayout] = useState<LayoutFor<Position>>({
+  sort: [{ column: "market_value_usd", descending: true }],
+});
+<Grid dataset={positions} layout={layout} onLayoutChange={setLayout} asOf="2026-11-06" />;
 ```
 
 - **The name** is the page's key for the rows: components that give one name the same source share one load, and two
@@ -36,7 +38,9 @@ const positions = useDataset<Position>(
   ``useDataset(`positions-${fund}`, …)``, so that each fund's rows are their own.
 - **The layout** is the view: columns, sorts, filters, groups, pivots, formats, widths, pinned columns, `titles` and
   totals. Its column names are the row type's, so a typo is a type error. It is plain JSON: keep it in state, the
-  address, or a `SavedViews` store.
+  address, or a `SavedViews` store. `onLayoutChange` gives back a whole `Layout` that names only the rows' columns,
+  `ChangedLayout<Position>`, which the setter of a `useState<LayoutFor<Position>>` takes, on `Grid`, `Pivot` and
+  `Chart` alike.
 - **Cells**: `cells` draws a column as a `bar`, `heat`, `badge`, `sparkline` or `link`, and `rules` formats cells by the
   filters' conditions. Exports write what Excel can express.
 - **Events and menu**: `onCellClick`, `onRowActivate`, `onContextMenu`, and `contextMenuItems` for the app's own items

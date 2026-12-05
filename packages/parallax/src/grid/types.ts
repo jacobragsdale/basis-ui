@@ -123,5 +123,5 @@ interface Interaction {
 }
 
 export { rowKeyOf, rowSelectionOf };
-export type { AnyRow, LayoutFor } from "#layout/typed.ts";
+export type { AnyRow, ChangedLayout, LayoutFor } from "#layout/typed.ts";
 export type { DrillRequest, GridEventProps, GridInputs, GridRowSelection, Interaction, OpenMenu };

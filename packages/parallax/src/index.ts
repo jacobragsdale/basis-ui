@@ -110,7 +110,7 @@ export {
 } from "./layout/chart.ts";
 export { decodeLayout, encodeLayout } from "./layout/share.ts";
 export type { LayoutCell, LayoutRule, Tone } from "./layout/cells.ts";
-export type { AnyRow, ColumnOf, LayoutFor } from "./layout/typed.ts";
+export type { AnyRow, ChangedLayout, ColumnOf, LayoutFor } from "./layout/typed.ts";
 
 // Theming.
 export { basisTheme } from "./theme/basis.ts";

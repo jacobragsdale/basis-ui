@@ -36,7 +36,14 @@ import { allParts } from "./parts.ts";
 import type { ToolbarParts } from "./parts.ts";
 import { GridToolbar } from "./toolbar.tsx";
 import { rowKeyOf, rowSelectionOf } from "./types.ts";
-import type { AnyRow, DrillRequest, GridEventProps, GridRowSelection, LayoutFor } from "./types.ts";
+import type {
+  AnyRow,
+  ChangedLayout,
+  DrillRequest,
+  GridEventProps,
+  GridRowSelection,
+  LayoutFor,
+} from "./types.ts";
 import { useHandles } from "./use-grid-handles.ts";
 import type { GridHandle } from "./use-grid-handles.ts";
 import { useGridLayout } from "./use-grid-layout.ts";
@@ -48,8 +55,9 @@ interface GridBaseProps<TRow extends AnyRow = AnyRow> {
    * every column in the table's order, each by its API's display format. A dataset of rows of a known type,
    * `useDataset<Position>`, takes only its columns' names. */
   readonly layout?: LayoutFor<TRow> | undefined;
-  /** Takes every change the user makes. Without it, the grid keeps the changes itself until `layout` changes. */
-  readonly onLayoutChange?: ((layout: Layout) => void) | undefined;
+  /** Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a
+   * `useState<LayoutFor<Row>>` takes it. Without it, the grid keeps the changes itself until `layout` changes. */
+  readonly onLayoutChange?: ((layout: ChangedLayout<TRow>) => void) | undefined;
   /** Takes the reason the grid shows in place of its data, or for a change the engine refused, whenever it changes, and
    * null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped,
    * which the app may then reset. */

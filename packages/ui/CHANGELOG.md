@@ -19,6 +19,14 @@ anything of an app.
   What to do: where a page cleared `errorMap.onSubmit` with `setFieldMeta` before `handleSubmit` to get past this,
   drop that code and call `form.handleSubmit()` alone.
 
+- A grid's, a pivot's or a chart's layout kept in a typed state goes back to it: `onLayoutChange` takes a
+  `ChangedLayout<TRow>`, a whole `Layout` that names only the columns of the dataset's rows, where it took a
+  `Layout`, so `const [layout, setLayout] = useState<LayoutFor<Position>>(...)` with `onLayoutChange={setLayout}`
+  compiles on `Grid`, `Pivot` and `Chart`, as a state of `LayoutInput` or `Layout` still does. `ChartOptions` takes
+  the rows' type, `ChartOptions<TRow>`, and `ChangedLayout` is exported.
+  What to do: where a page kept a typed dataset's layout out of state, or cast it, because the setter did not
+  compile, keep it in `useState<LayoutFor<Row>>` and pass the setter.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for

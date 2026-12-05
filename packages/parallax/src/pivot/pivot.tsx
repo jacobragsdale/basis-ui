@@ -22,7 +22,7 @@ import { checkLayout } from "#layout/layout.ts";
 import type { Layout } from "#layout/layout.ts";
 import { Maximizable } from "#react/maximize-parts.tsx";
 import type { MaximizeFrame } from "#react/maximize-parts.tsx";
-import type { AnyRow, LayoutFor } from "#layout/typed.ts";
+import type { AnyRow, ChangedLayout, LayoutFor } from "#layout/typed.ts";
 import type { Dataset } from "#react/use-dataset.ts";
 
 import { DrillRows } from "./drill-rows.tsx";
@@ -36,8 +36,9 @@ interface PivotProps<TRow extends AnyRow = AnyRow> {
   /** The pivot: its row and column groups, values, filters, sorts, formats and widths, naming only the columns of a
    * dataset of rows of a known type. */
   readonly layout: LayoutFor<TRow>;
-  /** Takes every change the user makes. Without it, the pivot keeps the changes itself until `layout` changes. */
-  readonly onLayoutChange?: ((layout: Layout) => void) | undefined;
+  /** Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a
+   * `useState<LayoutFor<Row>>` takes it. Without it, the pivot keeps the changes itself until `layout` changes. */
+  readonly onLayoutChange?: ((layout: ChangedLayout<TRow>) => void) | undefined;
   /** Takes the reason the pivot shows in place of its data, or for a change the engine refused, whenever it changes, and
    * null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped,
    * which the app may then reset. */

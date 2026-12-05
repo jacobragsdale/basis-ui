@@ -1,7 +1,11 @@
+import type { Dispatch, SetStateAction } from "react";
 import { describe, expect, expectTypeOf, test } from "vite-plus/test";
 
-import type { LayoutInput } from "#layout/layout.ts";
-import type { LayoutFor } from "#layout/typed.ts";
+import type { DatasetChartProps } from "#chart/chart.tsx";
+import type { GridProps } from "#grid/grid.tsx";
+import type { Layout, LayoutInput } from "#layout/layout.ts";
+import type { ChangedLayout, LayoutFor } from "#layout/typed.ts";
+import type { PivotProps } from "#pivot/pivot.tsx";
 
 /** Rows of a known type, as `useDataset<Position>` names them. */
 interface Position {
@@ -33,5 +37,42 @@ describe("a layout typed by a dataset's rows", () => {
   test("takes any name for rows of no known type, as LayoutInput does", () => {
     expectTypeOf<LayoutFor<object>>().toEqualTypeOf<LayoutInput>();
     expectTypeOf<LayoutFor<Record<string, unknown>>>().toEqualTypeOf<LayoutInput>();
+  });
+});
+
+/** What `useState<T>()` gives to set the state with, which a page passes as `onLayoutChange`. */
+type Setter<TValue> = Dispatch<SetStateAction<TValue>>;
+
+/** The callbacks that hand a layout the user changed back to the page, by component. */
+interface LayoutChanges<TRow extends object> {
+  readonly grid: NonNullable<GridProps<TRow>["onLayoutChange"]>;
+  readonly pivot: NonNullable<PivotProps<TRow>["onLayoutChange"]>;
+  readonly chart: NonNullable<DatasetChartProps<TRow>["onLayoutChange"]>;
+}
+
+describe("a layout kept in the page's state", () => {
+  test("comes back whole, as the grid makes it, naming only the rows' columns", () => {
+    expectTypeOf<Layout>().toExtend<ChangedLayout>();
+    expectTypeOf<ChangedLayout<Position>>().toExtend<Layout>();
+    expectTypeOf<ChangedLayout<Position>>().toExtend<LayoutFor<Position>>();
+  });
+
+  test("goes to the grid, the pivot and the chart and comes back as the same type, for rows of a known type", () => {
+    // const [layout, setLayout] = useState<LayoutFor<Position>>(...); <Grid layout={layout} onLayoutChange={setLayout} />
+    expectTypeOf<LayoutFor<Position>>().toExtend<GridProps<Position>["layout"]>();
+    expectTypeOf<LayoutFor<Position>>().toExtend<PivotProps<Position>["layout"]>();
+    expectTypeOf<LayoutFor<Position>>().toExtend<DatasetChartProps<Position>["layout"]>();
+    expectTypeOf<Setter<LayoutFor<Position>>>().toExtend<LayoutChanges<Position>["grid"]>();
+    expectTypeOf<Setter<LayoutFor<Position>>>().toExtend<LayoutChanges<Position>["pivot"]>();
+    expectTypeOf<Setter<LayoutFor<Position>>>().toExtend<LayoutChanges<Position>["chart"]>();
+  });
+
+  test("comes back as LayoutInput for rows of no known type, and as the full Layout it is", () => {
+    expectTypeOf<Setter<LayoutInput>>().toExtend<LayoutChanges<object>["grid"]>();
+    expectTypeOf<Setter<LayoutInput>>().toExtend<LayoutChanges<object>["pivot"]>();
+    expectTypeOf<Setter<LayoutInput>>().toExtend<LayoutChanges<object>["chart"]>();
+    expectTypeOf<Setter<Layout>>().toExtend<LayoutChanges<Position>["grid"]>();
+    expectTypeOf<Setter<Layout>>().toExtend<LayoutChanges<Position>["pivot"]>();
+    expectTypeOf<Setter<Layout>>().toExtend<LayoutChanges<Position>["chart"]>();
   });
 });

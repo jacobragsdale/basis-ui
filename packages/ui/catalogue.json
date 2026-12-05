@@ -18240,12 +18240,6 @@
       "name": "Chart",
       "props": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
-          "name": "onLayoutChange",
-          "optional": true,
-          "type": "(layout: Layout) => void"
-        },
-        {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
           "name": "onError",
           "optional": true,
@@ -18292,6 +18286,12 @@
           "name": "className",
           "optional": true,
           "type": "string"
+        },
+        {
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
+          "name": "onLayoutChange",
+          "optional": true,
+          "type": "(layout: ChangedLayout<TRow>) => void"
         },
         {
           "description": "The dataset to draw, from `useDataset`.",
@@ -18387,10 +18387,10 @@
           "type": "LayoutFor<TRow> | undefined"
         },
         {
-          "description": "Takes every change the user makes. Without it, the grid keeps the changes itself until `layout` changes.",
+          "description": "Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it, the grid keeps the changes itself until `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "((layout: Layout) => void) | undefined"
+          "type": "((layout: ChangedLayout<TRow>) => void) | undefined"
         },
         {
           "description": "Takes the reason the grid shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -18539,10 +18539,10 @@
           "type": "LayoutFor<TRow>"
         },
         {
-          "description": "Takes every change the user makes. Without it, the pivot keeps the changes itself until `layout` changes.",
+          "description": "Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it, the pivot keeps the changes itself until `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "((layout: Layout) => void) | undefined"
+          "type": "((layout: ChangedLayout<TRow>) => void) | undefined"
         },
         {
           "description": "Takes the reason the pivot shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -20011,7 +20011,7 @@
         "useView",
         "LayoutInput"
       ],
-      "example": "import { Grid, useDataset } from \"@basis/parallax\";\nimport type { LayoutInput } from \"@basis/parallax\";\nimport { useState } from \"react\";\nimport type { ReactNode } from \"react\";\n\n// The generated client's call for an Arrow route, as in `(await listPositions()).data.arrayBuffer()`.\ndeclare const positionsBytes: () => Promise<ArrayBuffer>;\n\nexport function Positions(): ReactNode {\n  const positions = useDataset(\"positions\", positionsBytes, { primaryKey: \"position_id\" });\n  const [layout, setLayout] = useState<LayoutInput>({ pinned: [\"ticker\"] });\n  return <Grid dataset={positions} layout={layout} onLayoutChange={setLayout} />;\n}\n"
+      "example": "import { Grid, useDataset } from \"@basis/parallax\";\nimport type { LayoutFor } from \"@basis/parallax\";\nimport { useState } from \"react\";\nimport type { ReactNode } from \"react\";\n\n// The generated client's call for an Arrow route, as in `(await listPositions()).data.arrayBuffer()`.\ndeclare const positionsBytes: () => Promise<ArrayBuffer>;\n\n// A row of the dataset, so that a layout names only its columns.\ninterface Position {\n  readonly position_id: string;\n  readonly ticker: string;\n  readonly market_value_usd: number;\n}\n\nexport function Positions(): ReactNode {\n  const positions = useDataset<Position>(\"positions\", positionsBytes, {\n    primaryKey: \"position_id\",\n  });\n  // The layout is the page's state: the grid hands back each change the user makes.\n  const [layout, setLayout] = useState<LayoutFor<Position>>({ pinned: [\"ticker\"] });\n  return <Grid dataset={positions} layout={layout} onLayoutChange={setLayout} />;\n}\n"
     },
     {
       "kind": "hook",
@@ -22267,6 +22267,189 @@
       "purpose": "A cell value, typed by what the engine sent."
     },
     {
+      "extends": [
+        "string extends ColumnOf<TRow> ? LayoutInput : TypedLayout<ColumnOf<TRow>>"
+      ],
+      "fields": [
+        {
+          "description": "The layout's version, `layoutVersion` in what this package writes. Older versions are read and brought up to date, as the Rust crate does.",
+          "name": "version",
+          "optional": true,
+          "type": "unknown"
+        },
+        {
+          "default": "\"\"",
+          "description": "The dataset the view reads. A component's or `useView`'s layout may leave it empty, since its dataset names it; when both are given they must agree.",
+          "name": "dataset",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "default": "{}",
+          "description": "The dataset's parameters. Vestigial: the engine still reads them, but no table in the browser has parameters, so views name a dataset alone.",
+          "name": "parameters",
+          "optional": false,
+          "type": "Record<string, string>"
+        },
+        {
+          "default": "[]",
+          "description": "The columns of a flat view, in order; every column when empty.",
+          "name": "columns",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "default": "[]",
+          "description": "The row groups, outermost first: a grid's groups, or a pivot's rows.",
+          "name": "group_by",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "default": "[]",
+          "description": "The column groups of a pivot: each value of these columns heads its own columns of the measures.",
+          "name": "split_by",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "default": "[]",
+          "description": "The measures of a grouped view, each an aggregate of a column, such as the sum of `market_value_usd`.",
+          "name": "measures",
+          "optional": false,
+          "type": "LayoutMeasure[]"
+        },
+        {
+          "default": "[]",
+          "description": "The row filters, such as `{ column: \"ticker\", op: \"eq\", value: \"UST10Y\" }`.",
+          "name": "filters",
+          "optional": false,
+          "type": "LayoutFilter[]"
+        },
+        {
+          "default": "[]",
+          "description": "The sorts of a flat view, the first deciding first.",
+          "name": "sort",
+          "optional": false,
+          "type": "{ column: string; descending: boolean }[]"
+        },
+        {
+          "default": "{ by: \"key\", descending: false }",
+          "description": "How groups are ordered among their siblings: by their key, by default, or by a measure.",
+          "name": "group_sort",
+          "optional": false,
+          "type": "{ by: \"key\" | { measure: number }; descending: boolean }"
+        },
+        {
+          "default": "[]",
+          "description": "Filters on the groups' measures, such as the groups whose sum passes a value.",
+          "name": "having",
+          "optional": false,
+          "type": "({ measure: number; op: \"gt\" | \"ge\" | \"lt\" | \"le\" | \"eq\" | \"ne\"; value: number })[]"
+        },
+        {
+          "default": "null",
+          "description": "Keeps the N largest or smallest groups among each set of siblings, by a measure, with an Other row for the rest unless `other` is false.",
+          "name": "top_n",
+          "optional": false,
+          "type": "{ n: number; measure: number; largest: boolean; other: boolean } | null"
+        },
+        {
+          "default": "0",
+          "description": "How many levels of groups open by default; none unless set.",
+          "name": "expand_depth",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "default": "[]",
+          "description": "The groups the user opened or closed, each by its values from the outermost level.",
+          "name": "expanded",
+          "optional": false,
+          "type": "({ path: (string | number | boolean | z.null(…))[]; expanded: boolean })[]"
+        },
+        {
+          "default": "{}",
+          "description": "Display formats by source column, in place of the API's; a measure takes its column's unless it sets its own.",
+          "name": "formats",
+          "optional": false,
+          "type": "Record<string, LayoutFormat>"
+        },
+        {
+          "default": "{}",
+          "description": "Column widths in CSS pixels, as the user set them: by source column in a flat view, `__measure:0`, `__measure:1` and so on for a grouped view's data columns, and `__tree` for its group column. The engine ignores them.",
+          "name": "column_widths",
+          "optional": false,
+          "type": "Record<string, number>"
+        },
+        {
+          "default": "null",
+          "description": "Draws the view as a chart: its kind, columns, axis, indicators, panes and drawings, which `<Chart>` reads.",
+          "name": "chart",
+          "optional": false,
+          "type": "LayoutChart | null"
+        },
+        {
+          "default": "\"\"",
+          "description": "Text a row must hold, ignoring case, in one of the searched columns, as well as pass the filters: a flat view's text columns, or a pivot's group and column-group columns. Empty searches nothing.",
+          "name": "search",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "default": "[]",
+          "description": "Columns of a flat or detail view kept at the left while the rest scroll, in order; they come first, whatever `columns` says.",
+          "name": "pinned",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "default": "{}",
+          "description": "Header text by source column, or by a measure's header such as `sum(par)`; a column without one shows its name. An export's headers and a chart's legend take them too.",
+          "name": "titles",
+          "optional": false,
+          "type": "Record<string, string>"
+        },
+        {
+          "default": "[]",
+          "description": "The totals row of a flat or detail view: at most one measure of each column, such as its sum.",
+          "name": "totals",
+          "optional": false,
+          "type": "LayoutMeasure[]"
+        },
+        {
+          "default": "false",
+          "description": "Groups by `group_by` with the rows under them, in `sort` order and with `columns`, as a grid does, rather than as a pivot of measures.",
+          "name": "detail",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "description": "How text columns' values are ordered, by column: `\"tenor\"` by length, `\"rating\"` best first, `{ values }` as listed, or `{ by }` by another column's smallest value. The Rust leaves them out of a layout that sets none, so there is no default.",
+          "name": "orders",
+          "optional": true,
+          "type": "Record<string, LayoutOrder>"
+        },
+        {
+          "description": "How a flat or detail view's cells draw, by source column, such as `{ pnl: { kind: \"bar\" } }`. The engine gives each frame the domain of a flat view's bar and heat columns.",
+          "name": "cells",
+          "optional": true,
+          "type": "Record<string, LayoutCell>"
+        },
+        {
+          "description": "Conditional formats by source column, such as `{ price: [{ when: { op: \"lt\", value: 95 }, format: { tone: \"negative\" } }] }`: the first rule whose condition a cell's value meets styles it.",
+          "name": "rules",
+          "optional": true,
+          "type": "Record<string, LayoutRule[]>"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/parallax",
+      "name": "ChangedLayout",
+      "parameters": "<TRow = AnyRow>",
+      "purpose": "A layout a grid, a pivot or a chart gives back once the user changes it: a whole `Layout`, every default filled in, that names only the columns of rows of `TRow`, since the user picks among the dataset's own. It is a `LayoutFor<TRow>` too, so the setter of `useState<LayoutFor<Position>>()` takes it as `onLayoutChange={setLayout}`, as that of a `useState<LayoutInput>()` or a `useState<Layout>()` does."
+    },
+    {
       "fields": [
         {
           "description": "Categorical slots, assigned to series in this order and never cycled.",
@@ -22589,10 +22772,10 @@
     {
       "fields": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "(layout: Layout) => void"
+          "type": "(layout: ChangedLayout<TRow>) => void"
         },
         {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -22646,7 +22829,8 @@
       "exported": true,
       "module": "@basis/parallax",
       "name": "ChartOptions",
-      "purpose": "What every form of `<Chart>` takes besides its data."
+      "parameters": "<TRow extends AnyRow = AnyRow>",
+      "purpose": "What every form of `<Chart>` takes besides its data. `TRow` is the dataset's rows' type, as `useDataset<Position>` gives it, which the layout it gives back names the columns of."
     },
     {
       "definition": "{ readonly [TKey in keyof ChartColors]?: ChartColors[TKey] }",
@@ -22725,10 +22909,10 @@
     {
       "fields": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "(layout: Layout) => void"
+          "type": "(layout: ChangedLayout<AnyRow>) => void"
         },
         {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -22970,12 +23154,6 @@
     {
       "fields": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
-          "name": "onLayoutChange",
-          "optional": true,
-          "type": "(layout: Layout) => void"
-        },
-        {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
           "name": "onError",
           "optional": true,
@@ -23022,6 +23200,12 @@
           "name": "className",
           "optional": true,
           "type": "string"
+        },
+        {
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
+          "name": "onLayoutChange",
+          "optional": true,
+          "type": "(layout: ChangedLayout<TRow>) => void"
         },
         {
           "description": "The dataset to draw, from `useDataset`.",
@@ -23486,10 +23670,10 @@
           "type": "LayoutFor<TRow> | undefined"
         },
         {
-          "description": "Takes every change the user makes. Without it, the grid keeps the changes itself until `layout` changes.",
+          "description": "Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it, the grid keeps the changes itself until `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "((layout: Layout) => void) | undefined"
+          "type": "((layout: ChangedLayout<TRow>) => void) | undefined"
         },
         {
           "description": "Takes the reason the grid shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -23713,10 +23897,10 @@
           "type": "LayoutFor<TRow> | undefined"
         },
         {
-          "description": "Takes every change the user makes. Without it, the grid keeps the changes itself until `layout` changes.",
+          "description": "Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it, the grid keeps the changes itself until `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "((layout: Layout) => void) | undefined"
+          "type": "((layout: ChangedLayout<TRow>) => void) | undefined"
         },
         {
           "description": "Takes the reason the grid shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -25559,10 +25743,10 @@
     {
       "fields": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "(layout: Layout) => void"
+          "type": "(layout: ChangedLayout<TRow>) => void"
         },
         {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -25664,7 +25848,8 @@
       "exported": true,
       "module": "@basis/parallax",
       "name": "RowsChartProps",
-      "purpose": "`<Chart>` over rows the page holds."
+      "parameters": "<TRow extends AnyRow = AnyRow>",
+      "purpose": "`<Chart>` over rows the page holds. `TRow` is never known for them, so its layout names any column; it is the same parameter as a dataset's chart's, so that `onLayoutChange={(layout) => ...}` is typed in either."
     },
     {
       "fields": [
