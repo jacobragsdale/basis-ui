@@ -75,6 +75,8 @@ nothing.
   either by hand.
 - `vp dev` serves the app on a port of its own, derived from the folder, in fixture mode: no backend, `/api` answered
   from the records in `.fixtures/`, then the synthetic responses in `fixtures/`, then the generated client's handlers.
+  A fixture with `request.body_match`, a part of the request's JSON body, answers only a body that holds it, before
+  a fixture of the same request without one: so one `POST` can answer a success and another body a 422.
   `BASIS_API_URL=http://127.0.0.1:8000 vp dev` calls a live API instead, with `/api` removed from each path.
 - `vp run shot ROUTE`, such as `vp run shot /` or `vp run shot "/positions?book=rates" --dark`, pictures a route of
   the running `vp dev` in headless Chromium and writes its screenshot, accessibility tree and console errors to

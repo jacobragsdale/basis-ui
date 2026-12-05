@@ -5,7 +5,8 @@
  *   3. orval's generated handlers.
  *
  * Within the first two, the first fixture whose method, path and query match the request answers, in the order of
- * the files' names. A request for Arrow that no fixture answers gets a problem rather than orval's random bytes, which
+ * the files' names; but a fixture with `body_match` answers only a request whose JSON body holds each of its keys with an
+ * equal value, and the first such fixture wins over one without it. A request for Arrow that no fixture answers gets a problem rather than orval's random bytes, which
  * are not Arrow, and so does a request nothing answers. Each answer is reported through telemetry, as the event
  * `fixture.answered`, with the source that gave it and, when nothing answered, the problem's detail as `problem`, and
  * named on the response, in the headers answered-by.ts names. */
@@ -19,6 +20,7 @@ import type { Telemetry, TelemetryAttributes } from "#shell/telemetry.ts";
 
 import { bodyFilesPath, fileHeader, sourceHeader } from "./answered-by.ts";
 import type { AnswerSource } from "./answered-by.ts";
+import { bodyMatches } from "./body-match.ts";
 import { bodyFileOf } from "./record.ts";
 import type { FixtureRecord, FixtureResponse, LoadedFixture } from "./record.ts";
 
@@ -88,6 +90,42 @@ function sameQuery(
 function matches(record: FixtureRecord, key: RequestKey): boolean {
   const { method, path, query = {} } = record.request;
   return method === key.method && normalPath(path) === key.path && sameQuery(query, key.query);
+}
+
+/** A request's JSON body, or `undefined` when it has none or holds no JSON. Read from a clone, so the request's own
+ * body is left for whatever answers it. */
+async function jsonBodyOf(request: Request): Promise<unknown> {
+  const text = await request
+    .clone()
+    .text()
+    .catch(() => "");
+  if (text === "") {
+    return undefined;
+  }
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return parsed;
+  } catch {
+    return undefined;
+  }
+}
+
+/** The fixture that answers a request, of those `held` in order: among those whose method, path and query match it,
+ * the first whose `body_match` its body meets, else the first with no `body_match`. The body is read only when a
+ * matching fixture asks for it. */
+async function answeringFixture(
+  held: readonly LoadedFixture[],
+  key: RequestKey,
+  request: Request,
+): Promise<LoadedFixture | undefined> {
+  const matching = held.filter(({ record }) => matches(record, key));
+  const plain = matching.find(({ record }) => record.request.body_match === undefined);
+  const asking = matching.filter(({ record }) => record.request.body_match !== undefined);
+  if (asking.length === 0) {
+    return plain;
+  }
+  const body = await jsonBodyOf(request);
+  return asking.find(({ record }) => bodyMatches(record.request.body_match ?? {}, body)) ?? plain;
 }
 
 /** The bytes of a base64 body, as RFC 4648 writes them. */
@@ -237,7 +275,7 @@ function fixtureHandlers({
       if (key === undefined) {
         return passthrough();
       }
-      const fixture = held.find(({ record }) => matches(record, key));
+      const fixture = await answeringFixture(held, key, request);
       const answer: Answer =
         fixture === undefined
           ? await generatedAnswer(request, key, generated)

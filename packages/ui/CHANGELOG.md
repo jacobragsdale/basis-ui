@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- A fixture can name a part of the request's JSON body as `request.body_match`: it answers only a request whose body
+  holds each of its keys with an equal value, and wins over a fixture of the same request without one. So one
+  `POST` can answer a success and another body a 422. `vp run fixtures check` checks that it names fields the
+  operation's body declares, with values its schema accepts.
+
 - A phone's layout, for an app people open on their phones. `AppShell` takes `phoneTabs`, three to five
   `{ to, label, icon, holds? }`, and below 768 pixels they take the sidebar's place as a tab bar across the foot of the
   screen, a back bar takes the header's on every other page, and the document scrolls rather than the shell's column,

@@ -572,8 +572,11 @@ order:
 3. **orval's generated handlers**, one for each operation, which answer with made-up data.
 
 The first record or fixture whose method, path and query match the request answers: the records first, then the
-fixtures, each folder's files in the order of their names, subfolders included. The request's body is not matched, so
-one fixture answers every `POST` to its path. A request that neither holds goes to orval's handlers, except a request for
+fixtures, each folder's files in the order of their names, subfolders included. A fixture that names a part of the
+request's JSON body as `request.body_match`, such as `{"face": 250000000}`, answers only a request whose body holds each
+of its keys with an equal value, and wins over a fixture of the same request without one, whatever their names' order:
+so one `POST /trades` fixture can answer a booked trade, and another the desk's 422 for the ticket over the limit. A
+request that neither holds goes to orval's handlers, except a request for
 Arrow: orval's handlers make random bytes, not Arrow, so fixture mode answers it with a `501` problem of type
 `fixture-missing`, which says to add a fixture, as it does a request nothing answers.
 
@@ -674,8 +677,10 @@ ERROR fixtures/bond.json: GET /api/bonds/US91282CRF04 is not operation bond, whi
 A file must be in the record format below, name an operation in `openapi.json`, have that operation's method and a
 path its template matches, and, when it has a body, a media type the operation declares for its status and a body
 that status's schema accepts, read as the generated client reads it: each field it declares checked, and a field it
-does not declare passing. `vp run fixtures check`, which `vp run verify` runs, checks every file in `fixtures/`. A dataset
-route's success must be Arrow, since the generated client asks a dataset route only for Arrow.
+does not declare passing. A `body_match` must name fields the operation's request body declares, with values its
+schema accepts, and a `body` beside it must hold them. `vp run fixtures check`, which `vp run verify` runs, checks every
+file in `fixtures/`. A dataset route's success must be Arrow, since the generated client asks a dataset route only for
+Arrow.
 
 ### The record format
 
@@ -690,6 +695,7 @@ One file holds one exchange, as one JSON object:
 | `request.path`         | The path as the request's URL holds it, percent-encoded, without `/api`: `/bonds/US91282CRF04`                                                                        |
 | `request.query`        | Optional. Each query key with its values in the URL's order: `{"security": ["A", "B"]}` for `?security=A&security=B`. None, or `{}`, is no query                      |
 | `request.body`         | Optional. The request's JSON body, kept for reading; fixture mode does not match on it                                                                                |
+| `request.body_match`   | Optional. A part of the request's JSON body, such as `{"face": 250000000}`: the fixture answers only a body that holds each key with an equal value                   |
 | `response.status`      | 200 to 599                                                                                                                                                            |
 | `response.headers`     | Optional. The headers that matter to a UI, by lower-case name, such as `www-authenticate`, `x-request-id`, `vary`, `location` and `retry-after`                       |
 | `response.media_type`  | The body's media type, with no parameters; absent when there is no body                                                                                               |

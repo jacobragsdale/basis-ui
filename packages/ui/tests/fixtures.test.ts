@@ -239,7 +239,7 @@ describe(fixtureHandlers, () => {
     });
   });
 
-  test("matches the method, the path without /api and every query value in order, but not the body", async () => {
+  test("matches the method, the path without /api and every query value in order, but not request.body", async () => {
     const request = { method: "GET", path: "/bonds/US 1", query: { security: ["A", "B"] } };
     const records = fixturesOf("record", conventionsRecord({ request }));
     const asked = async (url: string, method = "GET"): Promise<unknown> => {

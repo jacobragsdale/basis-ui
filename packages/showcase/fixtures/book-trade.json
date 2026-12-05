@@ -1,0 +1,27 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "book_trade",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "POST",
+    "path": "/trades",
+    "body": {
+      "cusip": "ATL000A02",
+      "side": "Buy",
+      "face": 25000000,
+      "price": 99.1875,
+      "trade_date": "2026-10-30",
+      "settle_date": "2026-11-12",
+      "book": "Credit",
+      "counterparty": "Northwind Securities"
+    }
+  },
+  "response": {
+    "status": 201,
+    "media_type": "application/json",
+    "body": {
+      "trade_id": 48213,
+      "status": "Booked"
+    }
+  }
+}

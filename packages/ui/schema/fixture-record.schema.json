@@ -56,13 +56,24 @@
           "description": "Each query key with its values, in the order the URL gives them, such as {\"security\": [\"A\", \"B\"]} for ?security=A&security=B. No key, or no query, means no query."
         },
         "body": {
-          "description": "The request's JSON body, if it has one. Fixture mode keeps it for reading, and does not match on it.",
+          "description": "The request's JSON body, if it has one. Fixture mode keeps it for reading, and matches on body_match, not on it.",
           "$ref": "#/$defs/JsonValue"
+        },
+        "body_match": {
+          "description": "Optional. A part of the request's JSON body, such as {\"face\": 250000000}: the fixture answers only a request whose body is an object holding each of these keys with an equal value, and wins over a fixture of the same request without body_match.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(?![\\s\\S]*eyJ[A-Za-z0-9_-]*\\.eyJ[A-Za-z0-9_-]*\\.)"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/JsonValue"
+          }
         }
       },
       "required": ["method", "path"],
       "additionalProperties": false,
-      "description": "The request, matched by its method, path and query. It keeps no headers, so never the bearer token."
+      "description": "The request, matched by its method, path and query, and by its body where body_match asks. It keeps no headers, so never the bearer token."
     },
     "response": {
       "anyOf": [

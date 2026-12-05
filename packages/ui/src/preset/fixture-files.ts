@@ -108,6 +108,20 @@ function fixtureParameters(
   );
 }
 
+/** Each operation in the app's `openapi.json`, as `checkRoutes` names the one a generated handler answered: its id,
+ * method and path template. None when the app has no document. */
+function fixtureOperations(
+  root: string,
+): readonly { readonly id: string; readonly method: string; readonly template: string }[] {
+  const file = path.join(root, documentFile);
+  const operations = existsSync(file) ? operationsOf(readJson(file)) : undefined;
+  return [...(operations?.values() ?? [])].map(({ id, method, template }) => ({
+    id,
+    method,
+    template,
+  }));
+}
+
 /** The app's fixtures, records first unless `records` is false, and every problem with them. */
 function readFixtures(
   root: string,
@@ -151,7 +165,7 @@ async function checkFixtures(root: string, args: readonly string[]): Promise<str
 
 /** A fixture `fixtures/` holds, in the form a new one is written in. */
 function asNewFixture(record: FixtureRecord): NewFixture {
-  const { method, path: asked, query, body } = record.request;
+  const { method, path: asked, query, body, body_match: bodyMatch } = record.request;
   return {
     ...record,
     request: {
@@ -159,26 +173,35 @@ function asNewFixture(record: FixtureRecord): NewFixture {
       path: asked,
       ...(query === undefined ? {} : { query }),
       ...(body === undefined ? {} : { body }),
+      ...(bodyMatch === undefined ? {} : { body_match: bodyMatch }),
     },
     response: { ...record.response },
   };
 }
 
-/** The other fixtures in `fixtures/` that answer `request`, in the order of their names, the first of which answers
- * it, with their files. */
+/** A fixture's request as text, so two that answer the same requests are equal: its method, path, query and
+ * `body_match`. */
+function requestKeyOf(asked: {
+  readonly method: string;
+  readonly path: string;
+  readonly query?: unknown;
+  readonly body_match?: unknown;
+}): string {
+  return JSON.stringify([asked.method, asked.path, asked.query ?? {}, asked.body_match ?? null]);
+}
+
+/** The other fixtures in `fixtures/` that answer `request`, the same `body_match` included, in the order of their
+ * names, the first of which answers it, with their files. */
 function answering(
   root: string,
   request: FixtureRequest,
   file: string,
 ): readonly { readonly file: string; readonly fixture: NewFixture }[] {
-  const key = JSON.stringify([request.method, request.path, request.query ?? {}]);
+  const key = requestKeyOf(request);
   return readFixtures(root, { records: false })
-    .fixtures.filter(({ record, file: other }) => {
-      const asked = record.request;
-      return (
-        other !== file && JSON.stringify([asked.method, asked.path, asked.query ?? {}]) === key
-      );
-    })
+    .fixtures.filter(
+      ({ record, file: other }) => other !== file && requestKeyOf(record.request) === key,
+    )
     .map(({ file: other, record }) => ({ file: other, fixture: asNewFixture(record) }));
 }
 
@@ -187,5 +210,12 @@ function sameRequest(root: string, fixture: NewFixture, file: string): string[] 
   return answering(root, fixture.request, file).map(({ file: other }) => other);
 }
 
-export { answering, checkFixtures, fixtureParameters, readFixtures, sameRequest };
+export {
+  answering,
+  checkFixtures,
+  fixtureOperations,
+  fixtureParameters,
+  readFixtures,
+  sameRequest,
+};
 export type { ReadFixtures };

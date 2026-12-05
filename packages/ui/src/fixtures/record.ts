@@ -16,6 +16,8 @@
  * credentials, and no string anywhere in a record may hold a JWT, nor may a key, a path, the operation's id, or the
  * bytes of a base64 body.
  *
+ * A fixture that answers only some bodies of a request names the part it answers as `"body_match": { "face": 1 }`.
+ *
  * A body too large for JSON, such as 300 MB of Arrow, is a file beside the record, named by `body_file`, which fixture
  * mode streams: `"response": { "status": 200, "media_type": "application/vnd.apache.arrow.stream", "body_file":
  * "data/trades.arrows" }`. */
@@ -106,7 +108,12 @@ const jsonMediaTypeSchema = described(
 
 const requestBodySchema = described(jsonValueSchema.optional(), {
   description:
-    "The request's JSON body, if it has one. Fixture mode keeps it for reading, and does not match on it.",
+    "The request's JSON body, if it has one. Fixture mode keeps it for reading, and matches on body_match, not on it.",
+});
+
+const bodyMatchSchema = described(z.record(keySchema, jsonValueSchema).optional(), {
+  description:
+    'Optional. A part of the request\'s JSON body, such as {"face": 250000000}: the fixture answers only a request whose body is an object holding each of these keys with an equal value, and wins over a fixture of the same request without body_match.',
 });
 
 const requestSchema = described(
@@ -115,10 +122,11 @@ const requestSchema = described(
     path: pathSchema,
     query: querySchema.optional(),
     body: requestBodySchema,
+    body_match: bodyMatchSchema,
   }),
   {
     description:
-      "The request, matched by its method, path and query. It keeps no headers, so never the bearer token.",
+      "The request, matched by its method, path and query, and by its body where body_match asks. It keeps no headers, so never the bearer token.",
   },
 );
 

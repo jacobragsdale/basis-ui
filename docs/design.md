@@ -769,7 +769,9 @@ and the packages share one wasm module rather than loading one per feature.
 Agents need to see what they build, so the UI runs without a backend. In fixture mode, MSW's service worker answers
 every request under `/api` from three sources, in this order: the records `basis records export` writes into
 `.fixtures/`, the synthetic responses the app commits in `fixtures/`, and the handlers orval generates. The first record
-or fixture whose method, path and query match the request answers, each folder's files in the order of their names.
+or fixture whose method, path and query match the request answers, each folder's files in the order of their names,
+and one whose `body_match`, a part of the request's JSON body, the body holds before one without, so one `POST` can
+answer a success and another body a 422.
 Records and fixtures share one format, basis-ui's, which `@basis/ui` ships as a JSON Schema that basis tests its export
 against: one JSON file for each exchange, holding the operation's id, when it was recorded, the request's method, its
 path without `/api`, its query and its body, and the response's status, the headers that matter to a UI, and its body,
