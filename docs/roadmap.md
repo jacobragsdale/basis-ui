@@ -1119,4 +1119,15 @@ preset and the tests, and measures how agents of three sizes of model build an a
     with Oxc's parser, so a new one changes the hash, and the template's proof gains a `first-imports` stage that
     adds a form and a page of the first imports and runs `vp test` once. And `vp run new form` binds a time, a list
     of choices, a price in 32nds and long text to step 9.7's form fields, and its test finds each field within the
-    form, whose name a field's label may share. Built on 2026-12-05.
+    form, whose name a field's label may share. Then what 18 agent trials rewrote in every scaffold they used: a
+    table's test finds a cell no other row shows, labels keep `CUSIP`, a route the sidebar lists takes a plain icon,
+    `--path` names the route, a page or a form opens at a committed fixture of success and writes no placeholder, a
+    refusal that was a form's only fixture gets its body as `request.body_match` beside the success written for it, a
+    page lays out in `DescriptionList` with dates through `DateTime`, a rate takes `rateSuffixes`, and a form's test
+    sends on the success and finds the 422 on its own handler; in a fresh app from the tarballs, a table, a page at
+    `--path` and a form pass every stage of `vp run verify` but the budget. The pickers' examples pass the app's lint.
+    Built on 2026-12-05. Not yet: a scaffolded table, 291 kB, and form, 293 kB, are over the template's largest
+    budget, 265 kB, which holds a route with none, as they were before, so `vp run budget` fails a new page until it
+    is given one; a test that lints the README's samples with the app's rules, which needs the fragments' own
+    declarations kept out of 1,190 hits; `id-length` refuses an API's one-letter key, such as `q`, in the generated
+    client's call; and a 422 fixture whose body equals the success's example is left unmatched.
