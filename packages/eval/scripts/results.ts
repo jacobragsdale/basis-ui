@@ -30,6 +30,7 @@ const transcriptSchema = z.object({
   commands: counts,
   cost_usd: z.number().nullable(),
   errors_shown: z.array(errorShown).default([]),
+  failing_runs_by_rule: counts,
   library_files_opened: strings,
   skill_files_read: z.number().default(0),
   skills_used: strings,

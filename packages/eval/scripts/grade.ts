@@ -18,7 +18,6 @@ import type { CheckResult } from "./check.ts";
 import {
   EvalError,
   appEnvironment,
-  attempt,
   positionals,
   readBase,
   readJson,
@@ -28,6 +27,8 @@ import {
 import { managedFiles, readTranscript, suppression } from "./transcript.ts";
 import type { TranscriptMetrics } from "./transcript.ts";
 import { readVerifyLog } from "./verify-log.ts";
+import { verifyTwice } from "./verify.ts";
+import type { VerifyResult } from "./verify.ts";
 import type { VerifyLog } from "./verify-log.ts";
 
 const trialRecord = z.object({
@@ -43,19 +44,6 @@ const trialRecord = z.object({
   wall_seconds: z.number().optional(),
 });
 
-const verifyError = z.object({
-  file: z.string().nullable().default(null),
-  line: z.number().nullable().default(null),
-  message: z.string().default(""),
-  rule: z.string().nullable().default(null),
-});
-const verifyStage = z.object({
-  errors: z.array(verifyError).default([]),
-  name: z.string(),
-  ok: z.boolean(),
-});
-const verifyReport = z.object({ ok: z.boolean(), stages: z.array(verifyStage) });
-
 interface Changes {
   readonly files: number;
   readonly insertions: number;
@@ -64,20 +52,6 @@ interface Changes {
   readonly changed: readonly string[];
   readonly suppressions_added: readonly string[];
   readonly managed_files_changed: readonly string[];
-}
-
-interface VerifyResult {
-  readonly ok: boolean;
-  readonly ran: boolean;
-  readonly failing_stages: readonly string[];
-  readonly failures: readonly {
-    readonly stage: string;
-    readonly rule: string | null;
-    readonly file: string | null;
-    readonly line: number | null;
-    readonly message: string;
-  }[];
-  readonly seconds: number;
 }
 
 interface Result {
@@ -101,8 +75,6 @@ interface Result {
   readonly transcript: TranscriptMetrics;
   readonly verify_log: VerifyLog;
 }
-
-const millisecondsInSecond = 1000;
 
 function git(app: string, ...args: readonly string[]): string {
   return run(["git", ...args], { cwd: app, quiet: true });
@@ -160,51 +132,6 @@ function changesOf(app: string, folder: string): Changes {
   };
 }
 
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return undefined;
-  }
-}
-
-/** `vp run verify --json` in the app, as one report. */
-function verifyApp(app: string, env: NodeJS.ProcessEnv, gate: readonly string[]): VerifyResult {
-  const started = performance.now();
-  const ran = attempt([...gate, "vp", "run", "verify", "--json"], { cwd: app, env, quiet: true });
-  const seconds = Math.round((performance.now() - started) / millisecondsInSecond);
-  const line = ran.stdout.split("\n").find((text) => text.startsWith("{"));
-  const parsed = line === undefined ? undefined : verifyReport.safeParse(parseJson(line)).data;
-  if (parsed === undefined) {
-    const last = ran.stderr.trim().split("\n").at(-1) ?? "";
-    return {
-      failing_stages: ["verify"],
-      failures: [
-        {
-          file: null,
-          line: null,
-          message: `verify printed no report: ${last}`,
-          rule: null,
-          stage: "verify",
-        },
-      ],
-      ok: false,
-      ran: false,
-      seconds,
-    };
-  }
-  const failing = parsed.stages.filter((stage) => !stage.ok);
-  return {
-    failing_stages: failing.map((stage) => stage.name),
-    failures: failing.flatMap((stage) =>
-      stage.errors.map((error) => ({ ...error, stage: stage.name })),
-    ),
-    ok: parsed.ok,
-    ran: true,
-    seconds,
-  };
-}
-
 /** The command the verify and the check run under, from `BASIS_EVAL_GATE`. */
 function gateOf(): readonly string[] {
   return (process.env["BASIS_EVAL_GATE"] ?? "").split(" ").filter((part) => part !== "");
@@ -253,7 +180,7 @@ function grade(folder: string): Result {
     readVerifyLog(path.join(app, ".git", "basis-verify-log.jsonl")),
     changesOf(app, folder),
   ];
-  const verify = verifyApp(app, env, gateOf());
+  const verify = verifyTwice(app, env, gateOf());
   const check = runCheck({
     app,
     env,

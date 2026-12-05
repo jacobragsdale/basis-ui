@@ -119,19 +119,15 @@ function behaviour(all: readonly Result[]): string {
   );
 }
 
-/** Each rule's failing runs over a model's trials: from the verify log where there is one, otherwise each rule the
- * final verify still failed, counted once a trial. */
+/** Each rule's failing verify runs over a model's trials: from the verify log where the app wrote one, otherwise from
+ * the failing runs the transcript shows. */
 function rulesOf(trials: readonly Result[]): readonly (readonly [string, number])[] {
   const counts = new Map<string, number>();
   for (const result of trials) {
     const byRule = result.verify_log.found
-      ? Object.entries(result.verify_log.failing_runs_by_rule)
-      : [
-          ...new Set(
-            result.verify.failures.map((failure) => failure.rule ?? `stage:${failure.stage}`),
-          ),
-        ].map((rule) => [rule, 1] as const);
-    for (const [rule, runs] of byRule) {
+      ? result.verify_log.failing_runs_by_rule
+      : result.transcript.failing_runs_by_rule;
+    for (const [rule, runs] of Object.entries(byRule)) {
       counts.set(rule, (counts.get(rule) ?? 0) + runs);
     }
   }
@@ -157,9 +153,9 @@ function costs(all: readonly Result[]): string {
       }
       const rules = rulesOf(trials);
       const errors = errorsOf(trials);
-      const fromLog = trials.some((result) => result.verify_log.found)
-        ? "failing verify runs, from the verify log"
-        : "trials whose last verify still failed it";
+      const fromLog = trials.every((result) => result.verify_log.found)
+        ? "Failing verify runs, from the verify log"
+        : "Failing verify runs, from the log or the transcript";
       return [
         `### ${model}`,
         "",

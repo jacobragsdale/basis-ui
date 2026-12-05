@@ -9,6 +9,9 @@ import { existsSync, readFileSync } from "node:fs";
 
 import { z } from "zod";
 
+import { distinct, errorsShown, tally, verifyRunsShown } from "./shown.ts";
+import type { ErrorShown, VerifyRunsShown } from "./shown.ts";
+
 const toolUse = z.object({
   id: z.string(),
   input: z.record(z.string(), z.unknown()).default({}),
@@ -31,6 +34,7 @@ const messageSchema = z.object({
 const messageLine = z.object({ message: messageSchema, type: z.enum(["assistant", "user"]) });
 const resultLine = z.object({
   duration_ms: z.number().optional(),
+  usage: usageSchema.optional(),
   num_turns: z.number().optional(),
   subtype: z.string().optional(),
   total_cost_usd: z.number().optional(),
@@ -71,7 +75,7 @@ const suppression = /oxlint-disable|eslint-disable|@ts-expect-error|@ts-ignore|@
 const managedFiles =
   /(?:^|\/)(?:\.gitattributes|\.gitignore|pnpm-workspace\.yaml|CLAUDE\.md|\.vite-hooks\/[^/]+|\.agents\/skills\/.+|\.claude\/skills\/.+)$/u;
 
-interface TranscriptMetrics {
+interface TranscriptMetrics extends VerifyRunsShown {
   readonly found: boolean;
   readonly model: string | null;
   readonly tools_offered: readonly string[];
@@ -84,7 +88,7 @@ interface TranscriptMetrics {
   readonly result: string | null;
   readonly hit_turn_limit: boolean;
   readonly commands: Readonly<Record<Command, number>>;
-  readonly errors_shown: readonly { readonly line: string; readonly times: number }[];
+  readonly errors_shown: readonly ErrorShown[];
   readonly skills_used: readonly string[];
   readonly skill_files_read: number;
   readonly library_files_opened: readonly string[];
@@ -132,14 +136,6 @@ function written(use: ToolUse): string {
   return [use.input["new_string"], use.input["content"]].map((part) => text(part)).join("\n");
 }
 
-function tally(values: readonly string[]): Readonly<Record<string, number>> {
-  const counts = new Map<string, number>();
-  for (const value of values) {
-    counts.set(value, (counts.get(value) ?? 0) + 1);
-  }
-  return Object.fromEntries(counts);
-}
-
 /** What the transcript's lines hold: each tool call and result, each message's usage, the init and the result. */
 interface Gathered {
   readonly uses: readonly ToolUse[];
@@ -173,27 +169,13 @@ function gather(all: readonly unknown[]): Gathered {
   };
 }
 
-/** Every distinct line starting with ERROR that a tool result showed the agent, with how many times. */
-function errorsShown(
-  results: readonly string[],
-): readonly { readonly line: string; readonly times: number }[] {
-  const maxLength = 400;
-  const shown = results.flatMap((result) =>
-    result
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line.startsWith("ERROR"))
-      .map((line) => line.slice(0, maxLength)),
-  );
-  return Object.entries(tally(shown))
-    .map(([line, times]) => ({ line, times }))
-    .toSorted((one, other) => other.times - one.times);
-}
-
-/** The tokens of every message, each counted once. */
-function tokensOf(usage: readonly Usage[]): Tokens {
+/** The session's tokens: the result's total, or, in a transcript cut short before its result, every message's, each
+ * counted once. A message streamed over several lines can carry its output tokens before it ends, so that sum is a
+ * floor on the output. */
+function tokensOf(usage: readonly Usage[], total: Usage | undefined): Tokens {
+  const counted = total === undefined ? usage : [total];
   const sum = (read: (one: Usage) => number | undefined): number =>
-    usage.reduce((total, one) => total + (read(one) ?? 0), 0);
+    counted.reduce((sofar, one) => sofar + (read(one) ?? 0), 0);
   return {
     cache_creation: sum((one) => one.cache_creation_input_tokens),
     cache_read: sum((one) => one.cache_read_input_tokens),
@@ -214,13 +196,9 @@ function commandsRun(uses: readonly ToolUse[]): TranscriptMetrics["commands"] {
   };
 }
 
-function distinct(values: readonly string[]): readonly string[] {
-  return [...new Set(values)];
-}
-
 /** The library's files the agent opened, read or searched, from its tool calls' paths and commands. */
 function libraryFiles(uses: readonly ToolUse[]): readonly string[] {
-  const library = /node_modules\/@basis\/[^\s'"]*/gu;
+  const library = /node_modules\/@basis\/[\w@./-]*/gu;
   return distinct(uses.flatMap((use) => touched(use).match(library) ?? []));
 }
 
@@ -270,12 +248,13 @@ function readTranscript(file: string): TranscriptMetrics {
     commands: commandsRun(uses),
     cost_usd: result?.total_cost_usd ?? null,
     errors_shown: errorsShown(results),
+    ...verifyRunsShown(results),
     found: all.length > 0,
     hit_turn_limit: result?.subtype === "error_max_turns",
     model: init?.model ?? null,
     result: result?.subtype ?? null,
     skills_offered: init?.skills ?? [],
-    tokens: tokensOf(usage),
+    tokens: tokensOf(usage, result?.usage),
     tool_calls: tally(uses.map((use) => use.name)),
     tools_offered: init?.tools ?? [],
     turns: result?.num_turns ?? usage.length,
