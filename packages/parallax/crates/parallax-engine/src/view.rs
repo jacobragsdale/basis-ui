@@ -2117,7 +2117,7 @@ const FEW_LEAVES: usize = 4_096;
 /// each slot: the filters' words ANDed with the live slots'. `None` when there
 /// is no filter. The filters' answers for the dictionaries' codes must have
 /// been prepared for `table`.
-fn mask(table: &Table, filters: &[CompiledFilter]) -> Option<Bitmap> {
+pub(crate) fn mask(table: &Table, filters: &[CompiledFilter]) -> Option<Bitmap> {
     if filters.is_empty() {
         return None;
     }
