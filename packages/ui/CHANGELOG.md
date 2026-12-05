@@ -9,6 +9,10 @@ anything of an app.
 
 ## Unreleased
 
+- `eslint(id-length)` no longer checks an object's property keys, which an API names, so a call to the generated
+  client such as `searchCounterparties({ query: { q: text } })` passes an app's lint. A one-letter variable or
+  parameter, a destructured key renamed to one among them, still fails, as before. What to do: nothing; a search
+  written with a longer key to pass the lint may take the API's own name again.
 - The README's `EntityPicker` and `SecurityPicker` examples, and the pickers' own, pass an app's lint: they read the
   search's answer as `const found = await ...; return found.data;`, since `(await ...).data` breaks
   `unicorn(no-await-expression-member)`, and the issuer search takes `name`, since a one-letter key such as `q` breaks

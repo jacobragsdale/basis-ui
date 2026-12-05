@@ -45,8 +45,13 @@ const appLimits: Rules = {
   "eslint/complexity": ["error", { max: 30 }],
   // A filter of a row by three choices takes four; past four, an options object reads better.
   "eslint/max-params": ["error", { max: 4 }],
-  // Also a and b, a comparator's two sides; e, an event; k and v, an entry's key and value; _, a parameter unused.
-  "eslint/id-length": ["error", { exceptions: [...shortNames, "_", "a", "b", "e", "k", "v"] }],
+  /* Also a and b, a comparator's two sides; e, an event; k and v, an entry's key and value; _, a parameter unused.
+   * An object's property key is not checked: an API names it, as `q` in `searchCounterparties({ query: { q } })`, and
+   * an app cannot rename it. Variables, parameters and a destructured key renamed to a variable still are. */
+  "eslint/id-length": [
+    "error",
+    { exceptions: [...shortNames, "_", "a", "b", "e", "k", "v"], properties: "never" },
+  ],
   // `basis/no-magic-numbers` is the same rule, except that a number inside JSX may stand as itself.
   "eslint/no-magic-numbers": "off",
   "basis/no-magic-numbers": "error",

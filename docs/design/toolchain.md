@@ -32,7 +32,8 @@ basis-ui adds one lint plugin, `@shadcn/lint`, described below:
   blanks and comments aside, since formatted JSX is most of a page's lines; `eslint/complexity` allows 30, since every
   `&&` and ternary a page renders by counts; `eslint/max-params` allows 4, past which an options object reads better;
   `eslint/id-length` also allows `a` and `b` (a comparator's sides), `e` (an event), `k` and `v` (an entry's key and
-  value) and `_` (an unused parameter); `eslint/no-magic-numbers` gives way to the preset's `basis/no-magic-numbers`,
+  value) and `_` (an unused parameter), and since 2026-12-05 leaves an object's property keys alone, which an API
+  names, such as `q` in a call to the generated client; `eslint/no-magic-numbers` gives way to the preset's `basis/no-magic-numbers`,
   the same rule except that a number inside JSX may stand as itself; and `typescript/explicit-function-return-type` is
   off, since a handler's or a local helper's type is inferred and `typescript/explicit-module-boundary-types` still
   types every export. The same choice closed, on 2026-11-09, the holes that probes found open, each with an `ERROR` line
