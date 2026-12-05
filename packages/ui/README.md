@@ -1295,7 +1295,10 @@ padded column, as before.
   it with the palette closed. A page is found by its title or its group.
 - **Shortcuts and scopes.** The page shown sits in a `ShortcutScope` named by its title, so a shortcut a page's
   component declares is the page's: it goes when the page does, `?` lists it under the page's title, and it wins over
-  the app's for the same keys. `<ShortcutScope name="Quotes">` gives a part of a page keys of its own the same way. Two
+  the app's for the same keys. A shortcut declared by a component inside a `DialogContent`, `AlertDialogContent`,
+  `SheetContent` or `DrawerContent` is the dialog's: it runs while that dialog is the one in front, and the page's,
+  and those of a dialog behind it, wait, so a dialog and its page may take the same keys, such as `mod+s`, without a
+  conflict. `?` lists what runs on the page, not a dialog's. `<ShortcutScope name="Quotes">` gives a part of a page keys of its own the same way. Two
   shortcuts that take the same keys in the same scope, or in two as deep, conflict: the first declared runs, and the
   second logs one line to the console, such as `ERROR two shortcuts take r on Trades: "Refresh the positions" runs
   and "Refresh the trades" never does. Give one of them other keys.` It is logged, not thrown, so a conflict between
@@ -1308,8 +1311,10 @@ padded column, as before.
   name needs `shift` when it is pressed with it; a symbol is the character the press makes, so `?` takes the Shift it
   needs, and `shift+1` is the 1 key with Shift. Any other modifier or key, such as `cmd+d`, is thrown in development,
   `ERROR the shortcut "cmd+d" names "cmd", which is no modifier: …`, and logged as that line in production, where the
-  shortcut is left out rather than bound to the bare key. A key held down runs its shortcut once; a key a grid or
-  chart already handled, and any key while a modal dialog is open, runs none.
+  shortcut is left out rather than bound to the bare key. A key held down runs its shortcut once, and a key a grid or
+  chart already handled runs none. A key without a modifier, such as `r` or `?`, waits while the focus is in a field,
+  an editable element or a control that takes keys, such as a Select's trigger or a menu; one with a modifier, such
+  as `mod+s`, runs there too.
 - **Tooltips.** One `TooltipProvider` holds every tooltip in the shell to a 400 ms delay: once one has opened, its
   neighbours open at once, as on the sidebar's icon rail.
 

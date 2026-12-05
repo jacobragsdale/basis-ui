@@ -10,6 +10,7 @@
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cn } from "cn";
+import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
@@ -18,6 +19,7 @@ import {
   buttonVariants as alertDialogActionVariants,
   buttonVariants as alertDialogCancelVariants,
 } from "./button-variants.ts";
+import { ShortcutLayer } from "./shortcut-layer.tsx";
 
 /** An alert dialog: a dialog that asks the user to confirm or cancel an action. Unlike Dialog, a click outside does
  * not close it; Escape and its cancel button do, and focus returns to the trigger.
@@ -94,11 +96,13 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  children,
   ...props
 }: AlertDialogPrimitive.Popup.Props & {
   /** How wide the window is; the small one centres its text and sets its two actions side by side. */
   readonly size?: "default" | "sm";
 }): ReactElement {
+  const layer = useId();
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -109,12 +113,15 @@ function AlertDialogContent({
         <AlertDialogPrimitive.Popup
           data-slot="alert-dialog-content"
           data-size={size}
+          data-shortcut-layer={layer}
           className={cn(
             "group/alert-dialog-content relative m-auto grid w-full gap-4 rounded-xl bg-popover p-4 text-popover-foreground shadow-md ring-1 ring-edge transition duration-popup outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm",
             className,
           )}
           {...props}
-        />
+        >
+          <ShortcutLayer layer={layer}>{children}</ShortcutLayer>
+        </AlertDialogPrimitive.Popup>
       </AlertDialogPrimitive.Viewport>
     </AlertDialogPortal>
   );

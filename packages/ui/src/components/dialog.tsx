@@ -10,11 +10,13 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
+import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
 import { XIcon } from "#vendor/lucide/x.tsx";
 
 import { Button } from "./button.tsx";
+import { ShortcutLayer } from "./shortcut-layer.tsx";
 
 /** A dialog: a window over the page that holds the user until it closes. Escape, a click outside and its close
  * button close it, and focus returns to the trigger.
@@ -92,6 +94,7 @@ function DialogContent({
   /** Whether the window has a close button in its corner; true by default. */
   readonly showCloseButton?: boolean;
 }): ReactElement {
+  const layer = useId();
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -101,13 +104,14 @@ function DialogContent({
       >
         <DialogPrimitive.Popup
           data-slot="dialog-content"
+          data-shortcut-layer={layer}
           className={cn(
             "relative m-auto grid w-full gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-md ring-1 ring-edge transition duration-popup outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 sm:max-w-sm",
             className,
           )}
           {...props}
         >
-          {children}
+          <ShortcutLayer layer={layer}>{children}</ShortcutLayer>
           {showCloseButton ? (
             <DialogPrimitive.Close
               data-slot="dialog-close"

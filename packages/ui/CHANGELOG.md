@@ -9,6 +9,13 @@ anything of an app.
 
 ## Unreleased
 
+- A shortcut declared with `useShortcut` by a component inside a `DialogContent`, `AlertDialogContent`,
+  `SheetContent` or `DrawerContent` runs while that dialog is the one in front; before, every shortcut waited while
+  any dialog was open. The page's shortcuts, and a dialog's behind another, still wait, and a dialog's shortcut and the
+  page's may take the same keys with no conflict. A key without a modifier waits in the dialog's fields, as on the
+  page. The `?` list shows what runs on the page, without a dialog's.
+  What to do: a dialog that listens for its own keys, such as `mod+s` to save, may declare them with `useShortcut`.
+
 - The default theme's look is refreshed. Its grey is calmer, a faint cool tint rather than a slate, and its light page
   sits a clear step below the white cards on it. The brand is an ink blue, less saturated than before. The sidebar
   recedes: the page's grey in light mode, below the cards in dark. Both shadows are layered, tinted with the neutral in
