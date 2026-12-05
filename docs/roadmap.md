@@ -953,3 +953,17 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `data-table-control.ts`'s `useControllable`, step 9.5's, and `TreeSelect`'s and the multiple `SecurityPicker`'s
    choices, which still keep their state by hand; parallax's chart toolbar and the demo's appearance menu keep the
    `unknown` checks the erased types asked for.
+5. **9.9 Parallax's React layer.** The theme watcher counts only the class, `data-theme`, `data-density` and
+   `data-motion` of `<html>` and `<body>` and a stylesheet added to the head or taken from it, so a dialog's scroll
+   lock, which writes their `style`, no longer makes every canvas read its tokens. The grid's search box sends its
+   search once typing pauses for 150 ms, or at once on Enter, on clearing and on leaving the box. A selection repaints
+   the cells it changed, each cell's drawn key holding whether it is selected and focused, and the focus's rows before
+   and after whole: Shift+Down on a selection of 30 rows paints 42,896 device pixels where it painted 664,888, and the
+   canvas matches a full redraw at 1, 1.25 and 1.5. `lineHeightSmall` takes a ratio of the small text's size or a
+   length, as CSS's `line-height` does, so the `basis` theme reads `--text-xs--line-height` in a theme that gives it as
+   a length. Tests that could not fail now can: the value axes over degenerate ranges ask for a tick wherever a value
+   is finite, the wheel's zoom test checks the layout records it, and three fixed waits poll. Built on 2026-12-04. Not
+   yet: the grid's column line and the focused cell's ring still derive from the foreground and `--primary`, not
+   `--edge` or `--border` and `--ring`, since in the default theme each would change pixels, as the column line's 239,
+   239, 239 in light to `--edge`'s 217, 220, 224, and the ring's 0, 88, 173 to `--ring`'s 76, 131, 201; so in the
+   `high-contrast` theme the grid's lines stay faint until the screenshots are recorded again for it.

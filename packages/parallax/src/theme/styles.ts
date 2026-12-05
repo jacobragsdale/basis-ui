@@ -21,18 +21,44 @@ const entries: readonly TokenSpec[] = [...tokenNames.map((name) => specs[name]),
 /** Every token's public property, such as `--px-accent`, chart colours included: what a host or a theme can set. */
 const tokenProperties: readonly string[] = entries.map((entry) => `--px-${entry.property}`);
 
-function resolved(entry: TokenSpec, value: string): string {
-  return `--_px-${entry.property}: ${given(entry.property, value)};`;
+/** The two parts a leading is read into on each host: the value given, as a number and as a length. Each is registered
+ * on its own, so the one the value is not computes to its initial value, nothing; the leading is then the scale's size
+ * times the number, plus the length, whichever form the value takes. Neither is inherited, so each host reads its own. */
+function leadingParts(property: string): { readonly ratio: string; readonly length: string } {
+  return { length: `--_px-${property}-length`, ratio: `--_px-${property}-ratio` };
 }
 
-/** The `@property` rule that registers a colour or a length, so its computed value is concrete. */
+function resolved(entry: TokenSpec, value: string): string {
+  const { property, scale } = entry;
+  if (entry.syntax !== "leading" || scale === undefined) {
+    return `--_px-${property}: ${given(property, value)};`;
+  }
+  const { ratio, length } = leadingParts(property);
+  return [
+    `${ratio}: ${given(property, value)};`,
+    `${length}: ${given(property, value)};`,
+    `--_px-${property}: calc(var(--_px-${scale}) * var(${ratio}) + var(${length}));`,
+  ].join(" ");
+}
+
+/** The `@property` rule that registers a colour or a length, so its computed value is concrete, and a leading's
+ * parts. */
 function registration(entry: TokenSpec): readonly string[] {
   const syntax = registeredSyntax[entry.syntax];
   if (syntax === null) {
     return [];
   }
   const initial = entry.initial ?? entry.light;
+  const { ratio, length } = leadingParts(entry.property);
+  const parts =
+    entry.syntax === "leading"
+      ? [
+          `@property ${ratio} { syntax: "<number>"; inherits: false; initial-value: 0; }`,
+          `@property ${length} { syntax: "<length>"; inherits: false; initial-value: 0px; }`,
+        ]
+      : [];
   return [
+    ...parts,
     `@property --_px-${entry.property} { syntax: "${syntax}"; inherits: true; initial-value: ${initial}; }`,
   ];
 }

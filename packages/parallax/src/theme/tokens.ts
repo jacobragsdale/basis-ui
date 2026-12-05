@@ -8,7 +8,7 @@
  *   default for its scheme. It is registered with `@property`, so `getComputedStyle` returns a concrete colour or
  *   length, which the canvas draws with, even when the value is a `color-mix()`, a `calc()` or a `var()`. */
 
-import { derived, given, same, tinted } from "./kinds.ts";
+import { derived, given, leading, same, tinted } from "./kinds.ts";
 import type { TokenSpec } from "./kinds.ts";
 
 const fontFamily = "system-ui, -apple-system, 'Segoe UI', sans-serif";
@@ -185,9 +185,11 @@ const specs = {
     { dark: 11, light: 8, of: "foreground", over: "background" },
     "#ebebec",
   ),
-  /** A line of the small text: how far apart a label's lines sit, and the room a label takes where labels stack. */
-  lineHeightSmall: derived("line-height-small", "length", {
+  /** A line of the small text: how far apart a label's lines sit, and the room a label takes where labels stack. A
+   * length, or a number of times the small text's size, as CSS's `line-height` takes it. */
+  lineHeightSmall: leading("line-height-small", {
     initial: "16px",
+    scale: "font-size-small",
     value: "calc(var(--_px-font-size-small) + 4px)",
   }),
   /** The focused cell's ring: its width, and its corners' radius. */
@@ -207,7 +209,9 @@ type TokenName = keyof typeof specs;
 
 /** The tokens whose values are lengths, which a theme may give as a number of pixels. */
 type LengthToken = {
-  readonly [TName in TokenName]: (typeof specs)[TName]["syntax"] extends "length" ? TName : never;
+  readonly [TName in TokenName]: (typeof specs)[TName]["syntax"] extends "length" | "leading"
+    ? TName
+    : never;
 }[TokenName];
 
 export { specs };

@@ -119,6 +119,24 @@ anything of an app.
   `aria-disabled` rather than `disabled`, and a Button disabled that way looks disabled.
   What to do: a test that expects such a step `toBeDisabled()` expects `aria-disabled="true"`.
 
+- `@basis/parallax`'s canvases no longer read their tokens again when the `style` of `<html>` or `<body>` changes, as
+  Base UI's scroll lock writes it each time a dialog or a menu opens and closes, or when a script or a meta tag is added
+  to the head. The class, `data-theme`, `data-density` and `data-motion` there, a stylesheet added or taken away, and
+  `themeChangeEvent` still count.
+  What to do: an app that changes a token by setting a variable in the style of `<html>` or `<body>` dispatches
+  `themeChangeEvent` on the document after it, as it already must for a wrapper's style.
+
+- `@basis/parallax`'s charts space their labels' lines by the theme's `text-xs` line height in every theme. A theme
+  that gives that line height as a length, as `desk` does, left the canvas at its 16-pixel fallback whatever the theme
+  said; `desk`'s own is 16 pixels, so it draws as before. `--px-line-height-small` and a theme's `lineHeightSmall` now
+  take a number of times the small text's size, as CSS's `line-height` does, as well as a length.
+
+- `@basis/parallax`'s grid searches once typing pauses for 150 ms, or at once on Enter, on clearing the search box or
+  on leaving it, rather than on every key, so the engine runs one search for a word and `onLayoutChange` gets one
+  layout.
+  What to do: a test of an app that types into the grid's search and reads the layout or the rows straight after
+  polls for them, as `expect.poll` and `expect.element` do.
+
 - The default theme's look is refreshed. Its grey is calmer, a faint cool tint rather than a slate, and its light page
   sits a clear step below the white cards on it. The brand is an ink blue, less saturated than before. The sidebar
   recedes: the page's grey in light mode, below the cards in dark. Both shadows are layered, tinted with the neutral in

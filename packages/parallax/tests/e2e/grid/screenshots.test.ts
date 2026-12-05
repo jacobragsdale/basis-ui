@@ -41,17 +41,20 @@ async function twoFrames(page: Page): Promise<void> {
 
 /**
  * Paints the whole page again. A rounded corner painted while the page was still loading can come out a shade different
- * from one painted whole, so a screenshot taken straight away would depend on when the data arrived.
+ * from one painted whole, so a screenshot taken straight away would depend on when the data arrived. The canvases draw
+ * whole on `@basis/ui`'s `themeChangeEvent`, since the page watcher does not count a change of the body's style.
  */
 async function paintAfresh(page: Page): Promise<void> {
   // A hidden page cannot hold the focus, so Chromium takes it from a menu's item; it is given back, as it was.
   const focused = await page.evaluateHandle(() => document.activeElement);
   await page.evaluate(() => {
     document.body.style.visibility = "hidden";
+    document.dispatchEvent(new Event("basis:themechange"));
   });
   await twoFrames(page);
   await page.evaluate((element) => {
     document.body.style.visibility = "";
+    document.dispatchEvent(new Event("basis:themechange"));
     if (element instanceof HTMLElement) {
       element.focus({ preventScroll: true });
     }

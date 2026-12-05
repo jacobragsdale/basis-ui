@@ -47,18 +47,23 @@ file; every canvas follows the theme through `basisTheme`.
    }
    ```
 
-3. Change tokens while the application runs through an attribute of `<html>`
-   or `<body>`, such as a class or a style there. The canvas reads its tokens
-   only when it is told they may have changed:
-   - an attribute of `<html>` or `<body>` changes, as `@basis/ui`'s mode,
-     density and theme do;
+3. Change tokens while the application runs through a class or a `data-`
+   attribute of `<html>` or `<body>`. The canvas reads its tokens only when it
+   is told they may have changed:
+   - the class, `data-theme`, `data-density` or `data-motion` of `<html>` or
+     `<body>` changes, as `@basis/ui`'s mode, density and theme do. Their
+     `style` does not count: Base UI's scroll lock writes it each time a
+     dialog or a menu opens and closes, and every canvas would read its tokens
+     again for nothing;
    - `data-theme` or `data-density` changes on any element, or its class gains
      or loses `dark`, as on a wrapper that shows another theme;
-   - a stylesheet is added to or taken from the head;
+   - a stylesheet, a `<style>` or a `<link rel="stylesheet">`, is added to or
+     taken from the head. Another node, such as a script or a meta tag, does
+     not count;
    - `@basis/ui`'s `themeChangeEvent`, `basis:themechange`, reaches the
      document. `applyPreferences` dispatches it, and code that changes tokens
-     in a way none of the above shows, such as a variable set on a wrapper's
-     style, dispatches it on the document itself:
+     in a way none of the above shows, such as a variable set in the style of
+     `<html>`, `<body>` or a wrapper, dispatches it on the document itself:
      `document.dispatchEvent(new Event(themeChangeEvent))`;
    - the system's colour scheme changes, or a font loads.
 
@@ -158,8 +163,8 @@ axes and labels.
 
 ### Colours, fonts and sizes
 
-The parameter is the token's name in `defineTheme`'s `params`. A length
-parameter can be a number of pixels.
+The parameter is the token's name in `defineTheme`'s `params`. A length or
+line height parameter can be a number of pixels.
 
 | Property | Parameter | Kind | Light default | Dark default | Styles |
 |---|---|---|---|---|---|
@@ -209,7 +214,7 @@ parameter can be a number of pixels.
 | `--px-header-border` | `headerBorder` | colour | `--px-border-color` | same | Under the header. |
 | `--px-total-border` | `totalBorder` | colour | `--px-foreground` 22% in `--px-background` | `--px-foreground` 26% in `--px-background` | Over the totals row. |
 | `--px-gridline` | `gridline` | colour | `--px-foreground` 8% in `--px-background` | `--px-foreground` 11% in `--px-background` | A chart's gridlines. |
-| `--px-line-height-small` | `lineHeightSmall` | length | `--px-font-size-small` + 4 px | same | How far apart a label's lines sit, and the room a label takes where labels stack. |
+| `--px-line-height-small` | `lineHeightSmall` | line height | `--px-font-size-small` + 4 px | same | How far apart a label's lines sit, and the room a label takes where labels stack. A length, or a number of times `--px-font-size-small`, as CSS's `line-height` takes it. `basisTheme`'s is `--text-xs--line-height`, which a theme of `@basis/ui` gives either way. |
 | `--px-selection-width` | `selectionWidth` | length | `2px` | same | The focused cell's ring. `basisTheme`'s is the focus ring's, `--focus-width`. |
 | `--px-selection-radius` | `selectionRadius` | length | `2px` | same | The focused cell's ring's corners. |
 | `--px-line-width` | `lineWidth` | length | `2px` | same | A series' line in a line or area chart. |

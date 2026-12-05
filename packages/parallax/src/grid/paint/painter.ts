@@ -12,8 +12,8 @@ import type { Theme } from "#theme/read.ts";
 import { invisible } from "./metrics.ts";
 import { paintChanged, paintCopy, paintWhole } from "./passes.ts";
 import type { Draw, Mode, Painted } from "./passes.ts";
-import { Memory, hoverRows, moved, nothingShown, selectionRows, shapeOf } from "./redraw.ts";
-import type { Shown } from "./redraw.ts";
+import { Memory, nothingShown, rowsToRedraw, shapeOf } from "./redraw.ts";
+import type { RowsToRedraw, Shown } from "./redraw.ts";
 import type { Area, Pass, Scene } from "./scene.ts";
 import { columnEdges, scrollCopy } from "./scroll.ts";
 import type { Board, Copy, Place } from "./scroll.ts";
@@ -30,10 +30,11 @@ function fontsOf(theme: Theme): Pass["fonts"] {
   };
 }
 
-/** What a draw decides before it draws: the selection, focus and stale rows, the body's bottom, the ratio and width. */
+/** What a draw decides before it draws: the selection, focus, stale and touched rows, the body's bottom, the ratio and
+ * width. */
 type Drawing = Pick<
   Pass,
-  "bodyBottom" | "focus" | "range" | "ratio" | "sameFrame" | "stale" | "width"
+  "bodyBottom" | "focus" | "range" | "ratio" | "sameFrame" | "stale" | "touched" | "width"
 >;
 
 /** The part of a pass its scene decides. */
@@ -206,7 +207,7 @@ class GridPainter {
     const { selection } = scene;
     const range = selection === null ? null : rangeOf(selection);
     const focus = selection?.focus ?? null;
-    const stale = this.#staleRows(scene, { focus, hover: scene.hoverRow, range }, at);
+    const { stale, touched } = this.#staleRows(scene, { focus, hover: scene.hoverRow, range }, at);
     const sameFrame = this.#memory.drawingWith(scene);
     return {
       bodyBottom: bodyBottomOf(scene, at.height),
@@ -215,6 +216,7 @@ class GridPainter {
       ratio,
       sameFrame,
       stale,
+      touched,
       width: at.width,
     };
   }
@@ -252,16 +254,12 @@ class GridPainter {
     return was;
   }
 
-  /**
-   * The rows to draw again although their text is unchanged: those the selection covered or now covers, and the row
-   * the pointer left and the row it entered.
-   */
-  #staleRows(scene: Scene, now: Shown, at: Area): Set<number> {
+  /** The rows to look at again although their text is unchanged, as `rowsToRedraw` says. */
+  #staleRows(scene: Scene, now: Shown, at: Area): RowsToRedraw {
     const was = this.#shown;
     this.#shown = now;
     const count = Math.ceil(at.height / scene.metrics.rowPx);
-    const selected = moved(now, was) ? selectionRows(now, was, { count, first: at.first }) : [];
-    return new Set([...selected, ...hoverRows(now, was)]);
+    return rowsToRedraw(now, was, { count, first: at.first });
   }
 
   #pass(context: CanvasRenderingContext2D, scene: Scene, drawing: Drawing & Mode): Pass {

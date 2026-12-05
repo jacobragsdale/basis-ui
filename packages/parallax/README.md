@@ -124,8 +124,10 @@ Without `onLayoutChange`, the grid keeps the user's changes itself until
 `<Grid>` draws on a Canvas 2D surface, which a desktop without a GPU draws on
 its CPU. It opens its view with `useView` and takes the view's frames outside
 React's state, so a scroll asks the view's handle for rows and draws the rows in
-view without a React render. Only the visible rows and columns are drawn, and a
-frame for rows already on screen redraws only the cells whose text changed.
+view without a React render. Only the visible rows and columns are drawn, a
+frame for rows already on screen redraws only the cells whose text changed, and
+a selection that moves redraws the cells it entered or left and the focus's
+rows, not the whole range.
 
 | Prop             | What it is                                                                                                                                  |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -154,6 +156,11 @@ frame for rows already on screen redraws only the cells whose text changed.
 The user sorts by clicking a header, Shift adding a sort; resizes a column by
 dragging its header's edge, or fits it with a double click there; moves a column
 by dragging its header, and groups by it by dropping it on the group panel; and
+searches the text columns from the toolbar, whose box sends the layout's
+`search` once typing pauses for 150 ms, or at once on Enter, on clearing the
+box or on leaving it, so `onLayoutChange` gets one layout for a word rather
+than one for each key, and a search the app sets in `layout` replaces what the
+box shows; and
 opens a column's menu from its header's funnel or with Alt+Down, for sorting,
 the column's filter of values or a condition, hiding, pinning, fitting,
 grouping, a title and a total. A condition is read as the column shows its

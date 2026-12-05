@@ -30,10 +30,34 @@ document.body.append(wrapper);
 const inner = document.createElement("div");
 wrapper.append(inner);
 
+/** The attributes of `<html>` and `<body>` the tests change, as they were before them. */
+const pageAttributes = [
+  "class",
+  "style",
+  "aria-hidden",
+  "data-theme",
+  "data-density",
+  "data-motion",
+];
+const pageElements = [document.documentElement, document.body];
+const pageBefore = pageElements.map((element) =>
+  pageAttributes.map((name) => element.getAttribute(name)),
+);
+
 afterEach(() => {
   delete wrapper.dataset["theme"];
   delete inner.dataset["density"];
   inner.className = "";
+  for (const [index, element] of pageElements.entries()) {
+    for (const [at, name] of pageAttributes.entries()) {
+      const value = pageBefore[index]?.[at] ?? null;
+      if (value === null) {
+        element.removeAttribute(name);
+      } else {
+        element.setAttribute(name, value);
+      }
+    }
+  }
 });
 
 test(`counts ${themeChangeEvent} on the document, which code that changes tokens some other way dispatches`, async () => {
@@ -82,5 +106,86 @@ test("counts a stylesheet added to the head, as a swapped theme is", async () =>
       document.head.append(style);
     }),
   ).toBe(1);
-  style.remove();
+  const link = document.createElement("link");
+  link.rel = "alternate Stylesheet";
+  link.href = "data:text/css,";
+  expect(
+    await counted(() => {
+      document.head.append(link);
+    }),
+  ).toBe(1);
+  expect(
+    await counted(() => {
+      style.remove();
+      link.remove();
+    }),
+  ).toBe(1);
+});
+
+test("does not count a script, a meta tag or a preload added to the head", async () => {
+  const script = document.createElement("script");
+  script.type = "application/json";
+  const meta = document.createElement("meta");
+  meta.name = "parallax-test";
+  const preload = document.createElement("link");
+  preload.rel = "preload";
+  preload.as = "style";
+  preload.href = "data:text/css,";
+  expect(
+    await counted(() => {
+      document.head.append(script, meta, preload);
+    }),
+  ).toBe(0);
+  expect(
+    await counted(() => {
+      script.remove();
+      meta.remove();
+      preload.remove();
+    }),
+  ).toBe(0);
+});
+
+test("does not count a style written on the root or the body, as a dialog's scroll lock writes it", async () => {
+  const root = document.documentElement;
+  const { body } = document;
+  expect(
+    await counted(() => {
+      root.style.overflow = "hidden";
+      body.style.paddingRight = "15px";
+      body.style.setProperty("--scrollbar-width", "15px");
+    }),
+  ).toBe(0);
+  expect(
+    await counted(() => {
+      root.style.removeProperty("overflow");
+      body.style.removeProperty("padding-right");
+      body.style.removeProperty("--scrollbar-width");
+    }),
+  ).toBe(0);
+  expect(
+    await counted(() => {
+      root.setAttribute("aria-hidden", "true");
+    }),
+  ).toBe(0);
+});
+
+test.each([
+  ["a theme", "data-theme", "high-contrast"],
+  ["a density", "data-density", "comfortable"],
+  ["a motion", "data-motion", "reduced"],
+  ["a mode", "class", "dark"],
+])("counts %s set on the root, as the preferences put it", async (_what, name, value) => {
+  expect(
+    await counted(() => {
+      document.documentElement.setAttribute(name, value);
+    }),
+  ).toBe(1);
+});
+
+test("counts a class set on the body, as a host's own theme switch sets it", async () => {
+  expect(
+    await counted(() => {
+      document.body.classList.add("branded");
+    }),
+  ).toBe(1);
 });

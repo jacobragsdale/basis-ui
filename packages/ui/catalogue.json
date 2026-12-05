@@ -24060,7 +24060,7 @@
       "purpose": "A JSON scalar in a filter or group path."
     },
     {
-      "definition": "{ readonly [TName in TokenName]: (typeof specs)[TName][\"syntax\"] extends \"length\" ? TName : never; }[TokenName]",
+      "definition": "{ readonly [TName in TokenName]: (typeof specs)[TName][\"syntax\"] extends \"length\" | \"leading\" ? TName : never; }[TokenName]",
       "exported": false,
       "module": "@basis/parallax",
       "name": "LengthToken",
