@@ -21,6 +21,7 @@ import type { Browser } from "playwright";
 
 import { budgetOf, verdict } from "./budget-options.ts";
 import type { Budget, RouteWeight } from "./budget-options.ts";
+import { readArgs } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 import { launch, open } from "./shot-page.ts";
 
@@ -156,7 +157,9 @@ async function weighRoutes(dist: string, budget: Budget): Promise<RouteWeight[]>
 
 /** Weighs each route of the budget the arguments carry against the app's build, and says how each did. */
 async function budgetTask(root: string, args: readonly string[]): Promise<string> {
-  const budget = budgetOf(args);
+  const usage =
+    'give each route a budget in vite.config.ts, as basisPreset({ budget: { "/": { css: 30, js: 180 } } }), then run vp run budget';
+  const budget = budgetOf(readArgs(args, { flags: {}, task: "vp run budget", usage }).positionals);
   const dist = path.join(root, "dist");
   if (!existsSync(path.join(dist, "index.html"))) {
     throw new TaskError(

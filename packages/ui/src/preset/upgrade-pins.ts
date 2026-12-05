@@ -3,12 +3,12 @@
  * pins either exactly, as the template does, is moved to the version the new release needs, in the field that names
  * it, so the lockfile the upgrade leaves installs as verify ran it. */
 
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { z } from "zod";
 
-import { exactVersion, ignored } from "./installed.ts";
+import { readJson, readOptional } from "./files.ts";
+import { exactVersion } from "./installed.ts";
 
 const versionsSchema = z.record(z.string(), z.string());
 const appManifestSchema = z.object({
@@ -26,10 +26,10 @@ interface Pin {
 
 /** The versions the release at `packageDir` needs of the toolchain, where it names them exactly. */
 async function wantedVersions(packageDir: string): Promise<ReadonlyMap<string, string>> {
-  const manifestText = await readFile(path.join(packageDir, "package.json"), "utf8");
-  const manifest = releaseManifestSchema.safeParse(JSON.parse(manifestText));
-  const workspaceFile = path.join(packageDir, "sync/pnpm-workspace.yaml");
-  const workspace = await readFile(workspaceFile, "utf8").catch(ignored);
+  const manifest = releaseManifestSchema.safeParse(
+    await readJson(path.join(packageDir, "package.json")),
+  );
+  const workspace = await readOptional(path.join(packageDir, "sync/pnpm-workspace.yaml"));
   const typescript = /^\s+typescript:\s*"?(?<version>[^\s"]+)"?\s*$/mu.exec(workspace ?? "")
     ?.groups?.["version"];
   const vitePlus = manifest.success ? manifest.data.peerDependencies?.["vite-plus"] : undefined;
@@ -45,8 +45,7 @@ async function wantedVersions(packageDir: string): Promise<ReadonlyMap<string, s
  * version. A range the app wrote is its own, and left. */
 async function pinsToMove(root: string, packageDir: string): Promise<readonly Pin[]> {
   const wanted = await wantedVersions(packageDir);
-  const manifestText = await readFile(path.join(root, "package.json"), "utf8");
-  const parsed = appManifestSchema.safeParse(JSON.parse(manifestText));
+  const parsed = appManifestSchema.safeParse(await readJson(path.join(root, "package.json")));
   const { dependencies = {}, devDependencies = {} } = parsed.success ? parsed.data : {};
   return [...wanted].flatMap(([name, version]): Pin[] => {
     const dev = Object.hasOwn(devDependencies, name);

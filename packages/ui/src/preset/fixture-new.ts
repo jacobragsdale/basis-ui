@@ -18,6 +18,8 @@ import { exampleOf } from "./schema-example.ts";
 import { schemaIssues } from "./schema-check.ts";
 import { textMatching } from "./schema-text.ts";
 import { formatFiles, writeNew } from "./scaffold-files.ts";
+import { readArgs } from "./task-args.ts";
+import type { TaskSpec } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 
 interface FixtureRequest {
@@ -197,42 +199,26 @@ interface NewArgs {
   readonly force: boolean;
 }
 
-/** The flag at `at` of `rest`, `--status N` or `--force`, and how many arguments it takes. */
-function flagAt(
-  rest: readonly string[],
-  at: number,
-): { readonly status?: string; readonly force?: true; readonly width: number } {
-  const arg = rest[at] ?? "";
-  const next = rest[at + 1] ?? "";
-  if (arg === "--force") {
-    return { force: true, width: 1 };
-  }
-  if (arg !== "--status") {
-    throw new TaskError(`ERROR vp run fixtures new takes no ${arg}: ${usage}.`);
-  }
-  if (!/^\d{3}$/u.test(next)) {
-    throw new TaskError(`ERROR --status takes an HTTP status, such as 404: ${usage}.`);
-  }
-  return { status: next, width: 2 };
-}
+const statusLine = `ERROR --status takes an HTTP status, such as 404: ${usage}.`;
 
-/** What follows `vp run fixtures new OPERATION`: `--status N` and `--force`, in any order. */
-function flagsOf(rest: readonly string[]): Omit<NewArgs, "operation"> {
-  const found: { status: string | undefined; force: boolean } = { force: false, status: undefined };
-  for (let at = 0; at < rest.length;) {
-    const { width, ...flag } = flagAt(rest, at);
-    Object.assign(found, flag);
-    at += width;
-  }
-  return found;
-}
+const newSpec: TaskSpec = {
+  flags: { force: {}, status: { missing: statusLine, value: true } },
+  most: 1,
+  task: "vp run fixtures new",
+  usage,
+};
 
 function newArgsOf(args: readonly string[]): NewArgs {
-  const [operation, ...rest] = args;
-  if (operation === undefined || operation.startsWith("-")) {
+  const read = readArgs(args, newSpec);
+  const [operation] = read.positionals;
+  if (operation === undefined) {
     throw new TaskError(`ERROR vp run fixtures new needs the operation's id: ${usage}.`);
   }
-  return { ...flagsOf(rest), operation };
+  const status = read.values("status").at(-1);
+  if (status !== undefined && !/^\d{3}$/u.test(status)) {
+    throw new TaskError(statusLine);
+  }
+  return { force: read.has("force"), operation, status };
 }
 
 /** `vp run fixtures new OPERATION [--status N] [--force]`. */
@@ -250,6 +236,8 @@ function newFixture(root: string, args: readonly string[]): string {
   return writtenLine(root, fixture, file);
 }
 
+const checkSpec: TaskSpec = { flags: {}, most: 0, task: "vp run fixtures check", usage };
+
 /** `vp run fixtures`, `check` or `new`. */
 async function fixturesTask(root: string, args: readonly string[]): Promise<string> {
   const [verb, ...rest] = args;
@@ -257,11 +245,10 @@ async function fixturesTask(root: string, args: readonly string[]): Promise<stri
     return newFixture(root, rest);
   }
   if (verb === undefined || verb === "check") {
-    if (rest.length > 0) {
-      throw new TaskError(`ERROR vp run fixtures check takes no ${rest.join(" ")}: ${usage}.`);
-    }
-    return checkFixtures(root, []);
+    readArgs(rest, checkSpec);
+    return checkFixtures(root);
   }
+  readArgs([verb], { flags: {}, task: "vp run fixtures", usage });
   throw new TaskError(`ERROR ${verb} is no command of vp run fixtures: ${usage}.`);
 }
 

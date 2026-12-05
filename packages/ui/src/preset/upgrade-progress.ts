@@ -3,13 +3,13 @@
  * file is written once the install has run and removed once verify passes. It is read by the version the upgrade moved
  * to, whose tasks `vp run upgrade --continue` runs, so its form stays the same from one release to the next. */
 
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { z } from "zod";
 
 import { git } from "./git.ts";
-import { ignored } from "./installed.ts";
+import { readOptional } from "./files.ts";
 import { TaskError } from "./task-error.ts";
 import { listed } from "./upgrade-report.ts";
 
@@ -41,8 +41,8 @@ function progressFile(root: string): string {
 
 /** The progress of an upgrade that stopped, or `undefined` when none did. */
 async function readProgress(root: string): Promise<Progress | undefined> {
-  const text = await readFile(progressFile(root), "utf8").catch(ignored);
-  if (text === null) {
+  const text = await readOptional(progressFile(root));
+  if (text === undefined) {
     return undefined;
   }
   const parsed = progressSchema.safeParse(JSON.parse(text));

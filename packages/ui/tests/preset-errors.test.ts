@@ -237,7 +237,7 @@ describe("vp run docs, for a name or a search it cannot answer", () => {
       "ERROR vp run docs takes one name at most: run vp run docs, vp run docs NAME or vp run docs --search WORDS, each with --json if wanted.\n",
     );
     expect(docsError("Select", "--full")).toBe(
-      "ERROR vp run docs takes one name at most and no --full: run vp run docs, vp run docs NAME or vp run docs --search WORDS, each with --json if wanted.\n",
+      "ERROR vp run docs takes no --full: run vp run docs, vp run docs NAME or vp run docs --search WORDS, each with --json if wanted.\n",
     );
   });
 });

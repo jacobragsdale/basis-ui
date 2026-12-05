@@ -9,13 +9,15 @@
  * each commit it passed on with nothing uncommitted, and counts the runs its log holds that failed on the way to it
  * (verify-log.ts). Screenshot diffs wait for the visual baselines (roadmap step 1.6). */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import { z } from "zod";
 
 import { excludeAdvice, git, refusedClone, uncommittedList } from "./git.ts";
-import { ignored, manifestSchema } from "./installed.ts";
+import { readJson } from "./files.ts";
+import { dependenciesIn } from "./installed.ts";
+import { readArgs } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 import { suppressionsInText, turningOff } from "./suppressions.ts";
 import type { Found } from "./suppressions.ts";
@@ -76,8 +78,7 @@ async function recordCheck(root: string): Promise<string> {
 /** The record of `commit`'s check, or a failure saying to run it. */
 async function recordOf(root: string, commit: string): Promise<CheckRecord> {
   const file = recordFile(root, commit);
-  const text = file === undefined ? null : await readFile(file, "utf8").catch(ignored);
-  const record = recordSchema.safeParse(text === null ? null : JSON.parse(text));
+  const record = recordSchema.safeParse(file === undefined ? undefined : await readJson(file));
   if (!record.success) {
     throw new TaskError(
       `ERROR vp run verify has not passed on ${commit.slice(0, shortId)}, the commit to review: commit every change, run vp run verify, then vp run review again.`,
@@ -107,10 +108,7 @@ function fileAt(root: string, commit: string, file: string): string | undefined 
 
 /** Every dependency's version spec in the app's package.json at `commit`. */
 function versionsAt(root: string, commit: string): ReadonlyMap<string, string> {
-  const text = fileAt(root, commit, "package.json");
-  const manifest = manifestSchema.safeParse(text === undefined ? {} : JSON.parse(text));
-  const { dependencies = {}, devDependencies = {} } = manifest.success ? manifest.data : {};
-  return new Map(Object.entries({ ...devDependencies, ...dependencies }));
+  return dependenciesIn(fileAt(root, commit, "package.json"));
 }
 
 /** The versions table: the key packages, and every other one that changed. */
@@ -276,14 +274,17 @@ const screenshotsSection = [
 
 /** `vp run review [BRANCH]`. */
 async function review(root: string, args: readonly string[]): Promise<string> {
-  const head = args.length > 1 ? undefined : git(root, ["rev-parse", "HEAD"]);
+  const usage =
+    "run vp run review, or vp run review BRANCH to compare with BRANCH, on a commit vp run verify passed";
+  const { positionals } = readArgs(args, { flags: {}, task: "vp run review", usage });
+  const head = positionals.length > 1 ? undefined : git(root, ["rev-parse", "HEAD"]);
   if (head === undefined) {
     throw new TaskError(
-      "ERROR vp run review summarises a commit of a git clone, against one branch at most: commit the change, then run vp run review, or vp run review BRANCH.",
+      `ERROR vp run review summarises a commit of a git clone, against one branch at most: commit the change, then ${usage}.`,
     );
   }
   const record = await recordOf(root, head);
-  const base = baseOf(root, args[0]);
+  const base = baseOf(root, positionals[0]);
   const mergeBase = git(root, ["merge-base", base, head]) ?? base;
   const commits = [mergeBase, head] as const;
   return [

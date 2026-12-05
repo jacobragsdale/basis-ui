@@ -8,9 +8,10 @@
  *   vp run review           the count on the branch and on the one it merges into (review.ts)
  */
 
-import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
+import { filesUnder, readOptional } from "./files.ts";
+import { readArgs } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 
 /** The rules an app may turn off, each in the files of the folder it names from the app's root: the barrel files that
@@ -136,16 +137,10 @@ const generated = "src/api/generated/";
 
 /** Every suppression in the app's `src/`, but the generated client's, which `vp run client-pull` rewrites. */
 async function suppressionsIn(root: string): Promise<readonly Found[]> {
-  const entries = await readdir(path.join(root, "src"), { recursive: true }).catch(
-    (): string[] => [],
+  const files = filesUnder(root, "src").filter(
+    (file) => sourceFile.test(file) && !file.startsWith(generated),
   );
-  const files = entries
-    .map((entry) => `src/${entry.replaceAll("\\", "/")}`)
-    .filter((file) => sourceFile.test(file) && !file.startsWith(generated))
-    .toSorted();
-  const texts = await Promise.all(
-    files.map(async (file) => readFile(path.join(root, file), "utf8").catch(() => "")),
-  );
+  const texts = await Promise.all(files.map(async (file) => readOptional(path.join(root, file))));
   const found = await Promise.all(
     files.map(async (file, index) => suppressionsInText(file, texts[index] ?? "")),
   );
@@ -161,10 +156,9 @@ function turningOff(count: number, where: string): string {
 
 /** The task of verify's stage: one ERROR line for each suppression the app may not write, or the count of those it may. */
 async function suppressionsTask(root: string, args: readonly string[]): Promise<string> {
-  if (args.length > 0) {
-    throw new TaskError(
-      "ERROR suppressions takes no arguments: run it as vp run verify runs it, with none.",
-    );
+  const usage = "run it as vp run verify runs it, with none";
+  if (readArgs(args, { flags: {}, task: "suppressions", usage }).positionals.length > 0) {
+    throw new TaskError(`ERROR suppressions takes no arguments: ${usage}.`);
   }
   const found = await suppressionsIn(root);
   const refused = found.flatMap(({ file, line, refusal: text }) =>

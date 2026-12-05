@@ -9,25 +9,17 @@
  * `BASIS_API_URL` when it is set. */
 
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { createRequire } from "node:module";
 import path from "node:path";
 
-import { z } from "zod";
+import { chromium } from "playwright";
 
 import { environmentFindings, failed, passed } from "./doctor-environment.ts";
 import type { Finding } from "./doctor-environment.ts";
 import { git, refusedClone } from "./git.ts";
-import {
-  appDependencies,
-  chromiumFailure,
-  exactVersion,
-  ignored,
-  installedVersion,
-  versionSchema,
-} from "./installed.ts";
+import { appDependencies, chromiumFailure, exactVersion, installedVersion } from "./installed.ts";
+import { playwrightVersion } from "./shot-page.ts";
+import { readArgs } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
-import { installedUi } from "./sync.ts";
 
 /** The folder Vite+'s hook dispatcher lives in, which `vp config` installs and git's `core.hooksPath` names. */
 const hooksPath = ".vite-hooks/_";
@@ -80,7 +72,7 @@ function hooksFinding(root: string): Finding {
 
 /** Each pinned package package.json names, installed at the version it pins. */
 async function dependencyFindings(root: string): Promise<readonly Finding[]> {
-  const wanted = [...(await appDependencies(root))].filter(([name]) => pinned.has(name));
+  const wanted = [...appDependencies(root)].filter(([name]) => pinned.has(name));
   const installed = await Promise.all(wanted.map(async ([name]) => installedVersion(root, name)));
   return wanted.map(([name, spec], index) => {
     const version = installed[index];
@@ -95,46 +87,14 @@ async function dependencyFindings(root: string): Promise<readonly Finding[]> {
   });
 }
 
-/** Playwright's `chromium`, kept as the object it is, since `launch` reads its own `this`. */
-const playwrightSchema = z.object({
-  chromium: z.custom<{
-    readonly launch: (options: object) => Promise<{ readonly close: () => Promise<void> }>;
-  }>(
-    (value) =>
-      typeof value === "object" &&
-      value !== null &&
-      "launch" in value &&
-      typeof value.launch === "function",
-  ),
-});
-
-/** The version of the Playwright `@basis/ui` depends on, and its `chromium`. */
-async function playwright(): Promise<{
-  readonly version: string;
-  readonly chromium: z.infer<typeof playwrightSchema>["chromium"];
-}> {
-  const installed = await installedUi();
-  const ui = createRequire(path.join(installed.root, "package.json"));
-  const manifest = ui.resolve("playwright/package.json");
-  const { version } = versionSchema.parse(JSON.parse(await readFile(manifest, "utf8")));
-  // Playwright is CommonJS, whose exports an import would give only as `default`.
-  const loaded: unknown = ui("playwright");
-  return { chromium: playwrightSchema.parse(loaded).chromium, version };
-}
-
 /** How long Chromium may take to start. */
 const launchMs = 30_000;
 
 /** Whether the Chromium that `@basis/ui`'s Playwright pins starts, as `vp test`, `vp run shot` and the budget start it:
- * one downloaded may still lack the system's libraries, as on a fresh Ubuntu in WSL. */
+ * one downloaded may still lack the system's libraries, as on a fresh Ubuntu in WSL. Playwright itself is there: the
+ * tasks' script imports it, through the budget's and the shot's modules, before any task runs. */
 async function chromiumFinding(): Promise<Finding> {
-  const found = await playwright().catch(ignored);
-  if (found === null) {
-    return failed(
-      "Playwright, which @basis/ui runs vp test and vp run shot in, is not installed: run vp install.",
-    );
-  }
-  const { chromium, version } = found;
+  const version = playwrightVersion();
   try {
     const browser = await chromium.launch({ headless: true, timeout: launchMs });
     await browser.close();
@@ -161,8 +121,9 @@ function apiFinding(): Finding {
 
 /** `vp run doctor`. */
 async function doctor(root: string, args: readonly string[]): Promise<string> {
-  if (args.length > 0) {
-    throw new TaskError("ERROR vp run doctor takes no arguments: run vp run doctor alone.");
+  const usage = "run vp run doctor alone";
+  if (readArgs(args, { flags: {}, task: "vp run doctor", usage }).positionals.length > 0) {
+    throw new TaskError(`ERROR vp run doctor takes no arguments: ${usage}.`);
   }
   const findings = [
     ...(await environmentFindings(root)),

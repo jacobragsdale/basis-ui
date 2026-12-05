@@ -15,6 +15,8 @@ import { cut, entryJson, entryText, width, wrap } from "./docs-entry.ts";
 import { docsOf } from "./docs-read.ts";
 import type { Docs, Page } from "./docs-read.ts";
 import { entryNamed, search, suggestions } from "./docs-search.ts";
+import { readArgs } from "./task-args.ts";
+import type { TaskSpec } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 
 /** Each family's main component, the one its example is on, with what it is for. */
@@ -148,28 +150,30 @@ function searchFor(known: Docs, text: string, json: boolean): string {
 const usage =
   "run vp run docs, vp run docs NAME or vp run docs --search WORDS, each with --json if wanted";
 
-/** The words after `--search`, which a search needs at least one of. */
-function searchWords(words: readonly string[]): string {
-  const text = words.join(" ").trim();
-  if (text === "") {
-    throw new TaskError(`ERROR vp run docs --search needs the words to find: ${usage}.`);
-  }
-  return text;
-}
+const spec: TaskSpec = {
+  flags: {
+    json: {},
+    search: {
+      missing: `ERROR vp run docs --search needs the words to find: ${usage}.`,
+      value: true,
+    },
+  },
+  task: "vp run docs",
+  usage,
+};
 
-/** What the arguments ask for: the listing, a name, or a search, and whether as JSON. */
+/** What the arguments ask for: the listing, a name, or a search, and whether as JSON. A search's words are its value
+ * and the words after it, as `--search net settlement`. */
 function parse(args: readonly string[]): { json: boolean; name?: string; search?: string } {
-  const json = args.includes("--json");
-  const rest = args.filter((arg) => arg !== "--json");
-  const [first, ...more] = rest;
-  if (first === "--search") {
-    return { json, search: searchWords(more) };
+  const read = readArgs(args, spec);
+  const json = read.has("json");
+  const [first, ...more] = read.positionals;
+  const [words] = read.values("search");
+  if (words !== undefined) {
+    return { json, search: [words, ...read.positionals].join(" ").trim() };
   }
-  const flag = rest.find((arg) => arg.startsWith("--"));
-  if (flag !== undefined || more.length > 0) {
-    throw new TaskError(
-      `ERROR vp run docs takes one name at most${flag === undefined ? "" : ` and no ${flag}`}: ${usage}.`,
-    );
+  if (more.length > 0) {
+    throw new TaskError(`ERROR vp run docs takes one name at most: ${usage}.`);
   }
   return first === undefined ? { json } : { json, name: first };
 }

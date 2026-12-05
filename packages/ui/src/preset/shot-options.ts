@@ -6,6 +6,8 @@ import type { ThemeName } from "#theme/preferences.ts";
 
 import { stepOf } from "./shot-steps.ts";
 import type { Step } from "./shot-steps.ts";
+import { readArgs } from "./task-args.ts";
+import type { TaskSpec } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 
 /** How long the page settles, once loaded and its network quiet, before its picture is taken, unless `--wait` says. */
@@ -141,10 +143,7 @@ function checkValue(name: string, value: string): void {
 }
 
 /** Records `--name value`, checked as far as it can be without a page. */
-function setValue(read: Read, name: string, value: string | undefined): void {
-  if (value === undefined || value === "" || (value.startsWith("--") && name !== "step")) {
-    throw new TaskError(valueErrors[name] ?? "");
-  }
+function setValue(read: Read, name: string, value: string): void {
   if (name === "step") {
     read.steps.push(stepOf(value));
   } else {
@@ -183,42 +182,46 @@ function optionsFrom({ settings, routes, steps }: Read): ShotOptions {
   };
 }
 
-/** An argument as an option and the value it holds after `=`, as `--mode=dark`, if it holds one. */
-function optionParts(arg: string): { readonly option: string; readonly inline?: string } {
-  const equals = arg.indexOf("=");
-  return arg.startsWith("--") && equals !== -1
-    ? { inline: arg.slice(equals + 1), option: arg.slice(0, equals) }
-    : { option: arg };
-}
+/** The task's flags: each that takes a value fails with its own line when the value is missing. */
+const spec: TaskSpec = {
+  flags: {
+    ...Object.fromEntries(Object.keys(flags).map((flag) => [flag.slice(2), {}])),
+    ...Object.fromEntries(
+      Object.entries(valueErrors).map(([name, missing]) => [name, { missing, value: true }]),
+    ),
+  },
+  task: "vp run shot",
+  usage: `run vp run shot ROUTE, such as vp run shot /positions, or vp run shot --all, with the options ${optionNames}`,
+};
 
-/** Reads the argument at `index`, and returns the index of the next one: past its value, for an option that takes
- * one as the next argument. */
-function readArg(read: Read, args: readonly string[], index: number): number {
-  const arg = args[index] ?? "";
-  const { option, inline } = optionParts(arg);
-  const flag = flags[option];
-  if (flag !== undefined && inline === undefined) {
-    set(read, ...flag);
-  } else if (option.startsWith("--") && Object.hasOwn(valueErrors, option.slice(2))) {
-    setValue(read, option.slice(2), inline ?? args[index + 1]);
-    return index + (inline === undefined ? 2 : 1);
-  } else if (arg.startsWith("/") || arg.startsWith("#") || windowsPath.test(arg)) {
-    read.routes.push(windowsPath.test(arg) ? msysRoute(arg, read.msysRoot) : arg);
+/** A word that is no option: a route, or a Windows path Git Bash rewrote one into, which it takes back. */
+function readRoute(read: Read, arg: string): void {
+  if (arg.startsWith("/") || arg.startsWith("#")) {
+    read.routes.push(arg);
+  } else if (windowsPath.test(arg)) {
+    read.routes.push(msysRoute(arg, read.msysRoot));
   } else {
     throw new TaskError(
       `ERROR ${JSON.stringify(arg)} is no route or option: a route starts with /, such as /positions, and the options are ${optionNames}.`,
     );
   }
-  return index + 1;
 }
 
 /** The task's arguments, read, or a failure that says how to give them. An option's value follows it, or follows `=`
  * in the same word, as `--mode=dark`. A route Git Bash rewrote under `msysRoot` is taken back. */
 function optionsOf(args: readonly string[], msysRoot?: string): ShotOptions {
   const read: Read = { msysRoot, routes: [], settings: new Map(), steps: [] };
-  let index = 0;
-  while (index < args.length) {
-    index = readArg(read, args, index);
+  const given = readArgs(args, spec);
+  for (const { flag, value } of given.flags) {
+    const setting = flags[`--${flag}`];
+    if (setting === undefined) {
+      setValue(read, flag, value ?? "");
+    } else {
+      set(read, ...setting);
+    }
+  }
+  for (const arg of given.positionals) {
+    readRoute(read, arg);
   }
   return optionsFrom(read);
 }

@@ -15,13 +15,15 @@
  * difference too. `--check` also holds `vite.config.ts` to the framework's lines, and package.json's dependencies to
  * the packages an app may use (dependencies.ts), which `vp run sync` cannot write for the app. */
 
-import { mkdir, readFile, readdir, rm, rmdir, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rm, rmdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 
 import { appProblems, configFiles, isAppConfig } from "./app-config.ts";
 import type { Problem } from "./app-config.ts";
-import { ignored } from "./installed.ts";
+import { readOptional } from "./files.ts";
+import { ignored, versionAt } from "./installed.ts";
+import { readArgs } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 import {
   agentsFile,
@@ -80,25 +82,13 @@ interface SyncPlan {
 /** The installed `@basis/ui`'s folder, found by its own name, wherever its code was bundled to. */
 const packageRoot = path.dirname(createRequire(import.meta.url).resolve("@basis/ui/package.json"));
 
-async function textOf(file: string): Promise<string | undefined> {
-  try {
-    return await readFile(file, "utf8");
-  } catch {
-    return undefined;
-  }
-}
-
 async function version(): Promise<string> {
-  const text = (await textOf(path.join(packageRoot, "package.json"))) ?? "{}";
-  const parsed: unknown = JSON.parse(text);
-  return typeof parsed === "object" && parsed !== null && "version" in parsed
-    ? String(parsed.version)
-    : "unknown";
+  return (await versionAt(path.join(packageRoot, "package.json"))) ?? "unknown";
 }
 
 /** A file this package ships, or a failure that says the installation is broken. */
 async function shipped(relative: string): Promise<string> {
-  const text = await textOf(path.join(packageRoot, relative));
+  const text = await readOptional(path.join(packageRoot, relative));
   if (text === undefined) {
     throw new TaskError(
       `ERROR @basis/ui has no ${relative}, which vp run sync writes into the app from: reinstall it with vp install --force.`,
@@ -156,7 +146,7 @@ function withBlock(current: string | undefined, wanted: string): string {
  * as it never runs `vp run sync`, so `vp run verify` holds it to its configuration alone. */
 async function syncedApp(root: string, plan: SyncPlan): Promise<boolean> {
   const texts = await Promise.all(
-    plan.wanted.map(async ({ path: file }) => textOf(path.join(root, file))),
+    plan.wanted.map(async ({ path: file }) => readOptional(path.join(root, file))),
   );
   return texts.some(
     (text) => text !== undefined && (opensAsWritten(text) || text.includes(blockBegin)),
@@ -174,7 +164,7 @@ async function planSync(root: string, retired = retiredPaths): Promise<SyncPlan>
         text: await shipped(`sync/${file.source}`),
       })),
   );
-  const agents = withBlock(await textOf(path.join(root, agentsFile)), await block());
+  const agents = withBlock(await readOptional(path.join(root, agentsFile)), await block());
   const wanted = [
     ...files,
     { path: "CLAUDE.md", text: claudeText },
@@ -196,7 +186,7 @@ async function stale(
   plan: SyncPlan,
 ): Promise<readonly { readonly file: Wanted; readonly current: string | undefined }[]> {
   const current = await Promise.all(
-    plan.wanted.map(async (file) => textOf(path.join(root, file.path))),
+    plan.wanted.map(async (file) => readOptional(path.join(root, file.path))),
   );
   return plan.wanted.flatMap((file, index) =>
     current[index] === file.text ? [] : [{ current: current[index], file }],
@@ -273,14 +263,16 @@ async function syncWrite(root: string, retired = retiredPaths): Promise<string> 
     : done.join("\n");
 }
 
+const syncSpec = {
+  flags: { check: {} },
+  most: 0,
+  task: "vp run sync",
+  usage: "run vp run sync to write the framework's files, or vp run sync --check to compare them",
+};
+
 /** `vp run sync`, or with `--check`, the drift check. */
 async function sync(root: string, args: readonly string[]): Promise<string> {
-  if (args.length > 1 || (args.length === 1 && args[0] !== "--check")) {
-    throw new TaskError(
-      "ERROR vp run sync takes --check at most: run vp run sync to write the framework's files, or vp run sync --check to compare them.",
-    );
-  }
-  if (args.length === 0) {
+  if (!readArgs(args, syncSpec).has("check")) {
     return syncWrite(root);
   }
   const plan = await planSync(root);

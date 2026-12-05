@@ -3,10 +3,10 @@
  * pipeline, it keeps without basis-ui's header, and the app owns each from then. The drift check names each of either
  * kind that still opens as basis-ui wrote it. sync.ts applies them. */
 
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { ignored } from "./installed.ts";
+import { readOptional } from "./files.ts";
 import { opensAsWritten, withoutHeader } from "./sync-problems.ts";
 
 /** Every path an earlier version wrote and this one does not, `/`-separated from the app's root, which `vp run sync`
@@ -23,14 +23,12 @@ const releasedPaths: readonly string[] = [
   "azure-pipelines.yml",
 ];
 
-/** The text at each of `files` in the app at `root`, or `null` where it has none. */
+/** The text at each of `files` in the app at `root`, or `undefined` where it has none. */
 async function textsOf(
   root: string,
   files: readonly string[],
-): Promise<readonly (string | null)[]> {
-  return Promise.all(
-    files.map(async (file) => readFile(path.join(root, file), "utf8").catch(ignored)),
-  );
+): Promise<readonly (string | undefined)[]> {
+  return Promise.all(files.map(async (file) => readOptional(path.join(root, file))));
 }
 
 /** The retired paths whose file the app holds as basis-ui wrote it. An app's own file at one of them, or anywhere

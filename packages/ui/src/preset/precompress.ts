@@ -4,12 +4,14 @@
  * parallax's wasm, where 11 takes seconds for a few percent more. Every file compresses at once, on libuv's threads. */
 
 import { existsSync } from "node:fs";
-import { readdir, readFile, stat, writeFile } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { brotliCompress, constants, gzip } from "node:zlib";
 
 import type { Plugin, ResolvedConfig } from "vite-plus";
+
+import { filesUnder } from "./files.ts";
 
 const brotli = promisify(brotliCompress);
 const gzipped = promisify(gzip);
@@ -37,14 +39,6 @@ const compressible = new Set([
   ".arrow",
 ]);
 
-/** Every file under `folder`. */
-async function filesUnder(folder: string): Promise<string[]> {
-  const entries = await readdir(folder, { recursive: true, withFileTypes: true });
-  return entries
-    .filter((entry) => entry.isFile())
-    .map((entry) => path.join(entry.parentPath, entry.name));
-}
-
 /** Writes `file`.gz and `file`.br beside it, if it is a kind and a size compression helps. */
 async function precompress(file: string): Promise<void> {
   if (!compressible.has(path.extname(file))) {
@@ -65,7 +59,7 @@ async function precompress(file: string): Promise<void> {
 
 /** Writes the .gz and .br of every file under `outDir` that compression helps. */
 async function precompressFolder(outDir: string): Promise<void> {
-  const files = await filesUnder(outDir);
+  const files = filesUnder(outDir, ".").map((file) => path.join(outDir, file));
   await Promise.all(files.map(async (file) => precompress(file)));
 }
 

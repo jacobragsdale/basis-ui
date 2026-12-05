@@ -5,11 +5,12 @@
  * the app's own budget and, for a machine with no browser, `basisTest({ browser: false })`. `vp run sync` writes the
  * first two, and the third when it is missing, since only the app knows its budget. sync.ts applies them. */
 
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import path from "node:path";
 
 import { dependencyProblems, specProblems } from "./dependencies.ts";
-import { appDependencies, ignored } from "./installed.ts";
+import { readOptional } from "./files.ts";
+import { appDependencies } from "./installed.ts";
 
 const stylesFile = "src/styles.css";
 const tsconfigFile = "tsconfig.json";
@@ -122,8 +123,7 @@ function isAppConfig(file: string): boolean {
 
 /** The app's vite.config.ts, or `undefined` while it has none. */
 async function viteConfigOf(root: string): Promise<string | undefined> {
-  const text = await readFile(path.join(root, viteConfigFile), "utf8").catch(ignored);
-  return text ?? undefined;
+  return readOptional(path.join(root, viteConfigFile));
 }
 
 /** The framework's lines in the app's own configuration, as files `vp run sync` writes: its stylesheet, with
@@ -131,7 +131,7 @@ async function viteConfigOf(root: string): Promise<string | undefined> {
 async function configFiles(
   root: string,
 ): Promise<readonly { readonly path: string; readonly text: string }[]> {
-  const dependencies = await appDependencies(root);
+  const dependencies = appDependencies(root);
   const viteConfig = await viteConfigOf(root);
   return [
     { path: stylesFile, text: stylesText(dependencies.has("@basis/parallax")) },
@@ -177,7 +177,7 @@ async function siblingProblems(root: string): Promise<readonly Problem[]> {
 async function appProblems(root: string): Promise<readonly Problem[]> {
   const viteConfig = await viteConfigOf(root);
   const config = viteConfig === undefined ? undefined : viteConfigProblem(viteConfig);
-  const dependencies = await appDependencies(root);
+  const dependencies = appDependencies(root);
   const inPackage = [...dependencyProblems(dependencies.keys()), ...specProblems(dependencies)];
   return [
     ...(config === undefined ? [] : [{ file: viteConfigFile, text: config }]),

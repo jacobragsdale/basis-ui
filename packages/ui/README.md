@@ -82,6 +82,10 @@ and a change a program can make ships as a codemod. `vp run upgrade` moves the a
 the entries between, rewrites the framework's files, runs the codemods and `vp run verify`, and ends with what is
 left to do by hand, as [Upgrading](#upgrading-vp-run-upgrade) says.
 
+Every `vp run` task the preset gives reads its arguments the same way: a flag's value follows it, as `--stage lint`, or
+follows `=`, as `--stage=lint`; `--help` prints how to run the task, naming its flags, and runs nothing; and a flag the
+task does not take fails with one `ERROR` line that says the same.
+
 A component the app needs and `@basis/ui` lacks, or a fault in either package, goes to basis-ui's repo as an issue,
 with what the app needs or the `ERROR` line and the command that printed it. An app never works around the framework
 in its own files: the drift check refuses that, and the fix belongs in the package, where every app gets it.

@@ -5,12 +5,12 @@
 
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 import { z } from "zod";
 
-import { ignored, installedVersion } from "./installed.ts";
+import { readJson, readOptional } from "./files.ts";
+import { installedManifest } from "./installed.ts";
 
 /** One check's outcome: a line saying what it found, or an ERROR line ending with the fix. */
 interface Finding {
@@ -74,15 +74,10 @@ const enginesSchema = z.object({ engines: z.object({ node: z.string() }).optiona
 
 /** The range of Node a package installed in the app names in its `engines`, if it names one. */
 async function nodeRange(root: string, name: string): Promise<string | undefined> {
-  const version = await installedVersion(root, name);
-  if (version === undefined) {
-    return undefined;
-  }
-  const manifest = await readFile(
-    path.join(root, "node_modules", name, "package.json"),
-    "utf8",
-  ).catch(ignored);
-  const parsed = enginesSchema.safeParse(JSON.parse(manifest ?? "{}"));
+  const manifest = installedManifest(root, name);
+  const parsed = enginesSchema.safeParse(
+    manifest === undefined ? undefined : await readJson(manifest),
+  );
   return parsed.success ? parsed.data.engines?.node : undefined;
 }
 
@@ -133,7 +128,7 @@ const untrusted = new Set([
 
 /** The registry the app installs from: `.npmrc`'s `registry`, or npm's, which pnpm uses when it names none. */
 async function registryOf(root: string): Promise<{ readonly url: string; readonly from: string }> {
-  const npmrc = await readFile(path.join(root, ".npmrc"), "utf8").catch(ignored);
+  const npmrc = await readOptional(path.join(root, ".npmrc"));
   const named = /^\s*registry\s*=\s*(?<url>\S+)\s*$/mu.exec(npmrc ?? "")?.groups?.["url"];
   return named === undefined
     ? { from: "pnpm's default, since .npmrc names none", url: "https://registry.npmjs.org/" }

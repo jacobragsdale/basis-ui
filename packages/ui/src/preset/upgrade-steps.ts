@@ -2,13 +2,14 @@
  * changelog and running its codemods, and installing a release outside the app for a dry run to read. */
 
 import { spawnSync } from "node:child_process";
-import { copyFile, mkdtemp, readFile, realpath, writeFile } from "node:fs/promises";
+import { copyFile, mkdtemp, realpath, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
 import { parseChangelog, releasesBetween } from "./changelog.ts";
 import { codemodsBetween, runCodemods, shippedCodemods } from "./codemods.ts";
-import { exactVersion, ignored, versionSchema } from "./installed.ts";
+import { readOptional } from "./files.ts";
+import { exactVersion, ignored, versionAt } from "./installed.ts";
 import { removeScratchLater } from "./scratch.ts";
 import { TaskError } from "./task-error.ts";
 import type { ReleaseNotes } from "./upgrade-report.ts";
@@ -73,10 +74,9 @@ interface ReadRelease {
 /** The version of the package at `packageDir` and its changelog's sections after `from`. A changelog this version
  * cannot read, as one written for a newer parser, never stops the upgrade: it is named, and left to be read. */
 async function changelogOf(packageDir: string, from: string): Promise<ReadRelease> {
-  const manifest = await readFile(path.join(packageDir, "package.json"), "utf8");
-  const { version } = versionSchema.parse(JSON.parse(manifest));
-  const text = await readFile(path.join(packageDir, "CHANGELOG.md"), "utf8").catch(ignored);
-  if (text === null) {
+  const version = (await versionAt(path.join(packageDir, "package.json"))) ?? "unknown";
+  const text = await readOptional(path.join(packageDir, "CHANGELOG.md"));
+  if (text === undefined) {
     return { sections: undefined, version };
   }
   try {

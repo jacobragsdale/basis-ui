@@ -18,7 +18,10 @@ import { fileURLToPath } from "node:url";
 import { budgetTask } from "./budget.ts";
 import { checkFixtures } from "./fixture-files.ts";
 import { recordCheck } from "./review.ts";
+import { readArgs } from "./task-args.ts";
+import type { TaskSpec } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
+import type { Verdict } from "./task-error.ts";
 import { suppressionsIn } from "./suppressions.ts";
 import { driftProblems, planSync, syncedApp } from "./sync.ts";
 import { buildFindings } from "./verify-build.ts";
@@ -124,7 +127,7 @@ const stages: Readonly<Record<StageName, Stage>> = {
   },
   client: ({ root }) => clientFindings(root),
   config: async ({ root }) => drift(root, "config"),
-  fixtures: async ({ root }) => linesOf(async () => checkFixtures(root, [])),
+  fixtures: async ({ root }) => linesOf(async () => checkFixtures(root)),
   lint: ({ root }) => lintFindings(root),
   suppressions: async ({ root }) => suppressionFindings(root),
   sync: async ({ root }) => drift(root, "sync"),
@@ -134,74 +137,36 @@ const stages: Readonly<Record<StageName, Stage>> = {
 
 const usage = `run vp run verify, with --stage NAME for each stage to run alone, of ${stageNames.join(", ")}, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged`;
 
-/** The flags that take no value. */
-const switches = new Set(["--json", "--log"]);
+const spec: TaskSpec = {
+  // `--budget ROUTE=JS,CSS`, one a route, is the preset's: it passes the app's budgets to the budget stage.
+  flags: { budget: { value: true }, json: {}, log: {}, stage: { value: true } },
+  most: 0,
+  task: "vp run verify",
+  usage,
+};
 
 function isStage(name: string): name is StageName {
   return (stageNames as readonly string[]).includes(name);
 }
 
-interface Flag {
-  readonly flag: string;
-  readonly value?: string;
-}
-
-/** The flag at `index` of `args`, with its value, as `--stage lint` or `--stage=lint` give it, and how many arguments
- * it takes. */
-function flagAt(args: readonly string[], index: number): Flag & { readonly width: number } {
-  const arg = args[index] ?? "";
-  const equals = arg.indexOf("=");
-  if (equals !== -1) {
-    return { flag: arg.slice(0, equals), value: arg.slice(equals + 1), width: 1 };
-  }
-  const value = switches.has(arg) ? undefined : args[index + 1];
-  return value === undefined ? { flag: arg, width: 1 } : { flag: arg, value, width: 2 };
-}
-
-function flagsOf(args: readonly string[]): readonly Flag[] {
-  const flags: Flag[] = [];
-  for (let index = 0; index < args.length;) {
-    const { width, ...flag } = flagAt(args, index);
-    flags.push(flag);
-    index += width;
-  }
-  return flags;
-}
-
-/** Fails on a flag verify does not take, or a stage it does not have. */
-function checkFlags(flags: readonly Flag[]): void {
-  const wrong = flags.find(({ flag, value }) =>
-    switches.has(flag)
-      ? value !== undefined
-      : !["--stage", "--budget"].includes(flag) || value === undefined,
-  );
-  if (wrong !== undefined) {
-    const given = [wrong.flag, wrong.value ?? ""].join(" ").trim();
-    throw new TaskError(`ERROR vp run verify takes no ${given}: ${usage}.`);
-  }
-  const unknown = flags.find(({ flag, value = "" }) => flag === "--stage" && !isStage(value));
+/** The options `args` give, or a failure that names the one it cannot read. */
+function optionsOf(args: readonly string[]): Options {
+  const read = readArgs(args, spec);
+  const unknown = read.values("stage").find((name) => !isStage(name));
   if (unknown !== undefined) {
-    throw new TaskError(`ERROR ${unknown.value ?? ""} is no stage of vp run verify: ${usage}.`);
+    throw new TaskError(`ERROR ${unknown} is no stage of vp run verify: ${usage}.`);
   }
-  if (flags.some(({ flag }) => flag === "--log") && flags.some(({ flag }) => flag === "--stage")) {
+  if (read.has("log") && read.has("stage")) {
     throw new TaskError(
       "ERROR vp run verify --log summarises the runs logged and runs no stage, so it takes no --stage: run vp run verify --log, with --json for the summary as JSON.",
     );
   }
-}
-
-/** The options `args` give, or a failure that names the one it cannot read. */
-function optionsOf(args: readonly string[]): Options {
-  const flags = flagsOf(args);
-  checkFlags(flags);
-  const valuesOf = (wanted: string): string[] =>
-    flags.flatMap(({ flag, value }) => (flag === wanted && value !== undefined ? [value] : []));
-  const named = new Set(valuesOf("--stage"));
+  const named = new Set(read.values("stage"));
   const whole = named.size === 0;
   return {
-    budget: valuesOf("--budget"),
-    json: flags.some(({ flag }) => flag === "--json"),
-    log: flags.some(({ flag }) => flag === "--log"),
+    budget: read.values("budget"),
+    json: read.has("json"),
+    log: read.has("log"),
     stages: stageNames.filter((name) => whole || named.has(name)),
     whole,
   };
@@ -236,12 +201,6 @@ async function runStages(run: Run, names: readonly StageName[]): Promise<readonl
   return [first, ...(await runStages(run, rest))];
 }
 
-/** What a task prints, and whether it failed. */
-interface Verdict {
-  readonly text: string;
-  readonly failed: boolean;
-}
-
 /** `vp run verify [--stage NAME]... [--json]`, or `vp run verify --log [--json]`, in the app at `root`. */
 async function verify(root: string, args: readonly string[]): Promise<Verdict> {
   const options = optionsOf(args);
@@ -258,4 +217,3 @@ async function verify(root: string, args: readonly string[]): Promise<Verdict> {
 }
 
 export { optionsOf, verify };
-export type { Verdict };

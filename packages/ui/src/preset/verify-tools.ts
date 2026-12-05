@@ -4,13 +4,13 @@
 
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { stripVTControlCharacters } from "node:util";
 
 import { z } from "zod";
 
+import { installedManifest } from "./installed.ts";
 import { removeScratch } from "./scratch.ts";
 import { TaskError } from "./task-error.ts";
 import { findingOf, reasonAndFix } from "./verify-report.ts";
@@ -40,14 +40,13 @@ function runNode(root: string, args: readonly string[], env: NodeJS.ProcessEnv =
 
 /** The script of `name`'s command `bin`, as the app at `root` installed it. */
 function binOf(root: string, name: string, bin: string): string {
-  try {
-    const manifest = createRequire(path.join(root, "package.json")).resolve(`${name}/package.json`);
-    return path.join(path.dirname(manifest), bin);
-  } catch {
+  const manifest = installedManifest(root, name);
+  if (manifest === undefined) {
     throw new TaskError(
       `ERROR ${name} is not installed in this app, and the task runs it: run vp install.`,
     );
   }
+  return path.join(path.dirname(manifest), bin);
 }
 
 function vp(root: string, args: readonly string[], env?: NodeJS.ProcessEnv): Ran {

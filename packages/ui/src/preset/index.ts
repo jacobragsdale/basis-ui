@@ -4,8 +4,6 @@
  *
  * so every UI repo checks, builds and tests the same way, and an upgrade of `@basis/ui` changes all of them at once. */
 
-import { createRequire } from "node:module";
-import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { lazyPlugins } from "vite-plus";
@@ -16,6 +14,7 @@ import { budgetArgs } from "./budget-options.ts";
 import type { Budget } from "./budget-options.ts";
 import { withCompilerFixes } from "./compiler-fixes.ts";
 import { headScriptPlugin } from "./head-script.ts";
+import { installedManifest } from "./installed.ts";
 import { precompressPlugin } from "./precompress.ts";
 import { lint } from "./lint.ts";
 import { fixturesSetup } from "./test-setup.ts";
@@ -160,12 +159,7 @@ const parallaxDependencies = [
 
 /** Whether the app at `root` has `@basis/parallax` installed. */
 function hasParallax(root: string): boolean {
-  try {
-    createRequire(path.join(root, "package.json")).resolve("@basis/parallax/package.json");
-    return true;
-  } catch {
-    return false;
-  }
+  return installedManifest(root, "@basis/parallax") !== undefined;
 }
 
 /** `@basis/parallax` starts its engine's worker from a URL beside its own code. Vite's dependency optimizer would

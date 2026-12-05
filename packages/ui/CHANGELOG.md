@@ -125,6 +125,11 @@ anything of an app.
   Latin file with the optical size axis, where it was a second file without it, 48 kB that an app's build no longer
   emits. Its digits are the same at a canvas's sizes.
 
+- Every `vp run` task reads its arguments one way: a flag's value after the flag or after `=`, as `--stage=lint`,
+  which `vp run fixtures new --status` and `vp run docs --search` did not take; `--help`, which prints how to run the
+  task; and a flag the task does not take, which fails with one line, `ERROR vp run TASK takes no --FLAG:` and how to
+  run it. `vp run docs NAME --full` and `vp run sync --write` now fail with that line, where each had its own.
+
 - A route's test from `checkRoutes` fails on a request that only orval's generated handlers answered, since their
   made-up data proves nothing about the page, with an `ERROR` line that names the `vp run fixtures new OPERATION` to
   run. `vp dev`'s fixture mode still answers from them.
