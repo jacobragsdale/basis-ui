@@ -180,6 +180,18 @@ cargo run --release -p parallax-engine --features profile --example measure -- \
   tests/perf/data/trades-1000000.arrows tests/perf/data/positions-1000000.arrows
 ```
 
+`parallax-export`'s `scale` example times the rest of the engine's work at that
+size on one thread: the reference pivot, candles, a histogram and a dense
+scatter opened, panned and zoomed, a CSV export of every row, an Excel export of
+about a million cells, and a reload that replaces every row of a table with no
+key, each with the memory it added. `--step` runs one of them, and a step's
+memory is right only as the first of its process:
+
+```sh
+cargo run --release -p parallax-export --features parallax-engine/profile --example scale -- \
+  --step pivot tests/perf/data/positions-1000000.arrows
+```
+
 ## The demo
 
 The demo, `@basis/parallax-demo` in `packages/parallax-demo`, is a React app on

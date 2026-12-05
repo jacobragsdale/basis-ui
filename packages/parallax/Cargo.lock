@@ -1373,13 +1373,16 @@ name = "parallax-export"
 version = "0.1.0"
 dependencies = [
  "arrow-array",
+ "arrow-ipc",
  "arrow-schema",
  "calamine",
  "jiff",
  "parallax-datagen",
  "parallax-engine",
  "parallax-protocol",
+ "rayon",
  "rust_xlsxwriter",
+ "serde_json",
  "tempfile",
  "thiserror",
  "zip",
