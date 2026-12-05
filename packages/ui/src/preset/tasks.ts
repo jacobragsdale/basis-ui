@@ -3,6 +3,7 @@
  *   vp run sync [--check]      the framework's files (sync.ts)
  *   vp run budget              each route's JavaScript and CSS against its budget, after vp build (budget.ts)
  *   vp run doctor              the desktop's setup (doctor.ts)
+ *   vp run dev-stop            stops the vp dev the app recorded running (dev-stop.ts)
  *   vp run verify [--stage NAME] [--json]   every check, one verdict (verify.ts); `check-full`, its former name
  *   vp run review [BRANCH]     a pull request's summary (review.ts)
  *   vp run fixtures [check]    the check of the fixtures in fixtures/, verify's fixtures stage (fixture-files.ts)
@@ -17,6 +18,7 @@
  * the fix. */
 
 import { budgetTask } from "./budget.ts";
+import { devStop } from "./dev-stop.ts";
 import { docs } from "./docs.ts";
 import { doctor } from "./doctor.ts";
 import { fixturesTask } from "./fixture-new.ts";
@@ -45,6 +47,7 @@ async function checkFull(root: string, args: readonly string[]): Promise<Verdict
 const tasks: ReadonlyMap<string, Task> = new Map<string, Task>([
   ["budget", budgetTask],
   ["check-full", checkFull],
+  ["dev-stop", devStop],
   ["docs", docs],
   ["doctor", doctor],
   ["fixtures", fixturesTask],

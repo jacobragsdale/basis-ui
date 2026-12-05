@@ -42,21 +42,22 @@ behaves alike, and a fix reaches all of them in one upgrade.
 
 ## What a developer sees
 
-| Command                         | What it does                                                                                                                                                                                                                                                                         |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `vp check`                      | Formatting, linting and type checking together                                                                                                                                                                                                                                       |
-| `vp test`                       | The Vitest suites, in Vitest's browser mode with the Playwright provider                                                                                                                                                                                                             |
-| `vp dev`                        | The app in fixture mode, on a free port per git worktree, with no backend                                                                                                                                                                                                            |
-| `vp run verify`                 | Every check, each stage to its end, then one summary, or with `--json` one line of JSON: sync, client, fixtures, config, lint, types, tests, build, budget and suppressions; `--stage NAME` runs some; `--log` sums up the runs its log holds; screenshot comparison in WSL, not yet |
-| `vp run shot ROUTE`             | A screenshot of a page or of every route, its accessibility tree, console errors, requests to `/api` and their sources, and axe's check; steps before it, and a comparison with baselines                                                                                            |
-| `vp run new KIND NAME`          | A page made from an operation in `openapi.json`, `table`, `page` or `form` with `--operation ID`: the page, its test, a fixture and its route, which pass `vp run verify` as written                                                                                                 |
-| `vp run fixtures`               | `check`: every fixture against `openapi.json`, as `verify` checks them; `new OPERATION [--status N]`: a fixture whose body the schema accepts                                                                                                                                        |
-| `vp run budget`                 | The build, then each route's JavaScript and CSS, gzipped, against the budget the app's `vite.config.ts` gives it                                                                                                                                                                     |
-| `vp run client-pull`            | Copies the API's `openapi.json` from the API repo at a tag, or from a deployed API, and regenerates the client                                                                                                                                                                       |
-| `vp run client-check`           | Whether the generated client still matches the repo's `openapi.json`: a task of its own, since an app cannot add a step to `vp check`                                                                                                                                                |
-| `vp run review`                 | A pull request's summary: the client's diff, the versions, the count of comments that turn a check off, the commit that was checked, and the verify runs that failed on the way to it; screenshot diffs, not yet                                                                     |
-| `vp run sync`, `vp run upgrade` | Rewrite the framework's files from the installed version; update `@basis/ui` on a clean tree, print the changelog between, sync, run the releases' codemods and check, `--dry-run` to see it, or `--continue` to finish it                                                           |
-| `vp run doctor`, `vp run docs`  | Check the desktop's setup and print the fix for each problem; print the installed version's docs: one entry of the catalogue, an icon, a README section, an operation of the app's API, or a search of them all                                                                      |
+| Command                         | What it does                                                                                                                                                                                                                                                                                                             |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `vp check`                      | Formatting, linting and type checking together                                                                                                                                                                                                                                                                           |
+| `vp test`                       | The Vitest suites, in Vitest's browser mode with the Playwright provider                                                                                                                                                                                                                                                 |
+| `vp dev`                        | The app in fixture mode, on a free port per git worktree, with no backend                                                                                                                                                                                                                                                |
+| `vp run verify`                 | Formats the app, unless in CI, then every check, each stage to its end, then one summary, or with `--json` one line of JSON: sync, client, fixtures, config, lint, types, tests, build, budget and suppressions; `--stage NAME` runs some; `--log` sums up the runs its log holds; screenshot comparison in WSL, not yet |
+| `vp run shot ROUTE`             | Starts and stops its own `vp dev` for a screenshot of a page or of every route, its accessibility tree, console errors, requests to `/api` and their sources, and axe's check; steps before it, and a comparison with baselines                                                                                          |
+| `vp run new KIND NAME`          | A page made from an operation in `openapi.json`, `table`, `page` or `form` with `--operation ID`: the page, its test, a fixture and its route, which pass `vp run verify` as written                                                                                                                                     |
+| `vp run fixtures`               | `check`: every fixture against `openapi.json`, as `verify` checks them; `new OPERATION [--status N]`: a fixture whose body the schema accepts                                                                                                                                                                            |
+| `vp run budget`                 | The build, then each route's JavaScript and CSS, gzipped, opened signed in, against the budget the app's `vite.config.ts` gives it                                                                                                                                                                                       |
+| `vp run dev-stop`               | Stops the `vp dev` this app recorded, by its process id, for an agent that started one to drive the app with Playwright                                                                                                                                                                                                  |
+| `vp run client-pull`            | Copies the API's `openapi.json` from the API repo at a tag, or from a deployed API, and regenerates the client                                                                                                                                                                                                           |
+| `vp run client-check`           | Whether the generated client still matches the repo's `openapi.json`: a task of its own, since an app cannot add a step to `vp check`                                                                                                                                                                                    |
+| `vp run review`                 | A pull request's summary: the client's diff, the versions, the count of comments that turn a check off, the commit that was checked, and the verify runs that failed on the way to it; screenshot diffs, not yet                                                                                                         |
+| `vp run sync`, `vp run upgrade` | Rewrite the framework's files from the installed version; update `@basis/ui` on a clean tree, print the changelog between, sync, run the releases' codemods and check, `--dry-run` to see it, or `--continue` to finish it                                                                                               |
+| `vp run doctor`, `vp run docs`  | Check the desktop's setup and print the fix for each problem; print the installed version's docs: one entry of the catalogue, an icon, a README section, an operation of the app's API, or a search of them all                                                                                                          |
 
 `vp run upgrade` reads the new version's `CHANGELOG.md`, whose headings are `## Unreleased` and `## VERSION - DATE`,
 newest first, and runs the codemods it ships, each a module of `src/codemods/VERSION/` that turns an app's file into
@@ -73,7 +74,12 @@ clean tree, with git. A codemod that cannot change a file is named, and the othe
 `vp run shot --compare DIR` compares an app's pictures with its baselines; `verify` and `review` do not yet run it, as
 an app keeps no baselines yet. The gallery's exist, as [Components](#components) says.
 
-`vp run verify` is the one verdict an agent or a hook asks for. It runs every stage to its end rather than stopping
+`vp run verify` is the one verdict an agent or a hook asks for, and the one command an agent runs after a change. It
+is not read-only: it first formats each file `vp fmt --list-different` names, with `vp fmt --write`, and says which in
+one line, since formatting was the stage that failed most often in the first round of agent trials, 18 runs, each
+failure a run that told the agent only to run `vp check --fix` and run verify again. Where what is checked must be
+what was written, it writes nothing: in CI, where `CI` or Azure Pipelines' `TF_BUILD` is set, and in the hooks, which
+pass `--no-format`, so a file left unformatted fails there as before. It runs every stage to its end rather than stopping
 at the first failure, so one run shows everything left to fix, and gives each failure as the stage's existing `ERROR`
 line, with the file and line where the tool gives them. Each tool is read through its own machine format: Oxlint's and
 Vitest's JSON reporters, `tsc --pretty false`'s line a diagnostic, `vp fmt --list-different`'s file a line, and the
@@ -805,9 +811,15 @@ operation whose query a page would have to choose, with what to do instead.
 `vp dev` starts the app in fixture mode with no code in the app: the preset rewrites `index.html` to start the worker
 before the app's entry runs, and reports each answer and its source through the telemetry interface, which writes to
 the browser's console, and in the `x-basis-fixture-source` and `x-basis-fixture-file` headers of the answer. `BASIS_API_URL` sends `/api` to a live API instead. The app runs on a port derived from its
-folder, the same on every run and another in another git worktree, and `vp run shot ROUTE` writes a screenshot, the
-page's accessibility tree, its console errors, each request to `/api` with its status and source, and axe's check, a
-violation failing it. It sets the mode, density and theme through the preferences cookie, as a user does, never by editing
+folder, the same on every run and another in another git worktree. `vp dev` records its process id and port in the
+app's `node_modules/.cache/basis-ui/dev-server.json`, and `vp run dev-stop` stops exactly that process: agents in the
+first round of trials started `vp dev` to take a screenshot, then had no safe way to stop it, and stopping a server by a
+name pattern ends the agent's own shell and, on a shared machine, everyone's servers. `vp run shot ROUTE` starts its
+own `vp dev` and stops it, or uses the app's running one, and writes a screenshot, the page's accessibility tree, its
+console errors, each request to `/api` with its status and source, and axe's check, a violation failing it. The API's
+4xx answers to a query or a mutation are listed in the console file but fail no shot: `BasisApp` reports every failed
+request to telemetry, which logs it as an error, but a 422 placed on a form's fields or a 404 in an `ErrorAlert` is the
+page working, and a shot of a form's refusal was failing for it. It sets the mode, density and theme through the preferences cookie, as a user does, never by editing
 the page; it takes steps, a click, a hover, typing, a key or a wait, so an agent sees a page after an action without a
 second tool; `--all` pictures every route of the router; and `--json` prints one line an agent reads. Agents drive the
 browser further with Playwright CLI, which Microsoft built for coding agents.
@@ -853,9 +865,17 @@ The maintainer asked for it on 2026-11-08, finding the demos slow when served un
 
 An app loads only the parts of `@basis/ui` it uses. The package builds one module for each of its own, declares only
 its stylesheets as side effects, and declares `cva` free of them, so an app's bundler drops every component the app
-does not import. Built as one module, it had cost an app of one card all of it. Each app gives each route a budget, the
-kilobytes of JavaScript and of CSS, gzipped, that opening it may load, and `vp run budget` opens each route of the
-build in headless Chromium and fails the one that loads more, lazy chunks and workers included. The template loads
+does not import. Built as one module, it had cost an app of one card all of it. Each app gives its routes a budget, the
+kilobytes of JavaScript and of CSS, gzipped, that opening one may load, and `vp run budget` opens each route of the
+build in headless Chromium and fails the one that loads more, lazy chunks and workers included. It opens each as a
+signed-in user does, answering the production build's token request with a stand-in user's token and `/api` from
+`fixtures/`, and fails a route whose page never showed. Until step 9.17 (2026-12-05) it did neither: the template's
+production sign-in failed in the headless browser, the app showed its error page, and every route weighed the shell
+alone, 243.5 kB, while its pages loaded up to 284 kB, so budgets set from it were wrong in every app. A route the
+budget does not name is held to the largest budget the app gives, so a page the scaffold adds needs no step, and the
+failure names the line to add; an `ERROR` for every unnamed route would have failed the scaffold's own output. A
+route over its budget names its largest scripts and what grew since it last passed, kept in the app's
+`node_modules/.cache/basis-ui/budget.json`, since agents spent runs stashing their change to find what had. The template loads
 each page with a lazy import, so a page's code, and `@basis/parallax` with it, loads only when the page opens. The
 review of 2026-11-09 asked for under 200 kB of JavaScript, before gzip, for `packages/consumer`'s one card, and it is
 not met: the card loads 543 kB, 176 kB gzipped, where it loaded 558 kB, 180 kB gzipped, as one module, because React
@@ -873,8 +893,8 @@ further.
 
 Every UI repo has Node, so basis-ui uses Vite+'s own hooks: `vp config`, run from the repo's `prepare` script, installs
 them on every `vp install`. The commit hook runs `vp staged`, which formats and lint-fixes the staged files, then `vp
-run verify`'s stages that take seconds, sync, config, lint, types and suppressions, about 3 s in `packages/example`;
-the push hook runs `vp run verify`, every stage, the tests in the browser, the build and the budget among them, about
+run verify --no-format`'s stages that take seconds, sync, config, lint, types and suppressions, about 3 s in `packages/example`;
+the push hook runs `vp run verify --no-format`, every stage, the tests in the browser, the build and the budget among them, about
 18 s there. A commit hook that ran the browser suite, as `vp check` and `vp test` did, took 14 s, which is what sends
 an agent to `--no-verify`. `vp run review` writes the pull request's summary, so a
 reviewer judges screenshots and the client's diff rather than lines of agent-written code; until an app keeps

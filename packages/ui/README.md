@@ -35,7 +35,7 @@ On Windows, read [On Windows](#on-windows) first: a desktop behind the firm's pr
 7. **Add a page**: `vp run new table trades --operation list_trades`, with an operation from the API's document,
    writes the page, its test and its route, and a fixture where none answers the operation yet, and prints what to
    run next. `vp run shot /trades` writes the page's screenshot, its accessibility tree and its console to `.shots/`,
-   starting `vp dev` itself when it is not running.
+   starting its own `vp dev` and stopping it after, so no server needs to be running.
 8. **Sign in**: the template's `src/sign-in.ts` signs in with the firm's Windows sign-in in production, and with a fake
    user in `vp dev`; set its token endpoint as [Sign-in](#sign-in) says.
 9. **Check it**: `vp run verify` runs every check and ends `vp run verify passed 10 of 10 stages`, or with one
@@ -580,7 +580,8 @@ Next, run:
 It never overwrites a file: run it again with `--force` to replace the page, its test and its fixture. An operation the
 document lacks fails with the closest ids it has, and one a scaffold cannot make that kind of page from, such as a
 table of one object, a dataset route, whose rows are parallax's grid's, or an operation that requires query parameters,
-fails with what to do instead. Give the new route a budget in `vite.config.ts` for `vp run budget`.
+fails with what to do instead. `vp run budget` weighs the new route with the others, held to the largest budget the app
+gives until it has one of its own.
 
 ## Running the app in fixture mode
 
@@ -906,9 +907,13 @@ the rest on the page as drawn.
 
 ## Checking the app: `vp run verify`
 
-`vp run verify` runs every check of the app, each stage to its end whatever an earlier one found, then prints one
-summary: a line for each stage, and under it one `ERROR` line for each failure, with its file and line where the tool
-gives them, its rule, and its fix. The stages, in order:
+`vp run verify` is the one command to run after a change. It first formats each of the app's files that `vp fmt` would
+rewrite, as `vp check --fix` does, and says so in one line, as `Formatted 3 files: src/pages/bond.tsx, src/routes.ts
+and src/sign-in.ts.`, written to stderr under `--json`. It then runs every check, each stage to its end whatever an
+earlier one found, and prints one summary: a line for each stage, and under it one `ERROR` line for each failure, with
+its file and line where the tool gives them, its rule, and its fix. In CI, where `CI` is set or Azure Pipelines sets
+`TF_BUILD`, and with `--no-format`, it writes nothing, and a file not formatted fails the lint stage with the fix,
+`vp check --fix`. It formats only when the lint stage runs. The stages, in order:
 
 | Stage          | What it checks                                                                                             |
 | -------------- | ---------------------------------------------------------------------------------------------------------- |
@@ -916,11 +921,11 @@ gives them, its rule, and its fix. The stages, in order:
 | `client`       | `src/api/generated` against `openapi.json`, as `vp run client-check`                                       |
 | `fixtures`     | each fixture in `fixtures/` against `openapi.json`                                                         |
 | `config`       | `vite.config.ts`, `tsconfig.json`, `src/styles.css` and `package.json`'s dependencies                      |
-| `lint`         | formatting, and the lint's rules                                                                           |
+| `lint`         | formatting, which verify has done unless in CI or `--no-format`, and the lint's rules                      |
 | `types`        | `tsc --noEmit` on the whole app, the generated client included                                             |
 | `tests`        | `vp test`, in Chromium unless the app runs with no browser                                                 |
 | `build`        | `vp build`, which fails on what only the React Compiler or the bundler finds                               |
-| `budget`       | each route of `basisPreset({ budget })` against its budget, as `vp run budget`                             |
+| `budget`       | each route of the app against its budget, as `vp run budget`                                               |
 | `suppressions` | the comments that turn a check off, read from every file's comments                                        |
 
 ```sh
@@ -971,10 +976,11 @@ interface VerifyReport {
 
 `file`, `line` and `rule` are `null` where none is known, as for a route over its budget. When every stage runs and
 passes on a commit with nothing uncommitted, verify records it for `vp run review`. The commit hook runs `vp staged`,
-then the stages that take seconds, `vp run verify --stage sync --stage config --stage lint --stage types --stage
-suppressions`, and the push hook all of them. An app ctzd writes, which holds none of the framework's files, has
-nothing for the `sync` stage to check; its configuration is still checked. `vp run check-full`, verify's former
-name, says so and runs it.
+then the stages that take seconds, `vp run verify --no-format --stage sync --stage config --stage lint --stage types
+--stage suppressions`, and the push hook all of them, with `--no-format`: what a hook checks is what is committed, so it
+writes nothing, and a file left unformatted fails with `vp check --fix` as its fix. An app ctzd writes, which holds none
+of the framework's files, has nothing for the `sync` stage to check; its configuration is still checked. `vp run
+check-full`, verify's former name, says so and runs it.
 
 ### Verify's log
 
@@ -1907,13 +1913,18 @@ filtered view survives a reload, opens from a link, and Back and Forward step th
 a module of their own, give the route their schema, and give the bar `useFilters`:
 
 ```tsx
-// src/pages/trades-filters.ts
+// src/pages/trades-filters.ts, which src/routes.ts imports: types only from the generated client
 import { defineFilters, parSuffixes } from "@basis/ui";
+import type { Desk } from "#api/client.ts";
 
 const tradeFilters = defineFilters({
   issuer: { kind: "text", label: "Issuer" },
   book: { kind: "choice", label: "Book", options: [{ value: "rates", label: "Rates" }, "Credit"] },
-  desks: { kind: "multiChoice", label: "Desks", options: ["UST", "Agency", "IG"] },
+  desks: {
+    kind: "multiChoice",
+    label: "Desks",
+    options: ["UST", "Agency", "IG"] satisfies readonly Desk[],
+  },
   settles: { kind: "dateRange", label: "Settles" },
   par: { kind: "numberRange", label: "Par", suffixes: parSuffixes },
 });
@@ -1938,6 +1949,9 @@ const shown = filterRows(trades, {
 <FilterBar filters={filters} />;
 ```
 
+- **The route's file imports only types from the generated client.** It loads with every page, so the filters'
+  module writes a choice's options out, `satisfies readonly Desk[]` with `import type`: a value import, as
+  `Desk.options`, puts the client in the entry, which `vp run budget` then names as what grew.
 - **Kinds.** `text` is a search box, matched ignoring case; `choice` a Select with "Any"; `multiChoice` a combobox
   whose choices are chips; `dateRange` a `DateRangePicker`, with `calendar`, `min`, `max` and `presets`; and
   `numberRange` two `AmountInput`s, with `suffixes`, either end left open. `defineFilters` keeps each choice's options
@@ -2193,7 +2207,8 @@ const tickets: readonly Ticket[] = ticketsQuery.data ?? [];
 `vp run shot ROUTE` pictures a route of the app in headless Chromium and writes five files to `.shots/`, named after
 the route: the page as `NAME.png`, its accessibility tree as `NAME.aria.yml`, its console errors as
 `NAME.console.txt`, each request to `/api` as `NAME.network.txt`, and axe's accessibility check as `NAME.axe.txt`. It
-uses the app's running `vp dev`, or starts one in fixture mode and stops it after.
+starts `vp dev` in fixture mode and stops it after, or uses this app's `vp dev` when one is running, so never start one
+for a shot.
 
 ```sh
 vp run shot /positions --mode dark --density comfortable
@@ -2240,16 +2255,21 @@ vp run shot /bonds/US91282CRF04 --all --compare baselines --json
 - **`--all`** reads the routes from the TanStack Router the page makes. A route with a parameter, as
   `/bonds/$security`, is pictured through a ROUTE that is one of its pages, and skipped, with a line that says so,
   without one.
+- **The console file** has a line for each console error and uncaught exception, then a line marked `shown, not
+  counted` for each of the API's 4xx answers to a query or a mutation: `BasisApp` reports them to telemetry, which logs
+  `[telemetry] error ApiError`, and Chromium logs the response's status, but the page shows them, as a 422 on a form's
+  fields or a 404 in an `ErrorAlert`, so they fail nothing. A 5xx, a request that failed, and every other error count.
 - **`--compare DIR`** holds each picture to `DIR/NAME.png` with Playwright's comparator, as the gallery's shots are
   held, and one that differs gets `.shots/NAME.diff.png` with the changed pixels in red. A picture is made a baseline
   by copying it there. Text draws differently from one operating system to the next, so make and compare baselines in
   WSL.
 
-A console error, an axe violation, a step that cannot be taken, a selector that picks no one element, a picture that
-differs from its baseline, or has none, and a route that matches none of the router's paths, whose picture is the page
-not found, each fail the task with an `ERROR` line that ends in its fix, and the files are still written, so the
-picture shows the page as it stood. A route that cannot be pictured at all, as one whose load times out, fails with
-its line, and the routes before and after it are still pictured and reported.
+A console error other than those answers, whose `ERROR` line quotes the first, an axe violation, a step that cannot be
+taken, a selector that picks no one element, a picture that differs from its baseline, or has none, and a route that
+matches none of the router's paths, whose picture is the page not found, each fail the task with an `ERROR` line that
+ends in its fix, and the files are still written, so the picture shows the page as it stood. A route that cannot be
+pictured at all, as one whose load times out, fails with its line, and the routes before and after it are still pictured
+and reported.
 
 It needs the Chromium that `@basis/ui`'s Playwright pins, which `vp dlx playwright@1.65.0 install chromium` installs, as
 `vp run doctor` says. It trusts only the `vp dev` that answers on the app's port with the app's own folder, and one it
@@ -2260,18 +2280,37 @@ grid, pivot and charts, and `verify-the-app` to run and read `vp run verify`.
 
 ## Weighing the build: `vp run budget`
 
-`vp run budget` builds the app, serves `dist/`, opens each route that `basisPreset({ budget })` names in headless
-Chromium, and weighs the JavaScript and CSS the route loaded, gzipped: its lazy chunks and workers included, and nothing
-from a cache. A budget is two numbers of kilobytes per route, `js` and `css`, and a route with path parameters is named
-by an example, such as `"/bonds/US91282CRF04"`. It prints one line a route, and a route over its budget fails the task
-with an `ERROR` line that says what to load lazily:
+`vp run budget` builds the app, serves `dist/` with `/api` answered from `fixtures/` as fixture mode answers it, opens
+each route in headless Chromium as a signed-in user opens it, and weighs the JavaScript and CSS the route loaded,
+gzipped, once its page shows and its requests stop: its lazy chunks and workers included, and nothing from a cache.
+The production build signs in, so the task answers the token request `src/sign-in.ts` makes to another origin with a
+stand-in user's token. A budget is two numbers of kilobytes per route, `js` and `css`, and a route with path
+parameters is named by an example, such as `"/bonds/US91282CRF04"`. It prints one line a route:
 
 ```sh
 $ vp run budget
-/  JS 174.0 of 180 kB, CSS 22.4 of 25 kB, gzipped
+/                    JS 245.7 of 255 kB, CSS 28.5 of 30 kB, gzipped
+/bonds/US91282CRF04  JS 255.4 of 265 kB, CSS 28.5 of 30 kB, gzipped
+/conventions         JS 249.7 of 260 kB, CSS 28.5 of 30 kB, gzipped
+/settings            JS 247.1 of 265 kB, CSS 28.5 of 30 kB, gzipped, by the app's largest budget, as it has none of its own
 ```
 
-A route that its data never reaches still loads its code, since the task answers `/api` with 404. Split a page that
+- **Every route of the router is weighed.** Those the budget names first, then each other path of the app's router,
+  held to the largest budget the app gives, so a new page needs no step; one with a parameter is opened at a value a
+  fixture gives, and one no fixture gives a value to fails with the line to add.
+- **A route over its budget** fails with an `ERROR` line that names its three largest scripts, the entry, which every
+  route loads, marked, and what grew since the route last passed, which the task keeps in
+  `node_modules/.cache/basis-ui/budget.json`. When the entry grew, the cause is most often a value import in
+  `src/routes.ts`, as a filter's options read from the generated client, and the line says to move it.
+
+  ```text
+  ERROR /bonds loads 284.3 kB of JavaScript gzipped, over its budget of 260 kB; its largest scripts are assets/index-*.js 226.7 kB (the entry, which every route loads), assets/client-*.js 38.7 kB and assets/page-crumb-*.js 16.8 kB; since it last passed, on 2026-12-04, assets/client-*.js is new at 38.7 kB: load what the page does not show at first through a lazy import, ...
+  ```
+
+- **A page that never shows** fails: a route whose router never settled, whose route errored, or which found no
+  router, fails with an `ERROR` line quoting what the page shows, since its weight would be the shell's alone.
+
+Split a page that
 loads much of what it does not show at first, such as a chart behind a tab, through a lazy import; the template's
 routes load each page with `lazyRouteComponent`, so `@basis/parallax` loads only on the pages that use it. `@basis/ui`
 is built as one module for each of its own and declares only its stylesheets as side effects, so an app's bundle holds

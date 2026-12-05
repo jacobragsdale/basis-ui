@@ -87,7 +87,9 @@ function madeFor(filters: FilterDefinitions): z.ZodObject {
 /** The Zod schema of the filters as search parameters, for the route's `validateSearch`, so the router types them. Each
  * parameter is optional, and a value the filter cannot take is read as absent. Extend it with the route's other
  * parameters: `filterSearchSchema(tradeFilters).extend({ selected: z.string().optional() })`. Throws one ERROR line
- * for filters `defineFilters` would refuse.
+ * for filters `defineFilters` would refuse. The route's file loads with every page, so the filters it imports take only
+ * types from the generated client: write a choice's options out, as `["UST", "IG"] satisfies readonly Desk[]` with
+ * `import type { Desk }`, since a value import, as `Desk.options`, puts the client in the entry every route loads.
  *
  * @use For the route of a page with a FilterBar, as its `validateSearch`. Its output type is the page's
  * `FilterValues`.

@@ -99,4 +99,4 @@ function skippedLine(path: string): string {
   return `skipped ${path}, which takes a parameter: name one of its pages beside --all, as vp run shot --all ${path.replaceAll(/\$[^/]*/gu, "VALUE")}.`;
 }
 
-export { pathsOnPage, routerPaths, routesToShoot, skippedLine, unmatchedLine };
+export { pathsOnPage, patternOf, routerPaths, routesToShoot, skippedLine, unmatchedLine };

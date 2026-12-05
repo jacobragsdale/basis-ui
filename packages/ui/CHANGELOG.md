@@ -28,6 +28,35 @@ anything of an app.
   not record the commit for `vp run review` only when files git does not track are all that stop it, and says to
   commit them or exclude them; while tracked files have changes, as during work, it prints nothing of it.
 
+- `vp run budget` weighs each route as a signed-in user opens it. It answered no sign-in, so in an app whose
+  production build signs in, as the template's does, the app showed its error page and every route weighed the shell
+  alone: 243.5 kB for each of the template's routes, whose pages load up to 255. It now answers the token request
+  `src/sign-in.ts` makes to another origin with a stand-in user's token, answers `/api` from `fixtures/` as fixture
+  mode does, and fails a route whose page never showed with an `ERROR` line quoting what it showed. It weighs every
+  route of the router: one the budget does not name is held to the largest budget the app gives, and over it the line
+  names what to add, so a new page needs no step. A route over its budget names its three largest scripts and what grew
+  since it last passed, kept in `node_modules/.cache/basis-ui/budget.json`.
+  What to do: budgets were set from wrong weights in every app that signs in, so `vp run budget` will fail after the
+  upgrade on routes that did not grow. Run it, and set each route's budget a little over the weight it prints, where
+  the page needs all it loads; a route it names with no budget passes under the largest, or takes the line it gives.
+
+- `vp run verify` formats the app's files before it checks them, as `vp check --fix` does, and names them in one line,
+  `Formatted 2 files: src/pages/bond.tsx and src/routes.ts.`, to stderr under `--json`. In CI, where `CI` or
+  `TF_BUILD` is set, and with `--no-format`, it writes nothing and fails a file not formatted, as before. The hooks
+  run it with `--no-format`.
+  What to do: run `vp run sync`, which writes the hooks; run `vp run verify` alone after a change, with no
+  `vp check --fix` before it.
+
+- `vp dev` records its process and port in `node_modules/.cache/basis-ui/dev-server.json`, and `vp run dev-stop` stops
+  exactly that process, or fails with an `ERROR` line when none is running. `vp run shot` starts and stops its own
+  `vp dev`, as the skills and `AGENTS.md` now say: start one only to drive the app with Playwright, and stop it with
+  `vp run dev-stop`, never by a name pattern.
+  What to do: run `vp run sync` for the skills and `AGENTS.md`.
+
+- `vp run shot` no longer fails on the API's 4xx answers to a query or a mutation that the page shows, such as a 422
+  on a form's fields: `[telemetry] error ApiError` and Chromium's line for the response are listed in the console file
+  as `shown, not counted`. Every other console error still fails it, and its `ERROR` line quotes the first.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for

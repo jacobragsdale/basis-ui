@@ -990,7 +990,19 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `name`, since its "Select all" item's value would go into the form's data; `FormSwitchField` stands for the plan's
    `FormToggleField`, Switch being the control for a flag besides Checkbox; and a required `FormDateRangeField` has no
    empty value, so its Clear leaves the range as it was.
-8. **9.9 Parallax's React layer.** The theme watcher counts only the class, `data-theme`, `data-density` and
+8. **9.8 Theme and CSS.** Every row a theme sets, the `md` control's height that parallax's grid takes and each of
+   `tableRows`, is a multiple of 4 pixels, whole device pixels at 125 %, 150 % and 175 %, and `checkTheme` refuses one
+   that is not with the nearest that is; `desk`'s compact `md` and `sm` went from 26 and 25 to 24. A parallax unit test
+   holds the grid's scroll copy in each theme at each scaling. Letter spacing is the theme's: `fonts.headingTracking`
+   and `fonts.capsTracking` give `tracking-heading` and `tracking-caps`, Tailwind's `tracking-*` are removed, and
+   `basis/theme-classes` refuses one in app code. The titles of Card, Dialog, AlertDialog, Sheet, Drawer, Popover and
+   Empty, and StatCard's and MetricStrip's figures, take the heading weight, and the titles the heading face. The
+   stylesheet scans `dist/components` and `dist/shell` alone, 1.2 kB less CSS for `packages/consumer`, and the tabular
+   face is the text's own Latin Inter file, so a page loads one. Built on 2026-12-04. Not yet: the preset's head script
+   does not preload Inter, since the file's name is the app's build's and the preset is step 9.10's; an `@source` line
+   for each module an app reaches, which would cut more of its CSS; and the screenshots of the changed titles and
+   `desk`'s rows, which step 9.13 records.
+9. **9.9 Parallax's React layer.** The theme watcher counts only the class, `data-theme`, `data-density` and
    `data-motion` of `<html>` and `<body>` and a stylesheet added to the head or taken from it, so a dialog's scroll
    lock, which writes their `style`, no longer makes every canvas read its tokens. The grid's search box sends its
    search once typing pauses for 150 ms, or at once on Enter, on clearing and on leaving the box. A selection repaints
@@ -1004,18 +1016,6 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `--edge` or `--border` and `--ring`, since in the default theme each would change pixels, as the column line's 239,
    239, 239 in light to `--edge`'s 217, 220, 224, and the ring's 0, 88, 173 to `--ring`'s 76, 131, 201; so in the
    `high-contrast` theme the grid's lines stay faint until the screenshots are recorded again for it.
-9. **9.8 Theme and CSS.** Every row a theme sets, the `md` control's height that parallax's grid takes and each of
-   `tableRows`, is a multiple of 4 pixels, whole device pixels at 125 %, 150 % and 175 %, and `checkTheme` refuses one
-   that is not with the nearest that is; `desk`'s compact `md` and `sm` went from 26 and 25 to 24. A parallax unit test
-   holds the grid's scroll copy in each theme at each scaling. Letter spacing is the theme's: `fonts.headingTracking`
-   and `fonts.capsTracking` give `tracking-heading` and `tracking-caps`, Tailwind's `tracking-*` are removed, and
-   `basis/theme-classes` refuses one in app code. The titles of Card, Dialog, AlertDialog, Sheet, Drawer, Popover and
-   Empty, and StatCard's and MetricStrip's figures, take the heading weight, and the titles the heading face. The
-   stylesheet scans `dist/components` and `dist/shell` alone, 1.2 kB less CSS for `packages/consumer`, and the tabular
-   face is the text's own Latin Inter file, so a page loads one. Built on 2026-12-04. Not yet: the preset's head script
-   does not preload Inter, since the file's name is the app's build's and the preset is step 9.10's; an `@source` line
-   for each module an app reaches, which would cut more of its CSS; and the screenshots of the changed titles and
-   `desk`'s rows, which step 9.13 records.
 10. **9.10 The preset and the tests' structure.** Every task reads its arguments with one parser over `parseArgs`, so
     `--flag=value`, `--help` and an unknown flag's `ERROR` line, which names the flags it takes, are the same in each;
     one `TaskError` and one `runTask` print the line and set the exit code, for the tasks, the client's and the shot's
@@ -1060,3 +1060,19 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `node_modules/@basis/ui`, so `vp run doctor`'s first line is 75 characters where it was 268 in a scratch app, and
     verify's "Not recorded" line shows only when untracked files alone stop the record. Built on 2026-12-05. Not yet:
     Vite+'s `⊘ cache disabled` after each command, which no setting turns off.
+13. **9.17 Checks that measure and fix.** From 18 agent trials. `vp run verify` formats the app's files before it
+    checks them and names them in one line, since formatting was the stage that failed most; in CI and in the hooks,
+    which pass `--no-format`, it writes nothing. `vp run shot` starts and stops its own `vp dev`, as the skills, the
+    template's `AGENTS.md` and the README now say; `vp dev` records its process and port, and `vp run dev-stop` stops
+    exactly that process, so an agent that started one for Playwright never stops a server by name. `vp run budget`
+    weighed the shell alone: the production build's sign-in failed in the headless browser, so no route rendered and
+    every route of the template weighed 243.5 kB. It now answers the token request with a stand-in user's, answers
+    `/api` from `fixtures/`, fails a route whose page never showed, weighs every route of the router, holding one
+    with no budget to the app's largest, and names a failing route's largest scripts and what grew since it last
+    passed. True weights in JavaScript, gzipped, against the old reading: the template's `/` 245.7 (242.5),
+    `/bonds/US91282CRF04` 255.4 (242.5), `/conventions` 249.7 (242.5); the showcase's `/book` 321.8, `/import` 308.2,
+    `/curves`, `/positions`, `/pnl-explain`, `/probe`, `/relative-value` and `/` 491.7 to 498.2, `/blotter` 535.5 and
+    `/bonds/ATL000A02` 522.7, against 256.7 for each; the example's 375.9 and the consumer's 176.6, single-chunk apps
+    whose reading was right. A shot passes a page whose only console errors are the API's 4xx answers to a query or a
+    mutation, which `BasisApp` reports and the page shows, and quotes the first error that does fail it. The filters'
+    docs say the route's file imports only types from the generated client. Built on 2026-12-05.

@@ -8,7 +8,8 @@ description: "See and drive this app's pages in a browser. Use after changing an
 # Driving the app
 
 A UI change is not done until you have looked at it. The app runs without a backend: `vp dev` serves it in fixture
-mode on a port of its own, answering `/api` from `.fixtures/`, `fixtures/` and orval's mocks.
+mode on a port of its own, answering `/api` from `.fixtures/`, `fixtures/` and orval's mocks. `vp run shot` starts
+and stops its own `vp dev`, so never start one to take a shot.
 
 ## One look at a route: `vp run shot`
 
@@ -24,13 +25,15 @@ vp run shot /bonds/US91282CRF04 --all --json            # with a page for /bonds
 `--theme` takes `default`, `desk` or `high-contrast`, as `vp run shot /positions --theme desk`. The theme, mode and
 density are set through the preferences cookie, as the user menu sets them.
 
-It uses the `vp dev` already running, or starts one in fixture mode and stops it after, and writes five files to
-`.shots/` for each route, named after it, with `-dark`, `-comfortable` and `--SELECTOR` added when asked for:
+It starts `vp dev` in fixture mode and stops it after, or uses this app's `vp dev` if one is running, and writes five
+files to `.shots/` for each route, named after it, with `-dark`, `-comfortable` and `--SELECTOR` added when asked for:
 
 - `positions.png`: the page. Read it, as an image.
 - `positions.aria.yml`: the accessibility tree: roles, names and text. Check headings, labels and that the data is
   there.
-- `positions.console.txt`: every console error and uncaught exception.
+- `positions.console.txt`: every console error and uncaught exception. The API's 4xx answers the page shows, such as
+  a 422 a form places on its fields or a 404 an `ErrorAlert` shows, are listed after them as `shown, not counted`, and
+  fail nothing; take the shot with values the API accepts to see the page without them.
 - `positions.network.txt`: each request to `/api`, its status, and what answered it: `record` (`.fixtures/`),
   `fixture` (`fixtures/`, with the file), `generated` (orval's mocks), `none` (nothing did: add a fixture) or `live`.
   A page that shows the wrong data, or none, starts here.
@@ -42,9 +45,10 @@ It uses the `vp dev` already running, or starts one in fixture mode and stops it
 - `positions.axe.txt`: axe's accessibility check, WCAG 2.2 A and AA and best practices, one `ERROR` line for each
   element at fault, with the rule and the fix.
 
-The task fails on a console error, an axe violation, a step it cannot take or a picture that differs from its
-baseline, each an `ERROR` line that ends in its fix, with the files still written. `--all` skips a route with a
-parameter unless a route you name is one of its pages. `--json` prints `{ok, shots, skipped, problems}` on one line.
+The task fails on a console error other than those answers, an axe violation, a step it cannot take or a picture that
+differs from its baseline, each an `ERROR` line that ends in its fix, with the files still written. `--all` skips a
+route with a parameter unless a route you name is one of its pages. `--json` prints `{ok, shots, skipped, problems}` on
+one line.
 
 ### Clicking before the picture: `--step`
 
@@ -81,10 +85,11 @@ Take one shot of each page you changed, in both modes when you changed colours. 
 ## Clicking through: Playwright CLI
 
 For more than `--step` does, such as reading the page between actions or following a link and looking around, drive
-the page with Playwright CLI in a session named after the app. Start `vp dev` first and use the URL it prints.
+the page with Playwright CLI in a session named after the app. It needs `vp dev` running: start it in the background,
+read the URL from what it prints, and stop it with `vp run dev-stop` when you are done.
 
 ```sh
-vp dev &                                                     # prints http://localhost:PORT
+vp dev > .shots/dev.log 2>&1 &                               # .shots/dev.log says http://localhost:PORT
 vp dlx @playwright/cli@0.1.23 install-browser chrome-for-testing   # once per machine
 pw() { vp dlx @playwright/cli@0.1.23 -s=app "$@"; }
 pw open --browser=chromium http://localhost:PORT/positions
@@ -95,7 +100,13 @@ pw fill f1e12 "1mm" --submit
 pw console error                # errors since the page opened
 pw screenshot                   # when you need to see it
 pw close
+vp run dev-stop                 # stops the vp dev this app recorded, by its process id
 ```
+
+`vp dev` records its process and port in `node_modules/.cache/basis-ui/dev-server.json`, and `vp run dev-stop` stops
+exactly that process, or says that none is running. Never stop a server by matching its name, as `pkill -f "vp dev"`
+or `killall node`: the pattern matches your own shell, which ends the command, and on a shared machine every other
+developer's server.
 
 - Take a new snapshot after every action that changes the page: refs belong to the snapshot they came from.
 - Prefer `find` and `snapshot` to screenshots: they are text, and cheaper to read.

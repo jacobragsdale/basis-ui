@@ -10,6 +10,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { Browser, Locator, Page } from "playwright";
 
 import { axeViolations, violationLine } from "./shot-axe.ts";
+import { consoleLines, consoleProblems } from "./shot-console.ts";
+import type { Logged } from "./shot-console.ts";
 import { compareToBaseline } from "./shot-compare.ts";
 import { recordNetwork } from "./shot-network.ts";
 import type { Network } from "./shot-network.ts";
@@ -169,34 +171,13 @@ async function compared(
     : compareToBaseline({ folder: run.options.compare, root: run.root, route }, files.png);
 }
 
-/** The problem a page that logged errors is, if it logged any. */
-function consoleProblems(
-  route: string,
-  errors: readonly string[],
-  file: string,
-): readonly ShotProblem[] {
-  const count = `${String(errors.length)} error${errors.length === 1 ? "" : "s"}`;
-  return errors.length === 0
-    ? []
-    : [
-        {
-          kind: "console",
-          message: `ERROR ${route} logged ${count}, listed in ${file}: fix them, or read them there before trusting the picture.`,
-          route,
-        },
-      ];
-}
-
 /** Writes the console's errors, the requests to `/api` and axe's violations, each one to a line. */
 async function writeTexts(
   { files, network, run }: Shooting,
-  {
-    errors,
-    violations,
-  }: { readonly errors: readonly string[]; readonly violations: readonly string[] },
+  { logged, violations }: { readonly logged: Logged; readonly violations: readonly string[] },
 ): Promise<void> {
   const texts: readonly (readonly [string, readonly string[]])[] = [
-    [files.console, errors],
+    [files.console, consoleLines(logged)],
     [files.network, network.lines()],
     [files.axe, violations],
   ];
@@ -205,23 +186,31 @@ async function writeTexts(
   );
 }
 
+/** Pictures the page and checks it with axe: the selector's failure, if any, and each violation's line. */
+async function looked(
+  shooting: Shooting,
+): Promise<{ readonly selector: readonly ShotProblem[]; readonly violations: readonly string[] }> {
+  const selector = await picture(shooting);
+  const found = await axeViolations(shooting.page);
+  return { selector, violations: found.map((violation) => violationLine(violation)) };
+}
+
 /** Opens the route, takes the steps, pictures it, checks it with axe, and writes the console, network and axe files,
  * returning the entry without its comparison, and what failed. */
 async function shot(shooting: Shooting): Promise<RouteShot> {
   const { run, route, page, network, files } = shooting;
-  const errors = await open(page, `${run.origin}${route}`, 0);
+  const console = await open(page, `${run.origin}${route}`, 0);
   const unmatched = unmatchedLine(route, await pathsOnPage(page));
   const steps = await stepped(shooting);
   await sleep(run.options.wait);
-  const selector = await picture(shooting);
-  const found = await axeViolations(page);
-  const violations = found.map((violation) => violationLine(violation));
-  await writeTexts(shooting, { errors, violations });
+  const { selector, violations } = await looked(shooting);
+  const logged = await console.read();
+  await writeTexts(shooting, { logged, violations });
   return {
     entry: {
       axe: violations.length,
       compare: null,
-      console: errors.length,
+      console: logged.errors.length,
       files,
       requests: network.count(),
       route,
@@ -230,7 +219,7 @@ async function shot(shooting: Shooting): Promise<RouteShot> {
       ...(unmatched === undefined ? [] : [{ kind: "route" as const, message: unmatched, route }]),
       ...steps,
       ...selector,
-      ...consoleProblems(route, errors, files.console),
+      ...consoleProblems(route, logged, files.console),
       ...violations.map((message) => ({ kind: "axe" as const, message, route })),
     ],
   };

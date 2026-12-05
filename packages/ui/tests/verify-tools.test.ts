@@ -8,7 +8,7 @@ import path from "node:path";
 
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
-import { lintFindings, withReportFile } from "#preset/verify-tools.ts";
+import { inCi, lintFindings, withReportFile } from "#preset/verify-tools.ts";
 import { verify } from "#preset/verify.ts";
 
 /* Each test here starts Node on a task, the compiler, a build, a browser or vp, which a busy CI runner can make take
@@ -87,4 +87,18 @@ describe(withReportFile, () => {
       expect(result).toBe("the report");
     },
   );
+});
+
+describe(inCi, () => {
+  test.each([
+    [{}, false],
+    [{ CI: "" }, false],
+    [{ CI: "false" }, false],
+    [{ CI: "0" }, false],
+    [{ CI: "true" }, true],
+    [{ CI: "1" }, true],
+    [{ TF_BUILD: "True" }, true],
+  ])("reads %j as %s", (env, expected) => {
+    expect(inCi(env)).toBe(expected);
+  });
 });

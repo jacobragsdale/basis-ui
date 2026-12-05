@@ -3,7 +3,8 @@
  * generated handlers (src/fixtures/handlers.ts). The plugin
  *
  * - serves `vp dev` on a port of the app's own, derived from its folder, so apps in parallel git worktrees never
- *   collide and each keeps its address from one run to the next, and names the app's root at `rootPath`;
+ *   collide and each keeps its address from one run to the next, names the app's root at `rootPath`, and records its
+ *   process and port for `vp run dev-stop` (dev-record.ts);
  * - reads and checks the fixture files, prints an `ERROR` line for each one wrong, and reloads the page when one
  *   changes;
  * - starts fixture mode from index.html before the app's entry module runs, so an app writes no code for it;
@@ -24,6 +25,7 @@ import type { Logger, Plugin, UserConfig, ViteDevServer } from "vite-plus";
 import { fixtureFolders } from "#fixtures/load.ts";
 import { debounce } from "#utils/timing.ts";
 
+import { recordDevServer } from "./dev-record.ts";
 import { serveBodyFiles } from "./fixture-bodies.ts";
 import { fixtureOperations, fixtureParameters, readFixtures } from "./fixture-files.ts";
 import {
@@ -204,6 +206,16 @@ function moduleCode(
   return id === resolvedTestFixturesModule ? testFixturesModuleCode(root) : null;
 }
 
+/** Names the app's root at `rootPath`, so a task knows the server is this app's, and records the server's process and
+ * port, which `vp run dev-stop` stops (dev-record.ts). */
+function nameServer(server: ViteDevServer, root: string): void {
+  server.middlewares.use(rootPath, (_request, response) => {
+    response.setHeader("content-type", "text/plain; charset=utf-8");
+    response.end(root);
+  });
+  recordDevServer(server.httpServer, root);
+}
+
 interface FixtureModePluginOptions {
   /** The live API `vp dev` sends `/api` to, from `BASIS_API_URL`, which turns fixture mode off. */
   readonly liveApi: string | undefined;
@@ -230,10 +242,7 @@ function fixtureModePlugin({ liveApi }: FixtureModePluginOptions): Plugin {
       if (state.test) {
         return;
       }
-      server.middlewares.use(rootPath, (_request, response) => {
-        response.setHeader("content-type", "text/plain; charset=utf-8");
-        response.end(state.root);
-      });
+      nameServer(server, state.root);
       const on = fixtureModeOn(state.root, liveApi);
       if (!on && liveApi === undefined) {
         return;

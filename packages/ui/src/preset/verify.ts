@@ -5,6 +5,12 @@
  *   vp run verify --json          prints the report as one line of JSON, VerifyReport (verify-report.ts)
  *   vp run verify --log           prints a summary of the runs the app's git folder has logged (verify-log.ts), and
  *                                 runs no stage; with --json, as one line of JSON
+ *   vp run verify --no-format     formats nothing, so a file vp fmt would rewrite fails the lint stage, as in CI
+ *
+ * Before the lint stage it formats each file `vp fmt` would rewrite, and says which in one line, since formatting
+ * needs no judgment and was the stage agents' runs failed on most. In CI, which `CI` or Azure Pipelines' `TF_BUILD`
+ * names, and with `--no-format`, as the hooks run it, it writes nothing: a file not formatted there is a commit not
+ * formatted, and fails.
  *
  * The stages are sync, client, fixtures, config, lint, types, tests, build, budget and suppressions. Each failure is
  * one ERROR line that ends with its fix, and in the JSON its file, line, rule, message and fix. When every stage runs
@@ -26,10 +32,10 @@ import { suppressionsIn } from "./suppressions.ts";
 import { driftProblems, planSync, syncedApp } from "./sync.ts";
 import { buildFindings } from "./verify-build.ts";
 import { appendVerifyLog, verifyLogText } from "./verify-log.ts";
-import { findingOfLine, reportOf, reportText, stageNames } from "./verify-report.ts";
+import { findingOfLine, listed, reportOf, reportText, stageNames } from "./verify-report.ts";
 import type { Finding, StageName, StageRun } from "./verify-report.ts";
 import { testFindings } from "./verify-tests.ts";
-import { lintFindings, runNode, typeFindings, unread } from "./verify-tools.ts";
+import { formatApp, inCi, lintFindings, runNode, typeFindings, unread } from "./verify-tools.ts";
 
 /** The client tasks' script, beside this module, as the preset names it. */
 const clientScript = fileURLToPath(
@@ -38,6 +44,8 @@ const clientScript = fileURLToPath(
 
 interface Options {
   readonly budget: readonly string[];
+  /** Whether to format the app's files before the lint stage: not in CI, and not with `--no-format`. */
+  readonly format: boolean;
   readonly json: boolean;
   /** Whether to print the log's summary rather than run the stages. */
   readonly log: boolean;
@@ -135,11 +143,11 @@ const stages: Readonly<Record<StageName, Stage>> = {
   types: ({ root }) => typeFindings(root),
 };
 
-const usage = `run vp run verify, with --stage NAME for each stage to run alone, of ${stageNames.join(", ")}, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged`;
+const usage = `run vp run verify, with --stage NAME for each stage to run alone, of ${stageNames.join(", ")}, --json for the report as JSON and --no-format to format nothing, or vp run verify --log for a summary of the runs logged`;
 
 const spec: TaskSpec = {
   // `--budget ROUTE=JS,CSS`, one a route, is the preset's: it passes the app's budgets to the budget stage.
-  flags: { budget: { value: true }, json: {}, log: {}, stage: { value: true } },
+  flags: { budget: { value: true }, json: {}, log: {}, "no-format": {}, stage: { value: true } },
   most: 0,
   task: "vp run verify",
   usage,
@@ -165,6 +173,7 @@ function optionsOf(args: readonly string[]): Options {
   const whole = named.size === 0;
   return {
     budget: read.values("budget"),
+    format: !read.has("no-format") && !inCi(),
     json: read.has("json"),
     log: read.has("log"),
     stages: stageNames.filter((name) => whole || named.has(name)),
@@ -201,6 +210,34 @@ async function runStages(run: Run, names: readonly StageName[]): Promise<readonl
   return [first, ...(await runStages(run, rest))];
 }
 
+/** The line that names the files verify formatted, or none when it formatted none. */
+function formattedLine(files: readonly string[]): string {
+  return files.length === 0
+    ? ""
+    : `Formatted ${String(files.length)} file${files.length === 1 ? "" : "s"}: ${listed(files)}.`;
+}
+
+/** The verdict of the stages `ran`, logged, and recorded for `vp run review` when every stage ran and passed. */
+async function verdictOf({ options, root }: Run, ran: readonly StageRun[]): Promise<Verdict> {
+  const report = reportOf(ran);
+  await appendVerifyLog(root, report);
+  const recorded = report.ok && options.whole ? await recordCheck(root) : undefined;
+  return { failed: !report.ok, text: reportText(ran, { json: options.json, recorded }) };
+}
+
+/** What verify prints: the report, after the line that names the files it formatted; with `--json`, that line goes
+ * to stderr, so the report stays the one line on stdout. */
+function withFormatted(formatted: string, text: string, json: boolean): string {
+  if (formatted === "") {
+    return text;
+  }
+  if (json) {
+    process.stderr.write(`${formatted}\n`);
+    return text;
+  }
+  return `${formatted}\n${text}`;
+}
+
 /** `vp run verify [--stage NAME]... [--json]`, or `vp run verify --log [--json]`, in the app at `root`. */
 async function verify(root: string, args: readonly string[]): Promise<Verdict> {
   const options = optionsOf(args);
@@ -208,12 +245,10 @@ async function verify(root: string, args: readonly string[]): Promise<Verdict> {
     return { failed: false, text: await verifyLogText(path.resolve(root), options.json) };
   }
   const run: Run = { options, root: path.resolve(root) };
-  const ran = await runStages(run, options.stages);
-  const report = reportOf(ran);
-  await appendVerifyLog(run.root, report);
-  const recorded = report.ok && options.whole ? await recordCheck(run.root) : undefined;
-  const text = reportText(ran, { json: options.json, recorded });
-  return { failed: !report.ok, text };
+  const formatted =
+    options.format && options.stages.includes("lint") ? formattedLine(formatApp(run.root)) : "";
+  const verdict = await verdictOf(run, await runStages(run, options.stages));
+  return { ...verdict, text: withFormatted(formatted, verdict.text, options.json) };
 }
 
 export { optionsOf, verify };

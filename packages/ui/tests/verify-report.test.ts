@@ -1,7 +1,7 @@
 /* `vp run verify`'s words: how an ERROR line splits into its place, reason and fix for the JSON, the options it
  * takes and refuses, and the schema of the report `--json` prints. Its run on an app is in verify.test.ts. */
 
-import { describe, expect, test } from "vite-plus/test";
+import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
 import { optionsOf } from "#preset/verify.ts";
 import { findingOf, findingOfLine, stageNames, verifyReportSchema } from "#preset/verify-report.ts";
@@ -89,9 +89,16 @@ describe(findingOf, () => {
 });
 
 describe(optionsOf, () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   test("runs every stage, in order, unless --stage names some, which run in that order", () => {
+    vi.stubEnv("CI", "");
+    vi.stubEnv("TF_BUILD", "");
     expect(optionsOf([])).toStrictEqual({
       budget: [],
+      format: true,
       json: false,
       log: false,
       stages: stageNames,
@@ -101,6 +108,7 @@ describe(optionsOf, () => {
       optionsOf(["--stage", "types", "--json", "--stage=sync", "--budget", "/=180,25"]),
     ).toStrictEqual({
       budget: ["/=180,25"],
+      format: true,
       json: true,
       log: false,
       stages: ["sync", "types"],
@@ -109,22 +117,30 @@ describe(optionsOf, () => {
     expect(optionsOf(["--log", "--json"])).toMatchObject({ json: true, log: true });
   });
 
+  test("formats the app's files unless --no-format says not to, or the run is in CI", () => {
+    vi.stubEnv("CI", "");
+    vi.stubEnv("TF_BUILD", "");
+    expect(optionsOf(["--no-format"])).toMatchObject({ format: false });
+    vi.stubEnv("CI", "true");
+    expect(optionsOf([])).toMatchObject({ format: false });
+  });
+
   test.each([
     [
       ["--stage", "e2e"],
-      "ERROR e2e is no stage of vp run verify: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged.",
+      "ERROR e2e is no stage of vp run verify: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, --json for the report as JSON and --no-format to format nothing, or vp run verify --log for a summary of the runs logged.",
     ],
     [
       ["--fast"],
-      "ERROR vp run verify takes no --fast: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged.",
+      "ERROR vp run verify takes no --fast: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, --json for the report as JSON and --no-format to format nothing, or vp run verify --log for a summary of the runs logged.",
     ],
     [
       ["--stage"],
-      "ERROR vp run verify takes no --stage: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged.",
+      "ERROR vp run verify takes no --stage: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, --json for the report as JSON and --no-format to format nothing, or vp run verify --log for a summary of the runs logged.",
     ],
     [
       ["--json=yes"],
-      "ERROR vp run verify takes no --json yes: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged.",
+      "ERROR vp run verify takes no --json yes: run vp run verify, with --stage NAME for each stage to run alone, of sync, client, fixtures, config, lint, types, tests, build, budget, suppressions, --json for the report as JSON and --no-format to format nothing, or vp run verify --log for a summary of the runs logged.",
     ],
   ])("refuses %j with the fix", (args, message) => {
     expect(() => optionsOf(args)).toThrow(message);

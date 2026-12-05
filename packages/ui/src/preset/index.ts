@@ -122,6 +122,8 @@ function basisPreset({ budget = {} }: BasisPresetOptions = {}): BasisPreset {
         "check-full": verifyTask("check-full", budget),
         "client-check": clientTask("check"),
         "client-pull": clientTask("pull"),
+        // Stops the vp dev the app recorded running, by its process id (dev-stop.ts).
+        "dev-stop": frameworkTask("dev-stop"),
         docs: frameworkTask("docs"),
         doctor: frameworkTask("doctor"),
         fixtures: frameworkTask("fixtures"),
