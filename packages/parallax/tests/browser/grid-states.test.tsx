@@ -80,7 +80,8 @@ test("says no row matches once the filters leave none", async () => {
   ];
   // The line sits two rows below the header, where a skeleton's bar would be had no frame come.
   await expect.poll(() => inkedAcross(canvas, header + 2 * row)).toBeGreaterThan(0);
-  expect(inkedAcross(canvas, header + row / 2)).toBe(0);
+  // The skeleton's first bar may still be on the canvas for a frame after the line is drawn.
+  await expect.poll(() => inkedAcross(canvas, header + row / 2)).toBe(0);
 });
 
 /** A grid of the positions in `layout`, telling `errors` each error it reports. */

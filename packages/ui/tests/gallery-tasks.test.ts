@@ -10,6 +10,12 @@ async function galleryTasks(): Promise<Readonly<Record<string, unknown>>> {
   const loaded: unknown = await import(href);
   const config: unknown =
     typeof loaded === "object" && loaded !== null ? Reflect.get(loaded, "default") : undefined;
+  // The plugins load when the configuration is read and nothing here waits for them otherwise, so a load still under
+  // way when the test ends would fail the run after it.
+  const plugins: unknown =
+    typeof config === "object" && config !== null ? Reflect.get(config, "plugins") : undefined;
+  const loading: readonly unknown[] = Array.isArray(plugins) ? plugins : [];
+  await Promise.all(loading);
   const run: unknown =
     typeof config === "object" && config !== null ? Reflect.get(config, "run") : undefined;
   const tasks: unknown =
