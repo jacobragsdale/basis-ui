@@ -152,6 +152,21 @@ function TicketFields({ form }: { readonly form: ReturnType<typeof useTicketForm
   );
 }
 
+/** Opens the typed confirmation only for a ticket the schema accepts; otherwise shows every field's error, as a submit
+ * would, so the user is never asked to type the CUSIP of a ticket that cannot be booked. A 422's errors from the last
+ * booking do not stop it: the desk judges the ticket again when it is sent. */
+async function confirmIfValid(
+  form: ReturnType<typeof useTicketForm>,
+  confirm: (open: boolean) => void,
+): Promise<void> {
+  if (ticketForm.safeParse(form.state.values).success) {
+    confirm(true);
+    return;
+  }
+  await form.validate("change");
+  await form.validateAllFields("change");
+}
+
 function BookTradePage(): ReactElement {
   const telemetry = useTelemetry();
   const { booking, form } = useTicket();
@@ -172,7 +187,7 @@ function BookTradePage(): ReactElement {
         className="flex max-w-md flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          setConfirming(true);
+          confirmIfValid(form, setConfirming).catch(report);
         }}
       >
         <UnsavedChangesGuard when={dirty} />
