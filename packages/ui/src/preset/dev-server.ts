@@ -256,5 +256,5 @@ async function devServer(
   return startDevServer(origin, root, command ?? vpDev(root));
 }
 
-export { devServer };
+export { answering, devServer };
 export type { DevCommand };

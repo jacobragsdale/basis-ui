@@ -16,6 +16,16 @@ anything of an app.
   What to do: run `vp run sync`, which writes the hooks; run `vp run verify` alone after a change, with no
   `vp check --fix` before it.
 
+- `vp dev` records its process and port in `node_modules/.cache/basis-ui/dev-server.json`, and `vp run dev-stop` stops
+  exactly that process, or fails with an `ERROR` line when none is running. `vp run shot` starts and stops its own
+  `vp dev`, as the skills and `AGENTS.md` now say: start one only to drive the app with Playwright, and stop it with
+  `vp run dev-stop`, never by a name pattern.
+  What to do: run `vp run sync` for the skills and `AGENTS.md`.
+
+- `vp run shot` no longer fails on the API's 4xx answers to a query or a mutation that the page shows, such as a 422
+  on a form's fields: `[telemetry] error ApiError` and Chromium's line for the response are listed in the console file
+  as `shown, not counted`. Every other console error still fails it, and its `ERROR` line quotes the first.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for

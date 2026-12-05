@@ -10,6 +10,8 @@ import type { Browser, Page } from "playwright";
 import { defaultPreferences, preferencesCookie, serializePreferences } from "#theme/preferences.ts";
 
 import { chromiumFailure, ignored, versionSchema } from "./installed.ts";
+import { recordConsole } from "./shot-console.ts";
+import type { Logged } from "./shot-console.ts";
 import { TaskError } from "./task-error.ts";
 import type { ShotOptions } from "./shot-options.ts";
 
@@ -92,22 +94,18 @@ async function load(page: Page, url: string): Promise<void> {
   }
 }
 
-/** Opens the route, collecting what the page logs as errors, and waits for it to settle: for its `load` event, then
- * for its network to go quiet or `quietMs` to pass, then `wait` milliseconds more. */
-async function open(page: Page, url: string, wait: number): Promise<string[]> {
-  const errors: string[] = [];
-  page.on("console", (message) => {
-    if (message.type() === "error") {
-      errors.push(`console: ${message.text()}`);
-    }
-  });
-  page.on("pageerror", (error) => {
-    errors.push(`uncaught: ${error.stack ?? error.message}`);
-  });
+/** Opens the route, collecting what the page logs as errors from then on (shot-console.ts), and waits for it to
+ * settle: for its `load` event, then for its network to go quiet or `quietMs` to pass, then `wait` milliseconds more. */
+async function open(
+  page: Page,
+  url: string,
+  wait: number,
+): Promise<{ readonly read: () => Promise<Logged> }> {
+  const logged = recordConsole(page);
   await load(page, url);
   await page.waitForLoadState("networkidle", { timeout: quietMs }).catch(ignored);
   await sleep(wait);
-  return errors;
+  return logged;
 }
 
 export { launch, open, pageFor, playwrightVersion };

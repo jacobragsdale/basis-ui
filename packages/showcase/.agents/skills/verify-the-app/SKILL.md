@@ -28,9 +28,13 @@ Do what the line says, then run the stages that failed again. Do not:
 - turn a check off with a comment: `basis/no-suppressions` refuses it, and the stage counts them;
 - restyle a component through `className`, or declare a colour or class in `src/styles.css`: the line names the
   variant, size or token to use, and `vp run docs NAME` shows them;
-- raise a route's budget to pass `budget` without asking whether the page needs all it loads: a lazy import is the
-  first fix.
+- raise a route's budget to pass `budget` without asking whether the page needs all it loads: its `ERROR` line names
+  the route's largest scripts and what grew since it last passed. A lazy import is the first fix, and when the entry,
+  which every route loads, grew, a value import in `src/routes.ts`, or in a module it imports, is the cause.
 
-Then look at what changed: `vp run shot /ROUTE` writes the picture, the accessibility tree, the console, the network
-and axe's report to `.shots/` (the `drive-the-app` skill). A change is done when `vp run verify` passes and the shot
-shows the page as asked.
+`budget` weighs each route as a signed-in user opens it, with its data from `fixtures/`, and every route of the router:
+one with no budget of its own is held to the largest the app gives, and when it needs more the line names what to add.
+
+Then look at what changed: `vp run shot /ROUTE` starts its own `vp dev`, writes the picture, the accessibility tree,
+the console, the network and axe's report to `.shots/`, and stops the server (the `drive-the-app` skill); never start
+`vp dev` for it. A change is done when `vp run verify` passes and the shot shows the page as asked.

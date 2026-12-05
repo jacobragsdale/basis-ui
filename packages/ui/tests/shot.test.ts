@@ -117,7 +117,8 @@ describe(open, () => {
       try {
         const page = await browser.newPage();
         page.setDefaultNavigationTimeout(3000);
-        await expect(open(page, `${origin}/`, 0)).resolves.toStrictEqual([]);
+        const logged = await open(page, `${origin}/`, 0);
+        expect(await logged.read()).toStrictEqual({ answers: [], errors: [] });
       } finally {
         await browser.close();
         server.close();

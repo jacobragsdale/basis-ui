@@ -35,7 +35,7 @@ On Windows, read [On Windows](#on-windows) first: a desktop behind the firm's pr
 7. **Add a page**: `vp run new table trades --operation list_trades`, with an operation from the API's document,
    writes the page, its test and its route, and a fixture where none answers the operation yet, and prints what to
    run next. `vp run shot /trades` writes the page's screenshot, its accessibility tree and its console to `.shots/`,
-   starting `vp dev` itself when it is not running.
+   starting its own `vp dev` and stopping it after, so no server needs to be running.
 8. **Sign in**: the template's `src/sign-in.ts` signs in with the firm's Windows sign-in in production, and with a fake
    user in `vp dev`; set its token endpoint as [Sign-in](#sign-in) says.
 9. **Check it**: `vp run verify` runs every check and ends `vp run verify passed 10 of 10 stages`, or with one
@@ -2178,7 +2178,8 @@ const tickets: readonly Ticket[] = ticketsQuery.data ?? [];
 `vp run shot ROUTE` pictures a route of the app in headless Chromium and writes five files to `.shots/`, named after
 the route: the page as `NAME.png`, its accessibility tree as `NAME.aria.yml`, its console errors as
 `NAME.console.txt`, each request to `/api` as `NAME.network.txt`, and axe's accessibility check as `NAME.axe.txt`. It
-uses the app's running `vp dev`, or starts one in fixture mode and stops it after.
+starts `vp dev` in fixture mode and stops it after, or uses this app's `vp dev` when one is running, so never start one
+for a shot.
 
 ```sh
 vp run shot /positions --mode dark --density comfortable
@@ -2225,16 +2226,21 @@ vp run shot /bonds/US91282CRF04 --all --compare baselines --json
 - **`--all`** reads the routes from the TanStack Router the page makes. A route with a parameter, as
   `/bonds/$security`, is pictured through a ROUTE that is one of its pages, and skipped, with a line that says so,
   without one.
+- **The console file** has a line for each console error and uncaught exception, then a line marked `shown, not
+  counted` for each of the API's 4xx answers to a query or a mutation: `BasisApp` reports them to telemetry, which logs
+  `[telemetry] error ApiError`, and Chromium logs the response's status, but the page shows them, as a 422 on a form's
+  fields or a 404 in an `ErrorAlert`, so they fail nothing. A 5xx, a request that failed, and every other error count.
 - **`--compare DIR`** holds each picture to `DIR/NAME.png` with Playwright's comparator, as the gallery's shots are
   held, and one that differs gets `.shots/NAME.diff.png` with the changed pixels in red. A picture is made a baseline
   by copying it there. Text draws differently from one operating system to the next, so make and compare baselines in
   WSL.
 
-A console error, an axe violation, a step that cannot be taken, a selector that picks no one element, a picture that
-differs from its baseline, or has none, and a route that matches none of the router's paths, whose picture is the page
-not found, each fail the task with an `ERROR` line that ends in its fix, and the files are still written, so the
-picture shows the page as it stood. A route that cannot be pictured at all, as one whose load times out, fails with
-its line, and the routes before and after it are still pictured and reported.
+A console error other than those answers, whose `ERROR` line quotes the first, an axe violation, a step that cannot be
+taken, a selector that picks no one element, a picture that differs from its baseline, or has none, and a route that
+matches none of the router's paths, whose picture is the page not found, each fail the task with an `ERROR` line that
+ends in its fix, and the files are still written, so the picture shows the page as it stood. A route that cannot be
+pictured at all, as one whose load times out, fails with its line, and the routes before and after it are still pictured
+and reported.
 
 It needs the Chromium that `@basis/ui`'s Playwright pins, which `vp dlx playwright@1.65.0 install chromium` installs, as
 `vp run doctor` says. It trusts only the `vp dev` that answers on the app's port with the app's own folder, and one it
