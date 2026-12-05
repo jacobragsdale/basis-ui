@@ -122,8 +122,12 @@ function sampleFigures(set: (figures: Figures) => void): () => void {
   const intervals: number[] = [];
   const longFrames: { at: number; blocked: number }[] = [];
   const inputs: number[] = [];
-  // An idle grid draws nothing, so each grid's figure keeps the last second that drew.
-  const previous = new Map<string, { readonly stats: DrawStats; readonly drawMs: number | null }>();
+  // An idle grid draws nothing, so each grid's figure keeps the last second that drew, by its element, as two grids
+  // may share a name.
+  const previous = new Map<
+    Element,
+    { readonly stats: DrawStats; readonly drawMs: number | null }
+  >();
   const stops = [timeFrames(intervals), watchLongFrames(longFrames), watchInputs(inputs)];
   const timer = setInterval(() => {
     const since = performance.now() - windowMs;
@@ -131,8 +135,9 @@ function sampleFigures(set: (figures: Figures) => void): () => void {
     longFrames.splice(0, longFrames.length, ...recent);
     const all = gridStats();
     const grids = gridFigures(all, previous, inputs);
-    for (const [index, { name, stats }] of all.entries()) {
-      previous.set(name, { drawMs: grids[index]?.drawMsPerFrame ?? null, stats });
+    previous.clear();
+    for (const [index, { element, stats }] of all.entries()) {
+      previous.set(element, { drawMs: grids[index]?.drawMsPerFrame ?? null, stats });
     }
     set({
       blockedMsPerSecond:
@@ -152,15 +157,16 @@ function sampleFigures(set: (figures: Figures) => void): () => void {
 }
 
 /** Measures the memory every ten seconds: the heap figure at once, and the whole tab's once the browser answers,
- * which replaces it from then on. Returns the stop. */
+ * which replaces it from then on. Returns the stop, after which nothing is set, though the browser answers later. */
 function sampleMemory(set: (memory: Memory | null) => void): () => void {
   let measuring = false;
   let precise = false;
+  let stopped = false;
   const measureTab = async (): Promise<void> => {
     measuring = true;
     try {
       const memory = await tabMemory();
-      if (memory !== null) {
+      if (memory !== null && !stopped) {
         precise = true;
         set(memory);
       }
@@ -169,6 +175,9 @@ function sampleMemory(set: (memory: Memory | null) => void): () => void {
     }
   };
   const measure = (): void => {
+    if (stopped) {
+      return;
+    }
     if (!precise) {
       set(heapMemory());
     }
@@ -180,6 +189,7 @@ function sampleMemory(set: (memory: Memory | null) => void): () => void {
   const timer = setInterval(measure, memoryEveryMs);
   queueMicrotask(measure);
   return () => {
+    stopped = true;
     clearInterval(timer);
   };
 }
@@ -193,4 +203,4 @@ function usePerformance(): { readonly figures: Figures | null; readonly memory: 
   return { figures, memory };
 }
 
-export { usePerformance };
+export { sampleMemory, usePerformance };

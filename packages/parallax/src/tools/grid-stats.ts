@@ -3,8 +3,10 @@
 
 import type { DrawStats } from "#grid/paint/stats.ts";
 
-/** One grid's drawing counters, and the name the overlay shows them under. */
+/** One grid's drawing counters, the name the overlay shows them under, and its element, which tells apart two grids
+ * of the same name. */
 interface GridStats {
+  readonly element: Element;
   readonly name: string;
   readonly stats: DrawStats;
 }
@@ -23,6 +25,7 @@ function trackGrid(element: Element, read: () => DrawStats): () => void {
 /** Each grid's counters now, in the order the grids arrived. */
 function gridStats(): readonly GridStats[] {
   return [...grids].map(([element, read]) => ({
+    element,
     name: element.getAttribute("aria-label") ?? "grid",
     stats: read(),
   }));
