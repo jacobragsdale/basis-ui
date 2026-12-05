@@ -65,6 +65,20 @@ basis-ui adds one lint plugin, `@shadcn/lint`, described below:
   useState(() => init())`, with no setter. The parallax demo takes both rules too. The messages that
   sent an app to declare a class, a colour or a CSS rule in its stylesheet, `no-unknown-classes`',
   `no-arbitrary-values`' and `no-inline-styles`', name the theme's classes and tokens instead.
+- Two more are loosened, and the commonest stock rules' fixes rewritten, since 2026-12-05 (step 9.22), from round 2's
+  72 trials of agents writing apps, where lint failed 77 of the 86 failing verify runs of the harder tasks.
+  `eslint/max-statements` is off on tests (`*.test.ts` and `*.test.tsx`) rather than raised: a test sets up, acts and
+  asserts in one body, which split into helpers reads worse, and no limit fits every test, while ten failed 26 trials,
+  35 of its 52 lines in tests. Source keeps it at ten. A test's helper in a file of its own keeps it too, since the
+  preset tells a test by its name alone. `react/jsx-filename-extension` is off on `*.browser.test.tsx`, which the docs
+  named every browser test and which all 12 parallax trials wrote with no JSX in it; the docs now say
+  `*.browser.test.ts`, and `.tsx` for one that holds JSX, and any other `.tsx` file with no JSX still fails. And
+  `verify`'s lint stage ends the line of a stock rule agents met most in the preset's own fix, in this framework's
+  terms, in place of Oxlint's help (`lint-fixes.ts`): Oxlint sets no rule's message from the configuration but for
+  the few that take a `message` option, as `no-restricted-imports` does, and its help said "Consider …" or named a web
+  page, which an agent with no web access cannot open, in 330 of round 2's 909 `ERROR` lines. A
+  `typescript/no-unsafe-*` line on a value typed `error` says to fix the type error that typed it first. `vp lint` run
+  alone still prints Oxlint's own words; the hooks run `verify`.
 - Oxfmt with its defaults.
 
 Two guarantees need more than Oxlint's built-in rules. Components the React Compiler cannot optimize fail the build,

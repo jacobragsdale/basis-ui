@@ -96,9 +96,10 @@ const bannedRounding = [
 ];
 
 /* A test runs both in Chromium and in a Node DOM (docs/design/scope.md, Consumers), so it is written with
- * @basis/ui/testing; Vitest's browser API, which only Chromium runs, belongs only in a `*.browser.test.tsx` file. */
+ * @basis/ui/testing; Vitest's browser API, which only Chromium runs, belongs only in a `*.browser.test.ts` file, or
+ * `*.browser.test.tsx` for one that holds JSX. */
 const browserOnly =
-  "ERROR a test runs with and without a browser: write it with render, screen and userEvent from @basis/ui/testing, or, if it needs a real browser for layout, focus or pixels, name its file *.browser.test.tsx.";
+  "ERROR a test runs with and without a browser: write it with render, screen and userEvent from @basis/ui/testing, or, if it needs a real browser for layout, focus or pixels, name its file *.browser.test.ts, or *.browser.test.tsx if it holds JSX.";
 const browserTestImports = [
   "vitest-browser-react",
   "vitest/browser",

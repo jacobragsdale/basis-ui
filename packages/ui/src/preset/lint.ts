@@ -6,9 +6,10 @@
  * bug: `eslint/capitalized-comments`, `eslint/sort-keys`, `eslint/id-length`,
  * `unicorn/no-useless-promise-resolve-reject` and `eslint/max-lines-per-function` in tests; and on 2026-11-09 six limits
  * loosened in app code, and the checks only app code has, which basis-ui's own code takes as `libraryLimits`
- * (lint-limits.ts). Every
- * rule turned off or loosened has its reason on the line above it, because `eslint/no-inline-comments` rejects a
- * comment at the end of a line. */
+ * (lint-limits.ts); and on 2026-12-05 `eslint/max-statements` in tests and `react/jsx-filename-extension` in a browser
+ * test, which agents' first tests failed on. Every rule turned off or loosened has its reason on the line above it,
+ * because `eslint/no-inline-comments` rejects a comment at the end of a line. verify's lint stage gives the stock rules
+ * agents meet most a fix of the preset's own (lint-fixes.ts). */
 
 import { fileURLToPath } from "node:url";
 import type { OxlintConfig } from "vite-plus/lint";
@@ -102,6 +103,9 @@ const lint: OxlintConfig = {
         "basis/no-magic-numbers": "off",
         // A `describe` callback counts as one function, so a full suite would split into many.
         "eslint/max-lines-per-function": "off",
+        /* A test sets up, acts and asserts in one body, which is not a function to split: ten statements failed 26 of
+         * round 2's 72 trials in their tests (docs/design/toolchain.md). Source keeps the limit. */
+        "eslint/max-statements": "off",
         /* The maintainer's choice: Vitest's default timeout applies, and a test that asserts nothing fails its own
          * expectations rather than needing `expect.hasAssertions()`. */
         "vitest/prefer-expect-assertions": "off",
@@ -126,6 +130,14 @@ const lint: OxlintConfig = {
           { paths: featureImports, patterns: [...bannedPatterns, generatedImports] },
         ],
         "eslint/no-restricted-properties": "off",
+      },
+    },
+    {
+      /* A browser test may keep `.tsx` with no JSX in it, as one that opens a page with renderApp: the docs said to name
+       * it so, and every parallax trial of round 2 did. Every other file with no JSX is `.ts`. */
+      files: ["**/*.browser.test.tsx"],
+      rules: {
+        "react/jsx-filename-extension": "off",
       },
     },
     {

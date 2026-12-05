@@ -3,8 +3,9 @@
  * address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer
  * it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures
  * at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for
- * layout, focus or pixels, is named `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint
- * keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those. */
+ * layout, focus or pixels, is named `*.browser.test.ts`, or `*.browser.test.tsx` when it holds JSX, and may use Vitest's
+ * browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })`
+ * runs every test but those. */
 
 import { cleanup, render } from "@testing-library/react";
 import type { RenderResult } from "@testing-library/react";

@@ -61,9 +61,10 @@ It also needs four things built for it (roadmap steps 1.14 to 1.16):
 
 - a test setup that runs without a browser, beside `basisTest()`'s Playwright one, since citizen developers' laptops
   have no Chromium: `basisTest({ browser: false })` in happy-dom, with tests written through `@basis/ui/testing` and
-  Vitest's browser API kept to `*.browser.test.tsx` files. `checkRoutes(routeTree)` there is ctzd's agents' look at
-  every page, since they take no screenshots: one test per route, on the app's fixtures as fixture mode answers them,
-  failing on a request nothing answers, an error the page reports, raises or logs, and axe's check;
+  Vitest's browser API kept to `*.browser.test.ts` and `*.browser.test.tsx` files. `checkRoutes(routeTree)` there is
+  ctzd's agents' look at every page, since they take no screenshots: one test per route, on the app's fixtures as
+  fixture mode answers them, failing on a request nothing answers, an error the page reports, raises or logs, and
+  axe's check;
 - a machine-readable catalogue, `@basis/ui/catalogue.json`, which a test keeps current, of everything both packages export: each component's name,
   purpose, when to use it and what goes with it, its props, those it takes from Base UI among them, with their docs and defaults, its variants and one
   example per family; each hook and function with its signature; each type an entry names, with its fields, `LayoutInput`'s among them; each

@@ -11,6 +11,7 @@ import { stripVTControlCharacters } from "node:util";
 import { z } from "zod";
 
 import { installedManifest } from "./installed.ts";
+import { ownFix } from "./lint-fixes.ts";
 import { removeScratch } from "./scratch.ts";
 import { TaskError } from "./task-error.ts";
 import { findingOf, reasonAndFix } from "./verify-report.ts";
@@ -114,8 +115,13 @@ const lintReportSchema = z.object({ diagnostics: z.array(diagnosticSchema) });
 /** A compiler error the lint's type check reports too, which the types stage reports from tsc. */
 const compilerCode = /^typescript\(TS\d+\)$/u;
 
-/** What the fix of a stock rule's diagnostic is: its help, else its page. */
-function stockFix({ help, url }: Diagnostic): string {
+/** What the fix of a stock rule's diagnostic is: the preset's own for the rules agents meet most (lint-fixes.ts), else
+ * its help, else its page. */
+function stockFix({ code, help, message, url }: Diagnostic): string {
+  const own = ownFix(code, message);
+  if (own !== undefined) {
+    return own;
+  }
   if (help !== undefined) {
     return help.endsWith(".") ? help : `${help}.`;
   }

@@ -20856,7 +20856,7 @@
     },
     {
       "name": "@basis/ui/testing",
-      "purpose": "`@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design/scope.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
+      "purpose": "`@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design/scope.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.ts`, or `*.browser.test.tsx` when it holds JSX, and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
     },
     {
       "name": "@basis/ui/fixtures",
@@ -31741,7 +31741,7 @@
     {
       "fields": [
         {
-          "description": "Run in headless Chromium, as the screenshots and the desktops do: yes unless set, or unless the environment variable `BASIS_TEST_DOM` is `node`. Without a browser, tests run in a Node DOM (happy-dom), and the `*.browser.test.tsx` files, which need one, are left out.",
+          "description": "Run in headless Chromium, as the screenshots and the desktops do: yes unless set, or unless the environment variable `BASIS_TEST_DOM` is `node`. Without a browser, tests run in a Node DOM (happy-dom), and the `*.browser.test.ts` and `*.browser.test.tsx` files, which need one, are left out.",
           "name": "browser",
           "optional": true,
           "type": "boolean"

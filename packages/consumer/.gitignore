@@ -3,3 +3,5 @@
 .readme-samples/
 .lint-probe/
 .lint-probe-doors/
+.lint-probe-tests/
+.lint-probe-fixes/

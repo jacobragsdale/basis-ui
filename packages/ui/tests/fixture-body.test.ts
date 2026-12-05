@@ -84,7 +84,7 @@ describe(fixtureBody, () => {
   test("says a body file is read only in Chromium, where vp dev serves it", async () => {
     withFixtures([inFile]);
     await expect(fixtureBody("trades.json")).rejects.toThrow(
-      "ERROR fixtureBody reads fixtures/trades.json's body_file only in Chromium, where vp dev serves it: name the test *.browser.test.tsx, or hold the body in the fixture as body_base64.",
+      "ERROR fixtureBody reads fixtures/trades.json's body_file only in Chromium, where vp dev serves it: name the test *.browser.test.ts, or *.browser.test.tsx if it holds JSX, or hold the body in the fixture as body_base64.",
     );
   });
 
