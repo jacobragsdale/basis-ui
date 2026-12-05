@@ -1,0 +1,29 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "trade",
+  "recorded_at": "2026-12-04T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/trades/1004"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "trade_id": 1004,
+      "trade_date": "2026-12-02",
+      "desk": "Agency",
+      "side": "Sell",
+      "cusip": "3135G0X24",
+      "issuer": "Fannie Mae",
+      "face": 10000000,
+      "price": 92.40625,
+      "counterparty": "Northwind Securities",
+      "status": "Booked",
+      "counterparty_id": "CP-0107",
+      "settlement_date": "2026-12-03",
+      "settlement_time": "15:00",
+      "version": 3
+    }
+  }
+}

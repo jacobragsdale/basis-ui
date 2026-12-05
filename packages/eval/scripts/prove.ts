@@ -77,12 +77,29 @@ function checkAs(proving: Proving, name: string): CheckResult {
   return result;
 }
 
-/** `vp run verify` on the reference, and the lines that say what failed. */
+/** The lines of a `vp run verify` run's output that say what failed. */
+function failures(stdout: string): string {
+  return stdout
+    .split("\n")
+    .filter((line) => /^(?:FAIL|ERROR)/u.test(line))
+    .join("\n  ");
+}
+
+/** `vp run verify` on the reference, and the lines that say what failed. A first run in a fresh install can fail on
+ * its own, as the check's can, when Vite optimizes a dependency a test meets for the first time and reloads it with a
+ * second copy of React, so a failure is run once more, and the first run's lines are said with the second's verdict. */
 function verifyReference(proving: Proving): void {
   const { app, env, gate, task } = proving;
-  const verified = attempt([...gate, "vp", "run", "verify"], { cwd: app, env, quiet: true });
-  const lines = verified.stdout.split("\n").filter((line) => /^(?:FAIL|ERROR)/u.test(line));
-  say(`${task}, reference verify: ${verified.ok ? "passed" : `failed\n  ${lines.join("\n  ")}`}`);
+  const verify = (): ReturnType<typeof attempt> =>
+    attempt([...gate, "vp", "run", "verify"], { cwd: app, env, quiet: true });
+  const first = verify();
+  if (first.ok) {
+    say(`${task}, reference verify: passed`);
+    return;
+  }
+  const second = verify();
+  const verdict = second.ok ? "passed on its second run" : `failed\n  ${failures(second.stdout)}`;
+  say(`${task}, reference verify: ${verdict}; the first run failed\n  ${failures(first.stdout)}`);
 }
 
 /** Proves one task's check, and says whether it held both ways. */

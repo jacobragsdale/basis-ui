@@ -1,5 +1,6 @@
 /* A report reads a result.json graded before idioms were counted, and one whose idioms do not read, as a trial
- * with no idioms, which it shows as a dash, rather than leaving the trial out (scripts/results.ts). */
+ * with no idioms, which it shows as a dash, rather than leaving the trial out; and one graded before rounds repeated
+ * a pair as its first repeat (scripts/results.ts). */
 
 import { describe, expect, test } from "vite-plus/test";
 
@@ -63,5 +64,15 @@ describe("a result's idioms", () => {
   test("show their total with the pages' effects beside it", () => {
     const read = resultSchema.parse({ ...older, idioms: counted });
     expect(idiomsCell(read)).toBe("3 (+1 effects)");
+  });
+});
+
+describe("a result's repeat", () => {
+  test("is the first in a result graded before rounds repeated a pair", () => {
+    expect(resultSchema.parse(older).repeat).toBe(1);
+  });
+
+  test("is the one grade read from the trial", () => {
+    expect(resultSchema.parse({ ...older, repeat: 2 }).repeat).toBe(2);
   });
 });

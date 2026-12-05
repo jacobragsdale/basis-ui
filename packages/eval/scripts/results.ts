@@ -1,5 +1,5 @@
 /* The graded trials a report reads: each result.json under the evals folder's trials/, read as far as the report
- * needs it, the latest of each task and model in a tag. */
+ * needs it, the latest of each task, model and repeat in a tag. */
 
 import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
@@ -75,6 +75,7 @@ const resultSchema = z.object({
   graded: z.string(),
   idioms: idiomsSchema,
   model: z.string(),
+  repeat: z.number().default(1),
   tag: z.string().nullable(),
   task: z.string(),
   transcript: transcriptSchema,
@@ -97,7 +98,8 @@ function order(result: Result): number {
   return taskIds().indexOf(result.task) * thousand + Object.keys(models).indexOf(result.model);
 }
 
-/** Every graded result of the tag (none: the untagged), and of the commit if one is named, the latest of each pair. */
+/** Every graded result of the tag (none: the untagged), and of the commit if one is named, the latest of each pair's
+ * repeat, a result graded before repeats being the first. */
 function results(tag: string | undefined, commit: string | undefined): readonly Result[] {
   const trials = path.join(evalsRoot(), "trials");
   const folders = existsSync(trials) ? readdirSync(trials).toSorted() : [];
@@ -105,8 +107,12 @@ function results(tag: string | undefined, commit: string | undefined): readonly 
   const chosen = read.filter(
     (result) => result.tag === (tag ?? null) && (commit === undefined || result.commit === commit),
   );
-  const latest = new Map(chosen.map((result) => [`${result.task} ${result.model}`, result]));
-  return [...latest.values()].toSorted((one, other) => order(one) - order(other));
+  const latest = new Map(
+    chosen.map((result) => [`${result.task} ${result.model} ${String(result.repeat)}`, result]),
+  );
+  return [...latest.values()].toSorted(
+    (one, other) => order(one) - order(other) || one.repeat - other.repeat,
+  );
 }
 
 export { readResult, resultSchema, results, thousand };

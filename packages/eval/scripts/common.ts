@@ -137,6 +137,12 @@ function taskIds(): readonly string[] {
     "positions-grid",
     "change-page",
     "api-change",
+    "cancel-trades",
+    "amend-trade",
+    "import-trades",
+    "fix-blotter",
+    "desk-risk",
+    "api-v2",
   ];
   return ids.filter((id) => existsSync(path.join(tasksFolder, id, "task.md")));
 }

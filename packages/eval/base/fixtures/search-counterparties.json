@@ -1,0 +1,26 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "search_counterparties",
+  "recorded_at": "2026-12-04T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/counterparties",
+    "query": {
+      "search": ["con"]
+    }
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": [
+      {
+        "counterparty_id": "CP-0212",
+        "name": "Contoso Capital"
+      },
+      {
+        "counterparty_id": "CP-0213",
+        "name": "Contoso Markets"
+      }
+    ]
+  }
+}

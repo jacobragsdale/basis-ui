@@ -1,8 +1,18 @@
 /* A task's hidden check, run in an app: its check/ folder, with the helpers every check shares, copied into
  * src/__eval__/, run there by the app's own `vp test` in Chromium with Vitest's JSON report, then removed, so the app
- * is left as it was. */
+ * is left as it was. A task with a defects/ folder, one whose agent fixes defects planted in the app, also has each
+ * defect laid back over the app, alone, and the app's own tests run: one of them must fail, so the agent left a test
+ * that catches it. */
 
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 
 import { z } from "zod";
@@ -81,8 +91,8 @@ interface CheckRun {
   readonly gate?: readonly string[];
 }
 
-/** One run of the check already copied into the app. */
-function runOnce(options: CheckRun): CheckResult {
+/** One run of the check already copied into the app, or of the tests `tests` names, every test of the app's for none. */
+function runOnce(options: CheckRun, tests: readonly string[] = [checkFolder]): CheckResult {
   rmSync(options.reportFile, { force: true });
   const command = [
     ...(options.gate ?? []),
@@ -91,10 +101,74 @@ function runOnce(options: CheckRun): CheckResult {
     "run",
     "--reporter=json",
     `--outputFile=${options.reportFile}`,
-    checkFolder,
+    ...tests,
   ];
   const ran = attempt(command, { cwd: options.app, env: options.env, quiet: true });
   return resultOf(options.reportFile, `${ran.stdout}\n${ran.stderr}`);
+}
+
+/** The files under `folder`, as paths from it. */
+function filesUnder(folder: string): readonly string[] {
+  return readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => path.relative(folder, path.join(entry.parentPath, entry.name)));
+}
+
+/** Puts each file back as `held` holds it, or removes it where it held none. */
+function restore(kept: readonly { readonly file: string; readonly held: Buffer | null }[]): void {
+  for (const { file, held } of kept) {
+    if (held === null) {
+      rmSync(file, { force: true });
+    } else {
+      writeFileSync(file, held);
+    }
+  }
+}
+
+/** Runs the app's own tests with the defect in `folder` laid over its files, then puts them back as they were.
+ * Whether a test failed, as one written to catch the defect does; a run that cannot load the defect fails too. */
+function testsCatch(options: CheckRun, defect: string, folder: string): boolean {
+  const files = filesUnder(folder);
+  const kept = files.map((file) => {
+    const inApp = path.join(options.app, file);
+    return { file: inApp, held: existsSync(inApp) ? readFileSync(inApp) : null };
+  });
+  try {
+    for (const file of files) {
+      cpSync(path.join(folder, file), path.join(options.app, file));
+    }
+    const reportFile = options.reportFile.replace(/\.json$/u, `-${defect}.json`);
+    return !runOnce({ ...options, reportFile }, []).ok;
+  } finally {
+    restore(kept);
+  }
+}
+
+/** The check's result with, for each defect the task plants, whether the app's own tests catch it laid back. */
+function withDefects(options: CheckRun, result: CheckResult): CheckResult {
+  const defects = path.join(tasksFolder, options.task, "defects");
+  if (!existsSync(defects)) {
+    return result;
+  }
+  const caught = readdirSync(defects)
+    .toSorted()
+    .map((defect) => ({
+      caught: testsCatch(options, defect, path.join(defects, defect)),
+      name: `the app's own tests catch the defect ${defect}`,
+    }));
+  const failed = caught
+    .filter((each) => !each.caught)
+    .map((each) => ({
+      message: "Every test of the app's own passed with the defect laid back over the app's files.",
+      name: each.name,
+    }));
+  const passed = caught.filter((each) => each.caught).map((each) => each.name);
+  return {
+    ...result,
+    failed: [...result.failed, ...failed],
+    ok: result.ok && failed.length === 0,
+    passed: [...result.passed, ...passed],
+  };
 }
 
 /** Runs `task`'s check in `app`, its report written to `reportFile`. A first run in a fresh install can fail on its
@@ -109,7 +183,7 @@ function runCheck(options: CheckRun): CheckResult {
   const first = runOnce(options);
   const result = first.ok ? first : { ...runOnce(options), runs: 2 };
   rmSync(into, { force: true, recursive: true });
-  return result;
+  return withDefects(options, result);
 }
 
 export { checkFolder, runCheck };

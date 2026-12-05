@@ -119,8 +119,168 @@
     "/trades/{trade_id}": {
       "get": {
         "summary": "Trade",
-        "description": "One trade.",
+        "description": "One trade, with what an amendment needs: its counterparty's id, its settlement and its version.",
         "operationId": "trade",
+        "parameters": [
+          {
+            "name": "trade_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trade Id"
+            },
+            "description": "The trade's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "unknown-trade: No trade has that id",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Amend a trade",
+        "description": "Amends a booked trade's price, settlement time and counterparty, all three at once. The body names the version of the trade the amendment was made on: if the trade has changed since, the API answers 409 and changes nothing.",
+        "operationId": "amend_trade",
+        "parameters": [
+          {
+            "name": "trade_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Trade Id"
+            },
+            "description": "The trade's id."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TradeAmendment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "unknown-trade: No trade has that id",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "stale-trade: The trade has changed since the version the amendment names",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/trades/{trade_id}/cancel": {
+      "post": {
+        "summary": "Cancel a trade",
+        "description": "Cancels one booked trade. A trade that has settled, or is cancelled already, cannot be, and the API answers 409 with the reason.",
+        "operationId": "cancel_trade",
         "parameters": [
           {
             "name": "trade_id",
@@ -146,6 +306,16 @@
           },
           "404": {
             "description": "unknown-trade: No trade has that id",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "trade-not-cancellable: The trade has settled or is cancelled already",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -415,6 +585,144 @@
           }
         }
       }
+    },
+    "/counterparties": {
+      "get": {
+        "summary": "Counterparties",
+        "description": "The counterparties whose name or id holds the text, ignoring case, at most 20.",
+        "operationId": "search_counterparties",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "title": "Search"
+            },
+            "description": "Text in the counterparty's name or id, at least two characters."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Counterparty"
+                  },
+                  "title": "Response Search Counterparties"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/counterparties/{counterparty_id}": {
+      "get": {
+        "summary": "Counterparty",
+        "description": "One counterparty.",
+        "operationId": "counterparty",
+        "parameters": [
+          {
+            "name": "counterparty_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Counterparty Id",
+              "pattern": "^CP-[0-9]{4}$"
+            },
+            "description": "The counterparty's id."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Counterparty"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "unknown-counterparty: No counterparty has that id",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "invalid-request: The request is not valid",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "service-failed: A call the request made failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "service-unavailable: A service or database the request calls is unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -560,6 +868,168 @@
           "side",
           "face",
           "rate"
+        ]
+      },
+      "TradeDetail": {
+        "type": "object",
+        "title": "TradeDetail",
+        "description": "A trade the desk booked, with what an amendment needs.",
+        "additionalProperties": false,
+        "properties": {
+          "trade_id": {
+            "type": "integer",
+            "title": "Trade ID"
+          },
+          "trade_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Trade date"
+          },
+          "desk": {
+            "$ref": "#/components/schemas/Desk"
+          },
+          "side": {
+            "$ref": "#/components/schemas/Side"
+          },
+          "cusip": {
+            "type": "string",
+            "title": "CUSIP",
+            "pattern": "^[0-9A-Z]{9}$"
+          },
+          "issuer": {
+            "type": "string",
+            "title": "Issuer"
+          },
+          "face": {
+            "type": "number",
+            "title": "Face",
+            "description": "The face amount traded, in dollars.",
+            "x-basis-format": {
+              "kind": "money",
+              "currency": "USD",
+              "decimals": 0
+            }
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Per 100 of face.",
+            "x-basis-format": {
+              "kind": "price32",
+              "step": "quarter"
+            }
+          },
+          "counterparty": {
+            "type": "string",
+            "title": "Counterparty"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "Booked",
+              "Settled",
+              "Cancelled"
+            ],
+            "title": "Status"
+          },
+          "counterparty_id": {
+            "type": "string",
+            "title": "Counterparty ID",
+            "pattern": "^CP-[0-9]{4}$"
+          },
+          "settlement_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Settlement date"
+          },
+          "settlement_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Settlement time",
+            "description": "The time on its settlement date by which the trade settles, in New York, as HH:MM."
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "Goes up by one with each change to the trade."
+          }
+        },
+        "required": [
+          "trade_id",
+          "trade_date",
+          "desk",
+          "side",
+          "cusip",
+          "issuer",
+          "face",
+          "price",
+          "counterparty",
+          "status",
+          "counterparty_id",
+          "settlement_date",
+          "settlement_time",
+          "version"
+        ]
+      },
+      "TradeAmendment": {
+        "type": "object",
+        "title": "TradeAmendment",
+        "description": "A booked trade's price, settlement time and counterparty, as amended, and the version they amend.",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version",
+            "description": "The version of the trade the amendment was made on, as the trade gave it."
+          },
+          "price": {
+            "type": "number",
+            "title": "Price",
+            "description": "Per 100 of face.",
+            "exclusiveMinimum": 0,
+            "x-basis-format": {
+              "kind": "price32",
+              "step": "quarter"
+            }
+          },
+          "settlement_time": {
+            "type": "string",
+            "format": "time",
+            "title": "Settlement time",
+            "description": "The time on its settlement date by which the trade settles, in New York, as HH:MM."
+          },
+          "counterparty_id": {
+            "type": "string",
+            "title": "Counterparty ID",
+            "pattern": "^CP-[0-9]{4}$"
+          }
+        },
+        "required": [
+          "version",
+          "price",
+          "settlement_time",
+          "counterparty_id"
+        ]
+      },
+      "Counterparty": {
+        "type": "object",
+        "title": "Counterparty",
+        "description": "A firm the desks trade with.",
+        "additionalProperties": false,
+        "properties": {
+          "counterparty_id": {
+            "type": "string",
+            "title": "Counterparty ID",
+            "pattern": "^CP-[0-9]{4}$"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "required": [
+          "counterparty_id",
+          "name"
         ]
       },
       "BookedTrade": {

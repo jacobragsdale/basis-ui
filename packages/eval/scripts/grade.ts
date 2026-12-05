@@ -42,6 +42,7 @@ const trialRecord = z.object({
   exit_code: z.number().nullable().optional(),
   model: z.string(),
   model_id: z.string(),
+  repeat: z.number().default(1),
   signal: z.string().nullable().optional(),
   tag: z.string().nullable(),
   task: z.string(),
@@ -64,6 +65,7 @@ interface Result {
   readonly model: string;
   readonly model_id: string;
   readonly tag: string | null;
+  readonly repeat: number;
   readonly commit: string;
   readonly trial: string;
   readonly graded: string;
@@ -212,6 +214,7 @@ function grade(folder: string): Result {
     idioms,
     model: record.model,
     model_id: record.model_id,
+    repeat: record.repeat,
     tag: record.tag,
     task: record.task,
     transcript: metrics,

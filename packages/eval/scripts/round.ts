@@ -1,12 +1,13 @@
 /* Runs a round: a trial, then its grade, for each task and model.
  *
  *   node scripts/round.ts [--models haiku,sonnet,opus] [--tasks all|ID,ID] [--tag TAG] [--concurrency 1]
- *     [--commit COMMIT] [--turns 150] [--minutes 30]
+ *     [--commit COMMIT] [--turns 150] [--minutes 30] [--repeat 1]
  *
  * One pair at a time unless --concurrency says otherwise, each trial and grade in a process of its own, a pair that
- * fails reported and passed over. It is safe to run again: a pair that has a result.json for the same tag and commit
+ * fails reported and passed over. --repeat N runs each pair N times, each repeat a trial of its own that trial.json
+ * and result.json number from 1. It is safe to run again: a repeat that has a result.json for the same tag and commit
  * is skipped, and a trial whose agent finished but was never graded is graded rather than run again. One line a
- * pair says how it went. */
+ * repeat says how it went. */
 
 import { spawn } from "node:child_process";
 import { once } from "node:events";
@@ -32,6 +33,7 @@ const recordSchema = z.object({
   commit: z.string(),
   ended: z.string().optional(),
   model: z.string(),
+  repeat: z.number().default(1),
   tag: z.string().nullable(),
   task: z.string(),
 });
@@ -41,6 +43,7 @@ const secondsInMinute = 60;
 interface Pair {
   readonly task: string;
   readonly model: string;
+  readonly repeat: number;
 }
 
 interface RoundOptions {
@@ -55,7 +58,7 @@ interface Made {
   readonly graded: boolean;
 }
 
-/** The trial in `folder`, if it is one of the pair's in this round's tag and commit. */
+/** The trial in `folder`, if it is the pair's repeat in this round's tag and commit. */
 function madeFor(folder: string, pair: Pair, options: RoundOptions): Made | undefined {
   const file = path.join(folder, "trial.json");
   const record = existsSync(file) ? recordSchema.safeParse(readJson(file)).data : undefined;
@@ -63,6 +66,7 @@ function madeFor(folder: string, pair: Pair, options: RoundOptions): Made | unde
     record !== undefined &&
     record.task === pair.task &&
     record.model === pair.model &&
+    record.repeat === pair.repeat &&
     record.commit === options.commit &&
     record.tag === (options.tag ?? null);
   if (!same) {
@@ -136,6 +140,8 @@ async function runTrial(
     pair.model,
     "--commit",
     options.commit,
+    "--repeat",
+    String(pair.repeat),
     ...tag,
     ...options.passOn,
   ];
@@ -183,6 +189,16 @@ function optionsOf(args: readonly string[]): RoundOptions {
   return { commit: option(args, "commit") ?? shortCommit(), passOn, tag: option(args, "tag") };
 }
 
+/** Each repeat's number, from 1 to --repeat's, 1 by default. */
+function repeatsOf(args: readonly string[]): readonly number[] {
+  const given = option(args, "repeat");
+  const count = Number(given ?? "1");
+  if (!Number.isInteger(count) || count < 1) {
+    throw new EvalError(`ERROR --repeat takes a whole number of 1 or more, not ${String(given)}.`);
+  }
+  return Array.from({ length: count }, (_unused, index) => index + 1);
+}
+
 /** Runs the pairs, `concurrency` at a time, saying how each went as it ends. */
 async function runPairs(
   pairs: readonly Pair[],
@@ -197,7 +213,8 @@ async function runPairs(
     }
     const said = await runPair(job.pair, options);
     const place = `[${String(job.index + 1)}/${String(pairs.length)}]`;
-    process.stdout.write(`${place} ${job.pair.task} ${job.pair.model}: ${said}\n`);
+    const repeat = job.pair.repeat > 1 ? ` #${String(job.pair.repeat)}` : "";
+    process.stdout.write(`${place} ${job.pair.task} ${job.pair.model}${repeat}: ${said}\n`);
     await worker();
   };
   const workers = Array.from({ length: Math.min(concurrency, pairs.length) }, async () => worker());
@@ -209,7 +226,10 @@ async function main(): Promise<void> {
   const chosenModels = listOption(args, "models", Object.keys(models));
   const tasks = listOption(args, "tasks", taskIds());
   const concurrency = Math.max(1, Number(option(args, "concurrency") ?? "1") || 1);
-  const pairs = chosenModels.flatMap((model) => tasks.map((task) => ({ model, task })));
+  const repeats = repeatsOf(args);
+  const pairs = chosenModels.flatMap((model) =>
+    tasks.flatMap((task) => repeats.map((repeat) => ({ model, repeat, task }))),
+  );
   await runPairs(pairs, optionsOf(args), concurrency);
 }
 

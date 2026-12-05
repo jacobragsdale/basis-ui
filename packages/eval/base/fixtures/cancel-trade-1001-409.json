@@ -1,0 +1,19 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "cancel_trade",
+  "recorded_at": "2026-12-04T21:00:00Z",
+  "request": {
+    "method": "POST",
+    "path": "/trades/1001/cancel"
+  },
+  "response": {
+    "status": 409,
+    "media_type": "application/problem+json",
+    "body": {
+      "type": "trade-not-cancellable",
+      "title": "The trade cannot be cancelled",
+      "status": 409,
+      "detail": "It settled on 2026-12-02, and a settled trade cannot be cancelled."
+    }
+  }
+}
