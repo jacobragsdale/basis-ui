@@ -14,23 +14,16 @@ import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 
-import { camel, operationNamed, pascal, readApi } from "./api-operations.ts";
-import type { ApiDocument, ApiOperation } from "./api-operations.ts";
+import { operationNamed, pascal, readApi } from "./api-operations.ts";
+import type { ApiDocument } from "./api-operations.ts";
 import { appDependencies } from "./installed.ts";
-import { parameterValue } from "./fixture-new.ts";
-import { parameterKind } from "./scaffold-code.ts";
+import { clientOf, isEdit, readerOf, resourceOf, scaffoldFixtures } from "./scaffold-edit.ts";
 import { fieldsOf } from "./scaffold-fields.ts";
 import { formatFiles, writeNew } from "./scaffold-files.ts";
 import type { NewFile } from "./scaffold-files.ts";
-import {
-  matchBodies,
-  ownFixtures,
-  refusalOf,
-  refusalsToMatch,
-  successOf,
-  successesOf,
-} from "./scaffold-fixtures.ts";
+import { matchBodies, refusalsToMatch, successesOf } from "./scaffold-fixtures.ts";
 import { formPage } from "./scaffold-form.ts";
+import { keyOf } from "./scaffold-keys.ts";
 import { filesOf } from "./scaffold-plan.ts";
 import type { Scaffold, ScaffoldKind } from "./scaffold-plan.ts";
 import { openPathOf, routePathOf, routesFile, withRoute } from "./scaffold-route.ts";
@@ -101,58 +94,31 @@ function argsOf(args: readonly string[]): NewArgs {
   return { force: read.has("force"), kind, name, operation, path: read.values("path").at(-1) };
 }
 
-/** The operation's path parameters, as the route names them and the API declares them, each with the value a fixture
- * of the operation gives it, else one its schema accepts. */
-function pathParameters(
-  api: ApiDocument,
-  operation: ApiOperation,
-  values: Readonly<Record<string, string>>,
-): Scaffold["parameters"] {
-  return operation.parameters
-    .filter((parameter) => parameter.in === "path")
-    .map((parameter) => {
-      const declared = parameterKind(api.document, parameter);
-      return {
-        kind: declared.kind,
-        name: parameter.name,
-        options: declared.options,
-        value: values[parameter.name] ?? parameterValue(api, parameter, false),
-        variable: camel(parameter.name),
-      };
-    });
-}
-
-/** The fixtures a scaffold reads: its fixture of success, the values that gives the path parameters, and a form's
- * refusal. */
-function fixturesOf(
-  root: string,
-  api: ApiDocument,
-  { kind, name, operation }: Pick<Scaffold, "kind" | "name" | "operation">,
-): Pick<Scaffold, "fixture" | "parameters" | "refusal"> {
-  const own = ownFixtures(root, api, { file: filesOf({ name }).fixture, operation });
-  const success = successOf(api, operation, own);
-  return {
-    fixture: success.fixture,
-    parameters: pathParameters(api, operation, success.values),
-    refusal: kind === "form" ? refusalOf(api, operation, own) : undefined,
-  };
-}
-
 function planOf(root: string, api: ApiDocument, options: NewArgs): Scaffold {
   const { kind, name, operation: id } = options;
   const operation = operationNamed(api, id);
   const reading = { api, kind, operation };
   const shape = shapeOf(reading);
   checkCallable(reading, shape);
-  const { fixture, parameters, refusal } = fixturesOf(root, api, { kind, name, operation });
+  const reader = kind === "form" && isEdit(operation) ? readerOf(api, operation) : undefined;
+  const { fixture, parameters, refusal } = scaffoldFixtures(root, api, {
+    kind,
+    name,
+    operation,
+    reader,
+  });
   const routePath = routePathOf(options.path, { name, operation, parameters });
-  const cased = pascal(operation.id);
+  const resource =
+    reader === undefined
+      ? undefined
+      : resourceOf(root, api, { body: shape, name, parameters, reader });
   return {
-    client: { call: camel(operation.id), handler: `get${cased}MockHandler`, hook: `use${cased}` },
+    client: clientOf(operation),
     component: `${pascal(name)}Page`,
     document: api.document,
     fields: fieldsOf(api.document, shape),
     fixture,
+    key: keyOf(api, { kind, operation, resource }, shape),
     kind,
     model: modelOf(reading, shape),
     name,
@@ -160,6 +126,7 @@ function planOf(root: string, api: ApiDocument, options: NewArgs): Scaffold {
     operation,
     parameters,
     refusal,
+    resource,
     routePath,
     title: wordsOf(name),
   };
@@ -177,27 +144,48 @@ function routesText(root: string): string {
 }
 
 /** What the fixtures in `fixtures/` did to what vp run new wrote: those that answer its request with success already,
- * so it wrote none, and the refusals it gave a `request.body_match`. */
+ * so it wrote none, those that answer an edit form's GET of its record, and the refusals it gave a
+ * `request.body_match`. */
 interface FixturesSeen {
   readonly others: readonly string[];
+  readonly record: readonly string[];
   readonly matched: readonly string[];
 }
 
-/** The lines that say which fixtures answer the request already, and which refusals now match their own body. */
-function fixtureLines(scaffold: Scaffold, { others, matched }: FixturesSeen): readonly string[] {
-  const { method, path: asked } = scaffold.fixture.request;
-  const lines: string[] = [];
-  if (others.length > 0) {
-    lines.push(
-      `${others.join(", ")} ${others.length === 1 ? "answers" : "answer"} ${method} ${asked} already, so vp run new wrote no fixture of its own.`,
-    );
-  }
-  if (matched.length > 0) {
-    lines.push(
-      `Gave ${matched.join(" and ")} its request's body as request.body_match, so fixture mode answers that body with it and any other with ${filesOf(scaffold).fixture}.`,
-    );
-  }
-  return lines;
+/** The line that says which fixtures answer a request already, so vp run new wrote none of it, if any do. */
+function answeredLine(
+  others: readonly string[],
+  fixture: Scaffold["fixture"],
+  so: string,
+): readonly string[] {
+  const { method, path: asked } = fixture.request;
+  return others.length === 0
+    ? []
+    : [
+        `${others.join(", ")} ${others.length === 1 ? "answers" : "answer"} ${method} ${asked} already, so ${so}.`,
+      ];
+}
+
+/** The lines that say which fixtures answer the requests already, and which refusals now match their own body. */
+function fixtureLines(
+  scaffold: Scaffold,
+  { others, record, matched }: FixturesSeen,
+): readonly string[] {
+  return [
+    ...answeredLine(others, scaffold.fixture, "vp run new wrote no fixture of its own"),
+    ...(scaffold.resource === undefined
+      ? []
+      : answeredLine(
+          record,
+          scaffold.resource.fixture,
+          "the form opens on it and vp run new wrote no fixture of the record",
+        )),
+    ...(matched.length === 0
+      ? []
+      : [
+          `Gave ${matched.join(" and ")} its request's body as request.body_match, so fixture mode answers that body with it and any other with ${filesOf(scaffold).fixture}.`,
+        ]),
+  ];
 }
 
 /** What `vp run new` prints once it has written the files: what it wrote, and the commands to run next. */
@@ -225,26 +213,38 @@ function doneText(
   ].join("\n");
 }
 
-/** The fixtures in `fixtures/` that answer the scaffold's request with success already, and, where there are none,
- * the refusals that need a `request.body_match` beside the fixture of success it writes. */
+/** The fixtures in `fixtures/` that answer the scaffold's request with success already, those that answer an edit
+ * form's GET of its record, and, where none answer its own, the refusals that need a `request.body_match` beside the
+ * fixture of success it writes. */
 function fixturesSeen(root: string, scaffold: Scaffold): FixturesSeen {
   const own = filesOf(scaffold).fixture;
   const others = successesOf(root, scaffold, own);
-  return { matched: others.length === 0 ? refusalsToMatch(root, scaffold, own) : [], others };
+  const { resource } = scaffold;
+  return {
+    matched: others.length === 0 ? refusalsToMatch(root, scaffold, own) : [],
+    others,
+    record: resource === undefined ? [] : successesOf(root, resource, resource.file),
+  };
 }
 
-/** The files a scaffold writes: the page, its test, and its fixture unless another answers the same request. */
-function newFiles(scaffold: Scaffold, others: readonly string[]): NewFile[] {
+/** A fixture as its file holds it. */
+function fixtureFile(file: string, fixture: Scaffold["fixture"]): NewFile {
+  return { file, text: `${JSON.stringify(fixture, undefined, 2)}\n` };
+}
+
+/** The files a scaffold writes: the page, its test, its fixture unless another answers the same request, and an edit
+ * form's fixture of its record unless another answers its GET. */
+function newFiles(scaffold: Scaffold, { others, record }: FixturesSeen): NewFile[] {
   const files = filesOf(scaffold);
   const test = scaffold.kind === "form" ? formTest(scaffold) : viewTest(scaffold);
-  const fixture = {
-    file: files.fixture,
-    text: `${JSON.stringify(scaffold.fixture, undefined, 2)}\n`,
-  };
+  const { resource } = scaffold;
   return [
     { file: files.page, text: pages[scaffold.kind](scaffold) },
     { file: files.test, text: test },
-    ...(others.length === 0 ? [fixture] : []),
+    ...(others.length === 0 ? [fixtureFile(files.fixture, scaffold.fixture)] : []),
+    ...(resource === undefined || record.length > 0
+      ? []
+      : [fixtureFile(resource.file, resource.fixture)]),
   ];
 }
 
@@ -281,7 +281,7 @@ async function newTask(root: string, args: readonly string[]): Promise<string> {
   const scaffold = planOf(root, readApi(root), options);
   const routed = withRoute(routesText(root), scaffold);
   const seen = fixturesSeen(root, scaffold);
-  const files = newFiles(scaffold, seen.others);
+  const files = newFiles(scaffold, seen);
   await writeAll(root, { files, force: options.force, matched: seen.matched, routed });
   return doneText(scaffold, files, {
     // A form's page imports TanStack Form, which an app made from a template older than the form scaffold lacks.

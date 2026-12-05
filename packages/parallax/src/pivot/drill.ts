@@ -1,7 +1,9 @@
 /* Drilling through a pivot's value into the rows behind it: a flat view of the same dataset, filtered to the group's
  * rows, which the pivot shows below its table until the groups or filters change. */
 
+import { parseLayout } from "#layout/layout.ts";
 import type { Layout, LayoutFilter, LayoutScalar } from "#layout/layout.ts";
+import type { AnyRow, ChangedLayout, LayoutFor } from "#layout/typed.ts";
 
 /** A filter of `column` to `value`, or to blanks for null. */
 function matching(column: string, value: LayoutScalar): LayoutFilter {
@@ -22,13 +24,20 @@ function levelFilters(
 
 /**
  * A flat view of the rows behind one group: the pivot's filters plus one filter per group level and, for a cell under
- * column pivots, one per pivot level, with the pivot's formats. An empty path is the grand total.
+ * column pivots, one per pivot level, with the pivot's formats. An empty path is the grand total. It takes the layout
+ * as a page holds it, a `LayoutFor<Row>` with the defaults left out, and gives one that names the same rows' columns.
  */
+function drillLayout<TRow extends AnyRow = AnyRow>(
+  layout: LayoutFor<TRow>,
+  path: readonly LayoutScalar[],
+  split?: readonly LayoutScalar[] | null,
+): ChangedLayout<TRow>;
 function drillLayout(
-  layout: Layout,
+  given: Layout | LayoutFor<AnyRow>,
   path: readonly LayoutScalar[],
   split: readonly LayoutScalar[] | null = null,
 ): Layout {
+  const layout = parseLayout(given);
   const levels = [
     ...levelFilters(layout.group_by, path),
     ...levelFilters(layout.split_by, split ?? []),

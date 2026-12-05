@@ -7,6 +7,7 @@ import { literalOf } from "./scaffold-fields.ts";
 import type { Field } from "./scaffold-fields.ts";
 import { opening } from "./scaffold-plan.ts";
 import type { Scaffold } from "./scaffold-plan.ts";
+import { namingParameter } from "./scaffold-names.ts";
 
 /** A JSON object's entries, or none for any other value. */
 function entriesOf(value: unknown): readonly (readonly [string, unknown])[] {
@@ -25,6 +26,22 @@ function shownText(field: Field, row: unknown): string | undefined {
     : undefined;
 }
 
+/** The page's heading as it shows `body`: a record's title with its key, as `Bond 91282CJL6`, or the page's own. */
+function headingText(
+  scaffold: Pick<Scaffold, "key" | "kind" | "parameters" | "title">,
+  body: unknown,
+): string {
+  const parameter = scaffold.kind === "table" ? undefined : namingParameter(scaffold);
+  if (parameter === undefined) {
+    return scaffold.title;
+  }
+  const { key } = scaffold;
+  const held = key === undefined ? undefined : new Map(entriesOf(body)).get(key.field.name);
+  const named =
+    typeof held === "string" || typeof held === "number" ? String(held) : parameter.value;
+  return `${scaffold.title} ${named}`;
+}
+
 /** What the test finds of the first row: the first text the page shows of a required text or choice field that no
  * other cell or line shows, as a row's id where the desk repeats from row to row, so the query finds one element on
  * any fixture; else the first one shown at all, which the test then finds among several. */
@@ -35,7 +52,7 @@ function firstText(
   const rows: readonly unknown[] = Array.isArray(body) ? body : [body];
   const { fields } = scaffold.fields;
   const shown = [
-    scaffold.title,
+    headingText(scaffold, body),
     ...(scaffold.kind === "page" ? fields.map(({ label }) => label) : []),
     ...rows.flatMap((row) => fields.flatMap((field) => shownText(field, row) ?? [])),
   ];
@@ -82,7 +99,7 @@ function viewTest(scaffold: Scaffold): string {
   const found = firstText(scaffold, body);
   const table = scaffold.kind === "table";
   const finds = [
-    `  expect(await screen.findByRole("heading", { name: ${JSON.stringify(scaffold.title)} })).toBeTruthy();`,
+    `  expect(await screen.findByRole("heading", { name: ${JSON.stringify(headingText(scaffold, body))} })).toBeTruthy();`,
   ];
   if (table) {
     finds.push(
@@ -113,4 +130,4 @@ ${finds.join("\n")}
 `;
 }
 
-export { entriesOf, header, responseBody, viewTest };
+export { entriesOf, header, headingText, responseBody, viewTest };

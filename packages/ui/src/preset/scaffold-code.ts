@@ -3,9 +3,11 @@
  * summary leave the page as valid as the lint wants it. And a route's path parameter, which the router gives as
  * text, made the type the API declares before it reaches the generated hook. */
 
-import { resolved } from "./api-operations.ts";
-import type { ApiParameter } from "./api-operations.ts";
+import { camel, resolved } from "./api-operations.ts";
+import type { ApiDocument, ApiOperation, ApiParameter } from "./api-operations.ts";
+import { parameterValue } from "./fixture-new.ts";
 import type { Schema } from "./openapi-walk.ts";
+import type { PathParameter } from "./scaffold-plan.ts";
 
 /** A JSX attribute as the formatter and `react/jsx-curly-brace-presence` want it: `name="text"`, `name='text'` for
  * text that holds a double quote, and `name={"text"}` only for text that holds both quotes or a line break, which no
@@ -55,6 +57,27 @@ function parameterKind(
     : { kind: "text", options: [] };
 }
 
+/** An operation's path parameters, as the route names them and the API declares them, each with the value `values`
+ * gives it, as a fixture's path does, else one its schema accepts. */
+function pathParameters(
+  api: ApiDocument,
+  operation: ApiOperation,
+  values: Readonly<Record<string, string>>,
+): readonly PathParameter[] {
+  return operation.parameters
+    .filter((parameter) => parameter.in === "path")
+    .map((parameter) => {
+      const declared = parameterKind(api.document, parameter);
+      return {
+        kind: declared.kind,
+        name: parameter.name,
+        options: declared.options,
+        value: values[parameter.name] ?? parameterValue(api, parameter, false),
+        variable: camel(parameter.name),
+      };
+    });
+}
+
 /** What a page passes for a route's parameter: the text itself, the number it reads as, or the choice it names. */
 function parameterArgument({
   kind,
@@ -93,5 +116,13 @@ function ${variable}Of(value: string): ${union} {
 `;
 }
 
-export { choiceReader, commentText, jsxAttribute, jsxText, parameterArgument, parameterKind };
+export {
+  choiceReader,
+  commentText,
+  jsxAttribute,
+  jsxText,
+  parameterArgument,
+  parameterKind,
+  pathParameters,
+};
 export type { ParameterKind };

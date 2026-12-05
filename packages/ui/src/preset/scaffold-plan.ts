@@ -6,7 +6,8 @@ import type { Schema } from "./openapi-walk.ts";
 import { commentText } from "./scaffold-code.ts";
 import type { ParameterKind } from "./scaffold-code.ts";
 import type { NewFixture } from "./fixture-new.ts";
-import type { Fields } from "./scaffold-fields.ts";
+import type { Field, Fields } from "./scaffold-fields.ts";
+import type { RecordKey } from "./scaffold-keys.ts";
 
 type ScaffoldKind = "form" | "page" | "table";
 
@@ -49,6 +50,28 @@ interface Scaffold {
   /** A form's refusal, where its operation declares a 422: the problem, from a fixture of it or made from the schema,
    * and the generated handler that answers with it, as `getBookTradeMockHandler422`. */
   readonly refusal: { readonly fixture: NewFixture; readonly handler: string } | undefined;
+  /** What names the record: a table's row key, or the identifier a page's or an edit form's title carries. */
+  readonly key: RecordKey | undefined;
+  /** The record an edit form opens on, for a PATCH or a PUT of one: none for a form that makes a new one. */
+  readonly resource: Resource | undefined;
+}
+
+/** The record an edit form opens on: what the GET that reads it answers, and the fixture that answers it. */
+interface Resource {
+  /** The GET that reads the record, as `trade` for `GET /trades/{trade_id}`. */
+  readonly operation: ApiOperation;
+  readonly client: { readonly call: string; readonly hook: string; readonly handler: string };
+  readonly model: { readonly name: string; readonly derived: boolean };
+  readonly fields: Fields;
+  /** The GET's path parameters, with the values the form's own take. */
+  readonly parameters: readonly PathParameter[];
+  /** The fixture of the record the page opens on: one in `fixtures/` that answers the GET, or one made from its schema,
+   * which vp run new writes as `file`. */
+  readonly fixture: NewFixture;
+  readonly file: string;
+  /** The body's field that names the version of the record the form opened on, as `version` or `etag`, which the form
+   * holds out of sight and sends back as it read it, so the API can refuse a change made on an older one. */
+  readonly version: Field | undefined;
 }
 
 /** The files a scaffold writes, by their names from the app's root. */
@@ -89,4 +112,4 @@ function skippedNote({ fields }: Pick<Scaffold, "fields">): string {
 }
 
 export { filesOf, opening, skippedNote };
-export type { PathParameter, Scaffold, ScaffoldKind };
+export type { PathParameter, Resource, Scaffold, ScaffoldKind };

@@ -5,6 +5,7 @@ import type { DatasetChartProps } from "#chart/chart.tsx";
 import type { GridProps } from "#grid/grid.tsx";
 import type { Layout, LayoutInput } from "#layout/layout.ts";
 import type { ChangedLayout, LayoutFor } from "#layout/typed.ts";
+import { drillLayout } from "#pivot/drill.ts";
 import type { PivotProps } from "#pivot/pivot.tsx";
 
 /** Rows of a known type, as `useDataset<Position>` names them. */
@@ -89,5 +90,32 @@ describe("a layout kept in the page's state", () => {
     expectTypeOf<Setter<Layout>>().toExtend<LayoutChanges<Position>["grid"]>();
     expectTypeOf<Setter<Layout>>().toExtend<LayoutChanges<Position>["pivot"]>();
     expectTypeOf<Setter<Layout>>().toExtend<LayoutChanges<Position>["chart"]>();
+  });
+});
+
+describe("the rows behind a value of a pivot kept in the page's state", () => {
+  test("drill from the layout as the page holds it, and come back as one of the same rows", () => {
+    // const [layout, setLayout] = useState<LayoutFor<Position>>(...); setLayout(drillLayout(layout, ["Rates"]));
+    const pivot: LayoutFor<Position> = {
+      dataset: "positions",
+      group_by: ["desk"],
+      measures: [{ aggregate: "sum", column: "market_value" }],
+    };
+    const drilled = drillLayout(pivot, ["Rates"]);
+    expectTypeOf(drillLayout<Position>)
+      .parameter(0)
+      .toEqualTypeOf<LayoutFor<Position>>();
+    expectTypeOf(drilled).toEqualTypeOf<ChangedLayout<Position>>();
+    expectTypeOf(drilled).toExtend<SetStateAction<LayoutFor<Position>>>();
+    expect(drilled.filters).toStrictEqual([
+      { column: "desk", columns: [], op: "eq", value: "Rates", values: [] },
+    ]);
+    expect(drilled.group_by).toStrictEqual([]);
+  });
+
+  test("drill from a layout of rows of no known type, or the full Layout", () => {
+    expectTypeOf(drillLayout).parameter(0).toEqualTypeOf<LayoutInput>();
+    expectTypeOf<Layout>().toExtend<Parameters<typeof drillLayout>[0]>();
+    expectTypeOf(drillLayout).returns.toEqualTypeOf<ChangedLayout>();
   });
 });
