@@ -24,6 +24,14 @@ function rowsOf(frame: FrameData | null): readonly string[] {
   );
 }
 
+/** Whether the pivot holds a view handle, and whether it is closed: a handle the pivot holds is never closed. */
+function handleState(handle: ViewHandle | null): string {
+  if (handle === null) {
+    return "none";
+  }
+  return handle.isClosed ? "closed" : "open";
+}
+
 interface PivotProps {
   /** The positions' source: their bytes, fetched afresh, by default. */
   readonly positions?: DatasetSource;
@@ -52,6 +60,7 @@ function Pivot({
     <section>
       <output aria-label="positions">{loaded.status}</output>
       <output aria-label="view">{view.status}</output>
+      <output aria-label="handle">{handleState(view.handle)}</output>
       <output aria-label="table rows">{view.table === null ? "" : String(view.table.rows)}</output>
       <output aria-label="other">{second.status}</output>
       <p aria-label="other error">{second.error}</p>

@@ -13,7 +13,7 @@ import type { Layout, LayoutInput } from "#layout/layout.ts";
 import type { AnyRow, LayoutFor } from "#layout/typed.ts";
 
 import { ViewAttempt } from "./attempt.ts";
-import type { ChartSink, FrameSink, Opened, Opening, Sinks } from "./attempt.ts";
+import type { ChartSink, FrameSink, Opened, Opening, Report, Sinks } from "./attempt.ts";
 import { useParallaxClient } from "./context.ts";
 import { reportUncaught } from "./current.ts";
 import { useLatest } from "./latest.ts";
@@ -67,20 +67,16 @@ interface Target {
 
 /** Opens the view whenever its dataset, its engine or whether it can open changes, closing the one before. Returns
  * the attempt running, for a refused view to open again. */
-function useOpen(
-  target: Target,
-  report: (update: (was: Opened | null) => Opened) => void,
-): RefObject<ViewAttempt | null> {
+function useOpen(target: Target, report: Report): RefObject<ViewAttempt | null> {
   const { client, name, key, ready, latestRef, sinks } = target;
   const attemptRef = useRef<ViewAttempt | null>(null);
   useEffect(() => {
-    const first = latestRef.current;
-    if (!ready || first === null) {
+    if (!ready || latestRef.current === null) {
       return (): void => undefined;
     }
     const run = new ViewAttempt(key, report, sinks);
     attemptRef.current = run;
-    run.open(client, name, first).catch(reportUncaught);
+    run.open(client, name, latestRef).catch(reportUncaught);
     return (): void => {
       run.end();
       if (attemptRef.current === run) {
@@ -210,8 +206,8 @@ function canOpen(dataset: Dataset): boolean {
   return dataset.status === "loading" || dataset.status === "loaded";
 }
 
-/** Opens the view, keeps it up to date with `opening`, and returns what it reported, if it is open on the dataset and
- * engine `key` names. */
+/** Opens the view, keeps it up to date with `opening`, and returns what it reported, if it can open and is open on the
+ * dataset and engine `key` names: a view that could not, as while its layout was not valid, was closed. */
 function useOpenView(
   target: Omit<Target, "latestRef" | "sinks">,
   opening: Opening | null,
@@ -220,7 +216,7 @@ function useOpenView(
   const [opened, setOpened] = useState<Opened | null>(null);
   const latestRef = useLatest(opening);
   const attemptRef = useOpen({ ...target, latestRef, sinks: useSinks(options) }, setOpened);
-  const current = opened?.key === target.key ? opened : null;
+  const current = target.ready && opened?.key === target.key ? opened : null;
   const handle = current?.handle ?? null;
   useWindows({ attemptRef, handle, latestRef, refused: refusedOpen(current) }, opening);
   return current;
