@@ -2,7 +2,9 @@
  * could not say what an app should do (docs/design.md, The toolchain, at its strictest): `fetch` and the browser's
  * other network APIs, which `eslint/no-restricted-globals` followed with advice to shadow them; a number with no name,
  * which an app may write inside JSX; rounding by hand to decimals; a comment that turns a check off; Radix's `asChild`,
- * which Base UI's `render` replaces; and a plain element's classes (lint-classes.ts) and the network (lint-fetch.ts). Each message is one line that starts with `ERROR` and ends with its fix. lint.ts
+ * which Base UI's `render` replaces; and a plain element's classes (lint-classes.ts), the network (lint-fetch.ts), and
+ * React's APIs that React 19 and the React Compiler made obsolete, `<Ctx.Provider>` among them (lint-react.ts). Each
+ * message is one line that starts with `ERROR` and ends with its fix. lint.ts
  * applies them, to app code only. */
 
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
@@ -11,6 +13,7 @@ import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
 import { showWithComponents } from "./lint-bans.ts";
 import { themeClasses } from "./lint-classes.ts";
 import { noFetch } from "./lint-fetch.ts";
+import { noContextProvider, noObsoleteReact } from "./lint-react.ts";
 import { refusal, suppressionIn } from "./suppressions.ts";
 
 /** A comment that turns a check off, but one the allowlist in suppressions.ts names, at the comment. */
@@ -197,9 +200,11 @@ const plugin = definePlugin({
   meta: { name: "basis" },
   rules: {
     "no-as-child": noAsChild,
+    "no-context-provider": noContextProvider,
     "no-fetch": noFetch,
     "no-hand-rounding": noHandRounding,
     "no-magic-numbers": noMagicNumbers,
+    "no-obsolete-react": noObsoleteReact,
     "no-suppressions": noSuppressions,
     "theme-classes": themeClasses,
   },

@@ -228,7 +228,14 @@ basis-ui adds one lint plugin, `@shadcn/lint`, described below:
   pass the element through `render` (step 6.7.10, 2026-11-11); `basis/no-fetch`, which also refuses `XMLHttpRequest`, `WebSocket`, `EventSource` and `navigator.sendBeacon`,
   and `fetch` in `src/api`, read also through an alias of the global object or destructured from it, and which
   basis-ui's own code keeps, its client layers aside; an import of `apiFetch` outside `src/api`, since only the
-  generated client's hooks parse what it answers; and imports of the libraries [Decided against](#decided-against) names. The messages that
+  generated client's hooks parse what it answers; imports of the libraries [Decided against](#decided-against) names;
+  and, since 2026-12-05 (step 9.14), React's APIs that React 19 and the React Compiler made obsolete, which a probe of
+  old React idioms found passing: `basis/no-obsolete-react`, which refuses `forwardRef`, `memo`, `useMemo`,
+  `useCallback` and `useContext`, imported, re-exported or read off React, and React imported whole, each with its
+  React 19 form, and `basis/no-context-provider`, which refuses `<Ctx.Provider>` for `<Ctx value={...}>`, but where the
+  tag's name is imported from Base UI, whose `Tooltip.Provider`, `Toast.Provider` and `Drawer.Provider` are
+  components; `react/hook-use-state` is off in app code, since a value made once is `const [value] =
+  useState(() => init())`, with no setter. The parallax demo takes both rules too. The messages that
   sent an app to declare a class, a colour or a CSS rule in its stylesheet, `no-unknown-classes`',
   `no-arbitrary-values`' and `no-inline-styles`', name the theme's classes and tokens instead.
 - Oxfmt with its defaults.
