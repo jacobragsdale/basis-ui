@@ -811,6 +811,14 @@ test("the conventions page lists each convention", async () => {
 });
 ```
 
+A toast is a `dialog` to `getByRole`, as Base UI makes it: a screen reader announces the toasts from their region,
+"Notifications", a polite live region, and a `priority: "high"` one as an alert, while each toast is a dialog that is
+not modal, named by its title, for the user who moves into it with F6 to reach its buttons. So a test finds a dialog
+by its name, `screen.getByRole("dialog", { name: "Book trade" })`, and asserts that one is closed by its name too,
+`expect(screen.queryByRole("dialog", { name: "Book trade" })).toBeNull()`, never by `getByRole("dialog")` alone,
+which a toast raised meanwhile also answers. It finds a toast within the region:
+`within(screen.getByRole("region", { name: "Notifications" })).getByRole("dialog", { name: "Trade booked" })`.
+
 A test that needs a real browser, for layout, focus or pixels, goes in a file named `*.browser.test.tsx`, which may use
 Vitest's browser API (`vitest-browser-react`, `expect.element`) and which the Node run leaves out. The lint refuses that
 API in every other test, with the fix in its message. Under a Node DOM, parallax's charts and grids render their text
