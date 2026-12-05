@@ -1,5 +1,6 @@
-/* DataTable's toolbar: the text filter, how many rows are selected, the button that copies them as TSV, the columns
- * menu, and the CSV export. It takes plain values and handlers, not TanStack's table, as data-table-parts.tsx says.
+/* DataTable's toolbar: the text filter, how many rows are selected with the app's actions on them
+ * (data-table-selection.tsx), the button that copies them as TSV, the columns menu, and the CSV export. It takes plain
+ * values and handlers, not TanStack's table, as data-table-parts.tsx says.
  *
  * The filter's box holds what is typed, and the table filters once typing pauses, or at once on Enter or leaving the
  * box, so a key draws only the box, not the rows. A filter set from outside, by the app or the empty table's clear,
@@ -16,16 +17,16 @@ import { SearchIcon } from "#vendor/lucide/search.tsx";
 
 import { Button } from "./button.tsx";
 import { buttonVariants } from "./button-variants.ts";
+import type { DataTableRowAction } from "./data-table-columns.ts";
 import { AnchoredMenuContent } from "./data-table-menu.tsx";
 import type { AnchoredMenu } from "./data-table-menu.tsx";
+import { SelectionCount } from "./data-table-selection.tsx";
 import {
   DropdownMenuCheckboxItem,
   DropdownMenuGroup,
   DropdownMenuLabel,
 } from "./dropdown-menu.tsx";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group.tsx";
-
-const counts = new Intl.NumberFormat("en-US");
 
 /** A column as the columns menu lists it. */
 interface ColumnChoice {
@@ -44,6 +45,8 @@ interface DataTableToolbarProps {
   readonly onFilterChange: (filter: string) => void;
   /** How many of the rows the filter shows are selected, or `undefined` for a table without selection. */
   readonly selected: number | undefined;
+  /** The app's actions on the selected rows, none while none is selected or the app has none. */
+  readonly selectionActions: readonly DataTableRowAction[];
   readonly rows: number;
   readonly onCopy: () => void;
   /** The columns the menu lists; it shows only when one can be hidden. */
@@ -206,6 +209,7 @@ function DataTableToolbar({
   filter,
   onFilterChange,
   selected,
+  selectionActions,
   rows,
   onCopy,
   columns,
@@ -224,9 +228,7 @@ function DataTableToolbar({
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {selected === undefined ? null : (
           <>
-            <output className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
-              {`${counts.format(selected)} of ${counts.format(rows)} selected`}
-            </output>
+            <SelectionCount selected={selected} rows={rows} actions={selectionActions} />
             <Button variant="outline" size="sm" disabled={selected === 0} onClick={onCopy}>
               <CopyIcon data-icon="inline-start" />
               Copy

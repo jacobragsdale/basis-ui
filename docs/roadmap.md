@@ -942,7 +942,18 @@ preset and the tests, and measures how agents of three sizes of model build an a
    2026-12-04. Not yet: the table's page steps and `FileImport`'s, which step 9.5 makes focusable when disabled;
    the `?` overlay opened from inside a dialog, which `?`, the app's own key, cannot be while one is open; and a
    preference that turns the single-key shortcuts off, the maintainer's to decide.
-4. **9.6 Types an agent cannot get wrong.** A form field takes only a field that can hold what its control writes,
+4. **9.5 Data components.** `FilterBar` keeps the focus as a clear removes the button pressed, and says `resultCount`
+   in a status line; `FileImport` keeps one element round its stages, moves the focus to the preview's summary, a
+   status line, and back to "Choose a file", and loads the workbook reader as a chunk of its own only for a workbook;
+   `DataTable` says its rows in a status line on every table, the sort too, keeps its page buttons focusable, scrolls a
+   focused row clear of its sticky head, types its column ids from its columns, and takes `selectionActions`, the
+   buttons for every selected row at once; `EntityPicker` says how many results arrived; and the tests a review found
+   missing, of SavedViews' rename, default and refused changes, DataTable's error over rows it holds, and FileImport's
+   "Choose another file". Built on 2026-12-04. Not yet: `DataTable`'s `useControllable` stays, since `useControlled`
+   neither starts again from the default when the app lets go of a part nor tells the app of a change to the same
+   value; the gallery's data page baselines, which gain the footer and the bulk actions' section, are recorded again
+   in step 9.13.
+5. **9.6 Types an agent cannot get wrong.** A form field takes only a field that can hold what its control writes,
    `FieldBinding`, so `FormTextField` on an enum's field and `FormAmountField` on a `z.number()` one no longer compile,
    and no cast or suppression is left in the bindings. `RadioGroup`, `Tabs`, `Slider`, `ToggleGroup` and the menus'
    radio groups take one value type, as `Select` does. `filterRows`' fields are typed by their filter's kind.
@@ -953,7 +964,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `data-table-control.ts`'s `useControllable`, step 9.5's, and `TreeSelect`'s and the multiple `SecurityPicker`'s
    choices, which still keep their state by hand; parallax's chart toolbar and the demo's appearance menu keep the
    `unknown` checks the erased types asked for.
-5. **9.9 Parallax's React layer.** The theme watcher counts only the class, `data-theme`, `data-density` and
+6. **9.9 Parallax's React layer.** The theme watcher counts only the class, `data-theme`, `data-density` and
    `data-motion` of `<html>` and `<body>` and a stylesheet added to the head or taken from it, so a dialog's scroll
    lock, which writes their `style`, no longer makes every canvas read its tokens. The grid's search box sends its
    search once typing pauses for 150 ms, or at once on Enter, on clearing and on leaving the box. A selection repaints

@@ -112,8 +112,12 @@ interface DataTableViewState<TRow extends RowData> {
 
 /** The table, its page, and what its rows share, each the same object until what it holds changes, so a row is drawn
  * again only when it changes. */
-function useDataTableView<TRow extends RowData, TFilters extends FilterDefinitions>(
-  props: DataTableProps<TRow, TFilters> & { readonly data: readonly TRow[] },
+function useDataTableView<
+  TRow extends RowData,
+  TFilters extends FilterDefinitions,
+  TColumnId extends string,
+>(
+  props: DataTableProps<TRow, TFilters, TColumnId> & { readonly data: readonly TRow[] },
 ): DataTableViewState<TRow> {
   const { data, columns: all, getRowId, filterBy, pageSize = defaultPageSize, rowActions } = props;
   const kept = useKeptRows(data, filterBy);

@@ -6,22 +6,44 @@ import type { ReactElement } from "react";
 
 import { Button } from "./button.tsx";
 import { DataTableColumns, DataTableHeadRow, DataTableRow } from "./data-table-body.tsx";
+import { sortedByOf } from "./data-table-columns.ts";
 import type { DataTableColumn } from "./data-table-columns.ts";
 import { copyRows, exportRows } from "./data-table-export.ts";
+import { FooterFor } from "./data-table-pagination.tsx";
 import { EmptyRow, LoadingRows } from "./data-table-parts.tsx";
 import type { DataTableProps } from "./data-table-props.ts";
 import type { OpenRowMenu } from "./data-table-row-menu.tsx";
-import { columnChoices, filterOf, selectedRows, shownRows } from "./data-table-state.ts";
+import { columnChoices, filterOf, selectedOf, shownRows } from "./data-table-state.ts";
 import type { DataTableInstance, DataTableRow as TableRowModel } from "./data-table-state.ts";
 import { DataTableToolbar } from "./data-table-toolbar.tsx";
 import { Table, TableBody } from "./table.tsx";
 
+/** The app's props the parts under DataTableView read, none of them a change, so a table of typed column ids gives
+ * them as they are. */
+type ViewProps<TRow extends RowData> = Pick<
+  DataTableProps<TRow>,
+  | "label"
+  | "exportName"
+  | "filterable"
+  | "exportable"
+  | "selectable"
+  | "selectionActions"
+  | "columns"
+  | "data"
+  | "empty"
+  | "loading"
+  | "density"
+  | "striped"
+>;
+
 /** What the parts under DataTableView share: the table, the app's props, and the columns the menu shows. */
 interface ViewParts<TRow extends RowData> {
   readonly table: DataTableInstance<TRow>;
-  readonly props: DataTableProps<TRow>;
+  readonly props: ViewProps<TRow>;
   readonly columns: readonly DataTableColumn<TRow>[];
 }
+
+const noActions: readonly never[] = [];
 
 /** The toolbar, from the table's state. */
 function ToolbarFor<TRow extends RowData>({
@@ -29,7 +51,9 @@ function ToolbarFor<TRow extends RowData>({
   props,
   columns,
 }: ViewParts<TRow>): ReactElement {
-  const { label, exportName = label } = props;
+  const { label, exportName = label, selectionActions } = props;
+  const chosen = props.selectable === true ? selectedOf(table) : [];
+  const chosenRows = chosen.map((row) => row.original);
   return (
     <DataTableToolbar
       label={label}
@@ -37,10 +61,18 @@ function ToolbarFor<TRow extends RowData>({
       onFilterChange={(filter) => {
         table.setGlobalFilter(filter);
       }}
-      selected={props.selectable === true ? selectedRows(table).length : undefined}
+      selected={props.selectable === true ? chosen.length : undefined}
+      selectionActions={
+        chosen.length === 0 || selectionActions === undefined
+          ? noActions
+          : selectionActions(
+              chosenRows,
+              chosen.map((row) => row.id),
+            )
+      }
       rows={table.getRowModel().rows.length}
       onCopy={() => {
-        copyRows(selectedRows(table), columns).catch(reportError);
+        copyRows(chosenRows, columns).catch(reportError);
       }}
       columns={columnChoices(table, props.columns)}
       onColumnVisibilityChange={(id, show) => {
@@ -176,5 +208,37 @@ function TableFor<TRow extends RowData>({
   );
 }
 
-export { TableFor, ToolbarFor };
+/** The line under the rows, from the table's state, while it is not loading: the rows it shows, and its pages when
+ * it pages. */
+function FooterOf<TRow extends RowData>({
+  table,
+  props,
+  pages,
+}: Omit<ViewParts<TRow>, "columns"> & {
+  readonly pages: {
+    readonly paged: boolean;
+    readonly page: number;
+    readonly pageSize: number;
+    readonly onPageChange: (page: number) => void;
+  };
+}): ReactElement | null {
+  const { paged, page, pageSize, onPageChange } = pages;
+  if (props.loading === true) {
+    return null;
+  }
+  return (
+    <FooterFor
+      label={props.label}
+      paged={paged}
+      page={page}
+      pageSize={pageSize}
+      rows={table.getRowModel().rows.length}
+      total={props.data?.length ?? 0}
+      sortedBy={sortedByOf(table.state.sorting, props.columns)}
+      onPageChange={onPageChange}
+    />
+  );
+}
+
+export { FooterOf, TableFor, ToolbarFor };
 export type { RowsShared };

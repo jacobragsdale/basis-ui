@@ -20,7 +20,7 @@ import { useState } from "react";
 
 import { cellOf, compareCells } from "./data-table-columns.ts";
 import type { DataTableColumn, DataTableSort } from "./data-table-columns.ts";
-import { useControllable, useRowSelection } from "./data-table-control.ts";
+import { hiddenIn, sortsIn, useControllable, useRowSelection } from "./data-table-control.ts";
 import type { DataTableStateProps, RowSelection } from "./data-table-control.ts";
 import { textMatcher } from "./data-table-search.ts";
 import type { ColumnChoice } from "./data-table-toolbar.tsx";
@@ -41,21 +41,21 @@ type DataTableFeatures = typeof dataTableFeatures;
 type DataTableInstance<TRow extends RowData> = ReactTable<DataTableFeatures, TRow>;
 type DataTableRow<TRow extends RowData> = Row<DataTableFeatures, TRow>;
 
-interface DataTableOptions<TRow> {
+interface DataTableOptions<TRow, TColumnId extends string> {
   /** Every row, which the selection is kept to. */
   readonly data: readonly TRow[];
   /** The rows a FilterBar's values keep, which the table sorts and filters. */
   readonly kept: readonly TRow[];
-  readonly columns: readonly DataTableColumn<TRow>[];
+  readonly columns: readonly DataTableColumn<TRow, TColumnId>[];
   readonly getRowId: (row: TRow) => string;
   readonly selectable: boolean;
-  readonly state: DataTableStateProps<TRow>;
+  readonly state: DataTableStateProps<TRow, TColumnId>;
 }
 
 /** The table, the columns hidden, and the page it shows, from 0, which the app or the table holds. */
-interface DataTableState<TRow extends RowData> {
+interface DataTableState<TRow extends RowData, TColumnId extends string> {
   readonly table: DataTableInstance<TRow>;
-  readonly hidden: readonly string[];
+  readonly hidden: readonly TColumnId[];
   readonly page: number;
   readonly setPage: (page: number) => void;
 }
@@ -91,19 +91,21 @@ function columnDefsFor<TRow extends RowData>(
 }
 
 /** The parts of the state that are not the selection, each with its change. */
-interface StateParts {
-  readonly sorts: readonly DataTableSort[];
-  readonly setSorts: (sorting: readonly DataTableSort[]) => void;
+interface StateParts<TColumnId extends string> {
+  readonly sorts: readonly DataTableSort<TColumnId>[];
+  readonly setSorts: (sorting: readonly DataTableSort<TColumnId>[]) => void;
   readonly filter: string;
   readonly setFilter: (filter: string) => void;
-  readonly hidden: readonly string[];
-  readonly setHidden: (hidden: readonly string[]) => void;
+  readonly hidden: readonly TColumnId[];
+  readonly setHidden: (hidden: readonly TColumnId[]) => void;
   readonly page: number;
   readonly setPage: (page: number) => void;
 }
 
 /** The parts of the state that are not the selection, each the app's or the table's own. */
-function useStateParts<TRow>(state: DataTableStateProps<TRow>): StateParts {
+function useStateParts<TRow, TColumnId extends string>(
+  state: DataTableStateProps<TRow, TColumnId>,
+): StateParts<TColumnId> {
   const [sorts, setSorts] = useControllable(
     state.sorting,
     state.defaultSorting ?? none,
@@ -124,9 +126,9 @@ function useStateParts<TRow>(state: DataTableStateProps<TRow>): StateParts {
 }
 
 /** What TanStack is given: the parts of the state, and the columns as its definitions and its filter. */
-interface TableInputs<TRow extends RowData> {
-  readonly options: DataTableOptions<TRow>;
-  readonly parts: StateParts;
+interface TableInputs<TRow extends RowData, TColumnId extends string> {
+  readonly options: DataTableOptions<TRow, TColumnId>;
+  readonly parts: StateParts<TColumnId>;
   readonly selection: RowSelection;
   readonly columnDefs: ColumnDef<DataTableFeatures, TRow>[];
   readonly matches: (row: TRow, id: string, filter: unknown) => boolean;
@@ -134,13 +136,13 @@ interface TableInputs<TRow extends RowData> {
 
 /** TanStack's options: every part of its state given, and each change sent to its part. A new sort or filter goes
  * back to the first page. */
-function tableOptions<TRow extends RowData>({
+function tableOptions<TRow extends RowData, TColumnId extends string>({
   options: { kept, columns, getRowId, selectable },
   parts,
   selection,
   columnDefs,
   matches,
-}: TableInputs<TRow>): TableOptions<DataTableFeatures, TRow> {
+}: TableInputs<TRow, TColumnId>): TableOptions<DataTableFeatures, TRow> {
   const firstPage = (): void => {
     if (parts.page !== 0) {
       parts.setPage(0);
@@ -162,7 +164,7 @@ function tableOptions<TRow extends RowData>({
     isRowRangeSelectionEvent: isShiftEvent,
     onColumnVisibilityChange: (updater) => {
       const next = functionalUpdate(updater, columnVisibility);
-      parts.setHidden(Object.keys(next).filter((id) => next[id] === false));
+      parts.setHidden(hiddenIn(next, columns));
     },
     onGlobalFilterChange: (updater) => {
       const next: unknown = functionalUpdate(updater, parts.filter);
@@ -171,7 +173,7 @@ function tableOptions<TRow extends RowData>({
     },
     onRowSelectionChange: selection.change,
     onSortingChange: (updater) => {
-      parts.setSorts(functionalUpdate(updater, sorting));
+      parts.setSorts(sortsIn(functionalUpdate(updater, sorting), columns));
       firstPage();
     },
     sortDescFirst: false,
@@ -186,9 +188,9 @@ function tableOptions<TRow extends RowData>({
 
 /** `kept`, copied for each new set of columns, so TanStack reads the rows' values again: it caches them, and the
  * rows it sorts and filters, until the data array changes. */
-function useRowsFor<TRow>(
+function useRowsFor<TRow, TColumnId extends string>(
   kept: readonly TRow[],
-  columns: readonly DataTableColumn<TRow>[],
+  columns: readonly DataTableColumn<TRow, TColumnId>[],
 ): readonly TRow[] {
   const [held, setHeld] = useState({ columns, kept, rows: kept });
   if (held.kept !== kept || held.columns !== columns) {
@@ -207,7 +209,9 @@ function keptIds<TRow extends RowData>(
 }
 
 /** The table DataTable renders. Sorting starts ascending on every column, and Shift adds a column to it. */
-function useDataTable<TRow extends RowData>(options: DataTableOptions<TRow>): DataTableState<TRow> {
+function useDataTable<TRow extends RowData, TColumnId extends string>(
+  options: DataTableOptions<TRow, TColumnId>,
+): DataTableState<TRow, TColumnId> {
   const { data, columns, getRowId, state } = options;
   const parts = useStateParts(state);
   // The ids the filters keep, read when the selection is reported, once the table below exists.
@@ -243,12 +247,14 @@ function shownRows<TRow extends RowData>(table: DataTableInstance<TRow>): TRow[]
   return table.getRowModel().rows.map((row) => row.original);
 }
 
+/** The selected rows the filters keep, in their order, with their ids, on every page. */
+function selectedOf<TRow extends RowData>(table: DataTableInstance<TRow>): DataTableRow<TRow>[] {
+  return table.getRowModel().rows.filter((row) => row.getIsSelected());
+}
+
 /** The selected rows the filters keep, in their order. */
 function selectedRows<TRow extends RowData>(table: DataTableInstance<TRow>): TRow[] {
-  return table
-    .getRowModel()
-    .rows.filter((row) => row.getIsSelected())
-    .map((row) => row.original);
+  return selectedOf(table).map((row) => row.original);
 }
 
 /** The columns as the menu lists them; the last column showing cannot be hidden. */
@@ -265,6 +271,15 @@ function columnChoices<TRow extends RowData>(
   });
 }
 
-export { columnChoices, filterOf, isShiftEvent, selectedRows, shownPage, shownRows, useDataTable };
+export {
+  columnChoices,
+  filterOf,
+  isShiftEvent,
+  selectedOf,
+  selectedRows,
+  shownPage,
+  shownRows,
+  useDataTable,
+};
 export type { DataTableInstance, DataTableRow, DataTableState };
 export type { DataTableStateProps, SelectionListener } from "./data-table-control.ts";

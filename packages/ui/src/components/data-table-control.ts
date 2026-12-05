@@ -11,14 +11,18 @@ import type { DataTableSort } from "./data-table-columns.ts";
 /** What hears the selection: the selected rows, in the data's order, and their ids. */
 type SelectionListener<TRow> = (rows: readonly TRow[], ids: readonly string[]) => void;
 
-/** The parts of a DataTable's state an app may hold, each with the change that tells it and a default. */
-interface DataTableStateProps<TRow> {
+/** The parts of a DataTable's state an app may hold, each with the change that tells it and a default. A sort and the
+ * hidden columns name columns by `TColumnId`, the ids the table's columns are written with, which these never widen:
+ * `NoInfer` keeps a misspelt id from joining them. */
+interface DataTableStateProps<TRow, TColumnId extends string = string> {
   /** The sort, by column `id`, ascending unless `desc` is set, held by the app; the table holds it unless set. */
-  readonly sorting?: readonly DataTableSort[] | undefined;
+  readonly sorting?: readonly DataTableSort<NoInfer<TColumnId>>[] | undefined;
   /** The sort it starts with when the table holds it; the data's order unless set. */
-  readonly defaultSorting?: readonly DataTableSort[] | undefined;
+  readonly defaultSorting?: readonly DataTableSort<NoInfer<TColumnId>>[] | undefined;
   /** Hears the sort a heading asks for, with `desc` on each column. */
-  readonly onSortingChange?: ((sorting: readonly DataTableSort[]) => void) | undefined;
+  readonly onSortingChange?:
+    | ((sorting: readonly DataTableSort<NoInfer<TColumnId>>[]) => void)
+    | undefined;
   /** The text filter's text, held by the app; the table holds it unless set. */
   readonly filter?: string | undefined;
   /** The text the filter starts with when the table holds it; none unless set. */
@@ -26,11 +30,11 @@ interface DataTableStateProps<TRow> {
   /** Hears the text typed once typing pauses, or at once on Enter. */
   readonly onFilterChange?: ((filter: string) => void) | undefined;
   /** The ids of the columns hidden, held by the app; the table holds them unless set. */
-  readonly hiddenColumns?: readonly string[] | undefined;
+  readonly hiddenColumns?: readonly NoInfer<TColumnId>[] | undefined;
   /** The columns hidden when the table holds them; none unless set. */
-  readonly defaultHiddenColumns?: readonly string[] | undefined;
+  readonly defaultHiddenColumns?: readonly NoInfer<TColumnId>[] | undefined;
   /** Hears the ids of the columns hidden after the columns menu hides or shows one. */
-  readonly onHiddenColumnsChange?: ((hidden: readonly string[]) => void) | undefined;
+  readonly onHiddenColumnsChange?: ((hidden: readonly NoInfer<TColumnId>[]) => void) | undefined;
   /** The page showing, from 0, held by the app; the table holds it unless set. A page past the last shows the last. */
   readonly page?: number | undefined;
   /** The page it starts on when the table holds it; the first unless set. */
@@ -81,6 +85,37 @@ function useControllable<TValue>(
     onChange?.(next);
   };
   return [value ?? own, set];
+}
+
+/** The column of `columns` whose id is `id`, if one is: every id TanStack hands back is one, since it has only those
+ * columns, and this tells TypeScript so. */
+function columnOf<TColumnId extends string>(
+  columns: readonly { readonly id: TColumnId }[],
+  id: string,
+): { readonly id: TColumnId } | undefined {
+  return columns.find((column) => column.id === id);
+}
+
+/** TanStack's sort, by the columns' ids. */
+function sortsIn<TColumnId extends string>(
+  sorting: readonly { readonly id: string; readonly desc: boolean }[],
+  columns: readonly { readonly id: TColumnId }[],
+): DataTableSort<TColumnId>[] {
+  return sorting.flatMap(({ id, desc }) => {
+    const column = columnOf(columns, id);
+    return column === undefined ? [] : [{ desc, id: column.id }];
+  });
+}
+
+/** The ids of the columns TanStack's visibility hides, in its order. */
+function hiddenIn<TColumnId extends string>(
+  visibility: Readonly<Record<string, boolean>>,
+  columns: readonly { readonly id: TColumnId }[],
+): TColumnId[] {
+  return Object.entries(visibility).flatMap(([id, visible]) => {
+    const column = visible ? undefined : columnOf(columns, id);
+    return column === undefined ? [] : [column.id];
+  });
 }
 
 /** The ids as TanStack's selection. */
@@ -140,7 +175,11 @@ function useRowSelection<TRow>(
     getRowId,
     kept,
   }: { readonly getRowId: (row: TRow) => string; readonly kept: () => ReadonlySet<string> },
-  { selectedIds, defaultSelectedIds, onSelectionChange }: DataTableStateProps<TRow>,
+  {
+    selectedIds,
+    defaultSelectedIds,
+    onSelectionChange,
+  }: Pick<DataTableStateProps<TRow>, "selectedIds" | "defaultSelectedIds" | "onSelectionChange">,
 ): RowSelection {
   const [own, setOwn] = useOwnCopy(
     selectedIds !== undefined,
@@ -177,5 +216,5 @@ function useRowSelection<TRow>(
   };
 }
 
-export { useControllable, useRowSelection };
+export { hiddenIn, sortsIn, useControllable, useRowSelection };
 export type { DataTableStateProps, RowSelection, SelectionListener };

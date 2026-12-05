@@ -10,8 +10,8 @@
  *
  * It searches once typing stops for `debounceMs`, aborts a search that a newer text replaced, and shows only the last
  * text's results; entity-search.ts holds that search, on the app's query client. The popup's status line says what
- * the picker is doing: waiting for text, searching, why the text cannot be searched, the error, or that nothing
- * matched, in words that a screen reader hears politely. The arrow keys move through the results and Enter chooses
+ * the picker is doing: waiting for text, searching, why the text cannot be searched, the error, or how many results
+ * arrived, "3 results" or that nothing matched, in words that a screen reader hears politely. The arrow keys move through the results and Enter chooses
  * one; with `multiple`, the choices are chips, each with a button that removes it.
  *
  * It is Base UI's combobox with its own filter off, since the search has filtered already, on Combobox's parts. */

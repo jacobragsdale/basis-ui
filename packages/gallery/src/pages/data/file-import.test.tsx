@@ -4,19 +4,13 @@ import { FileImport } from "@basis/ui";
 import { workbookFile } from "@basis/ui/testing";
 import type { ReactElement } from "react";
 import { describe, expect, test } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
+import { choose, csvFile, goodFile } from "./file-import-test-helpers.ts";
 import { FileImportSection } from "./file-import.tsx";
 import { positionImportHeaders, positionImportRow } from "./import-schema.ts";
 import type { ImportedPosition } from "./import-schema.ts";
-
-const goodFile = [
-  "CUSIP,Book,Par amount,Price,Note",
-  "91282CRF0,Rates,5000M,99.515625,",
-  "91282CRT0,Agency,250M,100.5,Hedge",
-  "91282CRU7,Credit,1.5mm,100,",
-].join("\r\n");
 
 const badFile = [
   "CUSIP,Book,Par,Price,Desk",
@@ -24,10 +18,6 @@ const badFile = [
   "91282CRF1,Desk,abc,99-16,West",
   ",Rates,,100,East",
 ].join("\r\n");
-
-function csvFile(text: string, name = "positions.csv"): File {
-  return new File([text], name, { type: "text/csv" });
-}
 
 /** A positions import with the test's limits, whose imports land in `received`. */
 function PositionsImport({
@@ -50,11 +40,6 @@ function PositionsImport({
       }}
     />
   );
-}
-
-/** Chooses `file` through the drop zone's file input. */
-async function choose(file: File): Promise<void> {
-  await userEvent.upload(page.getByLabelText("CSV or Excel file"), file);
 }
 
 describe("FileImport with a good file", () => {

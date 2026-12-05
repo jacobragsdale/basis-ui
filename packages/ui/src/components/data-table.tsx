@@ -5,8 +5,10 @@
  * `@basis/ui/utils`' writers, which keep a cell from running as a formula. The sort, the filter, the columns hidden,
  * the page and the selection are the table's own, or the app's when it passes them, each with its change; a
  * FilterBar's values narrow the rows through `filterBy`. It sits in a frame of its own, a card's surface with an edge,
- * holding its toolbar, its rows under a heading row that stays in view, and its pages, unless `framed` is false, for a
- * table already inside a card; `density` sets its rows' height and `striped` bands them.
+ * holding its toolbar, its rows under a heading row that stays in view, and a status line of the rows it shows, with its
+ * pages when it pages, unless `framed` is false, for a table already inside a card; `density` sets its rows' height
+ * and `striped` bands them. The status line says each filter, sort and page to a screen reader, and the rows scroll
+ * with a padding of the heading row's height, so a row the focus moves to is never under it.
  *
  * It is for small data. Past its row cap, 2,000 rows unless the table sets its own, it draws nothing and shows one
  * error that sends the data to parallax's `<Grid>`, which draws only the rows on screen. At the cap, a page, a key in
@@ -32,10 +34,9 @@ import type { ReactElement } from "react";
 
 import { RowCapAlert } from "./data-table-cap.tsx";
 import { defaultRowCap } from "./data-table-columns.ts";
-import { PaginationFor } from "./data-table-pagination.tsx";
 import type { DataTableProps } from "./data-table-props.ts";
 import { RowActionsMenu } from "./data-table-row-menu.tsx";
-import { TableFor, ToolbarFor } from "./data-table-table.tsx";
+import { FooterOf, TableFor, ToolbarFor } from "./data-table-table.tsx";
 import { useDataTableView } from "./data-table-view.ts";
 import { ErrorAlert } from "./error-alert.tsx";
 import type { FilterDefinitions } from "./filter-definitions.ts";
@@ -46,6 +47,14 @@ const noRows: readonly never[] = [];
 const rowsFill =
   "flex min-h-0 flex-1 flex-col *:data-[slot=table-container]:min-h-0 *:data-[slot=table-container]:flex-1";
 
+/** The rows' scroll padding, the sticky heading row's height for the table's density, so a row the focus moves to is
+ * scrolled clear of the heading row rather than under it. */
+const scrollPadding = {
+  condensed: "*:data-[slot=table-container]:scroll-pt-(--table-row-condensed-height)",
+  default: "*:data-[slot=table-container]:scroll-pt-(--table-row-default-height)",
+  relaxed: "*:data-[slot=table-container]:scroll-pt-(--table-row-relaxed-height)",
+} as const;
+
 /** The frame: a card's surface and edge round the toolbar, ruled off above the rows, and the pages, ruled off below
  * them. */
 const framedClasses = `${rowsFill} overflow-hidden rounded-xl bg-card ring-1 ring-border *:data-[slot=data-table-pagination]:border-t *:data-[slot=data-table-pagination]:px-2 *:data-[slot=data-table-pagination]:py-1 *:data-[slot=data-table-toolbar]:border-b *:data-[slot=data-table-toolbar]:p-2`;
@@ -53,25 +62,34 @@ const framedClasses = `${rowsFill} overflow-hidden rounded-xl bg-card ring-1 rin
 /** No frame: the toolbar, the rows and the pages apart, for a table inside a card. */
 const plainClasses = `${rowsFill} gap-3`;
 
+/** The frame's classes, framed or plain, with the rows' scroll padding for the table's density. */
+function frameClasses({
+  framed,
+  density,
+}: Pick<DataTableProps<RowData>, "framed" | "density">): string {
+  return cn(framed === false ? plainClasses : framedClasses, scrollPadding[density ?? "default"]);
+}
+
 /** A DataTable within its row cap. */
-function DataTableView<TRow extends RowData, TFilters extends FilterDefinitions>({
+function DataTableView<
+  TRow extends RowData,
+  TFilters extends FilterDefinitions,
+  TColumnId extends string,
+>({
   className,
   ...props
-}: DataTableProps<TRow, TFilters> & { readonly data: readonly TRow[] }): ReactElement {
+}: DataTableProps<TRow, TFilters, TColumnId> & { readonly data: readonly TRow[] }): ReactElement {
   const { data, error, onRetry, rowActions } = props;
   const view = useDataTableView(props);
   if (error !== null && error !== undefined && data.length === 0) {
     return <ErrorAlert error={error} onRetry={onRetry} className={className} />;
   }
-  const { table, shared, onPageChange, rowMenu } = view;
+  const { table, shared, rowMenu } = view;
   const { onCloseMenu } = rowMenu;
   return (
     <div data-slot="data-table" className={cn("flex min-h-0 min-w-0 flex-col gap-3", className)}>
       <ErrorAlert error={error} onRetry={onRetry} />
-      <div
-        data-slot="data-table-frame"
-        className={props.framed === false ? plainClasses : framedClasses}
-      >
+      <div data-slot="data-table-frame" className={frameClasses(props)}>
         <ToolbarFor table={table} props={props} columns={shared.columns} />
         <TableFor
           table={table}
@@ -80,15 +98,7 @@ function DataTableView<TRow extends RowData, TFilters extends FilterDefinitions>
           shared={shared}
           menuOpenFor={rowMenu.menu?.open === true ? rowMenu.menu.id : undefined}
         />
-        {!view.paged || props.loading === true ? null : (
-          <PaginationFor
-            label={props.label}
-            page={view.page}
-            pageSize={view.pageSize}
-            rows={table.getRowModel().rows.length}
-            onPageChange={onPageChange}
-          />
-        )}
+        <FooterOf table={table} props={props} pages={view} />
       </div>
       {/* Made once a row's menu opens, since Base UI's menu costs a first draw even while it is closed. */}
       {rowActions === undefined || rowMenu.menu === undefined ? null : (
@@ -117,11 +127,15 @@ function DataTableView<TRow extends RowData, TFilters extends FilterDefinitions>
  * <DataTable label="Positions" columns={columns} data={rows} getRowId={(row) => row.id} />;
  * ```
  */
-function DataTable<TRow extends RowData, TFilters extends FilterDefinitions = FilterDefinitions>({
+function DataTable<
+  TRow extends RowData,
+  TFilters extends FilterDefinitions = FilterDefinitions,
+  TColumnId extends string = string,
+>({
   data,
   rowCap = defaultRowCap,
   ...props
-}: DataTableProps<TRow, TFilters>): ReactElement {
+}: DataTableProps<TRow, TFilters, TColumnId>): ReactElement {
   const rows = data ?? noRows;
   if (rows.length > rowCap) {
     return (

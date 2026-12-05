@@ -1,5 +1,5 @@
-/* EntityPicker's popup: the status line, which says what the search is doing in words a screen reader hears
- * politely, then the results. */
+/* EntityPicker's popup: the status line, which says what the search is doing, and then how many results it found, in
+ * words a screen reader hears politely, then the results. */
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import type { ReactElement, ReactNode, RefObject } from "react";
@@ -11,7 +11,18 @@ import { ComboboxContent, ComboboxItem, ComboboxList } from "./combobox.tsx";
 import type { EntityPickerBaseProps } from "./entity-picker-props.ts";
 import type { EntitySearchState } from "./entity-search.ts";
 
-/** What the status line says about the search. */
+const counts = new Intl.NumberFormat("en-US");
+
+/** How many results a search for `text` found, in words. */
+function foundText(found: number, text: string): string {
+  if (found === 0) {
+    return `No matches for "${text}".`;
+  }
+  return `${counts.format(found)} ${found === 1 ? "result" : "results"}`;
+}
+
+/** What the status line says about the search: the hint, that it is searching, why it cannot, or how many results
+ * arrived. */
 function statusText<TItem>(state: EntitySearchState<TItem>, hint: string): ReactNode {
   switch (state.status) {
     case "idle": {
@@ -39,7 +50,7 @@ function statusText<TItem>(state: EntitySearchState<TItem>, hint: string): React
       );
     }
     case "found": {
-      return state.items.length === 0 ? `No matches for "${state.text}".` : null;
+      return foundText(state.items.length, state.text);
     }
     default: {
       return null;

@@ -14,10 +14,11 @@ import { compareIdentifiers, compareValues, isMissing } from "#utils/sort.ts";
 import { formattedText } from "./formatted-text.ts";
 import type { NumericValue } from "./num-text.ts";
 
-/** What every column declares. */
-interface DataTableColumnBase<TRow> {
+/** What every column declares. `TId` is its id's type, which a table infers from its columns, so a sort or a hidden
+ * column names only a column the table has. */
+interface DataTableColumnBase<TRow, TId extends string = string> {
   /** The column's key in the table's sort, visibility and filter, unique among its columns. */
-  readonly id: string;
+  readonly id: TId;
   /** The heading, which also heads the column in a copy or an export. */
   readonly header: string;
   /** What the cell shows, such as a link or `<Money value={row.price} />`; the value's text unless set. */
@@ -36,7 +37,10 @@ interface DataTableColumnBase<TRow> {
 }
 
 /** A column of text, or of anything but numbers. */
-interface DataTableTextColumn<TRow> extends DataTableColumnBase<TRow> {
+interface DataTableTextColumn<TRow, TId extends string = string> extends DataTableColumnBase<
+  TRow,
+  TId
+> {
   readonly variant?: "default" | undefined;
   readonly value: (row: TRow) => Cell;
   /** Whether its text is an identifier, such as a CUSIP or an ISIN, which sorts by code point, `037833100` before
@@ -45,7 +49,10 @@ interface DataTableTextColumn<TRow> extends DataTableColumnBase<TRow> {
 }
 
 /** A column of numbers, aligned right in tabular figures, as Table's `variant="numeric"` cells are. */
-interface DataTableNumericColumn<TRow> extends DataTableColumnBase<TRow> {
+interface DataTableNumericColumn<TRow, TId extends string = string> extends DataTableColumnBase<
+  TRow,
+  TId
+> {
   readonly variant: "numeric";
   /** The number, a double as the API sends it. */
   readonly value: (row: TRow) => NumericValue;
@@ -54,10 +61,14 @@ interface DataTableNumericColumn<TRow> extends DataTableColumnBase<TRow> {
   readonly format?: DisplayFormat | undefined;
 }
 
-/** One of a DataTable's columns: `{ id, header, value }`, with `variant: "numeric"` for numbers. */
-type DataTableColumn<TRow> = DataTableTextColumn<TRow> | DataTableNumericColumn<TRow>;
+/** One of a DataTable's columns: `{ id, header, value }`, with `variant: "numeric"` for numbers. `TId` is its id's
+ * type, `string` unless the table infers the ids its columns are written with. */
+type DataTableColumn<TRow, TId extends string = string> =
+  | DataTableTextColumn<TRow, TId>
+  | DataTableNumericColumn<TRow, TId>;
 
-/** An action on one row, listed in the row's actions menu. */
+/** An action on one row, listed in the row's actions menu, or on every selected row, a button in the toolbar while
+ * any is selected (`selectionActions`). */
 interface DataTableRowAction {
   readonly label: string;
   readonly onSelect: () => void;
@@ -66,9 +77,10 @@ interface DataTableRowAction {
   readonly disabled?: boolean | undefined;
 }
 
-/** A column a table sorts by, as `defaultSorting` lists them: ascending unless `desc`. */
-interface DataTableSort {
-  readonly id: string;
+/** A column a table sorts by, as `defaultSorting` lists them: ascending unless `desc`. `TId` is the table's column
+ * ids, so a sort names only a column the table has. */
+interface DataTableSort<TId extends string = string> {
+  readonly id: TId;
   readonly desc?: boolean | undefined;
 }
 
@@ -137,7 +149,27 @@ function exportColumns<TRow>(columns: readonly DataTableColumn<TRow>[]): Column<
   }));
 }
 
-export { cellOf, cellText, compareCells, defaultPageSize, defaultRowCap, exportColumns, shownText };
+/** The sort, each column named by its heading, as the footer says it. */
+function sortedByOf(
+  sorting: readonly { readonly id: string; readonly desc: boolean }[],
+  columns: readonly { readonly id: string; readonly header: string }[],
+): { readonly header: string; readonly desc: boolean }[] {
+  return sorting.flatMap(({ id, desc }) => {
+    const column = columns.find((each) => each.id === id);
+    return column === undefined ? [] : [{ desc, header: column.header }];
+  });
+}
+
+export {
+  cellOf,
+  cellText,
+  compareCells,
+  defaultPageSize,
+  defaultRowCap,
+  exportColumns,
+  shownText,
+  sortedByOf,
+};
 export type {
   DataTableColumn,
   DataTableNumericColumn,
