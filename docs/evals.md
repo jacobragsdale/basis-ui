@@ -92,8 +92,8 @@ the ban on obsolete React idioms in place.
 | Opus   | 24 of 24        | 21 of 24                    | 727   | $23.25 | 79.0    |
 
 "First grading" is the grading with the hidden checks as they were when the round ran. The checks were then
-corrected, as the next sections say, but the 72 trials were not graded again, so the table holds the first grading.
-The reading of the ten failures puts eight on the check and at most two on the agent, both Haiku's, in `desk-risk`.
+corrected, as the next sections say. The corrected checks were run once on the ten failed trials, and eight pass:
+Haiku 22 of 24, Sonnet 24, Opus 24. The other 62 trials were not graded again, so the table holds the first grading.
 
 ### Did round 1's changes work?
 
@@ -119,7 +119,7 @@ found `vp run docs api`.
 ### The ten failed checks
 
 All 72 trials passed `vp run verify`. Ten failed their hidden check, and the reading of each found that most of the
-fault was the check's:
+fault was not the agent's:
 
 | Trials                                | What happened                                                                                                    | Verdict                        |
 | ------------------------------------- | ---------------------------------------------------------------------------------------------------------------- | ------------------------------ |
@@ -127,15 +127,16 @@ fault was the check's:
 | `book-trade`: Sonnet                  | The agent used the security search the library recommends; the check never answered the search.                  | The check                      |
 | `import-trades`: Opus ×2              | The agent read the desks from the API; the check never answered `GET /desks`.                                    | The check                      |
 | `desk-risk`: Sonnet                   | The check read a 1,000-row canvas grid cell by cell before the table that held the figures, and ran out of time. | The check                      |
-| `desk-risk`: Haiku                    | Its pivot opened collapsed, and it misread its own screenshot.                                                   | The agent, helped by a default |
-| `desk-risk`: Haiku                    | Its pivot drilled on a double click, a path the check had never been proved on.                                  | Probably the check             |
+| `desk-risk`: Haiku                    | Its pivot opened collapsed, so the figures were not shown, and it misread its own screenshot.                    | The agent, helped by a default |
+| `desk-risk`: Haiku                    | Its drill showed no rows: a pivot whose measure had a title could not drill.                                     | The library                    |
 
 A check that fails right work measures nothing, so the checks were corrected in item 9.21: the 409 is looked for by
 what the task asks, not the mock's sentence; a `GET` the check does not answer falls back to the app's fixtures; a
 search is answered; `desk-risk` reads a table of the figures before a grid, and is proved on a pivot that drills on a
 double click; a prefetch of the next page is not counted as a request too many. `prove` now holds each check to
-passing on such variants of a right answer as well as on the reference. The round's trials were not graded again
-on them; `packages/eval/README.md` says how.
+passing on such variants of a right answer as well as on the reference. On the ten failed trials the corrected
+checks pass eight and fail Haiku's two, rightly for what a user would see. The whole round was not graded again;
+`packages/eval/README.md` says how.
 
 ### What cost turns in the harder tasks
 
@@ -228,7 +229,8 @@ Roadmap items 9.19 to 9.26 hold the detail. Each change answers a count above:
 - **Leftovers** (9.19, 9.20). A `TextLink` section in the gallery, a toast's role, and parallax's one-line layout
   errors, Enter to drill, and an `ERROR` for a grid with no stylesheet.
 - **A fault the trials exposed.** A pivot whose measure had a title could not drill: the flat view kept the measure's
-  title, which names no column there. One Opus trial worked round it by hand. It is fixed, with a test.
+  title, which names no column there, and showed no rows. It failed one Haiku trial, and one Opus trial worked round
+  it by hand. It is fixed, with a test.
 
 No third round was run, so these changes are tested by the library's suites and not yet by agents. The next round
 should run the six harder tasks first: they are where the counts above came from.
