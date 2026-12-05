@@ -165,102 +165,111 @@ function within(spent: Cost, budget: Cost): Record<keyof Cost, number | string> 
   return { longFrames: shown("longFrames"), longest: shown("longest") };
 }
 
-describe("the main thread, with the CPU slowed four times", { timeout: slowTimeout }, () => {
-  beforeAll(async () => {
-    await cdp().send("Emulation.setCPUThrottlingRate", { rate: slowdown });
-  });
-  afterAll(async () => {
-    await cdp().send("Emulation.setCPUThrottlingRate", { rate: 1 });
-    applyPreferences(document.documentElement, light, false);
-  });
+/* On a shared build agent a neighbour's work lands in a frame now and then: on 2026-12-05 one run in three gave the
+ * drag, whose budget is no long frame, one of 122 ms. A budget of nothing has no slack to multiply, so there a test is
+ * measured up to three times; a page that really costs a long frame costs it every time. */
+const ciRetries = 2;
 
-  test("DataTable at its row cap", async () => {
-    await warmTheRunner();
-    const spent = await cost(async () => {
+describe(
+  "the main thread, with the CPU slowed four times",
+  { retry: inject("ci") ? ciRetries : 0, timeout: slowTimeout },
+  () => {
+    beforeAll(async () => {
+      await cdp().send("Emulation.setCPUThrottlingRate", { rate: slowdown });
+    });
+    afterAll(async () => {
+      await cdp().send("Emulation.setCPUThrottlingRate", { rate: 1 });
+      applyPreferences(document.documentElement, light, false);
+    });
+
+    test("DataTable at its row cap", async () => {
+      await warmTheRunner();
+      const spent = await cost(async () => {
+        const screen = await render(<CappedTable />);
+        await expect.element(screen.getByRole("table")).toBeVisible();
+      });
+      /* Measured: 1 or 2 long frames, the longest 267 to 346 ms alone and 505 to 563 ms beside the rest of the suite, as
+       * React draws the first page of 50 rows and runs the table's code for the first time; later tables take 130 to
+       * 180 ms. Before step 6.7.3 drew pages, it drew all 2,000 rows: 2 frames, the longest 3.9 to 8.3 s. */
+      expect(within(spent, { longFrames: 3, longest: 1200 })).toStrictEqual(spent);
+    });
+
+    test("a dialog opening", async () => {
+      const screen = await render(<DialogExample />);
+      await frames(2);
+      const spent = await cost(async () => {
+        await userEvent.click(screen.getByRole("button", { name: "Edit position" }));
+        await expect.element(page.getByRole("dialog", { name: "Edit position" })).toBeVisible();
+        // The popup's fade, 100 ms, and a frame either side.
+        await pause(200);
+      });
+      // Measured: 1 long frame, of 54 to 80 ms, the frame that mounts the dialog.
+      expect(within(spent, { longFrames: 2, longest: 250 })).toStrictEqual(spent);
+    });
+
+    test("a key in the filter of the table at its row cap", async () => {
+      const screen = await render(<CappedTable />);
+      const filter = screen.getByRole("searchbox", { name: "Filter Positions" });
+      await expect.element(filter).toBeVisible();
+      await frames(2);
+      const spent = await cost(async () => {
+        await userEvent.type(filter, "a");
+        // The table filters once typing pauses, 200 ms, and draws the rows the filter keeps.
+        await expect.element(screen.getByText("Rows 1–50 of 1,502")).toBeVisible();
+        await pause(300);
+      });
+      /* Measured: 1 or 2 long frames, the longest 96 to 159 ms alone and 206 to 213 ms beside the rest of the suite, the
+       * frame that filters the 2,000 rows by the text their cells show and draws the page they leave. Before step 6.7.3,
+       * every key drew every row again: 1.0 to 1.4 s a key. */
+      expect(within(spent, { longFrames: 3, longest: 450 })).toStrictEqual(spent);
+    });
+
+    test("an arrow key on a board of 300 cards", async () => {
+      const screen = await render(<BigBoard />);
+      const ticket = (index: number): HTMLElement =>
+        found(screen.getByRole("button", { exact: true, name: ticketName(index) }));
+      const [first, second, third] = [ticket(0), ticket(5), ticket(10)];
+      first.focus();
+      // The first key after the board's first draw also pays for the layout that draw left for later, as any key would.
+      await arrowDownTo(second);
+      await quiet();
+      const spent = await cost(async () => {
+        await arrowDownTo(third);
+      });
+      /* Measured on 2026-12-04 (step 9.4), at a load average of 4 to 6: no long frame, alone and after the tables, since
+       * the key draws the two cards whose focus changed. Before, every card drew again: 1 long frame of 143 to 188 ms
+       * on a quiet board, and 4 frames, the longest 0.9 to 1.5 s, straight after its first draw. */
+      expect(within(spent, { longFrames: 0, longest: 0 })).toStrictEqual(spent);
+    });
+
+    test("a drag over a cell's edge on a board of 300 cards", async () => {
+      const screen = await render(<BigBoard />);
+      const [card, first, second, third] = dragParts(screen);
+      const data = new DataTransfer();
+      dragEvent(card, "dragstart", { data });
+      // As for a key, the first crossing after the board's first draw pays for what that draw left for later.
+      dragEvent(first, "dragover", { data });
+      await cross({ data, entered: second, left: first });
+      await quiet();
+      const spent = await cost(async () => {
+        await cross({ data, entered: third, left: second });
+      });
+      /* Measured likewise: no long frame, and 1 to 5 ms of script, since the crossing draws the two cells it leaves and
+       * enters and no card. Before, 1 long frame of 73 to 129 ms, 81 ms of it the crossing's own script. */
+      expect(within(spent, { longFrames: 0, longest: 0 })).toStrictEqual(spent);
+    });
+
+    test("a change of mode, over the table at its row cap", async () => {
       const screen = await render(<CappedTable />);
       await expect.element(screen.getByRole("table")).toBeVisible();
+      await frames(2);
+      const spent = await cost(async () => {
+        applyPreferences(document.documentElement, { ...light, mode: "dark" }, false);
+        await frames(3);
+      });
+      /* Measured: 1 or 2 long frames, the longest 146 to 171 ms alone and 66 to 213 ms beside the rest of the suite,
+       * restyling the page of 50 rows. Before step 6.7.3, 4 frames, the longest 3.1 to 4.1 s, restyling all 2,000. */
+      expect(within(spent, { longFrames: 3, longest: 450 })).toStrictEqual(spent);
     });
-    /* Measured: 1 or 2 long frames, the longest 267 to 346 ms alone and 505 to 563 ms beside the rest of the suite, as
-     * React draws the first page of 50 rows and runs the table's code for the first time; later tables take 130 to
-     * 180 ms. Before step 6.7.3 drew pages, it drew all 2,000 rows: 2 frames, the longest 3.9 to 8.3 s. */
-    expect(within(spent, { longFrames: 3, longest: 1200 })).toStrictEqual(spent);
-  });
-
-  test("a dialog opening", async () => {
-    const screen = await render(<DialogExample />);
-    await frames(2);
-    const spent = await cost(async () => {
-      await userEvent.click(screen.getByRole("button", { name: "Edit position" }));
-      await expect.element(page.getByRole("dialog", { name: "Edit position" })).toBeVisible();
-      // The popup's fade, 100 ms, and a frame either side.
-      await pause(200);
-    });
-    // Measured: 1 long frame, of 54 to 80 ms, the frame that mounts the dialog.
-    expect(within(spent, { longFrames: 2, longest: 250 })).toStrictEqual(spent);
-  });
-
-  test("a key in the filter of the table at its row cap", async () => {
-    const screen = await render(<CappedTable />);
-    const filter = screen.getByRole("searchbox", { name: "Filter Positions" });
-    await expect.element(filter).toBeVisible();
-    await frames(2);
-    const spent = await cost(async () => {
-      await userEvent.type(filter, "a");
-      // The table filters once typing pauses, 200 ms, and draws the rows the filter keeps.
-      await expect.element(screen.getByText("Rows 1–50 of 1,502")).toBeVisible();
-      await pause(300);
-    });
-    /* Measured: 1 or 2 long frames, the longest 96 to 159 ms alone and 206 to 213 ms beside the rest of the suite, the
-     * frame that filters the 2,000 rows by the text their cells show and draws the page they leave. Before step 6.7.3,
-     * every key drew every row again: 1.0 to 1.4 s a key. */
-    expect(within(spent, { longFrames: 3, longest: 450 })).toStrictEqual(spent);
-  });
-
-  test("an arrow key on a board of 300 cards", async () => {
-    const screen = await render(<BigBoard />);
-    const ticket = (index: number): HTMLElement =>
-      found(screen.getByRole("button", { exact: true, name: ticketName(index) }));
-    const [first, second, third] = [ticket(0), ticket(5), ticket(10)];
-    first.focus();
-    // The first key after the board's first draw also pays for the layout that draw left for later, as any key would.
-    await arrowDownTo(second);
-    await quiet();
-    const spent = await cost(async () => {
-      await arrowDownTo(third);
-    });
-    /* Measured on 2026-12-04 (step 9.4), at a load average of 4 to 6: no long frame, alone and after the tables, since
-     * the key draws the two cards whose focus changed. Before, every card drew again: 1 long frame of 143 to 188 ms
-     * on a quiet board, and 4 frames, the longest 0.9 to 1.5 s, straight after its first draw. */
-    expect(within(spent, { longFrames: 0, longest: 0 })).toStrictEqual(spent);
-  });
-
-  test("a drag over a cell's edge on a board of 300 cards", async () => {
-    const screen = await render(<BigBoard />);
-    const [card, first, second, third] = dragParts(screen);
-    const data = new DataTransfer();
-    dragEvent(card, "dragstart", { data });
-    // As for a key, the first crossing after the board's first draw pays for what that draw left for later.
-    dragEvent(first, "dragover", { data });
-    await cross({ data, entered: second, left: first });
-    await quiet();
-    const spent = await cost(async () => {
-      await cross({ data, entered: third, left: second });
-    });
-    /* Measured likewise: no long frame, and 1 to 5 ms of script, since the crossing draws the two cells it leaves and
-     * enters and no card. Before, 1 long frame of 73 to 129 ms, 81 ms of it the crossing's own script. */
-    expect(within(spent, { longFrames: 0, longest: 0 })).toStrictEqual(spent);
-  });
-
-  test("a change of mode, over the table at its row cap", async () => {
-    const screen = await render(<CappedTable />);
-    await expect.element(screen.getByRole("table")).toBeVisible();
-    await frames(2);
-    const spent = await cost(async () => {
-      applyPreferences(document.documentElement, { ...light, mode: "dark" }, false);
-      await frames(3);
-    });
-    /* Measured: 1 or 2 long frames, the longest 146 to 171 ms alone and 66 to 213 ms beside the rest of the suite,
-     * restyling the page of 50 rows. Before step 6.7.3, 4 frames, the longest 3.1 to 4.1 s, restyling all 2,000. */
-    expect(within(spent, { longFrames: 3, longest: 450 })).toStrictEqual(spent);
-  });
-});
+  },
+);
