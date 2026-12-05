@@ -58,6 +58,9 @@ describe("the settlement form", () => {
       .element(notifications.getByText("Recorded the settlement of US91282CRF04"))
       .toBeVisible();
     await expect.element(screen.getByRole("heading", { name: "Bond US91282CRF04" })).toBeVisible();
+    // The heading shows before the bond is read, so the test waits for the bond's terms: ending sooner left its
+    // request in flight, to be answered after this test's handlers were gone and to fail the next test.
+    await expect.element(screen.getByText(bond.convention)).toBeVisible();
     expect(api.requests.filter(({ method }) => method === "POST")).toStrictEqual([
       { body: request, method: "POST", path: "/settlements", query: {} },
     ]);
