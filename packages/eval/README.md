@@ -27,6 +27,11 @@ node scripts/report.ts --tag TAG --out report.md
 Each command also runs as `vp run @basis/eval#NAME -- ARGS`. A round is safe to run again. It skips a pair that has a
 `result.json` for the same tag and commit, and it grades a trial whose agent ended but was never graded.
 
+`--repeat N` runs each task and model N times, to see how much a result varies. Each repeat is a trial of its own:
+its folder ends in `-r2`, `-r3` and so on from the second, its `trial.json` and `result.json` say `"repeat": 2`, and a
+round run again skips each repeat already graded. The report shows each repeat as a row, its model numbered, such as
+`opus #2`. A result graded before rounds repeated is the first repeat.
+
 A trial graded before grade counted [obsolete React idioms](#obsolete-react-idioms) shows a dash for them in the
 report. To count them without running verify or the hidden checks again:
 
@@ -44,15 +49,15 @@ memory gate. `CARGO_BUILD_JOBS` (1 by default) and `CARGO_TARGET_DIR` reach para
 
 ## Commands
 
-| Command          | Arguments                                                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `base`           | `[--force]`                                                                                                             |
-| `trial`          | `--task ID --model haiku\|sonnet\|opus [--tag TAG] [--turns 150] [--minutes 30] [--memory 8G] [--commit C]`             |
-| `grade`          | `TRIAL_DIR`                                                                                                             |
-| `regrade-idioms` | `--tag TAG [TRIAL_DIR]`, or `TRIAL_DIR` alone                                                                           |
-| `round`          | `[--models LIST] [--tasks all\|LIST] [--tag TAG] [--concurrency 1] [--turns N] [--minutes N] [--memory M] [--commit C]` |
-| `report`         | `[--tag TAG] [--commit C] [--out FILE]`                                                                                 |
-| `prove`          | `[--task ID]... [--verify] [--commit C]`                                                                                |
+| Command          | Arguments                                                                                                                            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `base`           | `[--force]`                                                                                                                          |
+| `trial`          | `--task ID --model haiku\|sonnet\|opus [--tag TAG] [--turns 150] [--minutes 30] [--memory 8G] [--commit C] [--repeat N]`             |
+| `grade`          | `TRIAL_DIR`                                                                                                                          |
+| `regrade-idioms` | `--tag TAG [TRIAL_DIR]`, or `TRIAL_DIR` alone                                                                                        |
+| `round`          | `[--models LIST] [--tasks all\|LIST] [--tag TAG] [--concurrency 1] [--turns N] [--minutes N] [--memory M] [--commit C] [--repeat 1]` |
+| `report`         | `[--tag TAG] [--commit C] [--out FILE]`                                                                                              |
+| `prove`          | `[--task ID]... [--verify] [--commit C]`                                                                                             |
 
 ## The agent
 
@@ -74,8 +79,12 @@ Each folder of `tasks/` is one task:
 | `api/TAG/`   | Each a version of the API, committed and tagged in a `desk-api` repo beside the app        |
 | `check/`     | The hidden check, copied into `src/__eval__/` only to grade, with `tasks/check-helpers.ts` |
 | `reference/` | A solution that `prove` lays over the base app. It is never copied into a trial            |
+| `defects/`   | For a task that plants defects, each defect's files, one folder a defect                   |
 
 A check tests what a user sees, through roles and visible text, so it passes whatever way an agent builds the page.
+For a task with `defects/`, the check also lays each defect's files back over the app, alone, runs the app's own tests,
+and passes only when one of them fails, so the agent left a test that catches the defect; the app's files are put back
+after each. [tasks/README.md](tasks/README.md) lists the tasks, what each tests and what its check asserts.
 
 ## Obsolete React idioms
 

@@ -5,7 +5,8 @@
  * A table of each task by model: whether verify and the hidden check passed, the turns, the verify runs, the tokens,
  * the cost, the minutes and the obsolete React idioms the agent wrote; each idiom's count by model (report-idioms.ts);
  * what each agent did besides (skills, docs, the library's files, suppressions, framework files, limits); the rules
- * and ERROR lines that cost the most failing runs, by model; and each model's totals. Without --tag it reports the trials that have none. Where a pair was tried more than once, the latest counts. */
+ * and ERROR lines that cost the most failing runs, by model; and each model's totals. Without --tag it reports the trials that have none. Where a pair was tried more than once, the latest counts; a
+ * round's repeats of a pair are rows of their own, each model numbered by its repeat. */
 
 import { writeFileSync } from "node:fs";
 
@@ -48,6 +49,13 @@ function verifyCell(result: Result): string {
   return result.verify.ok ? "pass" : `FAIL (${result.verify.failing_stages.join(", ")})`;
 }
 
+/** A result's model, numbered by its repeat when the results hold a repeat. */
+function modelCell(result: Result, all: readonly Result[]): string {
+  return all.some((each) => each.repeat > 1)
+    ? `${result.model} #${String(result.repeat)}`
+    : result.model;
+}
+
 function checkCell(result: Result): string {
   return result.check.ok ? "pass" : `FAIL (${String(result.check.failed.length)})`;
 }
@@ -70,7 +78,7 @@ function outcomes(all: readonly Result[]): string {
       const { tokens: used } = result.transcript;
       return [
         result.task,
-        result.model,
+        modelCell(result, all),
         verifyCell(result),
         checkCell(result),
         String(result.transcript.turns),
@@ -101,7 +109,7 @@ function behaviour(all: readonly Result[]): string {
       const { commands, library_files_opened: opened } = result.transcript;
       return [
         result.task,
-        result.model,
+        modelCell(result, all),
         skillsCell(result),
         String(commands["vp run docs"] ?? 0),
         `${String(commands["vp check"] ?? 0)} / ${String(commands["vp test"] ?? 0)}`,

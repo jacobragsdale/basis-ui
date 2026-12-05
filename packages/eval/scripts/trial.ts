@@ -1,11 +1,12 @@
 /* Runs one trial: a headless agent given one task in a fresh copy of the base app.
  *
  *   node scripts/trial.ts --task ID --model haiku|sonnet|opus [--tag TAG] [--turns 150] [--minutes 30]
- *     [--memory 8G] [--commit COMMIT]
+ *     [--memory 8G] [--commit COMMIT] [--repeat N]
  *
- * It copies the commit's base app to $BASIS_UI_EVALS/trials/STAMP-TASK-MODEL[-TAG]/app, lays the task's setup/ over it,
- * makes it a git repo with one commit, and runs `claude -p` there with task.md as the prompt, in a systemd scope of its
- * own with a memory ceiling, saving its stream as transcript.jsonl beside the app and what the trial was as trial.json.
+ * It copies the commit's base app to $BASIS_UI_EVALS/trials/STAMP-TASK-MODEL[-TAG][-rN]/app, N being which of a round's
+ * repeats of the pair it is, named from the second, lays the task's setup/ over it, makes it a git repo with one
+ * commit, and runs `claude -p` there with task.md as the prompt, in a systemd scope of its own with a memory ceiling,
+ * saving its stream as transcript.jsonl beside the app and what the trial was, its repeat with it, as trial.json.
  * Past the wall-clock limit the scope, and every process in it, is stopped. `grade` reads what it leaves. */
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -38,6 +39,7 @@ interface TrialOptions {
   readonly turns: number;
   readonly minutes: number;
   readonly memory: string;
+  readonly repeat: number;
 }
 
 /** What `trial.json` holds: what was asked, of whom, and how the agent's process ended. */
@@ -46,6 +48,7 @@ interface TrialRecord {
   readonly model: string;
   readonly model_id: string;
   readonly tag: string | null;
+  readonly repeat: number;
   readonly commit: string;
   readonly app: string;
   readonly prompt: string;
@@ -118,6 +121,7 @@ function optionsOf(args: readonly string[]): TrialOptions {
     memory: option(args, "memory") ?? defaults.memory,
     minutes: numberOption(args, "minutes", defaults.minutes),
     model,
+    repeat: numberOption(args, "repeat", 1),
     tag: option(args, "tag"),
     task,
     turns: numberOption(args, "turns", defaults.turns),
@@ -144,12 +148,13 @@ function writeRecord(file: string, record: TrialRecord): TrialRecord {
   return record;
 }
 
-/** The trial's folder, named for when it started, its task, its model and its tag. */
+/** The trial's folder, named for when it started, its task, its model, its tag and, from the second, its repeat. */
 function trialFolder(
   options: TrialOptions,
   started: Date,
 ): { readonly folder: string; readonly name: string } {
-  const name = [stamp(started), options.task, options.model, options.tag]
+  const repeat = options.repeat > 1 ? `r${String(options.repeat)}` : undefined;
+  const name = [stamp(started), options.task, options.model, options.tag, repeat]
     .filter((part) => part !== undefined)
     .join("-");
   const folder = path.join(evalsRoot(), "trials", name);
@@ -170,6 +175,7 @@ function firstRecord(options: TrialOptions, app: string, started: Date): TrialRe
     model: options.model,
     model_id: modelId,
     prompt,
+    repeat: options.repeat,
     started: started.toISOString(),
     tag: options.tag ?? null,
     task: options.task,
