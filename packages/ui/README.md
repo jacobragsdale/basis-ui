@@ -953,6 +953,21 @@ suppressions`, and the push hook all of them. An app ctzd writes, which holds no
 nothing for the `sync` stage to check; its configuration is still checked. `vp run check-full`, verify's former
 name, says so and runs it.
 
+### Verify's log
+
+Each run appends to `basis-verify-log.jsonl` in the clone's git folder, as `git rev-parse --git-dir` names it, so it is
+never committed: one line for the run, then one for each failure, with the run's time, the time it finished.
+
+```text
+{"kind":"run","time":"2026-12-04T14:30:00.000Z","ok":false,"stages":[{"name":"lint","ok":false,"ms":1400}]}
+{"kind":"failure","time":"2026-12-04T14:30:00.000Z","stage":"lint","rule":"eslint(no-debugger)","file":"src/a.ts","line":2,"message":"`debugger` statement is not allowed"}
+```
+
+`message` is the failure's reason, without its fix. An app outside a git clone keeps no log, and a log that cannot be
+written is left unwritten: writing it never fails or slows a run. `vp run verify --log` summarises it, a row for each
+stage and rule with the number of runs it failed in, under the runs logged and how many passed; `--log --json` prints
+the summary as one line, `{"failures":[{"rule","runs","stage"}],"passed","runs"}`.
+
 ## Upgrading: `vp run upgrade`
 
 `vp run upgrade` moves `@basis/ui`, and `@basis/parallax` where the app has it, to the latest release, the one the
@@ -1021,7 +1036,9 @@ installing, and whenever a task fails in a way its own `ERROR` line does not exp
 `vp run review` prints, as Markdown to paste into a pull request, the commit `vp run verify` passed on, the versions of
 `@basis/ui` and `@basis/parallax`, the API's operations the change adds, removes or changes, the generated client's
 diff, and the count of comments that turn a check off, against the branch the pull request merges into: `origin/main`,
-or `vp run review BRANCH`. A reviewer judges those and the pages' screenshots rather than every line.
+or `vp run review BRANCH`. A reviewer judges those and the pages' screenshots rather than every line. Where verify's
+log holds runs, it adds how many failed on the way: those after the last run that passed before the commit's time, up
+to the run that passed on it.
 
 ## Using the components
 

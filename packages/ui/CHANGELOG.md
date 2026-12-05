@@ -34,6 +34,11 @@ anything of an app.
 - Once every route's test has run, each `GET` fixture no page asked for as it opened is a `WARNING` line in the
   tests' output, which fails nothing.
 
+- `vp run verify` logs each run, and each failure, to `basis-verify-log.jsonl` in the clone's git folder, and
+  `vp run verify --log` sums the log up: each stage and rule with the number of runs it failed in, and the runs and
+  those that passed, or with `--json` one line of JSON. `vp run review` adds how many runs failed on the way to the
+  commit it summarises.
+
 - A phone's layout, for an app people open on their phones. `AppShell` takes `phoneTabs`, three to five
   `{ to, label, icon, holds? }`, and below 768 pixels they take the sidebar's place as a tab bar across the foot of the
   screen, a back bar takes the header's on every other page, and the document scrolls rather than the shell's column,

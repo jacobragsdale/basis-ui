@@ -27,7 +27,8 @@ vp run doctor           # this machine's setup, and the fix for each problem
 `ERROR` line for each failure, with its file and line where the tool gives them, and its fix. `vp run verify --stage
 lint --stage types` runs those stages alone, and `--json` prints the report as one line of JSON, the line that starts
 with `{`: `{ok, stages: [{name, ok, ms, errors: [{file, line, rule, message, fix}]}]}`, `file`, `line` and `rule`
-`null` where none is known.
+`null` where none is known. Each run is logged in the clone's git folder, and `vp run verify --log` sums up which
+stages and rules failed in how many runs.
 
 The commit hook runs `vp staged`, then the stages that take seconds: sync, config, lint, types and suppressions. The
 push hook runs `vp run verify`, every stage, the tests in the browser, the build and the budget among them. Never
@@ -90,7 +91,8 @@ nothing.
 ### Review
 
 `vp run review` prints a pull request's summary, to paste into it: the commit `vp run verify` passed on, the
-versions, the API's operations the change adds, removes or changes, and the client's diff. `vp run review BRANCH`
+versions, the API's operations the change adds, removes or changes, the client's diff, and how many verify runs failed
+on the way. `vp run review BRANCH`
 compares with the branch the pull request merges into, `origin/main` unless named.
 
 <!-- basis-ui:end -->

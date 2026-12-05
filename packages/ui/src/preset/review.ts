@@ -6,7 +6,8 @@
  *                            unless named
  *
  * `vp run verify`, when it runs every stage and each passes, records, in the git folder the clone's worktrees share,
- * each commit it passed on with nothing uncommitted. Screenshot diffs wait for the visual baselines (roadmap step 1.6). */
+ * each commit it passed on with nothing uncommitted, and counts the runs its log holds that failed on the way to it
+ * (verify-log.ts). Screenshot diffs wait for the visual baselines (roadmap step 1.6). */
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -19,6 +20,7 @@ import { TaskError } from "./task-error.ts";
 import { suppressionsInText, turningOff } from "./suppressions.ts";
 import type { Found } from "./suppressions.ts";
 import { installedUi } from "./sync.ts";
+import { failingRunsSince } from "./verify-log.ts";
 
 /** Where the records go, in the git folder, and how many characters of a commit's id a summary shows. */
 const recordFolder = path.join("basis-ui", "checked");
@@ -180,12 +182,26 @@ function clientSection(root: string, commits: readonly [string, string]): string
   return ["### The API client", "", ...lines].join("\n");
 }
 
+/** The line that counts the runs of `vp run verify` that failed on the way to `record`'s pass, from its log, or none
+ * when there is no log. */
+async function failedRunsLines(root: string, record: CheckRecord): Promise<readonly string[]> {
+  const committed = git(root, ["log", "-1", "--format=%cI", record.commit]);
+  const failed =
+    committed === undefined
+      ? undefined
+      : await failingRunsSince(root, { before: committed, until: record.checked_at });
+  const runs = failed === 1 ? "1 run" : `${String(failed)} runs`;
+  return failed === undefined
+    ? []
+    : [`- Failed on the way: ${runs} of \`vp run verify\` after the last pass before this commit.`];
+}
+
 /** The summary's opening lines: what was checked, against what, and anything left out. */
-function headSection(
+async function headSection(
   root: string,
   record: CheckRecord,
   [base, mergeBase]: readonly [string, string],
-): string {
+): Promise<string> {
   const subject = git(root, ["log", "-1", "--format=%s", record.commit]) ?? "";
   const stat = git(root, ["diff", "--shortstat", mergeBase, record.commit]) ?? "";
   const dirty =
@@ -197,6 +213,7 @@ function headSection(
     "",
     `- Checked: \`vp run verify\` passed on this commit at ${record.checked_at}, with @basis/ui ${record.basis_ui}.`,
     `- Compared with ${base} at ${mergeBase.slice(0, shortId)}: ${stat === "" ? "no changes" : stat.trim()}.`,
+    ...(await failedRunsLines(root, record)),
     ...dirty,
   ].join("\n");
 }
@@ -270,7 +287,7 @@ async function review(root: string, args: readonly string[]): Promise<string> {
   const mergeBase = git(root, ["merge-base", base, head]) ?? base;
   const commits = [mergeBase, head] as const;
   return [
-    headSection(root, record, [base, mergeBase]),
+    await headSection(root, record, [base, mergeBase]),
     versionsSection(root, base, commits),
     clientSection(root, commits),
     await suppressionsSection(root, base, commits),

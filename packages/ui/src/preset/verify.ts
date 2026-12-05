@@ -3,11 +3,14 @@
  *   vp run verify                 runs every stage to its end, whatever fails, then prints one summary
  *   vp run verify --stage NAME    runs the stages named, each --stage one, in their order
  *   vp run verify --json          prints the report as one line of JSON, VerifyReport (verify-report.ts)
+ *   vp run verify --log           prints a summary of the runs the app's git folder has logged (verify-log.ts), and
+ *                                 runs no stage; with --json, as one line of JSON
  *
  * The stages are sync, client, fixtures, config, lint, types, tests, build, budget and suppressions. Each failure is
  * one ERROR line that ends with its fix, and in the JSON its file, line, rule, message and fix. When every stage runs
- * and passes on a commit with nothing uncommitted, it records the commit for `vp run review`. The preset passes the
- * app's budget as `--budget ROUTE=JS,CSS`, as it does to `vp run budget`. */
+ * and passes on a commit with nothing uncommitted, it records the commit for `vp run review`. Every run appends what it
+ * found to its log, in the app's git folder. The preset passes the app's budget as `--budget ROUTE=JS,CSS`, as it does
+ * to `vp run budget`. */
 
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -19,6 +22,7 @@ import { TaskError } from "./task-error.ts";
 import { suppressionsIn } from "./suppressions.ts";
 import { driftProblems, planSync, syncedApp } from "./sync.ts";
 import { buildFindings } from "./verify-build.ts";
+import { appendVerifyLog, verifyLogText } from "./verify-log.ts";
 import { findingOfLine, reportOf, reportText, stageNames } from "./verify-report.ts";
 import type { Finding, StageName, StageRun } from "./verify-report.ts";
 import { testFindings } from "./verify-tests.ts";
@@ -32,6 +36,8 @@ const clientScript = fileURLToPath(
 interface Options {
   readonly budget: readonly string[];
   readonly json: boolean;
+  /** Whether to print the log's summary rather than run the stages. */
+  readonly log: boolean;
   readonly stages: readonly StageName[];
   /** Whether every stage runs, as only a whole run is recorded for `vp run review`. */
   readonly whole: boolean;
@@ -126,7 +132,10 @@ const stages: Readonly<Record<StageName, Stage>> = {
   types: ({ root }) => typeFindings(root),
 };
 
-const usage = `run vp run verify, with --stage NAME for each stage to run alone, of ${stageNames.join(", ")}, and --json for the report as JSON`;
+const usage = `run vp run verify, with --stage NAME for each stage to run alone, of ${stageNames.join(", ")}, and --json for the report as JSON, or vp run verify --log for a summary of the runs logged`;
+
+/** The flags that take no value. */
+const switches = new Set(["--json", "--log"]);
 
 function isStage(name: string): name is StageName {
   return (stageNames as readonly string[]).includes(name);
@@ -145,7 +154,7 @@ function flagAt(args: readonly string[], index: number): Flag & { readonly width
   if (equals !== -1) {
     return { flag: arg.slice(0, equals), value: arg.slice(equals + 1), width: 1 };
   }
-  const value = arg === "--json" ? undefined : args[index + 1];
+  const value = switches.has(arg) ? undefined : args[index + 1];
   return value === undefined ? { flag: arg, width: 1 } : { flag: arg, value, width: 2 };
 }
 
@@ -162,7 +171,7 @@ function flagsOf(args: readonly string[]): readonly Flag[] {
 /** Fails on a flag verify does not take, or a stage it does not have. */
 function checkFlags(flags: readonly Flag[]): void {
   const wrong = flags.find(({ flag, value }) =>
-    flag === "--json"
+    switches.has(flag)
       ? value !== undefined
       : !["--stage", "--budget"].includes(flag) || value === undefined,
   );
@@ -173,6 +182,11 @@ function checkFlags(flags: readonly Flag[]): void {
   const unknown = flags.find(({ flag, value = "" }) => flag === "--stage" && !isStage(value));
   if (unknown !== undefined) {
     throw new TaskError(`ERROR ${unknown.value ?? ""} is no stage of vp run verify: ${usage}.`);
+  }
+  if (flags.some(({ flag }) => flag === "--log") && flags.some(({ flag }) => flag === "--stage")) {
+    throw new TaskError(
+      "ERROR vp run verify --log summarises the runs logged and runs no stage, so it takes no --stage: run vp run verify --log, with --json for the summary as JSON.",
+    );
   }
 }
 
@@ -187,6 +201,7 @@ function optionsOf(args: readonly string[]): Options {
   return {
     budget: valuesOf("--budget"),
     json: flags.some(({ flag }) => flag === "--json"),
+    log: flags.some(({ flag }) => flag === "--log"),
     stages: stageNames.filter((name) => whole || named.has(name)),
     whole,
   };
@@ -227,12 +242,16 @@ interface Verdict {
   readonly failed: boolean;
 }
 
-/** `vp run verify [--stage NAME]... [--json]` in the app at `root`. */
+/** `vp run verify [--stage NAME]... [--json]`, or `vp run verify --log [--json]`, in the app at `root`. */
 async function verify(root: string, args: readonly string[]): Promise<Verdict> {
   const options = optionsOf(args);
+  if (options.log) {
+    return { failed: false, text: await verifyLogText(path.resolve(root), options.json) };
+  }
   const run: Run = { options, root: path.resolve(root) };
   const ran = await runStages(run, options.stages);
   const report = reportOf(ran);
+  await appendVerifyLog(run.root, report);
   const recorded = report.ok && options.whole ? await recordCheck(run.root) : undefined;
   const text = reportText(ran, { json: options.json, recorded });
   return { failed: !report.ok, text };
