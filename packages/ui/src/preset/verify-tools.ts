@@ -11,6 +11,7 @@ import { stripVTControlCharacters } from "node:util";
 import { z } from "zod";
 
 import { installedManifest } from "./installed.ts";
+import { jsonIn } from "./verify-json.ts";
 import { ownFix } from "./lint-fixes.ts";
 import { removeScratch } from "./scratch.ts";
 import { TaskError } from "./task-error.ts";
@@ -88,16 +89,6 @@ function writtenTo(file: string): string {
   }
 }
 
-/** The JSON in `text` from its first `{`, past any note a tool prints before it, or `undefined`. */
-function jsonIn(text: string): unknown {
-  try {
-    const parsed: unknown = JSON.parse(text.slice(text.indexOf("{")));
-    return parsed;
-  } catch {
-    return undefined;
-  }
-}
-
 const labelSchema = z.object({ span: z.object({ line: z.number() }) });
 const diagnosticSchema = z.object({
   // A diagnostic of Oxlint's own, such as an unused directive's, has no code.
@@ -141,13 +132,14 @@ function lintFinding(root: string, diagnostic: Diagnostic): Finding {
   });
 }
 
-/** What `vp fmt --list-different` says: each file it would rewrite, from the app's root, and how it exited. */
+/** What `vp fmt --list-different` says: each file it would rewrite, one a line, from the app's root, and how it exited.
+ * A path may hold a space, as `docs/trade notes.md`; what it cannot read, it says on stderr. */
 function unformattedFiles(root: string): { readonly files: readonly string[]; readonly ran: Ran } {
   const ran = vp(root, ["fmt", "--list-different"]);
   const files = ran.stdout
-    .split("\n")
-    .filter((line) => /^\S+$/u.test(line.trim()))
-    .map((file) => fromRoot(root, file.trim()));
+    .split(/\r?\n/u)
+    .filter((line) => line.trim() !== "")
+    .map((file) => fromRoot(root, file));
   return { files, ran };
 }
 
@@ -267,7 +259,6 @@ export {
   formatApp,
   fromRoot,
   inCi,
-  jsonIn,
   lintFindings,
   runNode,
   typeFindings,

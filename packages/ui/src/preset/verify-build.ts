@@ -7,17 +7,10 @@ import { z } from "zod";
 
 import { developmentKeyMark } from "#shell/sign-in.ts";
 
+import { jsonIn } from "./verify-json.ts";
 import { findingOf } from "./verify-report.ts";
 import type { Finding } from "./verify-report.ts";
-import {
-  firstLine,
-  fromRoot,
-  jsonIn,
-  runNode,
-  unread,
-  withReportFile,
-  writtenTo,
-} from "./verify-tools.ts";
+import { firstLine, fromRoot, runNode, unread, withReportFile, writtenTo } from "./verify-tools.ts";
 
 /** The build, as a module Node runs from the app's root, so `vite-plus` is the app's own; it writes the errors to the
  * file `BASIS_VERIFY_OUT` names, and exits, since a plugin may leave a worker running. */
