@@ -11,13 +11,7 @@ import type { Layout } from "#layout/layout.ts";
 
 import { ComputeFields, ShowFields } from "./measure-fields.tsx";
 import type { MeasurePart } from "./measure-fields.tsx";
-import {
-  measure as plainMeasure,
-  measureSort,
-  moveMeasure,
-  removeMeasure,
-  withMeasureSort,
-} from "./measures.ts";
+import { measureSort, moveMeasure, removeMeasure, rowCount, withMeasureSort } from "./measures.ts";
 
 interface PivotMeasureMenuProps extends MeasureMenuProps {
   /** Whether to offer sorting the groups by the measure, as its header does. */
@@ -105,7 +99,7 @@ function MeasureMenu({
   sorting,
 }: PivotMeasureMenuProps): ReactNode {
   const part: FinishingPart = {
-    current: layout.measures[index] ?? plainMeasure("count_all", null),
+    current: layout.measures[index] ?? rowCount,
     fields,
     finish: (next) => {
       onChange(next);

@@ -37,6 +37,22 @@ describe("the layout schema", () => {
     expect(layoutSchema.safeParse({ formats: { x: { decimals: 31 } } }).success).toBe(false);
   });
 
+  test("refuses a measure that reads a column and names none, in one ERROR line that ends in the fix", () => {
+    // A count counts the values a column holds; the rows are count_all's, which names no column.
+    const count = checkLayout({ group_by: ["desk"], measures: [{ aggregate: "count" }] });
+    expect(count).toStrictEqual({
+      error:
+        'ERROR The layout is not valid at measures[0]: count needs a column, the one whose values it reads: name it, as { aggregate: "count", column: "market_value" }, or count the rows with { aggregate: "count_all" }',
+      ok: false,
+    });
+    const total = checkLayout({ totals: [{ aggregate: "sum", column: null }] });
+    expect(total.ok ? "" : total.error).toMatch(
+      /^ERROR The layout is not valid at totals\[0\]: sum needs a column/u,
+    );
+    expect(checkLayout({ measures: [{ aggregate: "count_all" }] }).ok).toBe(true);
+    expect(checkLayout({ measures: [{ aggregate: "count", column: "desk" }] }).ok).toBe(true);
+  });
+
   test("fills in TA-Lib's default periods", () => {
     expect(
       parseLayout(chart([{ kind: "macd" }, { kind: "vwap" }])).chart?.indicators,
@@ -64,6 +80,10 @@ describe("the layout schema", () => {
   test("says what is wrong in English, and leaves Zod's settings for the host alone", () => {
     const checked = checkLayout({ colour: "red", version: 1.5 });
     expect(checked.ok).toBe(false);
+    // One line for every problem, each at its place.
+    expect(checked.ok ? "" : checked.error).toMatch(
+      /^ERROR The layout is not valid[^\n]* at version: /u,
+    );
     expect(checked.ok ? "" : checked.error).toContain('Unrecognized key: "colour"');
     expect(checked.ok ? "" : checked.error).toContain(
       "Invalid input: expected int, received number",

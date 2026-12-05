@@ -1,17 +1,20 @@
 /* Layout pieces the demo's pages share. */
 
-import type { ChartSelection, LayoutFilter, LayoutInput } from "@basis/parallax";
+import type {
+  ChartSelection,
+  LayoutFilter,
+  LayoutInput,
+  LayoutMeasureInput,
+} from "@basis/parallax";
 
 /** The groups sorted by the first measure, largest first. */
 const largestFirst = { by: { measure: 0 }, descending: true } as const;
 
 /** A measure and its share of the whole, which a pie's legend, slices and tooltip read; a count when `column` is null. */
 function withShare(column: string | null): LayoutInput["measures"] {
-  const aggregate = column === null ? "count_all" : "sum";
-  return [
-    { aggregate, column },
-    { aggregate, column, show_as: "percent_of_grand_total" },
-  ];
+  const measure: LayoutMeasureInput =
+    column === null ? { aggregate: "count_all" } : { aggregate: "sum", column };
+  return [measure, { ...measure, show_as: "percent_of_grand_total" }];
 }
 
 /** A filter keeping the rows whose `column` is the value picked. */

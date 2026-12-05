@@ -70,7 +70,7 @@ interface GridBaseProps<TRow extends AnyRow = AnyRow> {
   /** The tallest an `auto` grid's rows grow, in CSS pixels, before they scroll: 480 by default, and never past 8,192,
    * a canvas's height a browser draws at every ratio of a Windows desktop's scaling. */
   readonly maxHeight?: number | undefined;
-  /** Takes a double click on a pivot's value, which asks for the rows behind its group. */
+  /** Takes a double click on a pivot's value, or Enter on it, which asks for the rows behind its group. */
   readonly onDrill?: ((request: DrillRequest) => void) | undefined;
   /** What screen readers call the grid; the dataset's name by default. */
   readonly label?: string | undefined;
@@ -217,9 +217,8 @@ function useShownError(
   view: View,
   onError: GridProps["onError"],
 ): string | null {
-  const error =
-    snapshot.problem ??
-    (view.layout === null && view.error !== null ? `Invalid layout: ${view.error}` : view.error);
+  // A layout the check refuses is said in the check's own `ERROR` line, which names the field and the fix.
+  const error = snapshot.problem ?? view.error;
   useErrorReport(error, onError);
   return error;
 }

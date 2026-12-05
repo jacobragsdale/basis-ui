@@ -159,7 +159,10 @@ version 139:
 again as `Inter Tabular`. It draws at `@basis/ui`'s text sizes, so the
 canvas's numbers are the size of the DOM's: `--text-sm`, 14 px, a table's,
 for cells and headers, and `--text-xs`, 12 px, the charts' readouts', for
-axes and labels.
+axes and labels. The grid's text takes `--text-sm`'s letter spacing too,
+`--px-letter-spacing`, since a canvas draws none unless told: ten digits
+without it are 0.83 px wider than a table's in the DOM, and a column of the
+grid stops lining up with the same numbers beside it.
 
 ### Colours, fonts and sizes
 
@@ -173,6 +176,7 @@ line height parameter can be a number of pixels.
 | `--px-foreground` | `foreground` | colour | `#1d2330` | `#e3e6ec` | Text, and the base most derived colours are mixed from. |
 | `--px-font-family` | `fontFamily` | font family | `system-ui, -apple-system, 'Segoe UI', sans-serif` | same | Every component's text, on the canvas and in the DOM. |
 | `--px-font-size` | `fontSize` | length | `13px` | same | Body text in cells, headers, toolbars and menus. |
+| `--px-letter-spacing` | `letterSpacing` | letter spacing | `0em` | same | The grid's text on the canvas, in `em` of `--px-font-size` or a length, so its digits are as wide as the DOM's text of the same size. `basisTheme`'s is `--text-sm--letter-spacing`. |
 | `--px-spacing` | `spacing` | length | `4px` | same | The unit every gap, margin and padding in the toolbar, menus, panels and chart chrome is a multiple of. |
 | `--px-row-height` | `rowHeight` | length | `24px` | same | A grid row. `basisTheme`'s is `--control-md-height`. |
 | `--px-muted` | `muted` | colour | `#667085` | `#8a93a3` | Secondary text: hints, counts, axis labels, resting funnels and flagged cells. |

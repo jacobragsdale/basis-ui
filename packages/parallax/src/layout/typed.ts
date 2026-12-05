@@ -22,15 +22,25 @@ type ItemOf<TKey extends keyof LayoutInput> =
 type ValueOf<TKey extends keyof LayoutInput> =
   NonNullable<LayoutInput[TKey]> extends Readonly<Record<string, infer TValue>> ? TValue : never;
 
-/** A measure or a total whose column, weight and unit are columns of `TColumn`. */
-type MeasureOf<TColumn extends string> = Omit<
-  ItemOf<"measures">,
+/** One kind of measure as written, its column, weight and unit columns of `TColumn`: `count_all` may name a column,
+ * and every other aggregate names one. */
+type RetypedMeasure<TMeasure, TColumn extends string> = Omit<
+  TMeasure,
   "column" | "unit_column" | "weight"
 > & {
-  readonly column?: TColumn | null;
   readonly weight?: TColumn | null;
   readonly unit_column?: TColumn | null;
-};
+} & (TMeasure extends { readonly aggregate: "count_all" }
+    ? { readonly column?: TColumn | null }
+    : { readonly column: TColumn });
+
+/** A measure or a total whose column, weight and unit are columns of `TColumn`. */
+type MeasureOf<TColumn extends string> =
+  ItemOf<"measures"> extends infer TMeasure
+    ? TMeasure extends unknown
+      ? RetypedMeasure<TMeasure, TColumn>
+      : never
+    : never;
 
 /** The layout's fields that name columns. */
 type ColumnFields =

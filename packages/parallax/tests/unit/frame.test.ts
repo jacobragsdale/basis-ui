@@ -1,6 +1,7 @@
 import { Decimal, Field, Float64, Int32, Int64, Uint8, Utf8, makeData } from "apache-arrow";
 import { describe, expect, test } from "vite-plus/test";
 
+import { pathValue } from "#format.ts";
 import { decodeFrame } from "#frame/frame.ts";
 import { FrameError } from "#frame/readers.ts";
 
@@ -69,6 +70,19 @@ describe(decodeFrame, () => {
     expect(mv?.text(0)).toBe("1,234,567,890,123,456,789.01");
     expect(mv?.flag(1)).toBe("mixed");
     expect(pnl?.text(1)).toBe("0.00");
+  });
+
+  test("reads a cell's value as the engine typed it, which pathValue makes a plain number or string", () => {
+    const frame = decode(pivot, 2);
+    const [mv, pnl] = frame.columns;
+    // As the README and FrameColumn's docs read a number and a text out of a frame.
+    const cell = pnl?.value(0);
+    expect(cell).toStrictEqual({ kind: "number", value: 0.1 });
+    expect(cell?.kind === "number" ? cell.value : null).toBe(0.1);
+    expect(frame.groups[0]?.value(1)).toStrictEqual({ kind: "text", value: "Rates" });
+    expect(mv?.value(1)).toStrictEqual({ kind: "decimal", scale: 2, unscaled: -5n });
+    expect(pathValue(cell ?? { kind: "null" })).toBe(0.1);
+    expect(pathValue(mv?.value(1) ?? { kind: "null" })).toBe("-0.05");
   });
 
   test("reads the group keys and the tree", () => {

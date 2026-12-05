@@ -17,6 +17,35 @@ anything of an app.
   hidden, as a browser does. happy-dom lacks the browser's rule for `hidden`, so axe read one as shown: a page with a
   parallax chart or grid failed `aria-tooltip-name` on its tooltip, empty and hidden until the pointer rests on a
   point, in the Node DOM alone. What to do: nothing.
+
+- The grid draws its text in `--text-sm`'s letter spacing, as the DOM's text of that size has it, so its digits are
+  as wide as a table's numbers beside it, which they were not by 0.83 px over ten digits once `@basis/ui`'s text
+  sizes took letter spacing. Parallax's theme has a token for it, `--px-letter-spacing` (`letterSpacing`), in `em` of
+  `--px-font-size` or a length, which `basisTheme` sets to `--text-sm--letter-spacing`. Columns fitted to their values
+  are a pixel or so narrower.
+- A grid in a page without its stylesheet, as an app's page test that imports no CSS, no longer grows without
+  bound: its canvas sat in the box whose height it was sized to, so each resize made both taller. It now keeps no
+  height and shows one line where its rows would be, `ERROR The grid is unstyled, …: import the app's
+  src/styles.css, …`. A grid whose container gives it no height says so as before. What to do: import the app's
+  `src/styles.css` in a page test that renders a grid, as the example's `test-support.tsx` does.
+- Enter on a pivot's value opens the rows behind it, as a double click does, so the drill-down needs no pointer: a
+  grid's Enter on a data cell does what its double click does, activating the row and, in a pivot, calling
+  `onDrill`. Space still checks rows and opens groups, and Enter on a link cell still clicks it.
+- `FrameColumn.value(row)` says what it returns, in the catalogue and in the parallax README's new "Read a frame's
+  cells": a `CellValue`, an object whose `kind` says what it holds, such as `{ kind: "number", value: 250.75 }` or
+  `{ kind: "text", value: "Atlas" }`, never a bare number or string, with how to read a number and a text out of a
+  frame, and `pathValue` from `@basis/parallax/internals`, which makes a value a plain number or string. Nothing else
+  changed.
+- A measure names the column it reads, in its type and when a layout is checked. `{ aggregate: "count" }`
+  type-checked and then failed as the view opened, the engine refusing a column named `(none)`: it is now a type
+  error, as is any aggregate but `count_all` without a column, and a layout from storage or a link that has one is
+  refused by `checkLayout` before the engine sees it. `count` counts the values a column holds; `count_all` counts
+  the rows and names none. Every layout `checkLayout` refuses is now one line,
+  `ERROR The layout is not valid at measures[0]: count needs a column, …`, each problem at its place and the last
+  ending in what to write, and a grid, a pivot and a chart show that line, and `onError` hears it, where they showed
+  `Invalid layout:` and Zod's lines. `LayoutMeasureInput` is a measure as written. What to do: give each measure its
+  column, or count rows with `count_all`; a test that matched `Invalid layout:` matches
+  `ERROR The layout is not valid`.
 - The README's `EntityPicker` and `SecurityPicker` examples, and the pickers' own, pass an app's lint: they read the
   search's answer as `const found = await ...; return found.data;`, since `(await ...).data` breaks
   `unicorn(no-await-expression-member)`, and the issuer search takes `name`, since a one-letter key such as `q` breaks

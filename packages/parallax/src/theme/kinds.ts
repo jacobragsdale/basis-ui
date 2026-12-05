@@ -8,8 +8,10 @@ type ResolvedScheme = Exclude<Scheme, "auto">;
 
 /** How a token's value is registered: colours and lengths by their syntax, so they compute to concrete values. A
  * leading is a line's height, given as CSS's `line-height` takes one: a length, or a number of times the size of the
- * token its `scale` names, as a theme's line height may be either. It registers as a length. */
-type Syntax = "color" | "length" | "leading" | "family" | "weight";
+ * token its `scale` names, as a theme's line height may be either. It registers as a length. A tracking is a letter
+ * spacing, as CSS's `letter-spacing` takes one: in `em` of the text's size, or a length. It is read as written, since a
+ * length registered on a host would take its `em` from the host's size rather than the text's. */
+type Syntax = "color" | "length" | "leading" | "family" | "weight" | "tracking";
 
 /** The `@property` syntax each kind registers with, if any. */
 const registeredSyntax: Readonly<Record<Syntax, string | null>> = {
@@ -17,6 +19,7 @@ const registeredSyntax: Readonly<Record<Syntax, string | null>> = {
   family: null,
   leading: "<length>",
   length: "<length>",
+  tracking: null,
   weight: null,
 };
 

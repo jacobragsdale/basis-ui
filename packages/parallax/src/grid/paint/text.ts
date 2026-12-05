@@ -11,14 +11,23 @@ const cachedTexts = 50_000;
 const markInset = 6;
 const noMarks: Ranges = [];
 
-/** Text widths, measured in the font the context was last given here, and kept by font. */
+/** Text widths, measured in the font and letter spacing the context was last given here, and kept by both. */
 class TextWidths {
   readonly #widths = new Map<string, Map<string, number>>();
   #font = "";
+  /** The letter spacing every font is set with, as the canvas's `letterSpacing` takes it. */
+  #tracking = "0px";
 
-  /** Sets the context's font, which `measure` then measures in. */
+  /** Sets the letter spacing the fonts `use` sets then take: the theme's, so digits on the canvas are as wide as the
+   * DOM's text of the same size, which has it. Returns these widths. */
+  public track(tracking: string): this {
+    this.#tracking = tracking;
+    return this;
+  }
+
+  /** Sets the context's font, with the letter spacing `track` set, which `measure` then measures in. */
   public use(context: CanvasRenderingContext2D, font: string): void {
-    Object.assign(context, { font });
+    Object.assign(context, { font, letterSpacing: this.#tracking });
     this.#font = font;
   }
 
@@ -48,12 +57,13 @@ class TextWidths {
   }
 
   #inFont(): Map<string, number> {
-    const known = this.#widths.get(this.#font);
+    const key = `${this.#font} ${this.#tracking}`;
+    const known = this.#widths.get(key);
     if (known !== undefined) {
       return known;
     }
     const widths = new Map<string, number>();
-    this.#widths.set(this.#font, widths);
+    this.#widths.set(key, widths);
     return widths;
   }
 }

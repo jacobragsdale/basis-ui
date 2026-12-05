@@ -73,7 +73,7 @@ function problemOf({ checked, layout, view }: ChartState, given: string | null):
     return given;
   }
   if (!checked.ok) {
-    return `Invalid layout: ${checked.error}`;
+    return checked.error;
   }
   if (layout === null) {
     return "The layout has no chart section.";

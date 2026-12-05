@@ -24,6 +24,9 @@ const specs = {
   foreground: { dark: "#e3e6ec", light: "#1d2330", property: "foreground", syntax: "color" },
   fontFamily: same("font-family", "family", fontFamily),
   fontSize: same("font-size", "length", "13px"),
+  /** The letter spacing of the grid's text: in `em` of `fontSize`, as `@basis/ui`'s text sizes give theirs, or a
+   * length. The canvas draws with it, so its digits are as wide as the DOM's numbers of the same size. */
+  letterSpacing: same("letter-spacing", "tracking", "0em"),
   /** The unit every gap, margin and padding is a multiple of. */
   spacing: same("spacing", "length", "4px"),
   /** A grid row. */

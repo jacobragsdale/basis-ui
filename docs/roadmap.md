@@ -1056,55 +1056,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
     `useMemo` 12 in `@basis/ui`'s source, 8 in parallax's and 2 in the gallery's, `useCallback` 5 and 4, `memo` 3 in
     `@basis/ui`'s and `useContext` 2 in the gallery's, with no `forwardRef` or React imported whole; its two
     `<X.Provider>` tags are Base UI's, which the rule passes.
-13. **9.16 Looking things up.** In 18 agent trials, 21 calls grepped the built files or the catalogue for an icon's
-    name, 34 printed `openapi.json`'s operations with a script, 13 read the built files for a prop's description that
-    `vp run docs` cut at about 60 characters, and the searches "gain loss", "percent input yield", "route filters
-    lazy", "fixture body match", `Link` and "Writing a fixture" found nothing, as `signed` found only sign-in. `vp run
-    docs icons` lists the icons by group, from the catalogue's new `iconGroups`, `vp run docs NAME` prints one by any
-    of its names, and a name it lacks fails with the nearest; `vp run docs api` lists the app's operations, and
-    `api/ID` prints one's parameters, body and responses one level down, with the generated client's names for it,
-    through the shared walk. The view of one entry prints each prop whole; a search reads props, README sections and
-    `###` subsections, icons and operations, ranks a prop's name above a mention, quotes what it matched, and one that
-    finds nothing names the closest entries; `AmountInput`'s and `FormAmountField`'s `@use` and the README's
-    `FilterBar` section gained the words the trials used. Each task's echoed command names its script through
-    `node_modules/@basis/ui`, so `vp run doctor`'s first line is 75 characters where it was 268 in a scratch app, and
-    verify's "Not recorded" line shows only when untracked files alone stop the record. Built on 2026-12-05. Not yet:
-    Vite+'s `⊘ cache disabled` after each command, which no setting turns off.
-14. **9.17 Checks that measure and fix.** From 18 agent trials. `vp run verify` formats the app's files before it
-    checks them and names them in one line, since formatting was the stage that failed most; in CI and in the hooks,
-    which pass `--no-format`, it writes nothing. `vp run shot` starts and stops its own `vp dev`, as the skills, the
-    template's `AGENTS.md` and the README now say; `vp dev` records its process and port, and `vp run dev-stop` stops
-    exactly that process, so an agent that started one for Playwright never stops a server by name. `vp run budget`
-    weighed the shell alone: the production build's sign-in failed in the headless browser, so no route rendered and
-    every route of the template weighed 243.5 kB. It now answers the token request with a stand-in user's, answers
-    `/api` from `fixtures/`, fails a route whose page never showed, weighs every route of the router, holding one
-    with no budget to the app's largest, and names a failing route's largest scripts and what grew since it last
-    passed. True weights in JavaScript, gzipped, against the old reading: the template's `/` 245.7 (242.5),
-    `/bonds/US91282CRF04` 255.4 (242.5), `/conventions` 249.7 (242.5); the showcase's `/book` 321.8, `/import` 308.2,
-    `/curves`, `/positions`, `/pnl-explain`, `/probe`, `/relative-value` and `/` 491.7 to 498.2, `/blotter` 535.5 and
-    `/bonds/ATL000A02` 522.7, against 256.7 for each; the example's 375.9 and the consumer's 176.6, single-chunk apps
-    whose reading was right. A shot passes a page whose only console errors are the API's 4xx answers to a query or a
-    mutation, which `BasisApp` reports and the page shows, and quotes the first error that does fail it. The filters'
-    docs say the route's file imports only types from the generated client. Built on 2026-12-05.
-15. **9.18 What the trials found in the library.** 18 agent trials building pages on the template found five places
-    where an agent worked around the library, each fixed in the library with a test that fails without it. A form the
-    API refused on one field could not be sent until that very field changed, since TanStack Form keeps a 422's
-    errors in the fields' submit errors and sends nothing while one holds any: `submitTo` now clears them as the next
-    submit starts, so the answer places its own, a change to a field still clears its error and the schema's errors
-    still stop a submit. A grid's layout kept in `useState<LayoutFor<Row>>` did not type-check as `onLayoutChange`,
-    which gave back a `Layout`: `Grid`, `Pivot` and `Chart` give back a `ChangedLayout<TRow>`, a whole `Layout` that
-    names only the rows' columns. A page test of an Arrow dataset decoded its fixture's base64 by hand:
-    `fixtureBody(name)` in `@basis/ui/testing` reads a committed fixture as fixture mode does, for the generated
-    `get<Operation>MockHandler`, and the show-data skill's page test reads a desk's total from the grid's focused
-    cell. A change column drew `<Formatted signed />` in its `cell`, or wrote its sign with a regex: a DataTable
-    numeric column and `numberText` take `signed`. And a link in a table's cell gave the router's `Link`
-    `text-primary underline`: `TextLink` gives a link in text the theme's look, and `basis/theme-classes` refuses
-    colour and decoration classes on the router's `Link`, naming it. Built on 2026-12-05. Not yet: parallax's grid has
-    no signed format, since its cells are the Rust engine's text; the refused form's errors go when the next submit
-    starts, not when its answer comes, so a submit the schema stops shows none of the API's until it is sent; and the
-    show-data skill's page test was run as its parts, the fixture's handler in the example app and the focused cell's
-    total in parallax's browser tests, since no app here commits a grouped positions fixture.
-16. **9.15 Scaffolds and a first test run that pass.** Three defects an agent met before its own work. The desk
+13. **9.15 Scaffolds and a first test run that pass.** Three defects an agent met before its own work. The desk
     scaffold test failed on `main`: `checkRoutes` took a route's sample only from a `GET`'s fixture, so the form
     `vp run new form` writes at `/book-trade/$deskId` was never opened; failing a `GET`, a 2xx fixture of another
     method whose operation takes the route's parameters gives it, as the form's own does. The first `vp test` after a
@@ -1131,6 +1083,54 @@ preset and the tests, and measures how agents of three sizes of model build an a
     is given one; a test that lints the README's samples with the app's rules, which needs the fragments' own
     declarations kept out of 1,190 hits; `id-length` refuses an API's one-letter key, such as `q`, in the generated
     client's call; and a 422 fixture whose body equals the success's example is left unmatched.
+14. **9.16 Looking things up.** In 18 agent trials, 21 calls grepped the built files or the catalogue for an icon's
+    name, 34 printed `openapi.json`'s operations with a script, 13 read the built files for a prop's description that
+    `vp run docs` cut at about 60 characters, and the searches "gain loss", "percent input yield", "route filters
+    lazy", "fixture body match", `Link` and "Writing a fixture" found nothing, as `signed` found only sign-in. `vp run
+    docs icons` lists the icons by group, from the catalogue's new `iconGroups`, `vp run docs NAME` prints one by any
+    of its names, and a name it lacks fails with the nearest; `vp run docs api` lists the app's operations, and
+    `api/ID` prints one's parameters, body and responses one level down, with the generated client's names for it,
+    through the shared walk. The view of one entry prints each prop whole; a search reads props, README sections and
+    `###` subsections, icons and operations, ranks a prop's name above a mention, quotes what it matched, and one that
+    finds nothing names the closest entries; `AmountInput`'s and `FormAmountField`'s `@use` and the README's
+    `FilterBar` section gained the words the trials used. Each task's echoed command names its script through
+    `node_modules/@basis/ui`, so `vp run doctor`'s first line is 75 characters where it was 268 in a scratch app, and
+    verify's "Not recorded" line shows only when untracked files alone stop the record. Built on 2026-12-05. Not yet:
+    Vite+'s `⊘ cache disabled` after each command, which no setting turns off.
+15. **9.17 Checks that measure and fix.** From 18 agent trials. `vp run verify` formats the app's files before it
+    checks them and names them in one line, since formatting was the stage that failed most; in CI and in the hooks,
+    which pass `--no-format`, it writes nothing. `vp run shot` starts and stops its own `vp dev`, as the skills, the
+    template's `AGENTS.md` and the README now say; `vp dev` records its process and port, and `vp run dev-stop` stops
+    exactly that process, so an agent that started one for Playwright never stops a server by name. `vp run budget`
+    weighed the shell alone: the production build's sign-in failed in the headless browser, so no route rendered and
+    every route of the template weighed 243.5 kB. It now answers the token request with a stand-in user's, answers
+    `/api` from `fixtures/`, fails a route whose page never showed, weighs every route of the router, holding one
+    with no budget to the app's largest, and names a failing route's largest scripts and what grew since it last
+    passed. True weights in JavaScript, gzipped, against the old reading: the template's `/` 245.7 (242.5),
+    `/bonds/US91282CRF04` 255.4 (242.5), `/conventions` 249.7 (242.5); the showcase's `/book` 321.8, `/import` 308.2,
+    `/curves`, `/positions`, `/pnl-explain`, `/probe`, `/relative-value` and `/` 491.7 to 498.2, `/blotter` 535.5 and
+    `/bonds/ATL000A02` 522.7, against 256.7 for each; the example's 375.9 and the consumer's 176.6, single-chunk apps
+    whose reading was right. A shot passes a page whose only console errors are the API's 4xx answers to a query or a
+    mutation, which `BasisApp` reports and the page shows, and quotes the first error that does fail it. The filters'
+    docs say the route's file imports only types from the generated client. Built on 2026-12-05.
+16. **9.18 What the trials found in the library.** 18 agent trials building pages on the template found five places
+    where an agent worked around the library, each fixed in the library with a test that fails without it. A form the
+    API refused on one field could not be sent until that very field changed, since TanStack Form keeps a 422's
+    errors in the fields' submit errors and sends nothing while one holds any: `submitTo` now clears them as the next
+    submit starts, so the answer places its own, a change to a field still clears its error and the schema's errors
+    still stop a submit. A grid's layout kept in `useState<LayoutFor<Row>>` did not type-check as `onLayoutChange`,
+    which gave back a `Layout`: `Grid`, `Pivot` and `Chart` give back a `ChangedLayout<TRow>`, a whole `Layout` that
+    names only the rows' columns. A page test of an Arrow dataset decoded its fixture's base64 by hand:
+    `fixtureBody(name)` in `@basis/ui/testing` reads a committed fixture as fixture mode does, for the generated
+    `get<Operation>MockHandler`, and the show-data skill's page test reads a desk's total from the grid's focused
+    cell. A change column drew `<Formatted signed />` in its `cell`, or wrote its sign with a regex: a DataTable
+    numeric column and `numberText` take `signed`. And a link in a table's cell gave the router's `Link`
+    `text-primary underline`: `TextLink` gives a link in text the theme's look, and `basis/theme-classes` refuses
+    colour and decoration classes on the router's `Link`, naming it. Built on 2026-12-05. Not yet: parallax's grid has
+    no signed format, since its cells are the Rust engine's text; the refused form's errors go when the next submit
+    starts, not when its answer comes, so a submit the schema stops shows none of the API's until it is sent; and the
+    show-data skill's page test was run as its parts, the fixture's handler in the example app and the focused cell's
+    total in parallax's browser tests, since no app here commits a grouped positions fixture.
 17. **9.19 Leftovers the trials and the reviews found.** Five small ones, each checked first. `TextLink` had no
     gallery section, so the gallery's screenshots and axe check never saw it: the navigation and layout page shows it
     after Pagination, in a sentence, focused, in a description list's value and through the stand-in for the router's
@@ -1149,3 +1149,24 @@ preset and the tests, and measures how agents of three sizes of model build an a
     the pointer rests on a point, as shown; the check adds that rule while axe runs where the DOM lacks it. Built on
     2026-12-05. Not yet: in a Node DOM the showcase's bond route still fails, since its fixtures' bodies are files,
     which only Chromium reads.
+18. **9.20 Parallax leftovers the trials found.** Five things the agent trials met in `@basis/parallax`, each with a
+    test that fails without its fix. A measure of `{ aggregate: "count" }` with no column type-checked and then failed
+    as the view opened, the engine refusing a column named `(none)`: a measure's type names its column unless it is
+    `count_all`, which counts the rows, `checkLayout` refuses one from storage or a link before the engine sees it, and
+    every layout it refuses is one line, `ERROR The layout is not valid at measures[0]: count needs a column, …`, each
+    problem at its place and the last ending in what to write, which a grid, a pivot and a chart show where they showed
+    `Invalid layout:` and Zod's lines. `FrameColumn.value(row)` gives a `CellValue`, `{ kind, value }` and its kin,
+    which an agent read as a bare number: its docs and the README's new "Read a frame's cells" say so, with how to read
+    a number and a text, and `pathValue` for a plain one in a test. Enter on a pivot's focused value opens the rows
+    behind it, as a double click does; Space stays the grid's check and toggle. A grid in a page without its
+    stylesheet, as a page test that imports none, grew on every resize, its canvas in the box whose height it was sized
+    to: the grid now reads that the stylesheet has not placed its scroll, keeps no height and shows
+    `ERROR The grid is unstyled, …`, ending in the import. And the grid's digits were 0.83 px wider than the DOM's over
+    ten: `@basis/ui`'s `text-sm` has a letter spacing of -0.006em, which the canvas did not draw, so the theme has a
+    `--px-letter-spacing` token that `basisTheme` sets to `--text-sm--letter-spacing`, and the grid draws and fits
+    columns in it. Built on 2026-12-05. Not yet: the engine's refusal of an aggregate of the wrong type, such as
+    `sum does not apply to column fund of type Utf8`, is not an `ERROR` line ending in its fix, a change to
+    `ConfigError::AggregateType`'s message in `crates/parallax-engine/src/error.rs` and a rebuild of the wasm; the
+    type does not require a weighted mean's weight or a percentile's fraction, since the pivot's measure menu passes
+    through a weighted mean with no weight; and charts still draw their labels without the letter spacing,
+    as no DOM column sits beside them.

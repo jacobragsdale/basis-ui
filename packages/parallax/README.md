@@ -30,6 +30,9 @@ on at its own version.
    @import "@basis/parallax/styles.css";
    ```
 
+   A page test imports it too, by the app's `src/styles.css`: without it the
+   grid cannot lay its canvas out, and shows an `ERROR` line saying so.
+
 2. Start the engine in a provider around the part of the app that shows
    parallax. The provider starts the package's own worker, which an app's
    bundler finds beside the package's code and bundles with the engine, so an
@@ -90,6 +93,14 @@ on at its own version.
    <Grid dataset={positions} layout={{ sort: [{ column: "market_value_usd" }] }} />;
    ```
 
+   A measure names the column it reads: `{ aggregate: "count", column: "ticker" }`
+   counts the values a column holds, and `{ aggregate: "count_all" }` counts the
+   rows and names none. Any other measure without a column is a type error,
+   and one in a layout from storage or a link is refused before the engine
+   sees it, in one line where the rows would be, which `onError` hears too:
+   `ERROR The layout is not valid at measures[0]: count needs a column, …`,
+   ending in what to write. Every layout `checkLayout` refuses is said so.
+
 4. Or give the dataset to a component that opens its own view and draws its
    frames: [a grid](#show-a-grid), [a pivot](#pivot-a-table) or
    [a chart](#draw-a-chart).
@@ -139,8 +150,8 @@ rows, not the whole range.
 | `onLayoutChange` | Takes each layout the user makes                                                                                                            |
 | `onError` | Takes the reason the grid shows in place of its rows, or for a change the engine refused, each time it changes, and null once it clears: a saved layout that names a column the API dropped, which the app may reset |
 | `toolbar`        | `true` (the default) shows the toolbar, `false` hides it, and an object turns parts off: `search`, `chips`, `columns`, `totals`, `export`, `group`, `expand` and `maximize` |
-| `height`         | `fill`, the default, takes the container's height; `auto` sizes the grid to its rows up to `maxHeight` pixels (480 by default)               |
-| `onDrill`        | Takes a double click on a pivot's value: the group's path, the column's pivot values and a label, for the rows behind it                     |
+| `height`         | `fill`, the default, takes the container's height; `auto` sizes the grid to its rows up to `maxHeight` pixels (480 by default). A container that gives a `fill` grid no height, or a page without the stylesheet, as a page test that imports none, shows an `ERROR` line in place of the rows that says what to give it |
+| `onDrill`        | Takes a double click on a pivot's value, or Enter on it: the group's path, the column's pivot values and a label, for the rows behind it      |
 | `label`          | What screen readers call the grid; the dataset's name by default                                                                            |
 | `asOf`           | The date the data is for, as `YYYY-MM-DD`: the status bar shows `as of 2026-11-06`, with no age. Without it, the bar shows when the source was read and how long ago, when `useDataset`'s `sourceAsOfMicros` or the stream's `parallax.load` gives the time, and no "as of" otherwise, never the time the browser loaded the table. A string that is not a calendar date shows an `ERROR` line there, with the fix, in place of the date |
 | `measureMenu`    | The menu a pivot's measure header opens, which the pivot gives the grid; without it, a measure's header has none                            |
@@ -175,7 +186,8 @@ and "Exclude" in a cell's menu send the cell's exact value, never its text. The 
 move the focused cell, Ctrl to the edge and Shift extending the selection;
 with nothing selected, the first key selects the first cell. Ctrl+A selects
 everything, Enter or Space opens or closes a group, Enter on a link cell clicks
-it and on another cell activates its row, Space checks the focused row and
+it and on another cell does what a double click does, activating its row and,
+on a pivot's value, opening the rows behind it, Space checks the focused row and
 Ctrl+Space every row, as the header's checkbox does, Shift+F10 or the Menu key
 opens the focused cell's menu, Ctrl+F searches the grid, and Ctrl+C copies the
 selection as tab-separated text with every digit, which pastes into Excel as
@@ -300,7 +312,9 @@ move about it, and whose active descendant is the focused cell, read as its
 column's title and its text. A live region says the selection's size, and the
 totals row is said as text. The canvas draws in the theme's tokens, which
 `basisTheme` takes from `@basis/ui`'s, in either mode, its rows, header and
-padding the size of `@basis/ui`'s controls in the page's density, and reads them
+padding the size of `@basis/ui`'s controls in the page's density, its text in
+a table's size and letter spacing, so its numbers are as wide as the DOM's
+beside it, and reads them
 again when the theme, the mode, the density or the fonts change. Its toolbar, menus and status bar are
 `@basis/ui`'s components, in `@basis/ui`'s theme.
 
@@ -352,7 +366,8 @@ filter editor, a list of the column's values with their counts, `(blank)` among
 them, or a condition; a field put in Filters shows `(All)` until a value is
 picked. The options set how many levels open and top-N.
 
-Double-clicking a value opens the rows behind it in a grid below the pivot,
+Double-clicking a value, or Enter on the focused one, opens the rows behind it
+in a grid below the pivot,
 filtered to its group and pivot values, which its toolbar searches and
 exports; it closes when the pivot's groups or filters change. `drillLayout`
 gives that view for an app that shows the rows elsewhere. Maximize, in the
@@ -611,6 +626,41 @@ A changed layout updates the open view in place, and a changed viewport or chart
 window asks for that window; neither reopens it. Bytes given to `useDataset`
 are copied before they move to the worker, so the app's copy, such as a query
 cache's, stays readable; a function's bytes or response move without a copy.
+
+### Read a frame's cells
+
+A view's `frame`, or each frame `onFrame` takes, is a window of its rows:
+`rowCount` of them from view row `firstRow`, its data `columns`, each a
+`FrameColumn`, and in a grouped view the `tree` of its groups. A column reads
+row `row` of the window, from 0, three ways: `text(row)` as the grid shows it,
+`copy(row)` with every digit, as a copy writes it, and `value(row)` as the
+engine typed it, a `CellValue`. A `CellValue` is an object whose `kind` says
+what it holds, never a bare number or string: a float is
+`{ kind: "number", value: 250.75 }`, text `{ kind: "text", value: "Atlas" }`,
+an Int64 `{ kind: "integer", value: 250n }`, a decimal
+`{ kind: "decimal", unscaled: 25075n, scale: 2 }`, and an empty cell
+`{ kind: "null" }`. Read `kind` before the value:
+
+```tsx
+function FundTotal(): ReactNode {
+  const view = useView(positions, {
+    group_by: ["fund"],
+    measures: [{ aggregate: "sum", column: "market_value" }],
+  });
+  const sums = view.frame?.columns[0];
+  const cell = sums?.value(0); // { kind: "number", value: 250.75 }
+  const sum = cell?.kind === "number" ? cell.value : null; // 250.75
+  const fund = view.frame?.groups[0]?.value(0); // { kind: "text", value: "Atlas" }
+  const name = fund?.kind === "text" ? fund.value : ""; // "Atlas"
+  // "Atlas: 250.75", as the grid shows it, and its sum as a number, for a check.
+  return <p data-sum={sum ?? undefined}>{`${name}: ${sums?.text(0) ?? ""}`}</p>;
+}
+```
+
+A test checks what the grid shows with `text(row)`, or a plain value with
+`pathValue(column.value(row))` from `@basis/parallax/internals`, which makes
+any `CellValue` a number, string, boolean or null, a decimal and an integer
+past 2^53 their exact digits as a string.
 
 ### A large table, as it arrives
 

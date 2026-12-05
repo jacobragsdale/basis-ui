@@ -9,90 +9,21 @@ import { z } from "zod";
 
 import { chartSchema } from "./chart.ts";
 import { cellFields } from "./cells.ts";
+import { formatSchema, measureSchema } from "./measure.ts";
+import type { LayoutMeasureInput } from "./measure.ts";
 import { count, filterOps, name, scalar } from "./scalars.ts";
 import type { FilterOp } from "./scalars.ts";
 
 /** The layout version this package writes. Older documents are read and brought up to date. */
 const layoutVersion = 2;
 
-// The engine's bounds, as the Rust types state them.
-const maxDecimals = 30;
+// The engine's bound, as the Rust types state it.
 const maxWidth = 4_294_967_295;
-
-const formatSchema = z.strictObject({
-  /** Digits after the decimal point, at most 30. Unset, the column's type decides: a decimal's scale, none for an
-   * integer, one when abbreviating, and two otherwise. */
-  decimals: z.int().min(0).max(maxDecimals).nullable().default(null),
-  /** Whether thousands are grouped with commas; they are unless it is false. */
-  thousands: z.boolean().nullable().default(null),
-  /** Multiplies a fraction by 100 and writes `%`: 0.0525 is `5.25%`. */
-  percent: z.boolean().default(false),
-  /** Divides by a thousand, a million or a billion and writes `K`, `M` or `B`, or as `suffixes` says. */
-  abbreviate: z.enum(["thousands", "millions", "billions"]).nullable().default(null),
-  // Roadmap step 2.8's styles. The Rust leaves them out of a format that does not set them, so they have no default.
-  /** How an abbreviation is written: `amount`'s `K`, `M` and `B`, or `par`'s `M`, `MM` and `BN`, as bond markets do. */
-  suffixes: z.enum(["amount", "par"]).optional(),
-  /** Writes a rate, a fraction, in basis points: 0.0025 is `25 bp`. */
-  bps: z.boolean().optional(),
-  /** Writes a price in 32nds, such as `99-16+`, to its finest step: a 32nd, or a half, quarter or eighth of one. */
-  thirty_seconds: z.enum(["thirty_seconds", "halves", "quarters", "eighths"]).optional(),
-  /** How a negative number is written: with a minus sign, by default, or in parentheses. */
-  negative: z.enum(["minus", "parentheses"]).default("minus"),
-  /** The IANA zone instants are shown in; New York unless set. */
-  zone: z.string().nullable().default(null),
-  /** The sub-second digits instants show; whole seconds unless set. */
-  precision: z.enum(["seconds", "milliseconds", "microseconds"]).default("seconds"),
-});
-
-/** The aggregates a measure can use. */
-const aggregates = [
-  "count",
-  "count_all",
-  "sum",
-  "mean",
-  "weighted_mean",
-  "min",
-  "max",
-  "first",
-  "last",
-  "distinct_count",
-  "variance",
-  "std_dev",
-  "median",
-  "percentile",
-] as const;
-
-/** How a measure can be shown. */
-const showAs = [
-  "value",
-  "percent_of_grand_total",
-  "percent_of_column_total",
-  "percent_of_row_total",
-  "percent_of_parent",
-  "running_total",
-] as const;
 
 /** The filter operators that match text, which only text columns take. */
 const textFilterOps: readonly FilterOp[] = ["contains", "not_contains", "starts_with", "ends_with"];
 
 const comparisons = ["gt", "ge", "lt", "le", "eq", "ne"] as const;
-
-const measureSchema = z.strictObject({
-  /** The column aggregated; none for `count_all`, which counts the rows. */
-  column: name.nullable().default(null),
-  /** The aggregate, such as `sum`, `mean`, `weighted_mean` or `percentile`. */
-  aggregate: z.enum(aggregates),
-  /** The percentile, from 0 to 1, for `percentile`: 0.5 is the median. */
-  percentile: z.number().min(0).max(1).nullable().default(null),
-  /** The weight column, for `weighted_mean`, such as market value for a yield. */
-  weight: name.nullable().default(null),
-  /** A column naming each row's unit, such as its currency: a group whose rows mix units says so, not a value. */
-  unit_column: name.nullable().default(null),
-  /** How the value is shown: itself, by default, a share of a total or of its parent group, or a running total. */
-  show_as: z.enum(showAs).default("value"),
-  /** The display format, in place of the one taken from the column's. */
-  format: formatSchema.nullable().default(null),
-});
 
 const filterSchema = z.strictObject({
   /** The column tested. */
@@ -213,10 +144,14 @@ const layoutSchema = z.strictObject({
 
 /** A complete layout, with every default filled in. */
 type Layout = z.output<typeof layoutSchema>;
-/** A layout as written by hand: every field may be left out. */
-type LayoutInput = z.input<typeof layoutSchema>;
-/** One measure of a layout. */
-type LayoutMeasure = z.output<typeof measureSchema>;
+/** A layout as written by hand: every field may be left out, and a measure names its column unless it counts rows. */
+type LayoutInput = Omit<z.input<typeof layoutSchema>, "measures" | "totals"> & {
+  /** The measures of a grouped view, each an aggregate of the column it names, such as the sum of
+   * `market_value_usd`, or `count_all`, which counts the rows and names none. */
+  measures?: LayoutMeasureInput[] | undefined;
+  /** The totals row of a flat or detail view: at most one measure of each column, such as its sum. */
+  totals?: LayoutMeasureInput[] | undefined;
+};
 /** One filter of a layout. */
 type LayoutFilter = z.output<typeof filterSchema>;
 /** A display format. */
@@ -236,12 +171,35 @@ type LayoutCheck =
   | { readonly ok: true; readonly layout: Layout }
   | { readonly ok: false; readonly error: string };
 
-/** Checks a layout from any source, filling in defaults, and describes any problem. */
+/** Where in a layout an issue is, as code writes it: `measures[0].column`. */
+function placeOf(path: readonly PropertyKey[]): string {
+  let place = "";
+  for (const key of path) {
+    if (typeof key === "number") {
+      place = `${place}[${String(key)}]`;
+    } else {
+      place = place === "" ? String(key) : `${place}.${String(key)}`;
+    }
+  }
+  return place;
+}
+
+/** What is wrong with a layout, as one `ERROR` line: each issue at its place, the last ending in what to write. */
+function problemLine(error: z.ZodError): string {
+  const issues = error.issues.map((issue) => {
+    const place = placeOf(issue.path);
+    return `${place === "" ? "" : ` at ${place}`}: ${issue.message}`;
+  });
+  return `ERROR The layout is not valid${issues.join(";")}`.replaceAll(/\s*\n\s*/gu, " ");
+}
+
+/** Checks a layout from any source, filling in defaults, and describes any problem as one `ERROR` line, such as
+ * `ERROR The layout is not valid at measures[0]: count needs a column, …` for a count that names no column. */
 function checkLayout(value: unknown): LayoutCheck {
   const result = layoutSchema.safeParse(value);
   return result.success
     ? { layout: result.data, ok: true }
-    : { error: z.prettifyError(result.error), ok: false };
+    : { error: problemLine(result.error), ok: false };
 }
 
 /** The prefix of measure keys in `column_widths`, which no column name is expected to start with. */
@@ -263,15 +221,20 @@ const treeWidthKey = "__tree";
 
 export { filterOps } from "./scalars.ts";
 export type { FilterOp } from "./scalars.ts";
+export { aggregates, measureOf, showAs } from "./measure.ts";
+export type {
+  ColumnAggregate,
+  LayoutMeasure,
+  LayoutMeasureInput,
+  MeasureDraft,
+} from "./measure.ts";
 export {
-  aggregates,
   checkLayout,
   layoutSchema,
   layoutVersion,
   measureOfWidthKey,
   measureWidthKey,
   parseLayout,
-  showAs,
   textFilterOps,
   treeWidthKey,
 };
@@ -281,7 +244,6 @@ export type {
   LayoutFilter,
   LayoutFormat,
   LayoutInput,
-  LayoutMeasure,
   LayoutOrder,
   LayoutScalar,
 };

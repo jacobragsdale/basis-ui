@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 
 import type { SourceField } from "#grid/fields.ts";
 import { aggregates, showAs } from "#layout/layout.ts";
-import type { Layout, LayoutFormat, LayoutMeasure } from "#layout/layout.ts";
+import type { Layout, LayoutFormat, LayoutMeasure, MeasureDraft } from "#layout/layout.ts";
 
 import { choices, fieldChoices, isNumeric, numericAggregates } from "./labels.ts";
 import type { Choice } from "./labels.ts";
@@ -62,7 +62,7 @@ function columnsFor(
 }
 
 /** The measure's fields after its aggregate changes: a column that aggregate takes, and its percentile or weight. */
-function withAggregate(part: MeasurePart, value: string): Partial<LayoutMeasure> | null {
+function withAggregate(part: MeasurePart, value: string): Partial<MeasureDraft> | null {
   const aggregate = aggregates.find((entry) => entry === value);
   if (aggregate === undefined) {
     return null;
@@ -83,7 +83,7 @@ function withAggregate(part: MeasurePart, value: string): Partial<LayoutMeasure>
 /** The column, weight or percentile the measure's aggregate takes. */
 function AggregateInputs(part: MeasurePart): ReactNode {
   const { layout, index, current, fields, onChange } = part;
-  const patch = (next: Partial<LayoutMeasure>): void => {
+  const patch = (next: Partial<MeasureDraft>): void => {
     onChange(updateMeasure(layout, index, next));
   };
   return (

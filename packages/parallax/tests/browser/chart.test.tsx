@@ -289,7 +289,9 @@ describe("Chart over a dataset", () => {
       </ParallaxProvider>,
     );
     await expect.element(screen.getByRole("alert")).toBeVisible();
-    expect(screen.getByRole("alert").element().textContent).toMatch(/^Invalid layout: /u);
+    expect(screen.getByRole("alert").element().textContent).toMatch(
+      /^ERROR The layout is not valid at expand_depth: /u,
+    );
     expect(plotOf(screen.container).getAttribute("aria-label")).toBe("Chart");
   });
 });

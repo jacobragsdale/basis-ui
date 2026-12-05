@@ -4,7 +4,8 @@
  *
  * Text takes `--font-num`, the theme's face with tabular figures on, since a canvas cannot ask for them, so a column
  * of numbers lines up. It draws at the sizes of the DOM's text: `text-sm`, a table's, for cells and headers, and
- * `text-xs`, the chart's readouts', for axes and labels, whose lines are `text-xs`'s line height apart.
+ * `text-xs`, the chart's readouts', for axes and labels, whose lines are `text-xs`'s line height apart. The grid's
+ * text takes `text-sm`'s letter spacing too, so its digits are as wide as a table's in the DOM.
  *
  * A grid's sizes are the theme's control lengths, which follow the page's density: a row is as tall as a control of
  * the medium size, the size whose text is `text-sm` as a cell's is, so a control fits in a row, its text sits as far
@@ -48,6 +49,7 @@ const basisTheme: ParallaxTheme = defineTheme({
     fontFamily: "var(--font-num)",
     fontSize: "var(--text-sm)",
     fontSizeSmall: "var(--text-xs)",
+    letterSpacing: "var(--text-sm--letter-spacing)",
     foreground: "var(--card-foreground)",
     headerHeight: "var(--control-lg-height)",
     highlight: "var(--highlight)",

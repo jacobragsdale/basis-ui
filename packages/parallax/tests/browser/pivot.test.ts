@@ -230,6 +230,17 @@ describe("Pivot's table", () => {
     await expect.element(rows).not.toBeInTheDocument();
   });
 
+  test("Enter on a value opens the rows behind it, as a double click does", async () => {
+    const { screen, grid } = await renderPivot();
+    // A click focuses the total's value, in the first row, and Down moves to Atlas's, below it.
+    await userEvent.click(canvasOf(grid), { position: { x: 300, y: 51 } });
+    await userEvent.keyboard("{ArrowDown}{Enter}");
+    const rows = screen.getByRole("region", { name: "Rows behind Atlas" });
+    await expect
+      .element(rows.getByRole("grid", { name: "Rows behind Atlas" }))
+      .toHaveAttribute("aria-rowcount", "3");
+  });
+
   test("an edited pivot comes back the same through a link", async () => {
     const { screen, last } = await renderPivot();
     await screen.getByRole("button", { name: "Add sector to" }).click();

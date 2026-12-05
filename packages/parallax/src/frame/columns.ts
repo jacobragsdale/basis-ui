@@ -15,11 +15,19 @@ interface FrameColumn {
   readonly name: string;
   /** The header text, naming the display zone of instants. */
   readonly title: string;
-  /** Reads row `row` of the window. */
+  /**
+   * Reads row `row` of the window, from 0, as the engine typed it: a `CellValue`, an object whose `kind` says what it
+   * holds, never a bare number or string. A float is `{ kind: "number", value: 250.75 }`, text
+   * `{ kind: "text", value: "Atlas" }`, an Int64 `{ kind: "integer", value: 250n }`, a decimal
+   * `{ kind: "decimal", unscaled: 25075n, scale: 2 }`, and an empty cell `{ kind: "null" }`. Read `kind` first:
+   * `const cell = column.value(0); const sum = cell.kind === "number" ? cell.value : null;`. To check what the grid
+   * shows, read `text(row)`; for a plain number or string, `pathValue(column.value(row))` from
+   * `@basis/parallax/internals`, which writes a decimal, and an integer past 2^53, as its exact digits in a string.
+   */
   readonly value: (row: number) => CellValue;
   /** Reads row `row`'s flag, for measure columns that carry one. */
   readonly flag: (row: number) => CellFlag;
-  /** Reads row `row`'s display text. */
+  /** Reads row `row`'s display text, as the grid shows it: `"250.75"`, `"Atlas"`. */
   readonly text: (row: number) => string;
   /** Reads row `row`'s text for copying: every digit of numbers and timestamps. */
   readonly copy: (row: number) => string;
