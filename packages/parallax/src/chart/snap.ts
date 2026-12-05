@@ -166,10 +166,14 @@ function seriesAt(
 ): SeriesChoice | null {
   const { content } = frame;
   const { x } = model;
-  if (content.kind !== "series" || x === null || content.series.length < 2) {
+  // The panes' series are drawn under the plot, on scales of their own: a measurement in the plot measures its own.
+  const paned = new Set(model.panes.flatMap((pane) => pane.columns ?? []));
+  const plotted =
+    content.kind === "series" ? content.series.filter((line) => !paned.has(line.column)) : [];
+  if (x === null || plotted.length < 2) {
     return null;
   }
-  const shown = content.series.filter((line) => !hidden.includes(line.label));
+  const shown = plotted.filter((line) => !hidden.includes(line.label));
   return nearestSeries(model, shown, { at: x.invert(point.x), point });
 }
 

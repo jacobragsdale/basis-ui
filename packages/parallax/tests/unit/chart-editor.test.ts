@@ -259,7 +259,7 @@ describe("measuring", () => {
     expect([asked, saved]).toStrictEqual([[[2, 6]], []]);
   });
 
-  test("words the card, and places the band where its days are after a zoom, the card inside the plot", async () => {
+  test("words the card, and places the band where its days are after a zoom, clipped to the plot, the card inside it", async () => {
     const { edit } = await measuredEditor();
     const zoomed: ChartModel = chartModel({
       categories: null,
@@ -273,7 +273,10 @@ describe("measuring", () => {
     });
     const { measuring, state } = edit;
     const view = measuring === null ? null : measureView(measuring, zoomed);
-    expect(view?.band.x).toBeCloseTo(zoomed.x?.map(2) ?? Number.NaN);
+    expect(view?.band.x).toBe(zoomed.plot.x);
+    expect((view?.band.x ?? 0) + (view?.band.width ?? 0)).toBeCloseTo(
+      zoomed.x?.map(6) ?? Number.NaN,
+    );
     expect((view?.card.x ?? 0) + 220).toBeLessThanOrEqual(zoomed.plot.x + zoomed.plot.width);
     expect(
       state.measure === null ? [] : measureLines(state.measure).map((line) => line.value),
