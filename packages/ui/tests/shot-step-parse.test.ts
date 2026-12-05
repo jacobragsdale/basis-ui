@@ -1,9 +1,14 @@
-/* How `vp run shot` reads each `--step`, before any page opens: the step each text is, and the line each text it
- * cannot read fails with. shot-steps.test.ts takes the steps on a page. */
+/* How `vp run shot` reads each `--step`, before any page opens: the step each text is, the line each text it
+ * cannot read fails with, and an upload's file, in the app or outside it. shot-steps.test.ts takes the steps on a
+ * page. */
 
-import { describe, expect, test } from "vite-plus/test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
-import { stepOf } from "#preset/shot-step-parse.ts";
+import { afterAll, describe, expect, test } from "vite-plus/test";
+
+import { checkStepFiles, stepOf } from "#preset/shot-step-parse.ts";
 
 describe(stepOf, () => {
   test("reads each action, a name or a CSS selector as its target, and the text to type", () => {
@@ -69,6 +74,18 @@ describe(stepOf, () => {
     ]);
   });
 
+  test("splits a target at the = after a bracket that closes none, as the ) of a name", () => {
+    expect([stepOf("type:Smile :)=yes"), stepOf("upload:Notes :)=tests/a.csv")]).toStrictEqual([
+      { action: "type", source: "type:Smile :)=yes", target: { name: "Smile :)" }, text: "yes" },
+      {
+        action: "upload",
+        file: "tests/a.csv",
+        source: "upload:Notes :)=tests/a.csv",
+        target: { name: "Notes :)" },
+      },
+    ]);
+  });
+
   test("refuses each step that cannot be read with its own line", () => {
     const refusals: readonly (readonly [string, string])[] = [
       [
@@ -120,4 +137,32 @@ describe(stepOf, () => {
       expect(() => stepOf(source), source).toThrow(expect.objectContaining({ message: line }));
     }
   });
+});
+
+describe(checkStepFiles, () => {
+  const root = mkdtempSync(path.join(tmpdir(), "basis-ui-shot-step-files-"));
+  mkdirSync(path.join(root, "tests"));
+  writeFileSync(path.join(root, "..trades.csv"), "cusip\n");
+  writeFileSync(path.join(root, "tests/trades.csv"), "cusip\n");
+
+  afterAll(() => {
+    rmSync(root, { force: true, recursive: true });
+  });
+
+  test("takes a file in the app whose name starts with two dots", () => {
+    expect(() => {
+      checkStepFiles(root, [stepOf("upload:..trades.csv"), stepOf("upload:tests/trades.csv")]);
+    }).not.toThrow();
+  });
+
+  test.each(["..", "../trades.csv", "tests/../../trades.csv"])(
+    "refuses %s, outside the app",
+    (file) => {
+      expect(() => {
+        checkStepFiles(root, [stepOf(`upload:${file}`)]);
+      }).toThrow(
+        `ERROR --step "upload:${file}" names ${file}, which is outside the app: copy the file into the app, such as under tests/ or fixtures/, and give its path from the app's root, as upload:tests/trades.csv.`,
+      );
+    },
+  );
 });
