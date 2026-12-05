@@ -94,13 +94,13 @@ function installedManifest(root: string, name: string): string | undefined {
 }
 
 /** The version the package.json at `file` gives, or `undefined` when it cannot be read or gives none. */
-async function versionAt(file: string): Promise<string | undefined> {
-  const parsed = versionSchema.safeParse(await readJson(file));
+function versionAt(file: string): string | undefined {
+  const parsed = versionSchema.safeParse(readJson(file));
   return parsed.success ? parsed.data.version : undefined;
 }
 
 /** The version of `name` installed for the app at `root`, or `undefined` when it is not installed. */
-async function installedVersion(root: string, name: string): Promise<string | undefined> {
+function installedVersion(root: string, name: string): string | undefined {
   const manifest = installedManifest(root, name);
   return manifest === undefined ? undefined : versionAt(manifest);
 }

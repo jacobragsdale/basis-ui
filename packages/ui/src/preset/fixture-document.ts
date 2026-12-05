@@ -5,35 +5,15 @@
  * route's success must be Arrow, since basis-ui's client asks a dataset route only for Arrow. A fixture that a pull of
  * a newer document has left behind fails here, rather than serving answers the API no longer gives. */
 
-import { z } from "zod";
-
 import { arrowStream } from "#api/fetch.ts";
 import { fixtureProblem } from "#fixtures/load.ts";
 import type { LoadedFixture } from "#fixtures/record.ts";
 
-import { camel, objectOf, resolved } from "./api-operations.ts";
+import { camel, resolved } from "./api-operations.ts";
 import { bodyMatchProblems } from "./fixture-body-match.ts";
+import { hasPaths, objectOf, operationEntries, responsesOf } from "./openapi-walk.ts";
+import type { OperationEntry, Schema } from "./openapi-walk.ts";
 import { schemaIssues } from "./schema-check.ts";
-
-/** What fixture mode reads of an operation in the document: its id, and the media types of each status. */
-const mediaTypesSchema = z.record(z.string(), z.unknown());
-const responseSchema = z.object({ content: mediaTypesSchema.optional() });
-const operationSchema = z.object({
-  operationId: z.string(),
-  requestBody: z.unknown().optional(),
-  responses: z.record(z.string(), responseSchema),
-});
-const pathItemSchema = z.record(z.string(), z.unknown());
-const documentSchema = z.object({ paths: z.record(z.string(), pathItemSchema) });
-
-/** The methods an OpenAPI path item holds operations under, as a record's request names them. */
-const methods = new Map([
-  ["delete", "DELETE"],
-  ["get", "GET"],
-  ["patch", "PATCH"],
-  ["post", "POST"],
-  ["put", "PUT"],
-]);
 
 /** An operation, as a fixture is checked against it. */
 interface Operation {
@@ -62,68 +42,50 @@ function patternOf(template: string): RegExp {
   return new RegExp(`^${parts.join("[^/]+")}$`, "u");
 }
 
-/** Each response's schemas, by its status and media type. */
-function schemasOf(
-  responses: Readonly<
-    Record<string, { readonly content?: Readonly<Record<string, unknown>> | undefined }>
-  >,
-): Operation["schemas"] {
-  return Object.fromEntries(
-    Object.entries(responses).map(([status, { content = {} }]) => [
-      status,
-      Object.fromEntries(
-        Object.entries(content).map(([type, media]) => [type, objectOf(media)["schema"]]),
-      ),
-    ]),
-  );
-}
-
 /** The schema of the JSON body an operation's `requestBody` takes, or `undefined` when it takes none. */
-function bodySchemaOf(
-  document: Readonly<Record<string, unknown>>,
-  requestBody: unknown,
-): Readonly<Record<string, unknown>> | undefined {
+function bodySchemaOf(document: Schema, requestBody: unknown): Schema | undefined {
   const body = objectOf(resolved(document, requestBody)["content"])["application/json"];
   return body === undefined ? undefined : objectOf(objectOf(body)["schema"]);
 }
 
+/** An operation of `document`, as fixtures are checked against it. */
+function operationOf(
+  document: Schema,
+  { id, method, operation, template }: OperationEntry,
+): Operation {
+  const responses = responsesOf(operation);
+  const mediaTypes = Object.fromEntries(
+    responses.map(([status, content]) => [status, Object.keys(content)]),
+  );
+  return {
+    body: bodySchemaOf(document, operation["requestBody"]),
+    dataset: mediaTypes["200"]?.includes(arrowStream) === true,
+    document,
+    id,
+    method: method.toUpperCase(),
+    pattern: patternOf(template),
+    responses: mediaTypes,
+    schemas: Object.fromEntries(
+      responses.map(([status, content]) => [
+        status,
+        Object.fromEntries(
+          Object.entries(content).map(([type, media]) => [type, objectOf(media)["schema"]]),
+        ),
+      ]),
+    ),
+    template,
+  };
+}
+
 /** The document's operations by their ids, or `undefined` when it is not an OpenAPI document. */
 function operationsOf(document: unknown): ReadonlyMap<string, Operation> | undefined {
-  const parsed = documentSchema.safeParse(document);
-  if (!parsed.success) {
+  if (!hasPaths(document)) {
     return undefined;
   }
-  const operations = Object.entries(parsed.data.paths).flatMap(([template, item]) =>
-    Object.entries(item).flatMap(([key, candidate]) => {
-      const method = methods.get(key);
-      const operation = operationSchema.safeParse(candidate);
-      if (method === undefined || !operation.success) {
-        return [];
-      }
-      const { operationId: id, requestBody, responses } = operation.data;
-      const mediaTypes = Object.fromEntries(
-        Object.entries(responses).map(([status, { content = {} }]) => [
-          status,
-          Object.keys(content),
-        ]),
-      );
-      const held = objectOf(document);
-      return [
-        {
-          body: bodySchemaOf(held, requestBody),
-          dataset: mediaTypes["200"]?.includes(arrowStream) === true,
-          document: held,
-          id,
-          method,
-          pattern: patternOf(template),
-          responses: mediaTypes,
-          schemas: schemasOf(responses),
-          template,
-        },
-      ];
-    }),
+  const held = objectOf(document);
+  return new Map(
+    operationEntries(held).map((entry) => [entry.id, operationOf(held, entry)] as const),
   );
-  return new Map(operations.map((operation) => [operation.id, operation]));
 }
 
 /** The media type a fixture's response is served in, or `undefined` for one with no body. */

@@ -7,7 +7,8 @@ import path from "node:path";
 import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { modelName, objectOf } from "#preset/api-operations.ts";
+import { modelName } from "#preset/api-operations.ts";
+import { objectOf } from "#preset/openapi-walk.ts";
 import { literalOf } from "#preset/scaffold-fields.ts";
 import { schemaIssues } from "#preset/schema-check.ts";
 import { exampleOf } from "#preset/schema-example.ts";

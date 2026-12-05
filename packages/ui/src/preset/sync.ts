@@ -82,8 +82,8 @@ interface SyncPlan {
 /** The installed `@basis/ui`'s folder, found by its own name, wherever its code was bundled to. */
 const packageRoot = path.dirname(createRequire(import.meta.url).resolve("@basis/ui/package.json"));
 
-async function version(): Promise<string> {
-  return (await versionAt(path.join(packageRoot, "package.json"))) ?? "unknown";
+function version(): string {
+  return versionAt(path.join(packageRoot, "package.json")) ?? "unknown";
 }
 
 /** A file this package ships, or a failure that says the installation is broken. */
@@ -175,7 +175,7 @@ async function planSync(root: string, retired = retiredPaths): Promise<SyncPlan>
   return {
     released: await releasedFiles(root),
     retired: await retiredFiles(root, retired),
-    version: await version(),
+    version: version(),
     wanted,
   };
 }
@@ -284,8 +284,8 @@ async function sync(root: string, args: readonly string[]): Promise<string> {
 }
 
 /** `@basis/ui`'s folder and version, for the other tasks. */
-async function installedUi(): Promise<{ readonly root: string; readonly version: string }> {
-  return { root: packageRoot, version: await version() };
+function installedUi(): { readonly root: string; readonly version: string } {
+  return { root: packageRoot, version: version() };
 }
 
 export { driftProblems, installedUi, planSync, sync, syncedApp, syncProblems, syncWrite };

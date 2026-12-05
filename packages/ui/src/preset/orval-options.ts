@@ -16,9 +16,9 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import type { Options } from "orval";
-import { z } from "zod";
 
 import { formatMocks } from "./client-mocks.ts";
+import { operationEntries, responsesOf } from "./openapi-walk.ts";
 
 /** Where an app keeps its pinned copy of the API's document, and where its generated client goes, from its root. */
 const documentFile = "openapi.json";
@@ -26,16 +26,6 @@ const generatedFolder = "src/api/generated";
 
 const arrowStream = "application/vnd.apache.arrow.stream";
 const problemJson = "application/problem+json";
-
-/** What `basisOrval` reads of an OpenAPI document: each operation's id and its responses' media types. */
-const mediaTypesSchema = z.record(z.string(), z.unknown());
-const responseSchema = z.object({ content: mediaTypesSchema.optional() });
-const operationSchema = z.object({
-  operationId: z.string(),
-  responses: z.record(z.string(), responseSchema),
-});
-const pathItemSchema = z.record(z.string(), z.unknown());
-const documentSchema = z.object({ paths: z.record(z.string(), pathItemSchema) });
 
 interface DatasetOverride {
   readonly contentType: { readonly include: readonly string[] };
@@ -46,16 +36,11 @@ interface DatasetOverride {
  * `Exposure[] | Blob` and send no Accept header, so each dataset operation is generated as Arrow only, with the header.
  * A dataset route is one whose 200 lists Arrow, so no route is named by hand. */
 function datasetOperations(document: unknown): Record<string, DatasetOverride> {
-  const { paths } = documentSchema.parse(document);
-  const ids = Object.values(paths)
-    .flatMap((pathItem) => Object.values(pathItem))
-    .flatMap((candidate) => {
-      const operation = operationSchema.safeParse(candidate);
-      return operation.success &&
-        operation.data.responses["200"]?.content?.[arrowStream] !== undefined
-        ? [operation.data.operationId]
-        : [];
-    });
+  const ids = operationEntries(document).flatMap(({ id, operation }) =>
+    responsesOf(operation).some(([status, content]) => status === "200" && arrowStream in content)
+      ? [id]
+      : [],
+  );
   return Object.fromEntries(
     ids.map((id) => [
       id,

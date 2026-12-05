@@ -4,7 +4,8 @@
  * text, made the type the API declares before it reaches the generated hook. */
 
 import { resolved } from "./api-operations.ts";
-import type { ApiParameter, Schema } from "./api-operations.ts";
+import type { ApiParameter } from "./api-operations.ts";
+import type { Schema } from "./openapi-walk.ts";
 
 /** A JSX attribute as the formatter and `react/jsx-curly-brace-presence` want it: `name="text"`, `name='text'` for
  * text that holds a double quote, and `name={"text"}` only for text that holds both quotes or a line break, which no

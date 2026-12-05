@@ -1,7 +1,8 @@
 /* What `vp run new` makes a page from: the operation, the names orval gives its function, hook, handler and models,
  * the route's path and the values its parameters take in the fixture, the test and the shot. */
 
-import type { ApiOperation, Schema } from "./api-operations.ts";
+import type { ApiOperation } from "./api-operations.ts";
+import type { Schema } from "./openapi-walk.ts";
 import { commentText } from "./scaffold-code.ts";
 import type { ParameterKind } from "./scaffold-code.ts";
 import type { NewFixture } from "./fixture-new.ts";

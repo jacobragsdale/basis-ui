@@ -52,7 +52,7 @@ async function readmeOf(root: string, name: string, short: string): Promise<Read
   if (manifest === undefined || text === undefined) {
     return undefined;
   }
-  const version = (await versionAt(manifest)) ?? "unknown";
+  const version = versionAt(manifest) ?? "unknown";
   return {
     changelog: await readOptional(path.join(path.dirname(manifest), "CHANGELOG.md")),
     label: `${name} ${version}, node_modules/${name}/README.md`,

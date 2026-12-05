@@ -15,13 +15,14 @@ import path from "node:path";
 import { z } from "zod";
 
 import { excludeAdvice, git, refusedClone, uncommittedList } from "./git.ts";
-import { readJson } from "./files.ts";
+import { jsonOf, readJson } from "./files.ts";
 import { dependenciesIn } from "./installed.ts";
 import { readArgs } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 import { suppressionsInText, turningOff } from "./suppressions.ts";
 import type { Found } from "./suppressions.ts";
 import { installedUi } from "./sync.ts";
+import { operationEntries } from "./openapi-walk.ts";
 import { failingRunsSince } from "./verify-log.ts";
 
 /** Where the records go, in the git folder, and how many characters of a commit's id a summary shows. */
@@ -33,10 +34,6 @@ const keyPackages = new Set(["@basis/ui", "@basis/parallax", "vite-plus", "types
 const recordSchema = z.object({ basis_ui: z.string(), checked_at: z.string(), commit: z.string() });
 type CheckRecord = z.infer<typeof recordSchema>;
 
-const operationSchema = z.object({ operationId: z.string() });
-const pathItemSchema = z.record(z.string(), z.unknown());
-const documentSchema = z.object({ paths: z.record(z.string(), pathItemSchema) });
-
 /** The file that records `commit`'s check, in the git folder the clone's worktrees share. */
 function recordFile(root: string, commit: string): string | undefined {
   const common = git(root, ["rev-parse", "--git-common-dir"]);
@@ -47,7 +44,7 @@ function recordFile(root: string, commit: string): string | undefined {
 
 /** Writes the record that `vp run verify` passed on `commit`, with the installed @basis/ui. */
 async function writeRecord(file: string, commit: string): Promise<void> {
-  const ui = await installedUi();
+  const ui = installedUi();
   const record: CheckRecord = {
     basis_ui: ui.version,
     checked_at: new Date().toISOString(),
@@ -76,9 +73,9 @@ async function recordCheck(root: string): Promise<string> {
 }
 
 /** The record of `commit`'s check, or a failure saying to run it. */
-async function recordOf(root: string, commit: string): Promise<CheckRecord> {
+function recordOf(root: string, commit: string): CheckRecord {
   const file = recordFile(root, commit);
-  const record = recordSchema.safeParse(file === undefined ? undefined : await readJson(file));
+  const record = recordSchema.safeParse(file === undefined ? undefined : readJson(file));
   if (!record.success) {
     throw new TaskError(
       `ERROR vp run verify has not passed on ${commit.slice(0, shortId)}, the commit to review: commit every change, run vp run verify, then vp run review again.`,
@@ -133,18 +130,12 @@ function versionsSection(root: string, base: string, commits: readonly [string, 
 
 /** Each operation in the app's openapi.json at `commit`, by its id, as JSON to compare. */
 function operationsAt(root: string, commit: string): ReadonlyMap<string, string> {
-  const text = fileAt(root, commit, "openapi.json");
-  const document = documentSchema.safeParse(text === undefined ? {} : JSON.parse(text));
-  const paths = document.success ? Object.entries(document.data.paths) : [];
+  const document = jsonOf(fileAt(root, commit, "openapi.json"));
   return new Map(
-    paths.flatMap(([route, item]) =>
-      Object.entries(item).flatMap(([method, candidate]) => {
-        const operation = operationSchema.safeParse(candidate);
-        return operation.success
-          ? [[operation.data.operationId, JSON.stringify({ method, operation: candidate, route })]]
-          : [];
-      }),
-    ),
+    operationEntries(document).map(({ id, method, operation, template }) => [
+      id,
+      JSON.stringify({ method, operation, route: template }),
+    ]),
   );
 }
 
@@ -283,7 +274,7 @@ async function review(root: string, args: readonly string[]): Promise<string> {
       `ERROR vp run review summarises a commit of a git clone, against one branch at most: commit the change, then ${usage}.`,
     );
   }
-  const record = await recordOf(root, head);
+  const record = recordOf(root, head);
   const base = baseOf(root, positionals[0]);
   const mergeBase = git(root, ["merge-base", base, head]) ?? base;
   const commits = [mergeBase, head] as const;

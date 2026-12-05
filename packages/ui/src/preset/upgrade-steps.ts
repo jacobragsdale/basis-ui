@@ -74,7 +74,7 @@ interface ReadRelease {
 /** The version of the package at `packageDir` and its changelog's sections after `from`. A changelog this version
  * cannot read, as one written for a newer parser, never stops the upgrade: it is named, and left to be read. */
 async function changelogOf(packageDir: string, from: string): Promise<ReadRelease> {
-  const version = (await versionAt(path.join(packageDir, "package.json"))) ?? "unknown";
+  const version = versionAt(path.join(packageDir, "package.json")) ?? "unknown";
   const text = await readOptional(path.join(packageDir, "CHANGELOG.md"));
   if (text === undefined) {
     return { sections: undefined, version };

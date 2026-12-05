@@ -12,7 +12,7 @@ import type { FixtureRecord, FixtureSource, LoadedFixture } from "#fixtures/reco
 
 import { documentProblems, operationsOf, pathParameters } from "./fixture-document.ts";
 import type { FixtureRequest, NewFixture } from "./fixture-new.ts";
-import { filesUnder } from "./files.ts";
+import { filesUnder, readJson } from "./files.ts";
 import { ignored } from "./installed.ts";
 import { documentFile } from "./orval-options.ts";
 import { TaskError } from "./task-error.ts";
@@ -60,16 +60,6 @@ function readSource(
     fixtures: loaded.fixtures,
     problems: [...unreadable, ...loaded.problems, ...missingBodyFiles(root, loaded.fixtures)],
   };
-}
-
-/** A file's JSON, or `undefined` when it holds none. */
-function readJson(file: string): unknown {
-  try {
-    const value: unknown = JSON.parse(readFileSync(file, "utf8"));
-    return value;
-  } catch {
-    return undefined;
-  }
 }
 
 /** What is wrong with the fixtures by the app's `openapi.json`, if it has one. */

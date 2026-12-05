@@ -73,21 +73,17 @@ function satisfies(version: string, range: string): boolean {
 const enginesSchema = z.object({ engines: z.object({ node: z.string() }).optional() });
 
 /** The range of Node a package installed in the app names in its `engines`, if it names one. */
-async function nodeRange(root: string, name: string): Promise<string | undefined> {
+function nodeRange(root: string, name: string): string | undefined {
   const manifest = installedManifest(root, name);
-  const parsed = enginesSchema.safeParse(
-    manifest === undefined ? undefined : await readJson(manifest),
-  );
+  const parsed = enginesSchema.safeParse(manifest === undefined ? undefined : readJson(manifest));
   return parsed.success ? parsed.data.engines?.node : undefined;
 }
 
 /** Whether the Node that runs the app's tasks is one Vite+ and @basis/ui support. Vite+ prefers a Node on the PATH to
  * its own, so an older one there, as Ubuntu's 18, runs the tasks until `vp env on`. */
-async function nodeFindings(root: string): Promise<readonly Finding[]> {
+function nodeFindings(root: string): readonly Finding[] {
   const version = process.versions.node;
-  const ranges = await Promise.all(
-    ["vite-plus", "@basis/ui"].map(async (name) => ({ name, range: await nodeRange(root, name) })),
-  );
+  const ranges = ["vite-plus", "@basis/ui"].map((name) => ({ name, range: nodeRange(root, name) }));
   const unmet = ranges.find(({ range }) => range !== undefined && !satisfies(version, range));
   return unmet === undefined
     ? [passed(`Node ${version}`)]
@@ -188,7 +184,7 @@ function certificatesFinding(): readonly Finding[] {
 
 /** The desktop's findings around the app: Node, the certificates, and the registry. */
 async function environmentFindings(root: string): Promise<readonly Finding[]> {
-  return [...(await nodeFindings(root)), ...certificatesFinding(), await registryFinding(root)];
+  return [...nodeFindings(root), ...certificatesFinding(), await registryFinding(root)];
 }
 
 export { environmentFindings, failed, passed, satisfies };

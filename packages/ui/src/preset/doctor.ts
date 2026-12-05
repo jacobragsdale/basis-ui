@@ -71,9 +71,9 @@ function hooksFinding(root: string): Finding {
 }
 
 /** Each pinned package package.json names, installed at the version it pins. */
-async function dependencyFindings(root: string): Promise<readonly Finding[]> {
+function dependencyFindings(root: string): readonly Finding[] {
   const wanted = [...appDependencies(root)].filter(([name]) => pinned.has(name));
-  const installed = await Promise.all(wanted.map(async ([name]) => installedVersion(root, name)));
+  const installed = wanted.map(([name]) => installedVersion(root, name));
   return wanted.map(([name, spec], index) => {
     const version = installed[index];
     if (version === undefined) {
@@ -129,7 +129,7 @@ async function doctor(root: string, args: readonly string[]): Promise<string> {
     ...(await environmentFindings(root)),
     ...gitFindings(root),
     hooksFinding(root),
-    ...(await dependencyFindings(root)),
+    ...dependencyFindings(root),
     await chromiumFinding(),
     apiFinding(),
   ];

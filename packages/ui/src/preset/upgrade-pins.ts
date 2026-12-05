@@ -26,9 +26,7 @@ interface Pin {
 
 /** The versions the release at `packageDir` needs of the toolchain, where it names them exactly. */
 async function wantedVersions(packageDir: string): Promise<ReadonlyMap<string, string>> {
-  const manifest = releaseManifestSchema.safeParse(
-    await readJson(path.join(packageDir, "package.json")),
-  );
+  const manifest = releaseManifestSchema.safeParse(readJson(path.join(packageDir, "package.json")));
   const workspace = await readOptional(path.join(packageDir, "sync/pnpm-workspace.yaml"));
   const typescript = /^\s+typescript:\s*"?(?<version>[^\s"]+)"?\s*$/mu.exec(workspace ?? "")
     ?.groups?.["version"];
@@ -45,7 +43,7 @@ async function wantedVersions(packageDir: string): Promise<ReadonlyMap<string, s
  * version. A range the app wrote is its own, and left. */
 async function pinsToMove(root: string, packageDir: string): Promise<readonly Pin[]> {
   const wanted = await wantedVersions(packageDir);
-  const parsed = appManifestSchema.safeParse(await readJson(path.join(root, "package.json")));
+  const parsed = appManifestSchema.safeParse(readJson(path.join(root, "package.json")));
   const { dependencies = {}, devDependencies = {} } = parsed.success ? parsed.data : {};
   return [...wanted].flatMap(([name, version]): Pin[] => {
     const dev = Object.hasOwn(devDependencies, name);

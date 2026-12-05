@@ -93,7 +93,7 @@ function dirtyTree(root: string, dryRun: boolean): boolean {
 }
 
 /** The installed version of `@basis/ui`, which an upgrade moves from. */
-async function installedFrom(root: string): Promise<string> {
+function installedFrom(root: string): string {
   const named = appDependencies(root);
   const spec = named.get("@basis/ui");
   if (spec?.startsWith("workspace:") === true) {
@@ -101,7 +101,7 @@ async function installedFrom(root: string): Promise<string> {
       `ERROR @basis/ui is linked from this workspace (${spec}), so it moves with the workspace, not from the feed: run vp run sync when it changes, and vp run upgrade in an app that installs it from the feed.`,
     );
   }
-  const from = await installedVersion(root, "@basis/ui");
+  const from = installedVersion(root, "@basis/ui");
   if (from === undefined) {
     throw new TaskError(
       "ERROR @basis/ui is not installed here, so there is no version to upgrade from: run vp install, then vp run upgrade again.",
@@ -244,7 +244,7 @@ async function continueUpgrade(root: string): Promise<string> {
       "ERROR no upgrade stopped part-way in this clone, so there is nothing to continue: run vp run upgrade to start one.",
     );
   }
-  const installed = await installedVersion(root, "@basis/ui");
+  const installed = installedVersion(root, "@basis/ui");
   if (installed !== progress.to) {
     await clearProgress(root);
     throw new TaskError(
@@ -269,7 +269,7 @@ async function startUpgrade(
   { asked, dryRun }: { readonly asked: string | undefined; readonly dryRun: boolean },
 ): Promise<string> {
   const dirty = dirtyTree(root, dryRun);
-  const from = await installedFrom(root);
+  const from = installedFrom(root);
   const to = asked ?? latestRelease(root);
   const nothing = settled(from, to, asked);
   if (nothing !== undefined) {
