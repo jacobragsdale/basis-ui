@@ -17,7 +17,7 @@ import {
   numVariants as pctVariants,
   numVariants as price32Variants,
 } from "./num-variants.ts";
-import { bpsText, moneyText, numText, pctText, price32Text, textOf } from "./num-text.ts";
+import { bpsText, moneyText, numShown, pctText, price32Text, textOf } from "./num-text.ts";
 import type { NumberFormat, NumericValue, PriceFormat, Shown } from "./num-text.ts";
 
 /** What every number component takes. */
@@ -61,7 +61,9 @@ function NumberText({
 
 type NumProps = NumberProps & NumberFormat;
 
-/** A number, by the formatter's defaults: a decimal at its own scale, an integer with none, a double with two.
+/** A number, by the formatter's defaults: a whole number with no decimals, such as a count, `58`, and any other with
+ * two, `1,234.50`, unless `decimals` says otherwise. A column whose values may be fractions sets `decimals`, or shows
+ * by its display format through Formatted, so its figures line up.
  *
  * @use For a number on a page, rounded once by the formatter. For money, use Money; for a rate, Pct or Bps; for a
  * Treasury price, Price32; for a number whose API declares its format, Formatted.
@@ -72,6 +74,7 @@ type NumProps = NumberProps & NumberFormat;
  * import { Bps, Money, Num, Pct, Price32 } from "@basis/ui";
  *
  * <Num value={1234.5} decimals={2} />; // 1,234.50
+ * <Num value={58} />; // 58: a whole number shows no decimals unless told
  * <Num value={-1250.5} signed />; // -1,250.50, in the loss colour
  * <Money value={2_500_000_000} abbreviate="B" />; // $2.5B
  * <Pct value={0.0525} />; // 5.25%: rates are fractions
@@ -93,7 +96,7 @@ function Num({
   return (
     <NumberText
       dataSlot="num"
-      shown={numText(value, { abbreviate, decimals, negative, suffixes, thousands })}
+      shown={numShown(value, { abbreviate, decimals, negative, suffixes, thousands })}
       className={cn(numVariants({ align }), className)}
       {...props}
     />

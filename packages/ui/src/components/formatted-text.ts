@@ -17,8 +17,8 @@ const precisionOf: Readonly<
   quarter: "quarters",
 };
 
-/** A number by its display format, as `Formatted` shows it, with the way it points; by `Num`'s defaults without
- * one. */
+/** A number by its display format, as `Formatted` shows it, with the way it points; by the formatter's defaults
+ * without one, two decimals for every double, a whole one too, so a column's figures line up. */
 function formattedShown(value: NumericValue, format: DisplayFormat | undefined): Shown {
   switch (format?.kind) {
     case undefined: {
@@ -47,7 +47,7 @@ function formattedShown(value: NumericValue, format: DisplayFormat | undefined):
 }
 
 /** A number's text by its display format, as `Formatted` shows it, with its sign when `signed`, as `<Formatted
- * signed />` writes it; by `Num`'s defaults without a format. */
+ * signed />` writes it; by the formatter's defaults without a format. */
 function formattedText(
   value: NumericValue,
   format: DisplayFormat | undefined,

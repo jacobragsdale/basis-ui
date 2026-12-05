@@ -21,13 +21,19 @@ Part of [the basis-ui design](../design.md). [The decisions](../decisions.md) gi
   a 422's `errors`, RFC 9457's own list of `{detail, pointer}`, with `{detail, parameter}` for a query or path
   parameter, the shape spike 0.2 found and basis-ui asked basis for (jacobragsdale/basis#7). `fieldErrors` names each
   field as TanStack Form does, so the errors go straight onto the form; the example app's settlement form does this.
+  Any other refusal is the form's own error, shown by `ErrorAlert` in the API's words, with an `action` where the
+  page can answer it: a form whose API guards a record by its version holds the version it opened on as one of its
+  values, and a 409 offers "Load the latest version", which resets the form to the record as it is now, so a refetch
+  never replaces what the user typed unseen (step 9.23, 2026-12-05).
 
 ## Numbers
 
 Every number an API sends is a double: a JSON number or an Arrow `float64` column, never a decimal string. Python never
 rounds. The UI rounds once, at display, by parallax's rule: the value to 15 significant digits, half away from zero,
 then to the decimals shown. Parallax's formatter and its TypeScript port both follow it, so a value reads the same in
-the grid, a chart, a card and a form.
+the grid, a chart, a card and a form. Without decimals set, a double shows two, and `Num` and `numberText` show a whole
+number with none, as the formatter writes an integer, so a count reads `58`; a display format and a table's column
+keep two for every value, a whole one too, so a column's figures line up (step 9.23).
 
 - **One unit.** Rates and spreads are fractions: 0.0525 is 5.25% and 525 bp. `Pct`, `Bps` and the formatter take a
   fraction and offer no unit for a value already in percent or basis points.
@@ -77,12 +83,12 @@ Parallax still reads `Decimal128` columns exactly, since it reads any Arrow, but
 library. They do display arithmetic only: anything with a market convention, such as accrued interest, day counts,
 yields, risk or returns over long series, is computed by the API, so the firm has one implementation of each.
 
-| Module                 | What it holds                                                                                                                                                                                                                                                                                                                                             |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@basis/ui/numbers`    | `sumPrecise`, the exact sum of doubles; tick rounding; Treasury prices in 32nds; percent change and shares of a total                                                                                                                                                                                                                                     |
-| `@basis/ui/dates`      | Business days on the SIFMA calendar, the default, since the firm trades US fixed income, then the NYSE's and TARGET2's for euro settlement, each its rules plus a dated list of exceptions, since markets close on unscheduled days; month, quarter and year to date; settlement dates; market status; tenors such as `3M` and `10Y`; how stale a time is |
-| `@basis/ui/securities` | CUSIP, ISIN and SEDOL checks, CUSIP to ISIN, and branded identifier types, so a ticker cannot pass where a CUSIP is due                                                                                                                                                                                                                                   |
-| `@basis/ui/utils`      | The collection helpers modern JavaScript lacks (`keyBy`, `partition`, `chunk`, `uniqBy`, a multi-key `sortBy` and others), `deepEqual` and `stableStringify`, `debounce` and `throttle`, type guards such as `assertNever`, and CSV and TSV writers that neutralize formula injection                                                                     |
+| Module                 | What it holds                                                                                                                                                                                                                                                                                                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@basis/ui/numbers`    | `sumPrecise`, the exact sum of doubles; tick rounding; Treasury prices in 32nds; percent change and shares of a total                                                                                                                                                                                                                                                               |
+| `@basis/ui/dates`      | Business days on the SIFMA calendar, the default, since the firm trades US fixed income, then the NYSE's and TARGET2's for euro settlement, each its rules plus a dated list of exceptions, since markets close on unscheduled days; month, quarter and year to date; settlement dates; market status; tenors such as `3M` and `10Y`; how stale a time is                           |
+| `@basis/ui/securities` | CUSIP, ISIN and SEDOL checks, CUSIP to ISIN, branded identifier types, so a ticker cannot pass where a CUSIP is due, and Zod schemas that refuse with the checks' reasons                                                                                                                                                                                                           |
+| `@basis/ui/utils`      | The collection helpers modern JavaScript lacks (`keyBy`, `partition`, `chunk`, `uniqBy`, a multi-key `sortBy` and others), `deepEqual` and `stableStringify`, `debounce` and `throttle`, `eachLimited`, a task per item a few or one at a time that keeps each item's result or error, type guards such as `assertNever`, and CSV and TSV writers that neutralize formula injection |
 
 A date field names its calendar, SIFMA unless it says otherwise. Dates use Temporal, which Chrome and Edge have shipped
 since version 144, the oldest the UI supports, so no date library is needed; grouping uses `Object.groupBy`, cloning `structuredClone`, and set

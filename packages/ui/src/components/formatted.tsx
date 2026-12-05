@@ -8,6 +8,7 @@ import type { DisplayFormat } from "#format/display-format.ts";
 
 import { precisionOf } from "./formatted-text.ts";
 import { Bps, Money, Num, Pct, Price32 } from "./num.tsx";
+import { doubleDecimals } from "./num-text.ts";
 import type { NumericValue } from "./num-text.ts";
 
 interface FormattedProps extends Pick<
@@ -16,7 +17,8 @@ interface FormattedProps extends Pick<
 > {
   /** The number, a double as the API sends it. */
   readonly value: NumericValue;
-  /** The display format the API declares for it; without one, the number shows by `Num`'s defaults. */
+  /** The display format the API declares for it; without one, the number shows with the formatter's two decimals, as a
+   * DataTable's numeric column does. */
   readonly format?: DisplayFormat | undefined;
 }
 
@@ -38,8 +40,9 @@ interface FormattedProps extends Pick<
  * ```
  */
 function Formatted({ value, format, ...props }: FormattedProps): ReactElement {
+  // A format's decimals, or the formatter's for a double, for every value: a whole one too, as a DataTable's column.
   if (format === undefined) {
-    return <Num value={value} {...props} />;
+    return <Num value={value} decimals={doubleDecimals} {...props} />;
   }
   switch (format.kind) {
     case "money": {
@@ -58,7 +61,7 @@ function Formatted({ value, format, ...props }: FormattedProps): ReactElement {
     }
     case "number":
     case "price": {
-      return <Num value={value} decimals={format.decimals} {...props} />;
+      return <Num value={value} decimals={format.decimals ?? doubleDecimals} {...props} />;
     }
     default: {
       throw new TypeError("A display format has a kind readDisplayFormat does not read.");

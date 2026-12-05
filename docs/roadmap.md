@@ -1170,3 +1170,25 @@ preset and the tests, and measures how agents of three sizes of model build an a
     type does not require a weighted mean's weight or a percentile's fraction, since the pivot's measure menu passes
     through a weighted mean with no weight; and charts still draw their labels without the letter spacing,
     as no DOM column sits beside them.
+19. **9.23 When the API says no.** From the second round of 72 agent trials, where five of six amend-trade agents
+    left `ErrorAlert` for an alert of their own to offer "Load the latest version" on a 409, four of them dropping the
+    API's words, and import and cancel agents wrote the same helpers by hand. `ErrorAlert` takes `action`, `{ label,
+    onClick }`, in place of "Try again", under the API's title and detail as it wrote them, its props taking
+    `onRetry` or `action`, never both. `isApiError(error, status)` tells one status apart and types it, named from the
+    new `httpStatus`, so `httpStatus.conflict` passes the lint where 409 was a number with no name. "Building a form"
+    has "A stale version", the gallery's "A form that sends its version", tested: the form holds the version it
+    opened on among its values, a 409 shows the API's words with "Load the latest version", which loads the record and
+    resets the form to it, a save resets it to the record saved, and a refetch never replaces what the user typed,
+    since TanStack Form follows `defaultValues` only while the form is untouched; `submitTo` leaves the 409 to the
+    page and takes no handler for a status. `eachLimited(items, limit, run)` moves from the security paste to
+    `@basis/ui/utils`, giving `{ ok, item, value }` or `{ ok, item, error }` for each item in order, never stopping at
+    a failure, and the FileImport example books its rows one at a time with it and lists the refusals.
+    `cusipSchema()`, `isinSchema()` and `sedolSchema()` refuse with the parse functions' reasons. `FormEntityField`
+    takes `minLength`. `Num` and `numberText` show a whole number with no decimals, while `Formatted` and a
+    DataTable's column keep their format's decimals, or two, so a column lines up. `sumPrecise([])` is `0`, not `-0`.
+    Built on 2026-12-05. Not yet: the `no-await-in-loop` ERROR line does not name `eachLimited`, a change to the lint
+    preset; `vp run docs` does not print `ApiError`'s fields; FileImport says "Imported N rows" of the rows it handed
+    to `onImport`, though the API refused some, as it has no way to hear how many the app booked; the shell's own
+    status constants (`describe-error.ts`, `query-client.ts`) are not yet `httpStatus`'s; `StatCard` and
+    `MetricStrip` show a whole number with two decimals, as before; and the security paste still fails whole when one
+    of its searches fails, as it did, rather than naming that identifier among its problems.

@@ -56,6 +56,17 @@ page is a `Page` with its title and actions. Reach for these first:
 - A form field the schema lets be empty says so as the schema does: `optional` for `.optional()`, which holds
   `undefined`, and `nullable` for `.nullable()` or `.nullish()`, which holds `null`; start its default value there.
   The field's type asks for the prop, so `tsc` names a field that lacks it.
+- A form's failure shows in `ErrorAlert` above its button, the API's words as it wrote them. A refusal the page can
+  answer gets the alert's `action`, `{ label, onClick }`, never an alert built by hand: a 409 for a record changed
+  since the form opened is `isApiError(error, httpStatus.conflict)`, and its action, "Load the latest version", loads
+  the record and resets the form to it, the version among the form's values (`vp run docs ui/building-a-form/a-stale-version`). Name
+  a status from `httpStatus`, never as a number.
+- A request per row, such as booking each row of a `FileImport` or cancelling each selected trade, goes through
+  `eachLimited(rows, 1, run)` from `@basis/ui/utils`, never an `await` in a loop or `Promise.all` of every row; tell
+  the user which succeeded and which the API refused, with `describeError(result.error)` for each refusal.
+- A CUSIP, ISIN or SEDOL in a schema is `cusipSchema()`, `isinSchema()` or `sedolSchema()` from
+  `@basis/ui/securities`, which refuse with the check's reason. A `FormEntityField` whose API refuses a short search
+  takes `minLength`.
 - A column that holds an identifier, such as a CUSIP or an id, takes `identifier: true`, so it sorts as it reads.
 
 ## Before saying it is done

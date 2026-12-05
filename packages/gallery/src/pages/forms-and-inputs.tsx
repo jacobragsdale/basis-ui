@@ -1,11 +1,13 @@
 /* The forms and inputs family, in the design's order: Button, every variant at every size and the states a page puts
  * it in, and ButtonLink, a link drawn as a Button, here; every other component, NumberField, MultiSelect, Tree,
  * TreeSelect and Toolbar among them, in its section's module under forms-and-inputs/, each in every variant, size and
- * state; a form on TanStack Form; and one with a form field for every other control. */
+ * state; a form on TanStack Form; one with a form field for every other control; and one that sends the version it
+ * opened on, and loads the latest after a 409. */
 
 import { ArrowRightIcon, Button, ButtonLink, DownloadIcon, PlusIcon, Spinner } from "@basis/ui";
 import type { ReactElement } from "react";
 
+import { AmendTradeSection } from "./forms-and-inputs/amend-trade.tsx";
 import { ButtonGroupSection } from "./forms-and-inputs/button-group.tsx";
 import { CheckboxSection, RadioGroupSection, SwitchSection } from "./forms-and-inputs/choices.tsx";
 import {
@@ -192,6 +194,7 @@ function FormsAndInputs(): ReactElement {
       <ToolbarSection />
       <OrderFormSection />
       <InstructionFormSection />
+      <AmendTradeSection />
     </div>
   );
 }

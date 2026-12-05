@@ -232,6 +232,7 @@ const sections = [
   "Toolbar",
   "A form on TanStack Form",
   "Every form field on TanStack Form",
+  "A form that sends its version",
 ];
 
 describe("the forms and inputs page", () => {

@@ -38,6 +38,15 @@ const keysUnavailable = failed({
   type: "keys-unavailable",
 });
 
+/** A refusal the page can answer: the trade changed since the form opened on version 3. */
+const staleTrade = failed({
+  detail: "Version 3 is not the trade's latest: it is at version 4, amended at 16:02.",
+  instance: "urn:uuid:019a5c3e-0000-7000-8000-000000000409",
+  status: 409,
+  title: "The trade has changed",
+  type: "stale-trade",
+});
+
 /** What a request that never reached the API fails with, as `apiFetch` throws it. */
 const unreachable = new NetworkError("Failed to fetch", {
   cause: new TypeError("Failed to fetch"),
@@ -46,4 +55,4 @@ const unreachable = new NetworkError("Failed to fetch", {
 /** What a response that breaks its schema throws: a price sent as a number where the document says a string. */
 const brokenResponse = z.object({ price: z.string() }).safeParse({ price: 99.5 }).error;
 
-export { brokenResponse, invalidOrder, keysUnavailable, notFound, unreachable };
+export { brokenResponse, invalidOrder, keysUnavailable, notFound, staleTrade, unreachable };

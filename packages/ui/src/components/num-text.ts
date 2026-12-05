@@ -141,6 +141,22 @@ function numText(value: NumericValue, format: NumberFormat = {}): Shown {
   return shown(formattedText(value, numberFormatter(format)));
 }
 
+/** The decimals the formatter writes a double with when its format sets none, as format.ts's `naturalDecimals.float`
+ * has it: what a display format's `number` and `price` kinds show without `decimals`. */
+const doubleDecimals = 2;
+
+/** A number as `Num` and `numberText` show it: as `numText`, except that a whole number shows no decimals unless
+ * `decimals` is set, as the formatter writes an integer, so a count reads `58`, not `58.00`. A display format's
+ * meaning does not change: `Formatted` and a DataTable's column show by `numText`, two decimals for every double
+ * unless the format sets them, so a column's figures line up. */
+function numShown(value: NumericValue, format: NumberFormat = {}): Shown {
+  if (typeof value === "number" && format.decimals === undefined && Number.isSafeInteger(value)) {
+    const formatter = numberFormatter(format);
+    return shown(formatter === null ? undefinedText : formatter.integer(value));
+  }
+  return numText(value, format);
+}
+
 /** Exact decimal text, such as what AmountInput read, written by the formatter at its own scale: `1500000` is
  * `1,500,000` and `0.0025` stays `0.0025`. */
 function exactText(text: string): string {
@@ -154,10 +170,10 @@ function textOf({ text, direction }: Shown, signed = false): string {
 }
 
 /** A number as text, for a string such as a toast's or an accessible name, by the same rule `Num` shows it with:
- * `numberText(150000, { decimals: 0 })` is `150,000`, and `numberText(0.25, { signed: true })` is `+0.25`, as
- * `<Num value={0.25} signed />` writes it. */
+ * `numberText(58)` is `58`, a whole number showing no decimals unless told, `numberText(1234.5)` is `1,234.50`, and
+ * `numberText(0.25, { signed: true })` is `+0.25`, as `<Num value={0.25} signed />` writes it. */
 function numberText(value: NumericValue, format: NumberTextFormat = {}): string {
-  return textOf(numText(value, format), format.signed);
+  return textOf(numShown(value, format), format.signed);
 }
 
 /** A rate as `Pct` shows it: a fraction multiplied by 100 with `%`, so 0.0525 is 5.25%. */
@@ -255,9 +271,11 @@ function price32Text(value: NumericValue, format: PriceFormat = {}): Shown {
 
 export {
   bpsText,
+  doubleDecimals,
   exactText,
   moneyText,
   numberText,
+  numShown,
   numText,
   pctText,
   price32Text,

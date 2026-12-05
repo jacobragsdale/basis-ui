@@ -1,9 +1,10 @@
 import { readFileSync } from "node:fs";
 
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, expectTypeOf, test } from "vite-plus/test";
 import { z } from "zod";
 
 import {
+  cusipSchema,
   cusipToIsin,
   isCusip,
   isIsin,
@@ -11,8 +12,10 @@ import {
   parseCusip,
   parseIsin,
   parseSedol,
+  isinSchema as isinCodeSchema,
+  sedolSchema,
 } from "#securities/index.ts";
-import type { Cusip } from "#securities/index.ts";
+import type { Cusip, Isin, Sedol } from "#securities/index.ts";
 
 // Published identifiers: Treasuries from TreasuryDirect, and the standards' worked examples, with their sources.
 const codeSchema = z.object({ code: z.string(), security: z.string() });
@@ -220,5 +223,54 @@ describe("the branded types", () => {
     // @ts-expect-error -- a string is not a Cusip until parseCusip has checked it.
     const unchecked: Cusip = "91282CRF0";
     expect([value, unchecked]).toStrictEqual(["91282CRF0", "91282CRF0"]);
+  });
+});
+
+describe("the identifier schemas", () => {
+  test.each([
+    { kind: "CUSIP", schema: cusipSchema(), text: " 91282crf0 ", value: "91282CRF0" },
+    { kind: "ISIN", schema: isinCodeSchema(), text: "us91282crf04", value: "US91282CRF04" },
+    { kind: "SEDOL", schema: sedolSchema(), text: "0263494", value: "0263494" },
+  ])("a $kind parses as its parse function reads it", ({ schema, text, value }) => {
+    expect(schema.parse(text)).toBe(value);
+  });
+
+  test.each([
+    { kind: "CUSIP", reading: parseCusip("91282CRF1"), schema: cusipSchema(), text: "91282CRF1" },
+    { kind: "CUSIP", reading: parseCusip("91282CR"), schema: cusipSchema(), text: "91282CR" },
+    {
+      kind: "ISIN",
+      reading: parseIsin("US91282CRF05"),
+      schema: isinCodeSchema(),
+      text: "US91282CRF05",
+    },
+    { kind: "SEDOL", reading: parseSedol("0263495"), schema: sedolSchema(), text: "0263495" },
+  ])("a $kind it refuses keeps its parse function's reason", ({ reading, schema, text }) => {
+    expect(reading.ok).toBe(false);
+    expect(schema.safeParse(text).error?.issues.map((issue) => issue.message)).toStrictEqual([
+      reading.ok ? "" : reading.reason,
+    ]);
+  });
+
+  test.each([
+    [cusipSchema(), "Enter a CUSIP."],
+    [isinCodeSchema(), "Enter an ISIN."],
+    [sedolSchema(), "Enter a SEDOL."],
+  ])("blank text asks for one: %s", (schema, message) => {
+    expect(schema.safeParse("  ").error?.issues[0]?.message).toBe(message);
+  });
+
+  test("a row's field gives the branded type, read from text", () => {
+    const row = z.object({ cusip: cusipSchema(), isin: isinCodeSchema(), sedol: sedolSchema() });
+    expectTypeOf<z.output<typeof row>>().toEqualTypeOf<{
+      cusip: Cusip;
+      isin: Isin;
+      sedol: Sedol;
+    }>();
+    expectTypeOf<z.input<typeof row>>().toEqualTypeOf<{
+      cusip: string;
+      isin: string;
+      sedol: string;
+    }>();
   });
 });

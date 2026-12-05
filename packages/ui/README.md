@@ -488,8 +488,12 @@ A hook returns the response as `{ data, status, headers }`, so a component reads
 response with an empty body has `data` undefined, whatever its content type. Its error is typed as what the client throws:
 an `ApiError` holding the API's problem details, of any status, not only those the operation declares, a body that is
 not problem details, such as an ingress's error page, read as one with the response's status; or another `Error`, a
-`NetworkError` or a response its schema refused. Narrow it with `isApiError` before reading `error.problem`, and read a
-422's fields with `fieldErrors`. Show it with `ErrorAlert`, which renders nothing while there is no error:
+`NetworkError` or a response its schema refused. Narrow it with `isApiError` before reading `error.problem`, or with
+`isApiError(error, httpStatus.conflict)` to tell one status apart, its `status` then typed as that status; `httpStatus`
+names the statuses basis answers with (`badRequest`, `unauthorized`, `forbidden`, `notFound`, `conflict`,
+`contentTooLarge`, `unprocessableContent`, `internalServerError`, `badGateway`, `serviceUnavailable` and
+`gatewayTimeout`), so no status is a number with no name. Read a 422's fields with `fieldErrors`. Show it with
+`ErrorAlert`, which renders nothing while there is no error:
 
 ```tsx
 import { ErrorAlert } from "@basis/ui";
@@ -516,7 +520,25 @@ the errors on its fields does:
 useCreatePosition({ mutation: { meta: { errorToast: false } } });
 ```
 
-`describeError(error)` gives the same words, `{ title, detail, fields, reference }`, for a display of an app's own.
+An `ErrorAlert` offers one way forward at most: `onRetry`'s "Try again", for a failure that may pass, or `action`, a
+`{ label, onClick }` of the page's own, for a refusal that asking again would only repeat, drawn as the same button
+under the API's title and detail as it wrote them. The type takes one or the other, never both:
+
+```tsx
+import { ErrorAlert, httpStatus, isApiError } from "@basis/ui";
+
+<ErrorAlert
+  error={amending.error}
+  action={
+    isApiError(amending.error, httpStatus.conflict)
+      ? { label: "Load the latest version", onClick: loadLatest }
+      : undefined
+  }
+/>;
+```
+
+A form's 409 is worked through in [A stale version](#a-stale-version). `describeError(error)` gives the same words,
+`{ title, detail, fields, reference }`, for a display that is not an alert, such as a row's reason in a list.
 
 A dataset route, one whose success lists Arrow, is generated to ask for Arrow, and its hook's data is a `Blob` of the
 Arrow IPC stream. A `Blob` has arrived whole, so a grid of a large table loads it through `arrowResponse` instead, with
@@ -1301,7 +1323,8 @@ the API's details, once it has been touched, with `data-invalid` on the field an
 invalid field is never told by colour alone. `submitTo` is the form's whole `onSubmitAsync`, from its schema and its
 send: it parses the value once with the schema, hands the send the parsed value, and puts a 422's errors on the fields
 of the schema's shape they name; any other failure, a 422 that names a field the form lacks among them, is the form's
-own error, which an `ErrorAlert` above the button shows. A field loses the API's error once the user changes it, and
+own error, which an `ErrorAlert` above the button shows, with an action of the page's own for a refusal it can answer,
+as [A stale version](#a-stale-version) does for a 409. A field loses the API's error once the user changes it, and
 every field loses them once the form is submitted again, so a refused form is sent again whichever field changed, or
 none, and the answer places its own errors; the schema's errors still stop a submit, and no page clears them itself:
 
@@ -1374,7 +1397,9 @@ declares:
 | `FormTimeField`        | `TimeInput`       | ISO 8601 text, `15:00`, or `15:00:30` with `seconds`, as `z.iso.time()` takes |
 
 A required range has no empty value, so `FormDateRangeField`'s Clear leaves it as it was unless the field says
-`optional` or `nullable`. Each puts the field's errors, the schema's and a 422's that `submitTo` places, under its
+`optional` or `nullable`. `FormEntityField` takes the picker's `minLength`, the fewest characters it searches for, such
+as `minLength={2}` for an API that refuses a shorter search, and says "Type at least 2 characters to search." until
+then, so `search` never checks the length itself. Each puts the field's errors, the schema's and a 422's that `submitTo` places, under its
 control. A field these do not cover is built from `Field`, `FieldLabel`, its control and `FieldError` the same way.
 
 - **A field of the right type.** Each form field takes only a field that can hold what its control writes, so a wrong
@@ -1417,6 +1442,159 @@ control. A field these do not cover is built from `Field`, `FieldLabel`, its con
 `FieldError` takes a schema's issues, the strings `fieldErrors` returns, and the lists TanStack Form types a form
 validator's field errors as. `fieldErrors` names each field as TanStack Form does, such as `legs[0].price` for the
 pointer `#/legs/0/price`, so its entries go straight to the fields; `fieldName` does the same for one path.
+
+### A stale version
+
+An API that guards a record with its version, as a trade's amendment names the version it amends, refuses a body that
+names an older one with a 409, once someone else has changed the record since the form opened. The form holds the
+version as one of its values, from the schema, without a field, so it sends the version it opened on. On a 409 its
+`ErrorAlert` shows the API's words, with "Load the latest version", which loads the record again and resets the form
+to it, so the next save sends the new version; a save that succeeds resets it to the record saved, so the next save
+sends that one. A 422 still lands on its fields. The gallery's "A form that sends its version" runs this code and
+tests it:
+
+```tsx
+import {
+  Button,
+  ErrorAlert,
+  FieldGroup,
+  FormPrice32Field,
+  FormTimeField,
+  QueryState,
+  errorsOnFields,
+  httpStatus,
+  isApiError,
+  price32Schema,
+  submitTo,
+} from "@basis/ui";
+import type { FormFieldApi } from "@basis/ui";
+import { useForm } from "@tanstack/react-form";
+import type { ReactElement } from "react";
+import type { z } from "zod";
+
+import { TradeAmendment, useAmendTrade, useTrade } from "#api/client.ts";
+import type { TradeDetail } from "#api/client.ts";
+
+// The body's schema, with the price as FormPrice32Field holds it; `version` is a value the form holds and never shows.
+const amendment = TradeAmendment.extend({ price: price32Schema() });
+
+/** The form's values for `trade`: what it amends, and the version it amends. */
+function amendmentOf(trade: TradeDetail): z.input<typeof amendment> {
+  return { price: trade.price, settlement_time: trade.settlement_time, version: trade.version };
+}
+
+/** The price, typed in 32nds. */
+function priceField(field: FormFieldApi<z.input<typeof amendment>["price"]>): ReactElement {
+  return <FormPrice32Field field={field} label="Price" />;
+}
+
+/** The settlement time, in New York. */
+function timeField(field: FormFieldApi<string>): ReactElement {
+  return <FormTimeField field={field} label="Settlement time" />;
+}
+
+/** The form's failure in the API's words, a 422 on the fields aside, and after a 409 the latest version to load. */
+function Refusal({
+  error,
+  onLoadLatest,
+}: {
+  readonly error: unknown;
+  readonly onLoadLatest: () => void;
+}): ReactElement {
+  return (
+    <ErrorAlert
+      error={errorsOnFields(error, amendment) === undefined ? error : null}
+      action={
+        isApiError(error, httpStatus.conflict)
+          ? { label: "Load the latest version", onClick: onLoadLatest }
+          : undefined
+      }
+    />
+  );
+}
+
+interface AmendTradeFormProps {
+  /** The trade as the form opens on it. */
+  readonly trade: TradeDetail;
+  /** Loads the trade again, as it is now. */
+  readonly loadLatest: () => Promise<TradeDetail | undefined>;
+}
+
+function AmendTradeForm({ trade, loadLatest }: AmendTradeFormProps): ReactElement {
+  const amending = useAmendTrade({ mutation: { meta: { errorToast: false } } });
+  const form = useForm({
+    defaultValues: amendmentOf(trade),
+    validators: {
+      onChange: amendment,
+      onSubmitAsync: submitTo(
+        amendment,
+        async (data) => {
+          const saved = await amending.mutateAsync({ data, tradeId: trade.trade_id });
+          form.reset(amendmentOf(saved.data));
+        },
+        { message: "The trade was not amended." },
+      ),
+    },
+  });
+  // On a 409, the trade as it is now, which the form opens on, so its next save sends the new version.
+  const reload = async (): Promise<void> => {
+    const latest = await loadLatest();
+    if (latest !== undefined) {
+      form.reset(amendmentOf(latest));
+    }
+    amending.reset();
+  };
+  return (
+    <form
+      noValidate
+      aria-label="Amend trade"
+      className="flex max-w-md flex-col gap-4"
+      onSubmit={(event) => {
+        event.preventDefault();
+        form.handleSubmit().catch(reportError);
+      }}
+    >
+      <FieldGroup>
+        <form.Field name="price">{priceField}</form.Field>
+        <form.Field name="settlement_time">{timeField}</form.Field>
+      </FieldGroup>
+      <Refusal
+        error={amending.error}
+        onLoadLatest={() => {
+          reload().catch(reportError);
+        }}
+      />
+      <Button type="submit" className="self-start">
+        Amend the trade
+      </Button>
+    </form>
+  );
+}
+
+function AmendTrade({ tradeId }: { readonly tradeId: number }): ReactElement {
+  const trade = useTrade(tradeId, { query: { select: (response) => response.data } });
+  const loadLatest = async (): Promise<TradeDetail | undefined> => {
+    const latest = await trade.refetch();
+    return latest.data;
+  };
+  return (
+    <QueryState query={trade}>
+      {(opened) => <AmendTradeForm trade={opened} loadLatest={loadLatest} />}
+    </QueryState>
+  );
+}
+```
+
+- **The version is the form's.** A refetch behind the form, as a window's focus starts once the data is 30 seconds
+  old, moves a form the user has not touched to the newer record, version and all, as TanStack Form follows
+  `defaultValues`, and leaves a touched one, and its version, as they were, so the user's edits are never replaced
+  unseen and never sent as an amendment of a version they did not see. Never take the version from the query at send
+  time, and never key the form by it, which would throw the user's edits away when a refetch brings a newer one.
+- **One action.** The alert's action takes the place of "Try again", since sending the same version again would be
+  refused again. `submitTo` leaves the 409 to the page: it is the form's own error, `message`, and the mutation's
+  `error` holds the problem the alert reads.
+- **Other refusals.** Any other status the page can answer goes the same way, by `isApiError(error, httpStatus.NAME)`
+  and an `action` that says what it does; a refusal it cannot answer shows without one.
 
 ## Using overlays and menus
 
@@ -1638,8 +1816,9 @@ happened 3 times.", and `toastError` returns its id. Once the toast is closed, t
 reads the same in a card as in the grid. Pass `value` as the API sends it, a number, and for `DateTime` a Temporal value
 or ISO 8601 text. `null` shows the formatter's null text, which is empty, and NaN its `—`. The formatter rounds once,
 for display: to 15 significant digits, half away from zero, then to the decimals shown, two for a double unless
-`decimals` says otherwise. For a number inside text, such as a toast's, `numberText(value, { decimals })` gives the
-same text, and `numberText(change, { signed: true })` the sign a `signed` component writes. Never
+`decimals` says otherwise. `Num` and `numberText` show a whole number with none, so a count reads `58`, not `58.00`;
+a column whose values may be fractions sets `decimals`, or shows by its display format, so its figures line up. For a
+number inside text, such as a toast's, `numberText(value, { decimals })` gives the same text, and `numberText(change, { signed: true })` the sign a `signed` component writes. Never
 round a number yourself: the lint refuses `toFixed`, `toPrecision`, `toLocaleString`, `Math.round`,
 `Intl.NumberFormat` and `Math.ceil(n * 100) / 100` in an app, and each error names the component to use, or
 `roundToTick` from `@basis/ui/numbers` for a value rounded to a step; an integer that is not shown, such as an index or
@@ -1651,7 +1830,8 @@ or a Temporal value's `toString()` in text.
 import { Bps, DateTime, Money, Num, Pct, Price32 } from "@basis/ui";
 
 <Num value={1234.5} />; // 1,234.50
-<Num value={1_234_567} decimals={0} />; // 1,234,567
+<Num value={58} />; // 58: a whole number shows no decimals unless `decimals` says
+<Num value={1_234_567.4} decimals={0} />; // 1,234,567
 <Money value={-1234.5} />; // -$1,234.50
 <Money value={2_500_000_000} abbreviate="B" />; // $2.5B
 <Pct value={0.0525} />; // 5.25%
@@ -1692,8 +1872,9 @@ import { displayFormats } from "#api/client.ts";
 
 - `vp run client-pull` writes `displayFormats` into `src/api/generated/formats.ts`, by schema and property; the app's
   `src/api/client.ts` re-exports it.
-- `Formatted` shows the number through `Num`, `Money`, `Pct`, `Bps` or `Price32`, as the kind says, and through
-  `Num`'s defaults without a format.
+- `Formatted` shows the number through `Num`, `Money`, `Pct`, `Bps` or `Price32`, as the kind says. A format's
+  `decimals` hold for every value, a whole one too, and a `number` or `price` format without them, or no format, shows
+  the formatter's two, as a DataTable's column does, so a column's figures line up.
 - A `DataTable` column with `variant: "numeric"` takes `format`, and its cells show by it.
 - For Arrow a page reads itself, `readDisplayFormat(field.metadata.get(displayFormatMetadata))` gives a column's
   format. Parallax's grid, pivot and charts read it on their own, unless a layout sets the column's format.
@@ -2181,33 +2362,57 @@ picker says how many were added and why each other found none. One paste looks u
 browser: a CSV with `parseCsv` from `@basis/ui/utils` (RFC 4180: quoted fields, doubled quotes, line breaks inside
 quotes, and a header row), a workbook (.xlsx, .xlsm, .xltx or .xltm) with `readWorkbook`. It maps the columns by their
 headers to the app's Zod schema, and previews every row with each refused cell marked and its reason in words.
-Confirming hands `onImport` only the valid rows, typed by the schema:
+Confirming hands `onImport` only the valid rows, typed by the schema. An API that takes one row a request gets them
+through `eachLimited` from `@basis/ui/utils`, one at a time, in the file's order, and the page says which the API
+refused and why, since a refusal does not stop the rows after it:
 
 ```tsx
-import { FileImport, amountSchema, parSuffixes } from "@basis/ui";
-import { isCusip } from "@basis/ui/securities";
+import { FileImport, amountSchema, describeError, parSuffixes } from "@basis/ui";
+import { cusipSchema } from "@basis/ui/securities";
+import { eachLimited } from "@basis/ui/utils";
+import type { EachResult } from "@basis/ui/utils";
+import { useState } from "react";
+import { z } from "zod";
 
 const positionRow = z.object({
-  cusip: z.string().refine(isCusip, "Not a CUSIP."),
+  cusip: cusipSchema(),
   par: amountSchema(parSuffixes),
   book: z.enum(["Rates", "Credit"]).optional(),
 });
+type PositionRow = z.output<typeof positionRow>;
+
+const createPosition = useCreatePosition({ mutation: { meta: { errorToast: false } } });
+const [refused, setRefused] = useState<readonly EachResult<PositionRow, unknown>[]>([]);
 
 <FileImport
   schema={positionRow}
   headers={{ par: ["Par", "Par amount"] }}
   onImport={async (rows) => {
-    await createPositions.mutateAsync({ data: rows });
+    const results = await eachLimited(rows, 1, async (row) =>
+      createPosition.mutateAsync({ data: row }),
+    );
+    setRefused(results.filter((result) => !result.ok));
   }}
 />;
+<ul aria-label="Rows the API refused">
+  {refused.map((result) =>
+    result.ok ? null : (
+      <li key={result.item.cusip}>
+        {result.item.cusip}: {describeError(result.error).detail}
+      </li>
+    ),
+  )}
+</ul>;
 ```
 
 - **Headers.** A column matches a key by the key itself or a header `headers` gives it, ignoring case, spaces and
   punctuation, so `Par Amount` and `par_amount` match `"Par amount"`. The header is the first row, or the first of the
   first ten that holds every column the schema needs, so a report's title rows above it are left out. A column the
   schema lacks is ignored and named in the preview; a column it needs and the file lacks refuses the file.
-- **Cells.** The schema reads text, as a CSV's cells are: `z.coerce.number()`, `amountSchema(...)`, `z.enum(...)`. An
-  empty cell is a missing value, which an optional field takes and a required one refuses as empty.
+- **Cells.** The schema reads text, as a CSV's cells are: `z.coerce.number()`, `amountSchema(...)`, `z.enum(...)`, and
+  `cusipSchema()`, `isinSchema()` or `sedolSchema()` from `@basis/ui/securities`, which refuse a cell with the check's
+  reason, such as its check digit. An empty cell is a missing value, which an optional field takes and a required one
+  refuses as empty.
 - **Workbooks.** A workbook's cells read as the text Excel shows, without its display format: a number to its 15
   significant digits (a cell showing 5.00% reads 0.05), a date or time in ISO 8601 (`2026-11-09`,
   `2026-11-09T09:30:00`, `09:30:00`), a boolean as `TRUE` or `FALSE`, and a formula as its saved result. A cell holding
@@ -2221,7 +2426,10 @@ const positionRow = z.object({
   a password are refused with how to save them as an .xlsx, since reading them would take a dependency of megabytes. A CSV's text is
   read as UTF-8, as Excel's "CSV UTF-8" saves it, or as Windows-1252, as its plain "CSV" does.
 - **Importing.** While `onImport`'s promise is pending the button waits, keeping the focus; if it rejects, its error
-  shows over the preview, which stays for another try.
+  shows over the preview, which stays for another try. So an `onImport` that books row by row keeps the API's
+  refusals for the page to show, as above, rather than rejecting, since a second try would book the booked rows again.
+  `eachLimited(rows, limit, run)` runs `run` for each row, `limit` at a time, and gives `{ ok: true, item, value }` or
+  `{ ok: false, item, error }` for each, in the rows' order, never stopping at a failure.
 - **Focus and loading.** The import keeps one element round its stages, and the focus follows them: the preview's
   summary, `positions.csv: 120 rows, 118 ready to import, 2 with problems.`, is a status line that takes the focus as
   the preview opens, and "Choose a file" takes it again on the way back. The workbook reader loads, as a chunk of its
@@ -2538,7 +2746,8 @@ import { debounce, sortBy, toCsv } from "@basis/ui/utils";
 
 - Show a number through the number components, which round it once; don't round it first.
 - `sumPrecise` adds doubles exactly, where adding them in turn would drift: a total on screen comes from it or from
-  parallax's exact sums.
+  parallax's exact sums. A sum of nothing is `0`, never the `-0` `Math.sumPrecise` gives for an empty list, so a desk
+  with no trades totals `0` and a test's `toBe(0)` holds.
 - `roundToTick` rounds a price or a rate to a tick exactly, reading each double at its shortest digits; `shares` gives
   each value's weight in a total, summing to exactly 1 at the scale asked for; `percentChange` divides by the base's
   size; `formatThirtySeconds` and `parseThirtySeconds` write and read Treasury prices in 32nds.
@@ -2547,6 +2756,11 @@ import { debounce, sortBy, toCsv } from "@basis/ui/utils";
   `keyBy`, `countBy` and `fromEntries` return `Partial` records, `zip` types the `undefined` it pads with, `throttle`
   never calls twice within its wait, and `sortBy` puts missing values last in either order. `compareIdentifiers`
   orders identifiers by code point, where `sortBy` reads digits as numbers.
+- `eachLimited(items, limit, run)` runs an async `run` for each item, at most `limit` at a time, `1` for one after
+  another, as a request per row of an import or per selected trade wants, where a loop's `await` fails the lint and
+  `Promise.all` sends every request at once. It resolves once every one has finished, with `{ ok: true, item, value }`
+  or `{ ok: false, item, error }` for each, in the items' order, so one failure loses none of the others' results and
+  the page can say "3 booked, 2 refused" and why: `partition(results, (result) => result.ok)` splits them.
 - `parseCsv` reads CSV as RFC 4180 writes it, strictly: a quoted field that never closes, or a stray double quote,
   is an error naming its line, rather than a guess that shifts every column after it.
 - `readWorkbook` reads an Excel workbook's sheets with no dependency, from the bytes of an .xlsx, .xlsm, .xltx or
@@ -2598,8 +2812,11 @@ only closes, so its 8 a.m. to 5 p.m. session is the US bond venues' convention, 
 
 `@basis/ui/securities` checks CUSIPs, ISINs and SEDOLs and their check digits. Its `Cusip`, `Isin` and `Sedol` types
 are made only by its checks: `parseCusip`, `parseIsin` and `parseSedol`, which return the identifier or the reason it
-is not one, and `isCusip`, `isIsin` and `isSedol`, type guards, so `z.string().refine(isCusip)` parses to a `Cusip`.
-A ticker cannot reach a function that takes a `Cusip`:
+is not one, and `isCusip`, `isIsin` and `isSedol`, type guards. In a schema, a form's or a FileImport's, use
+`cusipSchema()`, `isinSchema()` or `sedolSchema()`: each reads text as its parse function does, trimmed and in upper
+case, parses to the branded type, and refuses with the parse function's reason, such as `"91282CRF1" is not a CUSIP:
+its check digit should be 0; look for a mistyped character.`, where `z.string().refine(isCusip, "Not a CUSIP.")`
+says only that. A ticker cannot reach a function that takes a `Cusip`:
 
 ```ts
 import { cusipToIsin, parseCusip } from "@basis/ui/securities";

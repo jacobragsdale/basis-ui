@@ -39,20 +39,33 @@ test("the fixtures were written by the generator as it stands", () => {
   ).toBe(cases.generator);
 });
 
-describe("sumPrecise agrees with the exact sum rounded once", () => {
-  const expected = cases.sumPrecise.map(
-    ([values, total]) =>
-      `${values.map((value) => doubleText(value)).join(" + ")} = ${doubleText(expectedDouble(total))}`,
-  );
+/** A sum as `Math.sumPrecise` defines it. */
+function asDefined(total: number): number {
+  return total;
+}
 
+/** A sum as `sumPrecise` gives it: -0 as +0. */
+function positiveZero(total: number): number {
+  return Object.is(total, -0) ? 0 : total;
+}
+
+/** Each case's expected sum, through `zero`. */
+function expected(zero: (total: number) => number): readonly string[] {
+  return cases.sumPrecise.map(
+    ([values, total]) =>
+      `${values.map((value) => doubleText(value)).join(" + ")} = ${doubleText(zero(expectedDouble(total)))}`,
+  );
+}
+
+describe("sumPrecise agrees with the exact sum rounded once", () => {
   test.each([
-    ["the fallback", exactSum],
-    ["sumPrecise", sumPrecise],
-  ])("%s", (_name, sum) => {
+    ["the fallback", exactSum, asDefined],
+    ["sumPrecise", sumPrecise, positiveZero],
+  ])("%s", (_name, sum, zero) => {
     const sums = cases.sumPrecise.map(
       ([values]) =>
         `${values.map((value) => doubleText(value)).join(" + ")} = ${doubleText(sum(values))}`,
     );
-    expect(sums).toEqual(expected);
+    expect(sums).toEqual(expected(zero));
   });
 });

@@ -5,6 +5,8 @@
 
 import type { ZodType } from "zod";
 
+import { httpStatus } from "./http-status.ts";
+import type { HttpStatus } from "./http-status.ts";
 import { NetworkError } from "./network-error.ts";
 import { problemSchema, validationProblemSchema } from "./problem.ts";
 import type { Problem, ValidationProblem } from "./problem.ts";
@@ -14,12 +16,6 @@ const apiPrefix = "/api";
 
 /** The media type basis's contract returns datasets in. */
 const arrowStream = "application/vnd.apache.arrow.stream";
-
-/** The status of a request that fails validation, whose problem details name each field at fault. */
-const unprocessableContent = 422;
-
-/** The status of a request the API would not accept the token of, or that needs one. */
-const unauthorized = 401;
 
 /** Supplies the signed-in user's JWT, or `null` for an anonymous user. The sign-in adapter provides it. */
 type TokenSource = () => Promise<string | null>;
@@ -95,9 +91,20 @@ class ApiError<TProblem = AnyProblem> extends Error {
  * problem, and read a 422's fields with `fieldErrors`, which reads any problem. */
 type ErrorType<TProblem> = ApiError<TProblem | AnyProblem> | Error;
 
-/** Whether `error` is the `ApiError` a generated hook fails with, holding the API's status and problem details. */
-function isApiError(error: unknown): error is ApiError {
-  return error instanceof ApiError;
+/** Whether `error` is the `ApiError` a generated hook fails with, holding the API's status and problem details, and,
+ * given `status`, one of that status, named from `httpStatus`: `isApiError(error, httpStatus.conflict)` for a 409.
+ * `isApiError(error)`, without one, is any `ApiError`.
+ *
+ * @use To tell a refusal apart before reading `error.problem` or answering it, such as a 409 that offers the latest
+ * version through ErrorAlert's `action`. To show any error, pass it to ErrorAlert, which reads it itself.
+ * @see httpStatus, ApiError, ErrorAlert, describeError, fieldErrors */
+function isApiError<TStatus extends HttpStatus>(
+  error: unknown,
+  status: TStatus,
+): error is ApiError & { readonly status: TStatus };
+function isApiError(error: unknown): error is ApiError;
+function isApiError(error: unknown, status?: HttpStatus): boolean {
+  return error instanceof ApiError && (status === undefined || error.status === status);
 }
 
 /** `fetch`, its own failure thrown as a `NetworkError`. */
@@ -124,7 +131,7 @@ function headersWith(request: RequestInit, token: string | null): Headers {
 /** Whether `response` is an API's `invalid-token`: a 401 whose problem details say so. Read from a copy, so the body
  * stays for the failure it becomes. */
 async function refusesToken(response: Response): Promise<boolean> {
-  if (response.status !== unauthorized) {
+  if (response.status !== httpStatus.unauthorized) {
     return false;
   }
   try {
@@ -196,7 +203,7 @@ async function readBody(response: Response, wantsArrow: boolean): Promise<unknow
  * as a proxy's HTML error page, becomes one with no title, so that the status's own words show: over HTTP/2 there is no
  * status text to borrow. */
 function toProblem(response: Response, body: unknown): AnyProblem {
-  if (response.status === unprocessableContent) {
+  if (response.status === httpStatus.unprocessableContent) {
     const validation = validationProblemSchema.safeParse(body);
     if (validation.success) {
       return validation.data;

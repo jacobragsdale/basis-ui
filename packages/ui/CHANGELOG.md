@@ -9,6 +9,33 @@ anything of an app.
 
 ## Unreleased
 
+- `ErrorAlert` takes `action`, `{ label, onClick }`, a way forward of the page's own in place of "Try again", drawn
+  as the same button under the API's title and detail, for a refusal that asking again would repeat, such as "Load
+  the latest version" after a 409. Its props take `onRetry` or `action`, never both. `isApiError(error, status)`
+  tells one status apart, its `status` typed as that status, named from the new `httpStatus`, such as
+  `httpStatus.conflict` for 409, so no status is a number with no name. README's "Building a form" has "A stale
+  version": the form holds the version it opened on, and a 409 offers the latest, which resets the form to it, as
+  the gallery's "A form that sends its version" runs and tests. What to do: replace an alert built by hand from
+  `describeError` for a 409 with `ErrorAlert`'s `action`, and a status compared by its number with
+  `isApiError(error, httpStatus.NAME)`.
+- `eachLimited(items, limit, run)` from `@basis/ui/utils` runs `run` for each item, `limit` at a time, `1` for one
+  after another, and resolves with `{ ok: true, item, value }` or `{ ok: false, item, error }` for each, in order,
+  never stopping at a failure, for a request per row of an import or per selected trade. README's FileImport example
+  books its rows with it and lists the API's refusals. What to do: replace a hand-written sequential helper, a
+  recursive `bookFrom(index + 1)` or a worker pool, and a `Promise.all` that sends every row at once, with it.
+- `cusipSchema()`, `isinSchema()` and `sedolSchema()` from `@basis/ui/securities` read text as `parseCusip`,
+  `parseIsin` and `parseSedol` do and refuse with their reason, such as the check digit it should have. What to do:
+  replace a `z.string().refine(isCusip, ...)`, or a transform that adds `parseCusip`'s reason as an issue, with
+  `cusipSchema()`.
+- `FormEntityField` takes `minLength`, the fewest characters its picker searches for, saying "Type at least 2
+  characters to search." until then. What to do: replace a `search` that returns `[]` for short text with
+  `minLength`.
+- `Num` and `numberText` show a whole number with no decimals unless `decimals` is set: a count reads `58`, not
+  `58.00`. A display format keeps its meaning: `Formatted` and a DataTable's numeric column show a whole number with
+  the format's decimals, or the formatter's two. What to do: drop `decimals={0}` written for a count; give a `Num`
+  whose values may be fractions, as in a table's column, its `decimals`, so its figures line up.
+- `sumPrecise` gives `0` for an empty list, and for a list of `-0`s, where `Math.sumPrecise` gives `-0`. What to do:
+  nothing; a test that worked round `-0` with `toBeCloseTo(0)` may say `toBe(0)`.
 - `eslint(id-length)` no longer checks an object's property keys, which an API names, so a call to the generated
   client such as `searchCounterparties({ query: { q: text } })` passes an app's lint. A one-letter variable or
   parameter, a destructured key renamed to one among them, still fails, as before. What to do: nothing; a search

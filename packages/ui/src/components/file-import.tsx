@@ -3,7 +3,7 @@
  * reason, before the user confirms and the app receives only the valid rows, typed by the schema:
  *
  *   const positionRow = z.object({
- *     cusip: z.string().refine(isCusip, "Not a CUSIP."),
+ *     cusip: cusipSchema(),
  *     par: amountSchema(parSuffixes),
  *     book: z.enum(["Rates", "Credit"]).optional(),
  *   });
@@ -12,9 +12,13 @@
  *     schema={positionRow}
  *     headers={{ par: ["Par", "Par amount"] }}
  *     onImport={async (rows) => {
- *       await createPositions.mutateAsync({ data: rows });
+ *       setRefused((await eachLimited(rows, 1, book)).filter((result) => !result.ok));
  *     }}
  *   />
+ *
+ * An API that takes a row a request gets them one at a time through `eachLimited`, which keeps each row's refusal for
+ * the page to show rather than rejecting, since a rejection keeps the preview for a second try that would book the
+ * booked rows again.
  *
  * A workbook's sheet is the one `sheet` names, or the first visible one that holds the schema's columns, and the
  * preview chooses among them when several do. It refuses, with the reason and what to do, an Excel 97-2003 or binary
@@ -95,7 +99,7 @@ function useStageFocus(
  *
  * @use For rows the user has in a CSV file or an Excel workbook, checked against a schema before the app takes them. To
  * read a file in code, use parseCsv or readWorkbook from `@basis/ui/utils`.
- * @see amountSchema, parSuffixes, isCusip, parseCsv, readWorkbook, workbookFile
+ * @see amountSchema, parSuffixes, cusipSchema, eachLimited, parseCsv, readWorkbook, workbookFile
  *
  * @example
  * ```tsx

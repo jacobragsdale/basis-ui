@@ -8,7 +8,7 @@ import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, test } from "vite-plus/test";
 
 import { formattedText } from "#components/formatted-text.ts";
-import { DataTable, numberText } from "#index.ts";
+import { DataTable, Formatted, Num, numberText } from "#index.ts";
 import type { DataTableColumn } from "#index.ts";
 
 afterEach(cleanup);
@@ -17,7 +17,7 @@ describe("numberText's signed", () => {
   test.each([
     { format: { signed: true }, name: "a gain takes a plus sign", text: "+0.25", value: 0.25 },
     { format: { signed: true }, name: "a loss keeps its minus", text: "-1,250.50", value: -1250.5 },
-    { format: { signed: true }, name: "zero takes neither", text: "0.00", value: 0 },
+    { format: { signed: true }, name: "zero takes neither", text: "0", value: 0 },
     {
       format: { signed: true },
       name: "a value that rounds to zero takes neither",
@@ -43,6 +43,25 @@ describe("numberText's signed", () => {
 
   test("a missing value shows the formatter's null text, with no sign", () => {
     expect(numberText(null, { signed: true })).toBe("");
+  });
+});
+
+describe("a whole number", () => {
+  test("Num shows it with no decimals, and Formatted with its format's, or two", () => {
+    render(
+      <>
+        <Num id="num" value={58} />
+        <Num id="fraction" value={58.5} />
+        <Formatted id="unformatted" value={58} />
+        <Formatted id="number" value={58} format={{ kind: "number" }} />
+        <Formatted id="none" value={58} format={{ decimals: 0, kind: "number" }} />
+      </>,
+    );
+    expect(
+      ["num", "fraction", "unformatted", "number", "none"].map(
+        (id) => document.querySelector(`#${id}`)?.textContent,
+      ),
+    ).toStrictEqual(["58", "58.50", "58.00", "58.00", "58"]);
   });
 });
 
