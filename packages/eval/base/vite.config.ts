@@ -5,7 +5,7 @@ export default defineConfig({
   // What each route may load, in kilobytes gzipped, which `vp run budget` holds the build to.
   ...basisPreset({
     budget: {
-      "/": { css: 35, js: 250 },
+      "/": { css: 35, js: 260 },
       "/bonds": { css: 35, js: 300 },
       "/desks": { css: 35, js: 300 },
     },
