@@ -12,8 +12,10 @@ function textField(
   return {
     description: undefined,
     format: undefined,
+    formatKind: undefined,
     kind,
     label: name,
+    long: false,
     name,
     nullable: false,
     options: [],

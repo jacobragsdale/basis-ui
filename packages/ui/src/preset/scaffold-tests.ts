@@ -75,7 +75,8 @@ ${finds.join("\n")}
 }
 
 /** What the form sends for a field the test leaves as it starts: a required flag unticked, a required choice's first
- * option, `null` for a field that may be null, and nothing for one the body may leave out. */
+ * option, a required list of choices empty, `null` for a field that may be null, and nothing for one the body may
+ * leave out. */
 function startingValue(field: Field): readonly (readonly [string, unknown])[] {
   const empty = emptiness(field);
   if (empty === "optional") {
@@ -84,12 +85,31 @@ function startingValue(field: Field): readonly (readonly [string, unknown])[] {
   if (empty === "nullable") {
     return [[field.name, null]];
   }
+  if (field.kind === "choices") {
+    return [[field.name, []]];
+  }
   return [[field.name, field.kind === "boolean" ? false : (field.options[0] ?? null)]];
 }
 
-/** Whether the test fills a field with `value`: it is given, and for a flag, ticked. */
+/** Whether the test fills a field with `value`: it is given, for a flag, ticked, and for a list, not empty. */
 function fills(field: Field, value: unknown): boolean {
+  if (field.kind === "choices") {
+    return Array.isArray(value) && value.length > 0;
+  }
   return value !== undefined && value !== null && (field.kind !== "boolean" || value === true);
+}
+
+/** The steps that choose a list's values: open its list, click each, and close it. */
+function chooseSteps(label: string, value: unknown): readonly string[] {
+  const chosen = Array.isArray(value) ? value.map(String) : [];
+  return [
+    `    async () => user.click(form.getByRole("combobox", { name: ${label} })),`,
+    ...chosen.map(
+      (option) =>
+        `    async () => user.click(await screen.findByRole("option", { name: ${JSON.stringify(option)} })),`,
+    ),
+    `    async () => user.keyboard("{Escape}"),`,
+  ];
 }
 
 /** What the form sends once the test has filled each field the fixture's request gives a value. */
@@ -97,25 +117,39 @@ function sentBody(fields: readonly Field[], values: ReadonlyMap<string, unknown>
   return Object.fromEntries(
     fields.flatMap((field) => {
       const value = values.get(field.name);
-      return value === undefined || value === null ? startingValue(field) : [[field.name, value]];
+      if (value === undefined || value === null) {
+        return startingValue(field);
+      }
+      // A list of choices holds them in its options' order, whatever order they were chosen in.
+      return field.kind === "choices" && Array.isArray(value)
+        ? [[field.name, field.options.filter((option) => value.includes(option))]]
+        : [[field.name, value]];
     }),
   );
 }
 
-/** The step that fills a field with the value the fixture's request gives it, as a function `inTurn` takes. */
-function fillStep(field: Field, value: unknown): string {
+/** The steps that fill a field with the value the fixture's request gives it, each a function `inTurn` takes, each
+ * field found within the form, whose own name may be a field's label, as a page `settle` with a field `settle`. */
+function fillSteps(field: Field, value: unknown): readonly string[] {
   const label = JSON.stringify(field.label);
   if (field.kind === "boolean") {
-    return `    async () => user.click(screen.getByRole("checkbox", { name: ${label} })),`;
+    return [`    async () => user.click(form.getByRole("checkbox", { name: ${label} })),`];
   }
   if (field.kind === "choice") {
-    return `    async () => user.selectOptions(screen.getByLabelText(${label}), ${JSON.stringify(value)}),`;
+    return [
+      `    async () => user.selectOptions(form.getByLabelText(${label}), ${JSON.stringify(value)}),`,
+    ];
   }
-  const typed = `user.type(screen.getByLabelText(${label}), ${JSON.stringify(String(value))})`;
-  // A date is taken as the field is left.
-  return field.kind === "date"
-    ? `    async () => {\n      await ${typed};\n      await user.tab();\n    },`
-    : `    async () => ${typed},`;
+  if (field.kind === "choices") {
+    return chooseSteps(label, value);
+  }
+  const typed = `user.type(form.getByLabelText(${label}), ${JSON.stringify(String(value))})`;
+  // A date and a time are taken as the field is left.
+  return [
+    field.kind === "date" || field.kind === "time"
+      ? `    async () => {\n      await ${typed};\n      await user.tab();\n    },`
+      : `    async () => ${typed},`,
+  ];
 }
 
 /* Each step taken once the one before has finished, so that a form of many fields stays one test of few statements. */
@@ -138,10 +172,10 @@ function formTest(scaffold: Scaffold): string {
   const fields = formFields(scaffold);
   const steps = fields
     .filter((field) => fills(field, values.get(field.name)))
-    .map((field) => fillStep(field, values.get(field.name)));
+    .flatMap((field) => fillSteps(field, values.get(field.name)));
   return `${header(scaffold, "form")}
 
-import { mockApi, renderApp, screen, userEvent } from "@basis/ui/testing";
+import { mockApi, renderApp, screen, userEvent, within } from "@basis/ui/testing";
 import { afterAll, expect, test } from "vite-plus/test";
 
 import { ${scaffold.client.handler} } from "#api/mocks.ts";
@@ -163,9 +197,9 @@ ${steps.length === 0 ? "" : `\n${inTurnLines}\n`}
 test(${JSON.stringify(`the ${scaffold.title.toLowerCase()} form sends what it is given`)}, async () => {
   renderApp(routeTree, ${JSON.stringify(scaffold.openPath)});
   const user = userEvent.setup();
-  await screen.findByRole("form", { name: ${JSON.stringify(scaffold.title)} });
+  const form = within(await screen.findByRole("form", { name: ${JSON.stringify(scaffold.title)} }));
 ${steps.length === 0 ? "" : `  await inTurn([\n${steps.join("\n")}\n  ]);\n`}
-  await user.click(screen.getByRole("button", { name: ${JSON.stringify(buttonText(scaffold))} }));
+  await user.click(form.getByRole("button", { name: ${JSON.stringify(buttonText(scaffold))} }));
   expect(await screen.findByText(${JSON.stringify(`${scaffold.title}: sent`)})).toBeTruthy();
   expect(sent).toStrictEqual([${literalOf(sentBody(fields, values))}]);
 });

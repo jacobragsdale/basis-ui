@@ -9,6 +9,14 @@ anything of an app.
 
 ## Unreleased
 
+- `vp run new form` binds step 9.7's form fields: a time of day (`format: time`) in `FormTimeField`, with its
+  seconds, a list of an enum's values in `FormMultiSelectField`, a Treasury price in 32nds (`x-basis-format`'s
+  `price32`) in `FormPrice32Field` read by `price32Schema`, and text of several lines, a `maxLength` over 200 or a name
+  ending in notes, comment or remarks, in `FormTextareaField`; its test fills each, and a table or a page shows a list
+  of choices as text. It wrote them as text or left them out. A form's test finds each field within the form, since a
+  page named after one of its fields, as `vp run new form settle` for a body with a `settle` date, failed its own test
+  with "Found multiple elements": the form's name was that field's label too. What to do: nothing; run
+  `vp run new form NAME --operation ID --force` to write a form again with its new fields.
 - `checkRoutes` opens a form's route at its own fixture. A route with a parameter opened only at a sample from a
   fixture of a `GET`, so the form `vp run new form` writes at `/book-trade/$deskId`, whose page makes no `GET`, failed
   its route's test with "takes a parameter no fixture in fixtures/ gives". Failing a `GET`, a fixture of another

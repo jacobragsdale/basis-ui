@@ -67,11 +67,19 @@ function queryLines(scaffold: Scaffold, variable: string): string {
   return `${paramsLine(scaffold)}  const ${variable} = ${scaffold.client.hook}(${passed.join(", ")});`;
 }
 
-/** The value a row's field gives its column: as the API sends it, a yes or no for a flag. */
+/** A list of choices as text, each separated by a comma, or `null` for a list the API may leave out or send as null. */
+function listText(field: Field, read: string): string {
+  return field.required && !field.nullable ? `${read}.join(", ")` : `${read}?.join(", ") ?? null`;
+}
+
+/** The value a row's field gives its column: as the API sends it, a yes or no for a flag, a list as text. */
 function columnValue(field: Field): string {
   const read = `row${access(field.name)}`;
   if (field.kind === "boolean") {
     return field.required && !field.nullable ? `(${read} ? "Yes" : "No")` : read;
+  }
+  if (field.kind === "choices") {
+    return listText(field, read);
   }
   return field.required ? read : `${read} ?? null`;
 }
@@ -196,7 +204,8 @@ function numberShown(field: Field, read: string): Shown {
     : { code: `<Formatted value={${shown}} format={${field.format}} />`, ui: ["Formatted"] };
 }
 
-/** What the detail shows of a field: a number by its format, an instant by DateTime, a flag as yes or no. */
+/** What the detail shows of a field: a number by its format, an instant by DateTime, a flag as yes or no, a list as
+ * text. */
 function detailValue(field: Field): Shown {
   const read = `value${access(field.name)}`;
   const present = field.required && !field.nullable;
@@ -205,6 +214,9 @@ function detailValue(field: Field): Shown {
   }
   if (field.kind === "boolean") {
     return { code: present ? `{${read} ? "Yes" : "No"}` : `{String(${read} ?? "")}`, ui: [] };
+  }
+  if (field.kind === "choices") {
+    return { code: `{${listText(field, read)}}`, ui: [] };
   }
   return field.kind === "instant" && present
     ? { code: `<DateTime value={${read}} />`, ui: ["DateTime"] }

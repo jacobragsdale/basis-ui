@@ -563,11 +563,16 @@ NAME. A table has a column for each field of a row, and a page a line for each f
 format the API declares, through `displayFormats`. A table names a row by its `id`, else by every field whose name says
 it holds an identifier, as a position's book and security; with none, by the whole row, which its comment says to
 replace with the row's key. A form has a field for each value the body takes, on `@basis/ui`'s form fields: an amount
-in `FormAmountField`, a date in `FormDateField`, a choice in `FormSelectField`, a flag in `FormCheckboxField`, text in
-`FormTextField`, each `optional` or `nullable` as the body declares it; its schema is the generated one, a field left
-empty that the body may leave out is not sent, a 422 lands on the fields it names, and a success raises a toast. A
-field that holds an object or a list, and a flag the body does not require, is left out, and the page's opening comment
-names it. A form imports `@tanstack/react-form`, which the template holds; in an app without it, the next steps name
+in `FormAmountField`, a Treasury price in 32nds, which `x-basis-format`'s `price32` declares, in `FormPrice32Field`, a
+date in `FormDateField`, a time of day, `format: time`, in `FormTimeField` with its seconds, a choice in
+`FormSelectField`, a list of an enum's values in `FormMultiSelectField`, a flag in `FormCheckboxField`, text in
+`FormTextField`, and text of several lines, a `maxLength` over 200 or, with none, a name ending in notes, comment or
+remarks, in `FormTextareaField`, each `optional` or `nullable` as the body declares it; its schema is the generated
+one, a field left empty that the body may leave out is not sent, a 422 lands on the fields it names, and a success
+raises a toast. A table and a page show a list of choices as text, its values joined by commas. A field that holds an
+object or a list of anything but an enum's values, and a flag the body does not require, is left out, and the page's
+opening comment names it. A form's test finds each field within the form, so a field whose label is the page's title,
+as a page `settle` with a field `settle`, is not taken for the form. A form imports `@tanstack/react-form`, which the template holds; in an app without it, the next steps name
 `vp add @tanstack/react-form`. Then it prints what to run next:
 
 ```text

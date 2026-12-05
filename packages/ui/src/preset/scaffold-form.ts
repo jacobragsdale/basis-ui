@@ -1,31 +1,34 @@
 /* The page `vp run new form` writes: a form on TanStack Form for each field the operation's request body requires,
  * checked as it changes by the Zod schema orval generates, each field one of @basis/ui's form fields, an amount read
- * by AmountInput, a date by DatePicker, a choice by NativeSelect and a flag by Checkbox, and sent with the generated
- * mutation through `submitTo`. A 422 lands on the fields its errors name, which the schema's shape names; any other
+ * by AmountInput, a price in 32nds by Price32Input, a date by DatePicker, a time by TimeInput, a choice by NativeSelect,
+ * a list of choices by MultiSelect, long text by Textarea and a flag by Checkbox, and sent with the generated mutation
+ * through `submitTo`. A 422 lands on the fields its errors name, which the schema's shape names; any other
  * failure shows above the button; a success raises a toast. */
 
 import { jsxAttribute, jsxText, parameterArgument } from "./scaffold-code.ts";
 import { access } from "./scaffold-fields.ts";
-import { widgets } from "./scaffold-form-parts.ts";
+import { widgetOf } from "./scaffold-form-parts.ts";
 import type { Field, FieldKind } from "./scaffold-fields.ts";
 import { opening } from "./scaffold-plan.ts";
 import type { Scaffold } from "./scaffold-plan.ts";
 import { choiceReaders, paramsLine } from "./scaffold-view.ts";
 
-/** Each kind of field's starting value when the body requires it: empty text, no amount, unticked, or the first
- * choice. */
+/** Each kind of field's starting value when the body requires it: empty text, no amount, unticked, the first choice,
+ * or none of a list's. */
 const emptyValues: Readonly<Record<FieldKind, (field: Field) => string>> = {
   boolean: () => "false",
   choice: (field) => JSON.stringify(field.options[0] ?? ""),
+  choices: () => "[]",
   date: () => '""',
   instant: () => '""',
   number: () => "null",
   text: () => '""',
+  time: () => '""',
 };
 
 /** How a field may be empty, as step 7.3's form fields say it: `nullable` holds `null` while empty, `optional` holds
- * `undefined`, so the body leaves the field out, and a required field holds its kind's empty value. An amount's
- * `null` is AmountInput's own, so it says only `optional`. */
+ * `undefined`, so the body leaves the field out, and a required field holds its kind's empty value. An amount's or a
+ * price's `null` is its input's own, so it says only `optional`. */
 function emptiness(field: Field): "nullable" | "optional" | "required" {
   if (field.nullable) {
     return "nullable";
@@ -45,7 +48,7 @@ function emptyValue(field: Field): string {
 /** The prop that says how a field may be empty, if it says one. */
 function emptinessProps(field: Field): readonly string[] {
   const empty = emptiness(field);
-  if (empty === "required" || (empty === "nullable" && field.kind === "number")) {
+  if (empty === "required" || (empty === "nullable" && widgetOf(field).reader !== undefined)) {
     return [];
   }
   return [empty];
@@ -66,40 +69,43 @@ function fieldElement(scaffold: Scaffold, field: Field): string {
     jsxAttribute("label", field.label),
     ...(field.description === undefined ? [] : [jsxAttribute("description", field.description)]),
     ...emptinessProps(field),
-    ...(field.kind === "choice"
+    ...(field.kind === "choice" || field.kind === "choices"
       ? [
           `options={${JSON.stringify(field.options.map((option) => ({ label: option, value: option })))} as const}`,
         ]
       : []),
+    // `format: time` is RFC 3339's time, which has its seconds, as `16:00:00`.
+    ...(field.kind === "time" ? ["seconds"] : []),
   ];
   return `        <form.Field name=${JSON.stringify(field.name)}>
-          {(field) => <${widgets[field.kind].component} ${props.join(" ")} field={field} />}
+          {(field) => <${widgetOf(field).component} ${props.join(" ")} field={field} />}
         </form.Field>`;
 }
 
-/** A field's line in the form's schema, where it differs from the body's: an amount is what AmountInput holds, a
- * number once its text reads as one, and a field the body may leave out holds `undefined` while empty. */
+/** A field's line in the form's schema, where it differs from the body's: an amount or a price is what its input
+ * holds, a number once its text reads as one, and a field the body may leave out holds `undefined` while empty. */
 function schemaLine(model: string, field: Field): string | undefined {
   const shape = `${model}.shape${access(field.name)}`;
   const empty = emptiness(field);
   const held = empty === "optional" ? `${shape}.optional()` : shape;
-  if (field.kind !== "number") {
+  const { reader } = widgetOf(field);
+  if (reader === undefined) {
     return empty === "optional" ? `  ${JSON.stringify(field.name)}: ${held},` : undefined;
   }
-  const amount = empty === "required" ? "amountSchema()" : `amountSchema().${empty}()`;
-  return `  ${JSON.stringify(field.name)}: ${amount}.pipe(${held}),`;
+  const read = empty === "required" ? `${reader}()` : `${reader}().${empty}()`;
+  return `  ${JSON.stringify(field.name)}: ${read}.pipe(${held}),`;
 }
 
-/** The form's schema: the body's, each amount read from what AmountInput holds and checked by the body's own rule,
- * and each field the body may leave out empty as `undefined`. */
+/** The form's schema: the body's, each amount or price read from what its input holds and checked by the body's own
+ * rule, and each field the body may leave out empty as `undefined`. */
 function schemaLines(scaffold: Scaffold, fields: readonly Field[]): string {
   const model = scaffold.model.name;
   const lines = fields.flatMap((field) => schemaLine(model, field) ?? []);
   if (lines.length === 0) {
     return `const formSchema = ${model};`;
   }
-  return `/** The body as the form holds it: each amount is what AmountInput holds, a number once its text reads as one, and a
- * field the body may leave out is \`undefined\` while empty. */
+  return `/** The body as the form holds it: each amount or price is what its input holds, a number once its text reads as
+ * one, and a field the body may leave out is \`undefined\` while empty. */
 const formSchema = ${model}.extend({
 ${lines.join("\n")}
 });`;
@@ -130,7 +136,7 @@ const formParts = [
 function formImports(scaffold: Scaffold, fields: readonly Field[]): string {
   const ui = new Set([
     ...formParts,
-    ...fields.flatMap(({ kind }) => [widgets[kind].component, ...widgets[kind].ui]),
+    ...fields.flatMap((field) => [widgetOf(field).component, ...widgetOf(field).ui]),
   ]);
   const router =
     scaffold.parameters.length > 0 ? `import { useParams } from "@tanstack/react-router";\n` : "";
