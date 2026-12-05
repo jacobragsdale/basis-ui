@@ -26,7 +26,7 @@ rust_xlsxwriter = { version = "0.102", default-features = false, features = ["co
 rust_xlsxwriter = { version = "0.102", default-features = false, features = ["ryu", "wasm"] }
 
 [dev-dependencies]
-calamine = "0.38"
+calamine = "0.39"
 # Path only, so that publishing drops it: the generator depends on the engine.
 parallax-datagen = { path = "../parallax-datagen" }
 tempfile = "3.27"

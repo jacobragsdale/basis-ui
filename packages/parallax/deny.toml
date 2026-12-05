@@ -27,6 +27,11 @@ allow-wildcard-paths = true
 
 [advisories]
 yanked = "deny"
+# chrono was declared unmaintained on every version, with no upgrade to move to. It comes in only through arrow
+# (arrow-array, arrow-arith and arrow-cast), so it leaves when arrow leaves it: remove this line then.
+ignore = [
+    { id = "RUSTSEC-2026-0543", reason = "unmaintained, no safe upgrade; a dependency of arrow alone" },
+]
 
 [sources]
 unknown-registry = "deny"

@@ -1065,9 +1065,15 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
     screenshots were recorded again in the pinned image, for compact rows of 24 px on the desk theme, the titles'
     weight, the three themes, DataTable's status lines and server pages, and the stale-version section. `ApiError`
     and `isApiError` moved to `api/api-error.ts`, re-exported where they were, to keep `fetch.ts` under its line
-    limit. Built on 2026-12-05. Not yet: the template's proof on Windows is left to CI, as it has no Windows machine
-    here; parallax's e2e screenshots were not recorded again; `/bonds/$cusip` of the showcase is still not rendered
-    in the Node DOM; the engine's message for an aggregate of the wrong type is not yet an `ERROR` line.
+    limit. The first push's CI run found what this machine had not: parallax's grid, chart, pivot and demo
+    screenshots, recorded again for the shell's and the type's changes; two tests too slow for a loaded build agent,
+    so `@basis/ui/testing` gives `findBy...` and `waitFor` 3 seconds and a test in the Node DOM 15, and the
+    catalogue's compile of every example its own limit; and three advisories on the Rust dependencies, answered by
+    calamine 0.39, a `pin-project-lite` that is not yanked, and chrono's "unmaintained" accepted in `deny.toml` with
+    its reason, since arrow alone brings it and no upgrade exists. Built on 2026-12-05. Not yet: `/bonds/$cusip` of
+    the showcase is still not rendered in the Node DOM; the engine's message for an aggregate of the wrong type is
+    not yet an `ERROR` line; `reportError`, which the components pass to `.catch`, is not defined in every Node DOM,
+    where FileImport then logs a `ReferenceError` after a read, as CI's log shows and this machine's does not.
 14. **9.14 Obsolete React.** A probe of old React idioms in an app found class components, a state set in an effect
     and index keys refused, and `forwardRef`, `memo`, `useMemo`, `useCallback`, `useContext`, `<Ctx.Provider>` and
     the default React import passing. The preset's `basis/no-obsolete-react` refuses the five APIs, imported,

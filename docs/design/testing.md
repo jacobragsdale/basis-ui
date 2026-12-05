@@ -40,6 +40,11 @@ the page; it takes steps, a click, a hover, typing, a key or a wait, so an agent
 second tool; `--all` pictures every route of the router; and `--json` prints one line an agent reads. Agents drive the
 browser further with Playwright CLI, which Microsoft built for coding agents.
 
+A test's waits are sized for a slow machine: `@basis/ui/testing` gives `findBy...` and `waitFor` 3 seconds, where
+Testing Library gives one, and `basisTest()` gives a test in the Node DOM the 15 seconds Vitest gives one in a
+browser. On 2026-12-05 a scaffolded form's test, right as written, failed on a loaded build agent, where the page's
+first render took over a second; the firm's Citrix desktops and build agents are no faster.
+
 A test sees a page without a browser: `checkRoutes(routeTree)` in `@basis/ui/testing` renders every route of the
 router in `BasisApp`, in happy-dom, its requests answered as `vp dev` answers them. The fixture-mode plugin gives a
 test the fixtures in `fixtures/`, never `.fixtures/`, through a setup file `basisTest()` adds, so the app's test is

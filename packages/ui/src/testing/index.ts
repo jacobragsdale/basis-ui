@@ -7,7 +7,7 @@
  * browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })`
  * runs every test but those. */
 
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, configure, render } from "@testing-library/react";
 import type { RenderResult } from "@testing-library/react";
 import type { AnyRoute } from "@tanstack/react-router";
 import { createElement } from "react";
@@ -59,6 +59,14 @@ interface RenderAppOptions {
    * that carries it: `(queryClient) => ({ context: { queryClient } })`. */
   readonly router?: TestRouterOptions;
 }
+
+/** How long `findBy...` and `waitFor` wait, in milliseconds. Testing Library's own second is too short for a page's
+ * first render on a loaded build agent or a Citrix desktop, where a route's module, its loader and its first request
+ * take longer, and a test that passes on a fast machine failed there. A test that expects nothing to appear asks with
+ * `queryBy...` and waits for nothing. */
+const findTimeout = 3000;
+
+configure({ asyncUtilTimeout: findTimeout });
 
 interface RenderedApp extends RenderResult {
   readonly reports: AppReports;

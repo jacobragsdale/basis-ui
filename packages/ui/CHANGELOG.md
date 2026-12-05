@@ -9,6 +9,10 @@ anything of an app.
 
 ## Unreleased
 
+- A test waits longer before it fails: `findBy...` and `waitFor` from `@basis/ui/testing` wait up to 3 seconds, where
+  Testing Library's default is one, and a test in the Node DOM has 15 seconds, as one in Chromium has. A page's first
+  render on a loaded build agent took over a second and failed a scaffolded test that was right. What to do: nothing;
+  a `{ timeout }` an app's test passed to a query only to get past a slow first render may go.
 - A pivot whose measure has a title drills down: `drillLayout`, which the pivot's own drill uses, kept every title of
   the pivot in the flat view it gives, and the engine refused a title such as `"sum(par)"` there, since the rows
   behind a value have no such column, so the rows never showed. It now keeps the titles of columns and leaves out

@@ -852,6 +852,8 @@ which works in both: Testing Library's `render`, `screen`, `within`, `waitFor` a
 at an address, `workbookFile` for an Excel workbook to upload, `mockApi` for the API, which starts MSW's service worker
 in Chromium and its Node server otherwise, `fixtureBody` for a committed fixture's body to answer it with,
 `checkRoutes` for every route on the app's fixtures, and `expectAccessible` for axe's check of what a test rendered.
+`findBy...` and `waitFor` wait up to 3 seconds, not Testing Library's one, and a test has 15 seconds in either DOM, so
+a page's first render on a slow machine does not fail a test that is right.
 
 `mockApi`'s `requests` lists each request the app made to `/api` since the last `reset`: its method, its path without
 `/api`, its query and its body, parsed as JSON, each read before the request was answered. So "the button sends this"

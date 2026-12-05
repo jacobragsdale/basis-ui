@@ -227,9 +227,14 @@ describe("what the catalogue lists of classes, a Zod object's fields and a compo
 });
 
 describe("the component catalogue's examples and probes", () => {
-  test("every example compiles, and every prop listed is one the component takes", () => {
-    expect(exampleErrors(catalogue)).toBe("");
-  });
+  // One TypeScript program over every example: about 3 s here, and over Vitest's 5 s on a loaded build agent.
+  test(
+    "every example compiles, and every prop listed is one the component takes",
+    { timeout: 30_000 },
+    () => {
+      expect(exampleErrors(catalogue)).toBe("");
+    },
+  );
 
   test("an example that does not compile is caught", () => {
     const broken: Catalogue = {

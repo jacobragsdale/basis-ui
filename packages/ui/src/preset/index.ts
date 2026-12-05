@@ -224,6 +224,9 @@ function basisPlugins(): PluginOption[] {
  * written with `@basis/ui/testing`, which runs in both. */
 const browserOnlyTests = "**/*.browser.test.{ts,tsx}";
 
+/** Vitest's limit for one test when it runs in a browser, in milliseconds. */
+const browserTestTimeout = 15_000;
+
 interface BasisTestOptions {
   /** Run in headless Chromium, as the screenshots and the desktops do: yes unless set, or unless the environment
    * variable `BASIS_TEST_DOM` is `node`. Without a browser, tests run in a Node DOM (happy-dom), and the
@@ -245,6 +248,8 @@ async function basisTest({
       environment: "happy-dom",
       exclude: [...configDefaults.exclude, browserOnlyTests],
       setupFiles,
+      // Vitest's limit for a test in a browser, in place of its 5 s for Node, so a test has the same time either way.
+      testTimeout: browserTestTimeout,
     };
   }
   const { playwright } = await import("vite-plus/test/browser-playwright");
