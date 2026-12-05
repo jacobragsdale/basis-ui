@@ -4,7 +4,7 @@ import type { TreeRows } from "#frame/tree.ts";
 import { highlightRanges } from "#grid/filters.ts";
 import type { Ranges } from "#grid/filters.ts";
 
-import { cellBackground, cellLines, keepCell, rowMark, unchanged } from "./cells.ts";
+import { cellBackground, cellLines, keepCell, rowMark, selectionMark, unchanged } from "./cells.ts";
 import type { RowAt } from "./cells.ts";
 import { closedPath, drawIcon, openPath } from "./icons.ts";
 import { cellKey, groupText } from "./scene.ts";
@@ -61,7 +61,7 @@ function treeCell(pass: Pass, tree: TreeRows, at: RowAt): number {
   const label = groupText(tree, at.local);
   const drawn = {
     key: cellKey(at.row, -1),
-    text: treeState(tree.expanded(at.local), label) + rowMark(at),
+    text: treeState(tree.expanded(at.local), label) + rowMark(at) + selectionMark(pass, at, -1),
   };
   if (unchanged(pass, at.row, drawn)) {
     return 0;

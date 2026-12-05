@@ -124,8 +124,10 @@ Without `onLayoutChange`, the grid keeps the user's changes itself until
 `<Grid>` draws on a Canvas 2D surface, which a desktop without a GPU draws on
 its CPU. It opens its view with `useView` and takes the view's frames outside
 React's state, so a scroll asks the view's handle for rows and draws the rows in
-view without a React render. Only the visible rows and columns are drawn, and a
-frame for rows already on screen redraws only the cells whose text changed.
+view without a React render. Only the visible rows and columns are drawn, a
+frame for rows already on screen redraws only the cells whose text changed, and
+a selection that moves redraws the cells it entered or left and the focus's
+rows, not the whole range.
 
 | Prop             | What it is                                                                                                                                  |
 | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -1,6 +1,6 @@
-/* What a draw of the grid's canvas must draw again: everything, when what a full redraw depends on changed; the rows
- * the selection and the pointer moved over; and, after a scroll that moved the pixels, nothing it remembers of the
- * cells that left the view. */
+/* What a draw of the grid's canvas must draw again: everything, when what a full redraw depends on changed; the cells
+ * the selection moved over, and the rows the pointer moved over; and, after a scroll that moved the pixels, nothing it
+ * remembers of the cells that left the view. */
 
 import type { FrameData } from "#frame/frame.ts";
 import type { CellRange, CellRef } from "#grid/selection.ts";
@@ -75,20 +75,34 @@ interface Shown {
 
 const nothingShown: Shown = { focus: null, hover: null, range: null };
 
-/** The visible rows the selection covered or now covers, which must be drawn again even if their text is the same. */
+/** Whether two ranges span the same columns, so that a row both cover keeps each cell's selection. */
+function sameColumns(one: CellRange | null, other: CellRange | null): boolean {
+  return one === null || other === null || (one.left === other.left && one.right === other.right);
+}
+
+/** The rows whose focus moved: the focus's row before and after. */
+function focusRows(now: Shown, was: Shown): number[] {
+  return [now.focus?.row, was.focus?.row].filter((row) => row !== undefined);
+}
+
+/** The visible rows whose cells the selection may have moved over: those one range covers and the other does not, or,
+ * when the ranges span other columns, those either covers; and the focus's rows. A draw walks them, and each cell's
+ * drawn key, which holds whether it is selected and focused, says whether it is drawn again. */
 function selectionRows(
   now: Shown,
   was: Shown,
   rows: { readonly first: number; readonly count: number },
 ): number[] {
-  const stale: number[] = [];
+  const touched: number[] = [];
+  const columns = sameColumns(now.range, was.range);
+  const focused = new Set(focusRows(now, was));
   for (let row = rows.first; row < rows.first + rows.count; row += 1) {
-    const focused = row === now.focus?.row || row === was.focus?.row;
-    if (covered(now.range, row) || covered(was.range, row) || focused) {
-      stale.push(row);
+    const [isIn, wasIn] = [covered(now.range, row), covered(was.range, row)];
+    if (focused.has(row) || (columns ? isIn !== wasIn : isIn || wasIn)) {
+      touched.push(row);
     }
   }
-  return stale;
+  return touched;
 }
 
 /** The rows the pointer left and entered. */
@@ -102,6 +116,34 @@ function hoverRows(now: Shown, was: Shown): number[] {
 /** Whether the selection moved since the canvas was drawn. */
 function moved(now: Shown, was: Shown): boolean {
   return JSON.stringify([now.range, now.focus]) !== JSON.stringify([was.range, was.focus]);
+}
+
+/** The rows a draw looks at again although their text is unchanged. */
+interface RowsToRedraw {
+  /** Rows drawn again whole. */
+  readonly stale: ReadonlySet<number>;
+  /** Rows walked, whose cells are drawn again only where their drawn keys changed. */
+  readonly touched: ReadonlySet<number>;
+}
+
+/**
+ * The rows to look at again although their text is unchanged, of the visible `rows`. Those the selection moved over
+ * are touched: each of their cells is drawn again only if its selection or focus changed, which its drawn key holds,
+ * so extending a selection by a row draws that row's cells and not the range's. The rows drawn again whole are stale:
+ * the row the pointer left and the row it entered, whose highlight spans the row, and, whenever the selection moves,
+ * the focus's row before and after. The focused cell's ring is not snapped to device pixels, so at a ratio such as 1.25
+ * its left edge reaches a fraction of a device pixel into the cell before it, which only drawing the row in order
+ * keeps as a full redraw paints it.
+ */
+function rowsToRedraw(
+  now: Shown,
+  was: Shown,
+  rows: { readonly first: number; readonly count: number },
+): RowsToRedraw {
+  const selection = moved(now, was);
+  const touched = selection ? selectionRows(now, was, rows) : [];
+  const focused = selection ? focusRows(now, was) : [];
+  return { stale: new Set([...focused, ...hoverRows(now, was)]), touched: new Set(touched) };
 }
 
 /** The rows and data columns in view, as a scroll leaves them: the view rows from `first`, `count` of them, and the
@@ -167,5 +209,5 @@ class Memory {
   }
 }
 
-export { Memory, headerShapeOf, hoverRows, moved, nothingShown, selectionRows, shapeOf };
-export type { InView, Shown };
+export { Memory, headerShapeOf, nothingShown, rowsToRedraw, shapeOf };
+export type { InView, RowsToRedraw, Shown };

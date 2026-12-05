@@ -105,7 +105,13 @@ function bodyOf(
  * finds no text changed, so it walks only the rows the selection or the pointer moved over and those chosen or left
  * since. */
 function walks(pass: Pass, row: number, chosen: boolean): boolean {
-  return pass.full || !pass.sameFrame || pass.stale.has(row) || pass.chosenRows.get(row) !== chosen;
+  return (
+    pass.full ||
+    !pass.sameFrame ||
+    pass.stale.has(row) ||
+    pass.touched.has(row) ||
+    pass.chosenRows.get(row) !== chosen
+  );
 }
 
 /** Clears a row drawn before that no longer has data, and forgets the text its cells were drawn with, so that when

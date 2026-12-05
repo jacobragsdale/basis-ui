@@ -1,6 +1,6 @@
 /* A grid's cells: each one's background, highlight, selection, lines and text. A chosen row is tinted as a selection
- * is. A cell whose text has not changed since it was last drawn, and whose row the selection, the choice of rows and
- * the pointer left alone, is not drawn again. */
+ * is. A cell whose text, selection and focus have not changed since it was last drawn, and whose row the choice of
+ * rows and the pointer left alone, is not drawn again. */
 
 import type { FrameColumn } from "#frame/columns.ts";
 import type { FrameData } from "#frame/frame.ts";
@@ -39,6 +39,16 @@ interface CellAt {
 /** What a cell's drawn text is kept with, so that choosing its row or leaving it draws the cell again. */
 function rowMark(at: RowAt): string {
   return at.chosen ? "\u0001" : "";
+}
+
+/** What a cell's drawn text is kept with of the selection, so that a selection that moves into the cell or out of it,
+ * or the focus that moves onto it or off it, draws the cell again, and a selection that leaves it as it was does
+ * not. */
+function selectionMark(pass: Pass, at: RowAt, column: number): string {
+  const { range, focus } = pass;
+  const selected = range !== null && contains(range, { column, row: at.row });
+  const focused = focus !== null && focus.row === at.row && focus.column === column;
+  return (selected ? "\u0002" : "") + (focused ? "\u0003" : "");
 }
 
 /** Whether a cell can be left as it was drawn: the pass redraws only what changed, and its text is unchanged. */
@@ -174,7 +184,8 @@ function dataCell(pass: Pass, at: RowAt, column: number): boolean {
   const look = data === undefined ? null : lookOf(pass, at, data);
   const drawn = {
     key: cellKey(at.row, column),
-    text: (data?.text(at.local) ?? "") + rowMark(at) + lookKey(look),
+    text:
+      (data?.text(at.local) ?? "") + rowMark(at) + selectionMark(pass, at, column) + lookKey(look),
   };
   if (data === undefined || unchanged(pass, at.row, drawn)) {
     return false;
@@ -183,5 +194,5 @@ function dataCell(pass: Pass, at: RowAt, column: number): boolean {
   return true;
 }
 
-export { cellBackground, cellLines, dataCell, keepCell, rowMark, unchanged };
+export { cellBackground, cellLines, dataCell, keepCell, rowMark, selectionMark, unchanged };
 export type { CellAt, RowAt };

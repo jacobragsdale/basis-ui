@@ -116,8 +116,12 @@ interface Pass extends Searched {
   readonly tally: Tally;
   readonly range: CellRange | null;
   readonly focus: CellRef | null;
-  /** Rows to redraw even if their text has not changed, because the selection or the pointer moved over them. */
+  /** Rows to redraw whole even if their text has not changed: those the pointer left and entered, and the focus's
+   * rows before and after the selection moved. */
   readonly stale: ReadonlySet<number>;
+  /** Rows whose cells the selection may have moved over, to walk even if their text has not changed: a cell's drawn
+   * key holds whether it is selected and focused, so each of their cells is drawn again only if that changed. */
+  readonly touched: ReadonlySet<number>;
   /** What each cell drawn showed, by cell key, to skip a cell whose text has not changed. */
   readonly drawn: Map<string, string>;
   /** The view rows drawn, to clear a row that no longer has data. */

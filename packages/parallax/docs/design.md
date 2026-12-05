@@ -784,6 +784,22 @@ copy is most of what is left: it moves every pixel that stays, twice, about 1 ms
 a frame at 1.5 on the build host. The code is in `src/grid/paint/scroll.ts` and
 `passes.ts`.
 
+A selection repaints the cells it changed (basis-ui's step 9.9, 2026-12-04).
+Each cell is remembered with what it was drawn showing: its text, whether its
+row is chosen, its look, and whether it is selected and focused. When the
+selection moves, a draw walks the rows it may have moved over, those one range
+covers and the other does not, or both ranges' rows when their columns differ,
+and draws again only the cells whose remembered state changed. The focus's row
+before and after is drawn again whole, in order: the focused cell's ring is a
+stroke not snapped to device pixels, and at 1.5 its left edge reaches into the
+cell before it, which drawing that cell alone would cover. Extending a
+selection of 30 rows by one with Shift+Down repaints two rows, 42,896 device
+pixels in the browser test's grid, where it repainted the range's 31 rows,
+664,888. A browser test holds the canvas after extending, shrinking, widening,
+narrowing, collapsing, selecting everything and clearing to a full redraw's,
+pixel for pixel, at 1, 1.25 and 1.5. The code is in `src/grid/paint/redraw.ts`
+and `cells.ts`.
+
 Renderers, hit-testing and interaction are TypeScript inside `@basis/parallax`.
 Drawing from Rust would cross the WebAssembly boundary on every text call and
 make theming harder.
