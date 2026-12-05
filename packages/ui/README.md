@@ -1042,6 +1042,25 @@ a count stepped by its buttons, the arrow keys or the wheel within `min` and `ma
 or `25bp`, is `AmountInput`'s. `Toolbar` is a row of actions, `ToolbarButton`s, ghost and small unless set, in
 `ToolbarGroup`s between `ToolbarSeparator`s: Tab reaches it once and the arrow keys move along it.
 
+A choice keeps its type: `RadioGroup`, `ToggleGroup`, `Tabs`, `Slider`, and the radio groups of `DropdownMenu`,
+`ContextMenu` and `Menubar` take one value type, as `Select` does, so `value`, `defaultValue` and `onValueChange`
+agree, where Base UI's own props take any value. A group given a `Side` hands `onValueChange` a `Side`, an item typed
+`<RadioGroupItem<Side> value="hold" />` does not compile, a `Slider` given a number hands back a number and given two
+a list, and `Tabs` hands `null` too, when no tab it could open is left:
+
+```tsx
+import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@basis/ui";
+import { useState } from "react";
+
+type Density = "comfortable" | "compact";
+const [density, setDensity] = useState<Density>("comfortable");
+
+<DropdownMenuRadioGroup value={density} onValueChange={setDensity}>
+  <DropdownMenuRadioItem value="comfortable">Comfortable</DropdownMenuRadioItem>
+  <DropdownMenuRadioItem value="compact">Compact</DropdownMenuRadioItem>
+</DropdownMenuRadioGroup>;
+```
+
 `Tree` chooses a node of a hierarchy, such as a book under its desk: its `nodes` are `TreeNode`s, each a value unique
 in the tree, its words and its children. It is the WAI-ARIA tree view: Up and Down move a row, Home and End to the
 ends, Right expands a branch or moves into it, Left collapses it or moves to its parent, and Enter or Space chooses;

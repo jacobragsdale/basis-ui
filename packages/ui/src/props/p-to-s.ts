@@ -22,8 +22,6 @@ import type {
   ProgressLabel,
   ProgressTrack,
   ProgressValue,
-  RadioGroup,
-  RadioGroupItem,
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
@@ -75,7 +73,6 @@ import type {
   SidebarSeparator,
   SidebarTrigger,
   Skeleton,
-  Slider,
 } from "#index.ts";
 
 type PaginationLinkProps = ComponentProps<typeof PaginationLink>;
@@ -94,8 +91,6 @@ type ProgressIndicatorProps = ComponentProps<typeof ProgressIndicator>;
 type ProgressLabelProps = ComponentProps<typeof ProgressLabel>;
 type ProgressTrackProps = ComponentProps<typeof ProgressTrack>;
 type ProgressValueProps = ComponentProps<typeof ProgressValue>;
-type RadioGroupProps = ComponentProps<typeof RadioGroup>;
-type RadioGroupItemProps = ComponentProps<typeof RadioGroupItem>;
 type ResizableHandleProps = ComponentProps<typeof ResizableHandle>;
 type ResizablePanelProps = ComponentProps<typeof ResizablePanel>;
 type ResizablePanelGroupProps = ComponentProps<typeof ResizablePanelGroup>;
@@ -147,7 +142,6 @@ type SidebarRailProps = ComponentProps<typeof SidebarRail>;
 type SidebarSeparatorProps = ComponentProps<typeof SidebarSeparator>;
 type SidebarTriggerProps = ComponentProps<typeof SidebarTrigger>;
 type SkeletonProps = ComponentProps<typeof Skeleton>;
-type SliderProps = ComponentProps<typeof Slider>;
 
 export type {
   PaginationLinkProps,
@@ -166,8 +160,6 @@ export type {
   ProgressLabelProps,
   ProgressTrackProps,
   ProgressValueProps,
-  RadioGroupProps,
-  RadioGroupItemProps,
   ResizableHandleProps,
   ResizablePanelProps,
   ResizablePanelGroupProps,
@@ -219,5 +211,4 @@ export type {
   SidebarSeparatorProps,
   SidebarTriggerProps,
   SkeletonProps,
-  SliderProps,
 };

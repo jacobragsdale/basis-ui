@@ -9,6 +9,15 @@ anything of an app.
 
 ## Unreleased
 
+- `RadioGroup`, `ToggleGroup`, `Tabs`, `Slider` and the radio groups of `DropdownMenu`, `ContextMenu` and `Menubar`
+  take one value type, as `Select` does, so `value`, `defaultValue`, `onValueChange` and an item typed with it
+  agree, where Base UI's props took any value. A radio group's, a tab's and a toggle's values are text, a slider
+  given a number hands back a number and given a list a list, and `Tabs` hands `onValueChange` `null` when no tab it
+  could open is left. Their props types, such as `RadioGroupProps<TValue>`, take the value type.
+  What to do: drop the `unknown` annotations and `typeof` checks in their handlers, which `vp check` may now call
+  unnecessary; give a handler of `Tabs` a `null` case; and write a radio's, a tab's or a menu option's number value
+  as text.
+
 - The default theme's look is refreshed. Its grey is calmer, a faint cool tint rather than a slate, and its light page
   sits a clear step below the white cards on it. The brand is an ink blue, less saturated than before. The sidebar
   recedes: the page's grey in light mode, below the cards in dark. Both shadows are layered, tinted with the neutral in

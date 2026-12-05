@@ -50,6 +50,7 @@ export {
   NativeSelectOption,
 } from "./components/native-select.tsx";
 export { RadioGroup, RadioGroupItem } from "./components/radio-group.tsx";
+export type { RadioGroupItemProps, RadioGroupProps } from "./components/radio-group.tsx";
 export {
   Select,
   SelectContent,
@@ -63,11 +64,13 @@ export {
   SelectValue,
 } from "./components/select.tsx";
 export { Slider } from "./components/slider.tsx";
+export type { SliderProps } from "./components/slider.tsx";
 export { Switch } from "./components/switch.tsx";
 export { Textarea } from "./components/textarea.tsx";
 export { Toggle } from "./components/toggle.tsx";
 export { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from "./components/toolbar.tsx";
 export { ToggleGroup, ToggleGroupItem } from "./components/toggle-group.tsx";
+export type { ToggleGroupItemProps, ToggleGroupProps } from "./components/toggle-group.tsx";
 
 // Overlays and menus.
 /* oxlint-disable eslint/max-lines -- this file names every export, one a line as Oxfmt prints them, since
@@ -114,6 +117,10 @@ export {
   ContextMenuSubTrigger,
   ContextMenuTrigger,
 } from "./components/context-menu.tsx";
+export type {
+  ContextMenuRadioGroupProps,
+  ContextMenuRadioItemProps,
+} from "./components/context-menu.tsx";
 export {
   Dialog,
   DialogClose,
@@ -147,8 +154,6 @@ export {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuPortal,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuSub,
@@ -156,6 +161,12 @@ export {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "./components/dropdown-menu.tsx";
+export {
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  type DropdownMenuRadioGroupProps,
+  type DropdownMenuRadioItemProps,
+} from "./components/dropdown-menu-radio.tsx";
 export { HoverCard, HoverCardContent, HoverCardTrigger } from "./components/hover-card.tsx";
 export {
   Menubar,
@@ -175,6 +186,7 @@ export {
   MenubarSubTrigger,
   MenubarTrigger,
 } from "./components/menubar.tsx";
+export type { MenubarRadioGroupProps, MenubarRadioItemProps } from "./components/menubar.tsx";
 export {
   Popover,
   PopoverContent,
@@ -290,6 +302,7 @@ export {
 } from "./components/sidebar-menu.tsx";
 export { SidebarMenuButton } from "./components/sidebar-menu-button.tsx";
 export { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/tabs.tsx";
+export type { TabsContentProps, TabsProps, TabsTriggerProps } from "./components/tabs.tsx";
 
 // Feedback and display.
 export { Alert, AlertAction, AlertDescription, AlertTitle } from "./components/alert.tsx";
@@ -869,8 +882,6 @@ export type {
   ContextMenuItemProps,
   ContextMenuLabelProps,
   ContextMenuPortalProps,
-  ContextMenuRadioGroupProps,
-  ContextMenuRadioItemProps,
   ContextMenuSeparatorProps,
   ContextMenuShortcutProps,
   ContextMenuSubProps,
@@ -907,8 +918,6 @@ export type {
   DropdownMenuItemProps,
   DropdownMenuLabelProps,
   DropdownMenuPortalProps,
-  DropdownMenuRadioGroupProps,
-  DropdownMenuRadioItemProps,
   DropdownMenuSeparatorProps,
   DropdownMenuShortcutProps,
   DropdownMenuSubProps,
@@ -967,8 +976,6 @@ export type {
   MenubarLabelProps,
   MenubarMenuProps,
   MenubarPortalProps,
-  MenubarRadioGroupProps,
-  MenubarRadioItemProps,
   MenubarSeparatorProps,
   MenubarShortcutProps,
   MenubarSubProps,
@@ -1010,8 +1017,6 @@ export type {
   ProgressLabelProps,
   ProgressTrackProps,
   ProgressValueProps,
-  RadioGroupProps,
-  RadioGroupItemProps,
   ResizableHandleProps,
   ResizablePanelProps,
   ResizablePanelGroupProps,
@@ -1063,7 +1068,6 @@ export type {
   SidebarSeparatorProps,
   SidebarTriggerProps,
   SkeletonProps,
-  SliderProps,
 } from "./props/p-to-s.ts";
 export type {
   SpinnerProps,
@@ -1076,10 +1080,7 @@ export type {
   TableHeadProps,
   TableHeaderProps,
   TableRowProps,
-  TabsProps,
-  TabsContentProps,
   TabsListProps,
-  TabsTriggerProps,
   TextareaProps,
   ToastProps,
   ToastActionProps,
@@ -1092,8 +1093,6 @@ export type {
   ToastTitleProps,
   ToastViewportProps,
   ToggleProps,
-  ToggleGroupProps,
-  ToggleGroupItemProps,
   ToolbarProps,
   ToolbarButtonProps,
   ToolbarGroupProps,

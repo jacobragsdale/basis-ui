@@ -21,8 +21,6 @@ import type {
   ContextMenuItem,
   ContextMenuLabel,
   ContextMenuPortal,
-  ContextMenuRadioGroup,
-  ContextMenuRadioItem,
   ContextMenuSeparator,
   ContextMenuShortcut,
   ContextMenuSub,
@@ -59,8 +57,6 @@ import type {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuPortal,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuSub,
@@ -93,8 +89,6 @@ type ContextMenuGroupProps = ComponentProps<typeof ContextMenuGroup>;
 type ContextMenuItemProps = ComponentProps<typeof ContextMenuItem>;
 type ContextMenuLabelProps = ComponentProps<typeof ContextMenuLabel>;
 type ContextMenuPortalProps = ComponentProps<typeof ContextMenuPortal>;
-type ContextMenuRadioGroupProps = ComponentProps<typeof ContextMenuRadioGroup>;
-type ContextMenuRadioItemProps = ComponentProps<typeof ContextMenuRadioItem>;
 type ContextMenuSeparatorProps = ComponentProps<typeof ContextMenuSeparator>;
 type ContextMenuShortcutProps = ComponentProps<typeof ContextMenuShortcut>;
 type ContextMenuSubProps = ComponentProps<typeof ContextMenuSub>;
@@ -131,8 +125,6 @@ type DropdownMenuGroupProps = ComponentProps<typeof DropdownMenuGroup>;
 type DropdownMenuItemProps = ComponentProps<typeof DropdownMenuItem>;
 type DropdownMenuLabelProps = ComponentProps<typeof DropdownMenuLabel>;
 type DropdownMenuPortalProps = ComponentProps<typeof DropdownMenuPortal>;
-type DropdownMenuRadioGroupProps = ComponentProps<typeof DropdownMenuRadioGroup>;
-type DropdownMenuRadioItemProps = ComponentProps<typeof DropdownMenuRadioItem>;
 type DropdownMenuSeparatorProps = ComponentProps<typeof DropdownMenuSeparator>;
 type DropdownMenuShortcutProps = ComponentProps<typeof DropdownMenuShortcut>;
 type DropdownMenuSubProps = ComponentProps<typeof DropdownMenuSub>;
@@ -165,8 +157,6 @@ export type {
   ContextMenuItemProps,
   ContextMenuLabelProps,
   ContextMenuPortalProps,
-  ContextMenuRadioGroupProps,
-  ContextMenuRadioItemProps,
   ContextMenuSeparatorProps,
   ContextMenuShortcutProps,
   ContextMenuSubProps,
@@ -203,8 +193,6 @@ export type {
   DropdownMenuItemProps,
   DropdownMenuLabelProps,
   DropdownMenuPortalProps,
-  DropdownMenuRadioGroupProps,
-  DropdownMenuRadioItemProps,
   DropdownMenuSeparatorProps,
   DropdownMenuShortcutProps,
   DropdownMenuSubProps,

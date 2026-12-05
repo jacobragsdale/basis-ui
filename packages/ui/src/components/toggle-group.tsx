@@ -37,6 +37,21 @@ const ToggleGroupContext = createContext<ToggleGroupSettings>({
   spacing: 2,
 });
 
+/** ToggleGroup's props: Base UI's, whose `value`, `defaultValue` and `onValueChange` take a list of `TValue`, the
+ * values of the toggles pressed, and its look and spacing. */
+type ToggleGroupProps<TValue extends string = string> = ToggleGroupPrimitive.Props<TValue> &
+  VariantProps<typeof toggleGroupVariants> & {
+    readonly className?: string;
+    /** The gap between the toggles, in steps of the spacing scale: 2 by default, and 0 joins them into one control. */
+    readonly spacing?: number;
+    /** Whether the toggles run in a row or a column, which the arrow keys follow: a row by default. */
+    readonly orientation?: Orientation;
+  };
+
+/** ToggleGroupItem's props: Base UI's toggle, whose `value` is a `TValue`, and its look. */
+type ToggleGroupItemProps<TValue extends string = string> = TogglePrimitive.Props<TValue> &
+  VariantProps<typeof toggleGroupItemVariants> & { readonly className?: string };
+
 /** A group of toggles in one look and size. `spacing` is the gap between them in steps of the spacing scale; at 0 they
  * join into one control. Name the group with `aria-label`.
  *
@@ -55,7 +70,7 @@ const ToggleGroupContext = createContext<ToggleGroupSettings>({
  * </ToggleGroup>;
  * ```
  */
-function ToggleGroup({
+function ToggleGroup<TValue extends string>({
   className,
   variant,
   size,
@@ -63,20 +78,13 @@ function ToggleGroup({
   orientation = "horizontal",
   children,
   ...props
-}: ToggleGroupPrimitive.Props &
-  VariantProps<typeof toggleGroupVariants> & {
-    readonly className?: string;
-    /** The gap between the toggles, in steps of the spacing scale: 2 by default, and 0 joins them into one control. */
-    readonly spacing?: number;
-    /** Whether the toggles run in a row or a column, which the arrow keys follow: a row by default. */
-    readonly orientation?: Orientation;
-  }): ReactElement {
+}: ToggleGroupProps<TValue>): ReactElement {
   const settings = useMemo(
     () => ({ orientation, size, spacing, variant }),
     [orientation, size, spacing, variant],
   );
   return (
-    <ToggleGroupPrimitive
+    <ToggleGroupPrimitive<TValue>
       data-slot="toggle-group"
       data-variant={variant}
       data-size={size}
@@ -96,19 +104,18 @@ function ToggleGroup({
 }
 
 /** One toggle in a ToggleGroup, in the group's variant and size when the group sets them. */
-function ToggleGroupItem({
+function ToggleGroupItem<TValue extends string>({
   className,
   children,
   variant = "default",
   size = "default",
   ...props
-}: TogglePrimitive.Props &
-  VariantProps<typeof toggleGroupItemVariants> & { readonly className?: string }): ReactElement {
+}: ToggleGroupItemProps<TValue>): ReactElement {
   const context = use(ToggleGroupContext);
   const shownVariant = context.variant ?? variant;
   const shownSize = context.size ?? size;
   return (
-    <TogglePrimitive
+    <TogglePrimitive<TValue>
       data-slot="toggle-group-item"
       data-variant={shownVariant}
       data-size={shownSize}
@@ -126,3 +133,4 @@ function ToggleGroupItem({
 }
 
 export { ToggleGroup, ToggleGroupItem };
+export type { ToggleGroupItemProps, ToggleGroupProps };

@@ -218,41 +218,6 @@ function DropdownMenuCheckboxItem({
   );
 }
 
-/** Options of which one is chosen, each a DropdownMenuRadioItem. */
-function DropdownMenuRadioGroup(props: MenuPrimitive.RadioGroup.Props): ReactElement {
-  return <MenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />;
-}
-
-/** One option of a DropdownMenuRadioGroup, with a check at its end when chosen. */
-function DropdownMenuRadioItem({
-  className,
-  children,
-  inset,
-  ...props
-}: MenuPrimitive.RadioItem.Props & { readonly inset?: boolean }): ReactElement {
-  return (
-    <MenuPrimitive.RadioItem
-      data-slot="dropdown-menu-radio-item"
-      data-inset={inset}
-      className={cn(
-        "relative flex min-h-target min-w-target cursor-default items-center gap-(--control-md-gap) rounded-md py-1 pr-8 pl-(--control-md-inset-icon) text-sm outline-hidden select-none focus:bg-accent focus:text-accent-foreground focus:**:text-accent-foreground data-[inset=true]:pl-(--control-md-indent) data-disabled:pointer-events-none data-disabled:opacity-disabled [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-(--control-md-icon)",
-        className,
-      )}
-      {...props}
-    >
-      <span
-        className="pointer-events-none absolute right-2 flex items-center justify-center"
-        data-slot="dropdown-menu-radio-item-indicator"
-      >
-        <MenuPrimitive.RadioItemIndicator>
-          <CheckIcon />
-        </MenuPrimitive.RadioItemIndicator>
-      </span>
-      {children}
-    </MenuPrimitive.RadioItem>
-  );
-}
-
 /** A line between groups of a dropdown menu's items. */
 function DropdownMenuSeparator({
   className,
@@ -289,8 +254,6 @@ export {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuPortal,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuSub,

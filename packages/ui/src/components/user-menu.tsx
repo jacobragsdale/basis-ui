@@ -25,11 +25,10 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./dropdown-menu.tsx";
+import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "./dropdown-menu-radio.tsx";
 import { themeChoices } from "./theme-choices.ts";
 
 const modes: readonly (readonly [ModePreference, string])[] = [
@@ -82,12 +81,7 @@ function Choices<Value extends string>({
   return (
     <DropdownMenuGroup>
       <DropdownMenuLabel>{label}</DropdownMenuLabel>
-      <DropdownMenuRadioGroup
-        value={value}
-        onValueChange={(next: Value) => {
-          onChange(next);
-        }}
-      >
+      <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
         {options.map(([option, text]) => (
           <DropdownMenuRadioItem key={option} value={option}>
             {text}

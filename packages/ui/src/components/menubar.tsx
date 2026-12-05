@@ -22,13 +22,17 @@ import {
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuPortal,
-  DropdownMenuRadioGroup,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
 } from "./dropdown-menu.tsx";
+import { DropdownMenuRadioGroup } from "./dropdown-menu-radio.tsx";
+import type {
+  DropdownMenuRadioGroupProps,
+  DropdownMenuRadioItemProps,
+} from "./dropdown-menu-radio.tsx";
 
 /** shadcn's shift, in pixels, of a menu to line its items up with its trigger's text. */
 const menuShift = -4;
@@ -155,18 +159,27 @@ function MenubarCheckboxItem({
   );
 }
 
-/** Options of which one is chosen, each a MenubarRadioItem. */
-function MenubarRadioGroup(props: ComponentProps<typeof DropdownMenuRadioGroup>): ReactElement {
-  return <DropdownMenuRadioGroup data-slot="menubar-radio-group" {...props} />;
+/** MenubarRadioGroup's props: Dropdown Menu's, whose `value`, `defaultValue` and `onValueChange` take `TValue`. */
+type MenubarRadioGroupProps<TValue extends string = string> = DropdownMenuRadioGroupProps<TValue>;
+
+/** MenubarRadioItem's props: Dropdown Menu's, whose `value` is a `TValue`. */
+type MenubarRadioItemProps<TValue extends string = string> = DropdownMenuRadioItemProps<TValue>;
+
+/** Options of which one is chosen, each a MenubarRadioItem. `value`, `defaultValue` and `onValueChange` take one
+ * type, as DropdownMenuRadioGroup's do. */
+function MenubarRadioGroup<TValue extends string>(
+  props: MenubarRadioGroupProps<TValue>,
+): ReactElement {
+  return <DropdownMenuRadioGroup<TValue> data-slot="menubar-radio-group" {...props} />;
 }
 
 /** One option of a MenubarRadioGroup, with a check at its start when chosen. */
-function MenubarRadioItem({
+function MenubarRadioItem<TValue extends string>({
   className,
   children,
   inset,
   ...props
-}: MenuPrimitive.RadioItem.Props & { readonly inset?: boolean }): ReactElement {
+}: MenubarRadioItemProps<TValue>): ReactElement {
   return (
     <MenuPrimitive.RadioItem
       data-slot="menubar-radio-item"
@@ -240,6 +253,7 @@ function MenubarSubContent({
   );
 }
 
+export type { MenubarRadioGroupProps, MenubarRadioItemProps };
 export {
   Menubar,
   MenubarCheckboxItem,

@@ -47,8 +47,6 @@ import type {
   MenubarLabel,
   MenubarMenu,
   MenubarPortal,
-  MenubarRadioGroup,
-  MenubarRadioItem,
   MenubarSeparator,
   MenubarShortcut,
   MenubarSub,
@@ -115,8 +113,6 @@ type MenubarItemProps = ComponentProps<typeof MenubarItem>;
 type MenubarLabelProps = ComponentProps<typeof MenubarLabel>;
 type MenubarMenuProps = ComponentProps<typeof MenubarMenu>;
 type MenubarPortalProps = ComponentProps<typeof MenubarPortal>;
-type MenubarRadioGroupProps = ComponentProps<typeof MenubarRadioGroup>;
-type MenubarRadioItemProps = ComponentProps<typeof MenubarRadioItem>;
 type MenubarSeparatorProps = ComponentProps<typeof MenubarSeparator>;
 type MenubarShortcutProps = ComponentProps<typeof MenubarShortcut>;
 type MenubarSubProps = ComponentProps<typeof MenubarSub>;
@@ -183,8 +179,6 @@ export type {
   MenubarLabelProps,
   MenubarMenuProps,
   MenubarPortalProps,
-  MenubarRadioGroupProps,
-  MenubarRadioItemProps,
   MenubarSeparatorProps,
   MenubarShortcutProps,
   MenubarSubProps,
