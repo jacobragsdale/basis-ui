@@ -6,6 +6,7 @@ import "#styles.css";
 import { ApiError } from "@basis/ui";
 import type { ValidationProblem } from "@basis/ui";
 import { describe, expect, test, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
@@ -47,6 +48,31 @@ async function refuseEveryField(): Promise<never> {
     type: "about:blank",
   };
   throw new ApiError(422, problem, "Refused.");
+}
+
+/** The API's 422 naming `field`, with the detail `Refused: FIELD.`. */
+async function refuseOne(field: string): Promise<never> {
+  await Promise.resolve();
+  const problem: ValidationProblem = {
+    errors: [{ detail: `Refused: ${field}.`, pointer: `#/${field}` }],
+    status: 422,
+    title: "Unprocessable Content",
+    type: "about:blank",
+  };
+  throw new ApiError(422, problem, "Refused.");
+}
+
+/** A send the API answers with a 422 naming each of `refused` in turn, one a send, and takes after them. */
+function refusing(
+  ...refused: readonly string[]
+): Mock<(instruction: SentInstruction) => Promise<unknown>> {
+  const send = vi.fn<(instruction: SentInstruction) => Promise<unknown>>(async () =>
+    Promise.resolve(),
+  );
+  for (const field of refused) {
+    send.mockImplementationOnce(async () => refuseOne(field));
+  }
+  return send;
 }
 
 /** Changes the side, price, cut-off, auto-confirm, comment and books, through each control as a user would. */
@@ -138,5 +164,61 @@ describe("every form field on TanStack Form", () => {
     await expect
       .element(page.getByRole("textbox", { name: "Price" }))
       .toHaveAccessibleDescription(/has more than 31 32nds/u);
+  });
+});
+
+describe("a form the API refused, sent again", () => {
+  const price = page.getByRole("textbox", { name: "Price" });
+  const cutOff = page.getByRole("textbox", { name: "Cut-off" });
+  const send = page.getByRole("button", { name: "Send instruction" });
+
+  test("is sent once another field than the one named changes, and its answer clears the error", async () => {
+    const refused = refusing("price");
+    await render(<InstructionForm start={filled} send={refused} />);
+    await userEvent.click(send);
+    await expect.element(price).toHaveAttribute("aria-invalid", "true");
+    await userEvent.fill(page.getByRole("textbox", { name: "Comment" }), "Price agreed by phone.");
+    await userEvent.click(send);
+    await expect.element(page.getByText("Sent to the desk.")).toBeVisible();
+    expect(refused).toHaveBeenCalledTimes(2);
+    await expect.element(price).toHaveAttribute("aria-invalid", "false");
+    await expect.element(price).not.toHaveAccessibleDescription(/Refused/u);
+  });
+
+  test("is sent as it is, and the new answer's errors take the place of the old", async () => {
+    const refused = refusing("price", "cutOff");
+    await render(<InstructionForm start={filled} send={refused} />);
+    await userEvent.click(send);
+    await expect.element(price).toHaveAccessibleDescription(/Refused: price\./u);
+    await userEvent.click(send);
+    await expect.element(cutOff).toHaveAccessibleDescription(/Refused: cutOff\./u);
+    expect(refused).toHaveBeenCalledTimes(2);
+    await expect.element(price).toHaveAttribute("aria-invalid", "false");
+    await expect.element(price).not.toHaveAccessibleDescription(/Refused/u);
+  });
+
+  test("loses the error of the field the user changes, and keeps the others'", async () => {
+    await render(<InstructionForm start={filled} send={refusing("price")} />);
+    await userEvent.click(send);
+    await expect.element(price).toHaveAttribute("aria-invalid", "true");
+    await userEvent.fill(cutOff, "13:00");
+    await expect.element(price).toHaveAccessibleDescription(/Refused: price\./u);
+    await userEvent.fill(price, "99-08");
+    await expect.element(price).toHaveAttribute("aria-invalid", "false");
+    await expect.element(price).not.toHaveAccessibleDescription(/Refused/u);
+  });
+
+  test("is not sent while the schema refuses a field", async () => {
+    const refused = refusing("price");
+    await render(<InstructionForm start={filled} send={refused} />);
+    await userEvent.click(send);
+    await expect.element(price).toHaveAttribute("aria-invalid", "true");
+    await userEvent.click(page.getByRole("button", { name: "Statement month" }));
+    await userEvent.click(page.getByRole("dialog").getByRole("button", { name: "Clear" }));
+    await userEvent.click(send);
+    await expect
+      .element(page.getByRole("button", { name: "Statement month" }))
+      .toHaveAccessibleDescription(/Choose a statement month\./u);
+    expect(refused).toHaveBeenCalledTimes(1);
   });
 });

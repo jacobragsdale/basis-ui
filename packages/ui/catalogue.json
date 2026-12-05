@@ -19048,15 +19048,15 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "submitErrors",
-      "purpose": "What a failed submit leaves on the form: the errors of the fields a 422 names, or `message`, a form error, for a failure they cannot hold, which the page shows with ErrorAlert.",
-      "signature": "submitErrors(error: unknown, { fields, message }: { readonly fields: FormFields; readonly message: string }): SubmitErrors"
+      "purpose": "What a failed submit leaves on the form: the errors of the fields a 422 names, or `message`, a form error, for a failure they cannot hold, which the page shows with ErrorAlert. Given the `formApi` its `onSubmitAsync` was called with as `form`, it clears them once the form is submitted again, as `submitTo` does, so a refused form can be sent again whichever field changed.",
+      "signature": "submitErrors(error: unknown, { fields, message, form, }: { readonly fields: FormFields; readonly message: string; readonly form?: SubmittedForm | undefined; }): SubmitErrors"
     },
     {
       "kind": "function",
       "module": "@basis/ui",
       "name": "submitTo",
-      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`.",
-      "signature": "submitTo<TSchema extends z.ZodObject>(schema: TSchema, send: (data: z.output<TSchema>) => Promise<unknown>, { message = \"It was not sent.\" }: SubmitToOptions = {}): (submit: { readonly value: z.input<TSchema> }) => Promise<SubmitErrors | undefined>",
+      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`. A field's error from the API goes once the user changes that field, and every error from the API once the form is submitted again, so a refused form is sent again whichever field changed, or none; the schema's own errors still stop a submit. The answer to it places its own.",
+      "signature": "submitTo<TSchema extends z.ZodObject>(schema: TSchema, send: (data: z.output<TSchema>) => Promise<unknown>, { message = \"It was not sent.\" }: SubmitToOptions = {}): (submit: { readonly value: z.input<TSchema>; readonly formApi?: SubmittedForm | undefined; }) => Promise<SubmitErrors | undefined>",
       "use": "For every form that sends to an API, as `validators: { onChange: schema, onSubmitAsync: submitTo(schema, send) }`. For a failure placed by hand, use submitErrors.",
       "with": [
         "submitErrors",
@@ -29686,6 +29686,32 @@
       "module": "@basis/ui",
       "name": "SubmitErrors",
       "purpose": "What `onSubmitAsync` returns for a failure: a form error's text, or the errors of the fields a 422 names."
+    },
+    {
+      "fields": [
+        {
+          "description": "The form's state, with how many times it was submitted.",
+          "name": "state",
+          "optional": false,
+          "type": "{ readonly submissionAttempts: number }"
+        },
+        {
+          "description": "The store of that state, which tells a subscriber each change.",
+          "name": "store",
+          "optional": false,
+          "type": "{ readonly subscribe: (listener: (state: { readonly submissionAttempts: number }) => void) => { readonly unsubscribe: () => void; }; }"
+        },
+        {
+          "description": "Sets the form's errors; `{ onSubmit: { fields: {} } }` clears those of the last submit from every field.",
+          "name": "setErrorMap",
+          "optional": false,
+          "type": "(errorMap: { readonly onSubmit: { readonly fields: Readonly<Record<string, never>> }; }) => void"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SubmittedForm",
+      "purpose": "What of TanStack Form's `FormApi` a submit's errors use: its state's count of submits, a subscription to it, and `setErrorMap`, through which they are cleared. A form's `onSubmitAsync` is given it as `formApi`."
     },
     {
       "fields": [

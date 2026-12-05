@@ -746,6 +746,7 @@ export {
   type FormFields,
   type SubmitErrors,
   type SubmitToOptions,
+  type SubmittedForm,
 } from "./api/form-errors.ts";
 export { isNetworkError, NetworkError } from "./api/network-error.ts";
 export {

@@ -1205,7 +1205,9 @@ the API's details, once it has been touched, with `data-invalid` on the field an
 invalid field is never told by colour alone. `submitTo` is the form's whole `onSubmitAsync`, from its schema and its
 send: it parses the value once with the schema, hands the send the parsed value, and puts a 422's errors on the fields
 of the schema's shape they name; any other failure, a 422 that names a field the form lacks among them, is the form's
-own error, which an `ErrorAlert` above the button shows:
+own error, which an `ErrorAlert` above the button shows. A field loses the API's error once the user changes it, and
+every field loses them once the form is submitted again, so a refused form is sent again whichever field changed, or
+none, and the answer places its own errors; the schema's errors still stop a submit, and no page clears them itself:
 
 ```tsx
 import {

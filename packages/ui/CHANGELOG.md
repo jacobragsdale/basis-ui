@@ -9,6 +9,16 @@ anything of an app.
 
 ## Unreleased
 
+- A form the API refused is sent again on the next submit, whichever field changed, or none. `submitTo` put a 422's
+  errors where TanStack Form keeps a submit's errors, which only a change to that field cleared, and TanStack Form
+  sends nothing while a field holds one, so changing another field, such as the desk where the API refused the face
+  amount, left the form unsendable. Now the next submit clears the errors of the last answer before the form checks
+  its fields, and the answer to it places its own; a change to a field still clears that field's error, and the
+  schema's errors still stop a submit. `submitErrors` does the same when given the `formApi` its `onSubmitAsync` was
+  called with, as `submitErrors(error, { fields, message, form: formApi })`.
+  What to do: where a page cleared `errorMap.onSubmit` with `setFieldMeta` before `handleSubmit` to get past this,
+  drop that code and call `form.handleSubmit()` alone.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for
