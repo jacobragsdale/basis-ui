@@ -3,13 +3,15 @@
  *   node scripts/report.ts [--tag TAG] [--commit COMMIT] [--out FILE]
  *
  * A table of each task by model: whether verify and the hidden check passed, the turns, the verify runs, the tokens,
- * the cost and the minutes; what each agent did besides (skills, docs, the library's files, suppressions, framework
- * files, limits); the rules and ERROR lines that cost the most failing runs, by model; and each model's totals.
- * Without --tag it reports the trials that have none. Where a pair was tried more than once, the latest counts. */
+ * the cost, the minutes and the obsolete React idioms the agent wrote; each idiom's count by model (report-idioms.ts);
+ * what each agent did besides (skills, docs, the library's files, suppressions, framework files, limits); the rules
+ * and ERROR lines that cost the most failing runs, by model; and each model's totals. Without --tag it reports the trials that have none. Where a pair was tried more than once, the latest counts. */
 
 import { writeFileSync } from "node:fs";
 
 import { models, option, runMain } from "./common.ts";
+import { table } from "./markdown.ts";
+import { idiomsCell, idiomsSection } from "./report-idioms.ts";
 import { results, thousand } from "./results.ts";
 import type { Result } from "./results.ts";
 
@@ -31,15 +33,6 @@ function money(cost: number | null): string {
 
 function minutes(seconds: number | null): string {
   return seconds === null ? "?" : (seconds / secondsInMinute).toFixed(1);
-}
-
-function tableLine(cells: readonly string[]): string {
-  return `| ${cells.map((cell) => cell.replaceAll("|", String.raw`\|`)).join(" | ")} |`;
-}
-
-function table(head: readonly string[], rows: readonly (readonly string[])[]): string {
-  const lines = [head, head.map(() => "---"), ...rows].map((cells) => tableLine(cells));
-  return lines.join("\n");
 }
 
 /** The skills the agent called, or else the SKILL.md files it read. */
@@ -71,6 +64,7 @@ function outcomes(all: readonly Result[]): string {
       "Tokens in / out / cache",
       "Cost",
       "Minutes",
+      "Obsolete React",
     ],
     all.map((result) => {
       const { tokens: used } = result.transcript;
@@ -84,6 +78,7 @@ function outcomes(all: readonly Result[]): string {
         `${tokens(used.input)} / ${tokens(used.output)} / ${tokens(used.cache_read + used.cache_creation)}`,
         money(result.transcript.cost_usd),
         minutes(result.agent.wall_seconds),
+        idiomsCell(result),
       ];
     }),
   );
@@ -228,6 +223,10 @@ function report(tag: string | undefined, commit: string | undefined): string {
     "## Outcomes",
     "",
     outcomes(all),
+    "",
+    "## Obsolete React idioms",
+    "",
+    idiomsSection(all),
     "",
     "## What each agent did",
     "",

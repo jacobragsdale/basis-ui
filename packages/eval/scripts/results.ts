@@ -7,6 +7,7 @@ import path from "node:path";
 import { z } from "zod";
 
 import { evalsRoot, models, readJson, taskIds } from "./common.ts";
+import type { Idioms } from "./idioms.ts";
 
 const strings = z.array(z.string()).default([]);
 const counts = z.record(z.string(), z.number()).default({});
@@ -43,6 +44,28 @@ const verifySchema = z.object({
   ok: z.boolean(),
 });
 const verifyLogSchema = z.object({ failing_runs_by_rule: counts, found: z.boolean() });
+const idiomCount = z.object({ count: z.number(), files: strings });
+/* The obsolete React idioms grade counts (idioms.ts). A result graded before they were counted has none, and one whose
+ * counts do not read reports as having none, rather than dropping the trial. */
+const idiomsObject = z.object({
+  classComponent: idiomCount,
+  defaultReactImport: idiomCount,
+  forwardRef: idiomCount,
+  indexKey: idiomCount,
+  memo: idiomCount,
+  providerElement: idiomCount.extend({ tags: strings }),
+  total: z.number(),
+  unparsed: strings,
+  useCallback: idiomCount,
+  useContext: idiomCount,
+  useEffectElsewhere: idiomCount,
+  useEffectInPages: idiomCount,
+  useMemo: idiomCount,
+}) satisfies z.ZodType<Idioms>;
+const idiomsSchema = z
+  .unknown()
+  .optional()
+  .transform((value) => idiomsObject.safeParse(value).data);
 
 const resultSchema = z.object({
   agent: agentSchema,
@@ -50,6 +73,7 @@ const resultSchema = z.object({
   check: checkSchema,
   commit: z.string(),
   graded: z.string(),
+  idioms: idiomsSchema,
   model: z.string(),
   tag: z.string().nullable(),
   task: z.string(),
@@ -85,5 +109,5 @@ function results(tag: string | undefined, commit: string | undefined): readonly 
   return [...latest.values()].toSorted((one, other) => order(one) - order(other));
 }
 
-export { readResult, results, thousand };
+export { readResult, resultSchema, results, thousand };
 export type { Result };

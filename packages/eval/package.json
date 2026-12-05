@@ -5,6 +5,9 @@
   "description": "Agent trials: a base app made from the packed packages, six tasks with hidden checks, and the scripts that run a headless agent on a task, grade what it left, and report a round.",
   "license": "MIT",
   "type": "module",
+  "scripts": {
+    "test": "vp test"
+  },
   "devDependencies": {
     "@types/node": "catalog:",
     "apache-arrow": "catalog:",
