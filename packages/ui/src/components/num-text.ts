@@ -32,6 +32,13 @@ interface NumberFormat {
   readonly negative?: Negative | undefined;
 }
 
+/** How `numberText` writes a number: its format, and whether it shows its sign, as a `signed` Num does. */
+interface NumberTextFormat extends NumberFormat {
+  /** Write a plus sign before a gain, as `<Num signed />` does; a loss keeps its minus, and zero, once rounded, takes
+   * neither. */
+  readonly signed?: boolean | undefined;
+}
+
 /** Which way a shown value points: a gain, a loss, or neither, for zero and an undefined result. */
 type Direction = "gain" | "loss" | "none";
 
@@ -141,10 +148,16 @@ function exactText(text: string): string {
   return numberFormatter({})?.decimal(unscaled, scale) ?? undefinedText;
 }
 
+/** A shown number's text, with its sign when `signed`. */
+function textOf({ text, direction }: Shown, signed = false): string {
+  return signed ? signedText(text, direction) : text;
+}
+
 /** A number as text, for a string such as a toast's or an accessible name, by the same rule `Num` shows it with:
- * `numberText(150000, { decimals: 0 })` is `150,000`. */
-function numberText(value: NumericValue, format: NumberFormat = {}): string {
-  return numText(value, format).text;
+ * `numberText(150000, { decimals: 0 })` is `150,000`, and `numberText(0.25, { signed: true })` is `+0.25`, as
+ * `<Num value={0.25} signed />` writes it. */
+function numberText(value: NumericValue, format: NumberTextFormat = {}): string {
+  return textOf(numText(value, format), format.signed);
 }
 
 /** A rate as `Pct` shows it: a fraction multiplied by 100 with `%`, so 0.0525 is 5.25%. */
@@ -240,5 +253,15 @@ function price32Text(value: NumericValue, format: PriceFormat = {}): Shown {
   return shown(formatThirtySeconds(value, { precision, rounding }));
 }
 
-export { bpsText, exactText, moneyText, numberText, numText, pctText, price32Text, signedText };
-export type { Direction, NumberFormat, NumericValue, PriceFormat, Shown };
+export {
+  bpsText,
+  exactText,
+  moneyText,
+  numberText,
+  numText,
+  pctText,
+  price32Text,
+  signedText,
+  textOf,
+};
+export type { Direction, NumberFormat, NumberTextFormat, NumericValue, PriceFormat, Shown };

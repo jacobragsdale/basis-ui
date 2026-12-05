@@ -1,9 +1,10 @@
 /* `@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a
  * laptop with no browser (docs/design.md, Consumers). It is Testing Library's API, `renderApp` for the app at an
- * address, `mockApi` for the API, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route
- * on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named
- * `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint keeps that API out of every other
- * test, and `basisTest({ browser: false })` runs every test but those. */
+ * address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer
+ * it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures
+ * at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for
+ * layout, focus or pixels, is named `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint
+ * keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those. */
 
 import { cleanup, render } from "@testing-library/react";
 import type { RenderResult } from "@testing-library/react";
@@ -81,6 +82,7 @@ export { act, cleanup, render, screen, waitFor, within } from "@testing-library/
 export { default as userEvent } from "@testing-library/user-event";
 export { checkRoutes, type CheckRoutesOptions } from "./check-routes.ts";
 export { expectAccessible } from "./axe.ts";
+export { fixtureBody } from "./fixture-body.ts";
 export { mockApi, type MockApi } from "./mock-api.ts";
 export type { RouteParams } from "./route-samples.ts";
 export type { AppRouterOptions, TestRouterOptions } from "./test-router.ts";

@@ -747,7 +747,9 @@ fixtures, generated, telemetry })`, the handler that answers in fixture mode's o
 An app's tests run in headless Chromium (`vp test`), and on a machine with no browser in a Node DOM, happy-dom
 (`BASIS_TEST_DOM=node vp test`, or `test: await basisTest({ browser: false })`). Write them with `@basis/ui/testing`,
 which works in both: Testing Library's `render`, `screen`, `within`, `waitFor` and `userEvent`, `renderApp` for the app
-at an address, `workbookFile` for an Excel workbook to upload, `mockApi` for the API, which starts MSW's service worker in Chromium and its Node server otherwise, `checkRoutes` for every route on the app's fixtures, and `expectAccessible` for axe's check of what a test rendered.
+at an address, `workbookFile` for an Excel workbook to upload, `mockApi` for the API, which starts MSW's service worker
+in Chromium and its Node server otherwise, `fixtureBody` for a committed fixture's body to answer it with,
+`checkRoutes` for every route on the app's fixtures, and `expectAccessible` for axe's check of what a test rendered.
 
 `mockApi`'s `requests` lists each request the app made to `/api` since the last `reset`: its method, its path without
 `/api`, its query and its body, parsed as JSON, each read before the request was answered. So "the button sends this"
@@ -793,6 +795,33 @@ A test that needs a real browser, for layout, focus or pixels, goes in a file na
 Vitest's browser API (`vitest-browser-react`, `expect.element`) and which the Node run leaves out. The lint refuses that
 API in every other test, with the fix in its message. Under a Node DOM, parallax's charts and grids render their text
 alternative, not pixels.
+
+### A dataset from its fixture: `fixtureBody`
+
+A page on an Arrow dataset is tested on the rows the app's committed fixture holds, the ones `vp dev` shows.
+`fixtureBody(name)` reads the fixture in `fixtures/` by its file's name, as fixture mode reads it, and gives its body
+as a Blob of its media type, for the generated client's handler of the route, `get<Operation>MockHandler`:
+
+```ts
+import { fixtureBody, mockApi } from "@basis/ui/testing";
+
+import { getCouponsMockHandler, getPositionsMockHandler } from "#api/mocks.ts";
+
+const api = await mockApi(
+  getCouponsMockHandler(await fixtureBody("bond-US91282CRF04-coupons.json")),
+  getPositionsMockHandler(await fixtureBody("positions.json")),
+);
+```
+
+A fixture's `body_base64` is read in Chromium and in a Node DOM alike. Its `body_file`, which `vp dev` serves, is read
+only in Chromium, so a test that needs one is named `*.browser.test.tsx`, as a test of a parallax grid is, which draws
+on a canvas. A name no fixture has, a body file in a Node DOM, and a test run without `basisTest()`'s setup each fail
+with an `ERROR` line:
+
+```text
+ERROR fixtureBody found no fixture position.json: name a file in fixtures/ by its name, such as positions.json, trades.json.
+ERROR fixtureBody reads fixtures/trades.json's body_file only in Chromium, where vp dev serves it: name the test *.browser.test.tsx, or hold the body in the fixture as body_base64.
+```
 
 ### Every route on its fixtures: `checkRoutes`
 
@@ -1093,6 +1122,20 @@ import { ButtonLink } from "@basis/ui";
 </ButtonLink>;
 ```
 
+A link in text, such as a CUSIP in a table's cell, is a `TextLink`, in the theme's look for one: the primary colour,
+underlined, with the focus outline every control has. It takes the router's `Link` through `render` too, which keeps
+`to` and `params` typed. The router's `Link` renders a plain `<a>`, so the lint refuses a colour or a decoration on it,
+as `text-primary underline`, and its `ERROR` line names `TextLink` and `ButtonLink`; a class that only places it, as
+`mt-2`, passes.
+
+```tsx
+import { TextLink } from "@basis/ui";
+
+<TextLink render={<Link to="/bonds/$security" params={{ security: row.cusip }} />}>
+  {row.cusip}
+</TextLink>;
+```
+
 shadcn's Radix examples write `asChild` for this, which no component here takes: the lint's `basis/no-as-child` says to
 pass the element through `render` instead. Each component's props type is exported beside it, named for it, as
 `ButtonProps`, for a component that wraps one or passes its props on.
@@ -1228,7 +1271,9 @@ the API's details, once it has been touched, with `data-invalid` on the field an
 invalid field is never told by colour alone. `submitTo` is the form's whole `onSubmitAsync`, from its schema and its
 send: it parses the value once with the schema, hands the send the parsed value, and puts a 422's errors on the fields
 of the schema's shape they name; any other failure, a 422 that names a field the form lacks among them, is the form's
-own error, which an `ErrorAlert` above the button shows:
+own error, which an `ErrorAlert` above the button shows. A field loses the API's error once the user changes it, and
+every field loses them once the form is submitted again, so a refused form is sent again whichever field changed, or
+none, and the answer places its own errors; the schema's errors still stop a submit, and no page clears them itself:
 
 ```tsx
 import {
@@ -1559,7 +1604,8 @@ happened 3 times.", and `toastError` returns its id. Once the toast is closed, t
 reads the same in a card as in the grid. Pass `value` as the API sends it, a number, and for `DateTime` a Temporal value
 or ISO 8601 text. `null` shows the formatter's null text, which is empty, and NaN its `—`. The formatter rounds once,
 for display: to 15 significant digits, half away from zero, then to the decimals shown, two for a double unless
-`decimals` says otherwise. For a number inside text, such as a toast's, `numberText(value, { decimals })` gives the same text. Never
+`decimals` says otherwise. For a number inside text, such as a toast's, `numberText(value, { decimals })` gives the
+same text, and `numberText(change, { signed: true })` the sign a `signed` component writes. Never
 round a number yourself: the lint refuses `toFixed`, `toPrecision`, `toLocaleString`, `Math.round`,
 `Intl.NumberFormat` and `Math.ceil(n * 100) / 100` in an app, and each error names the component to use, or
 `roundToTick` from `@basis/ui/numbers` for a value rounded to a step; an integer that is not shown, such as an index or
@@ -1586,7 +1632,8 @@ import { Bps, DateTime, Money, Num, Pct, Price32 } from "@basis/ui";
 - **Money** takes an ISO 4217 `currency`, USD unless set, which gives the symbol, written after the sign, and the
   decimals: `€1,234.50`, `¥1,234`, `($1,234.50)` with `negative="parentheses"`.
 - **`signed`** colours a gain and a loss with the `gain` and `loss` tokens and always writes the sign. The direction is
-  the shown value's, so 0.001 at two decimals is `0.00`, in neither colour.
+  the shown value's, so 0.001 at two decimals is `0.00`, in neither colour. `Formatted` and a DataTable numeric
+  column take it too, and `numberText` writes the same text: `numberText(0.25, { signed: true })` is `+0.25`.
 - **Figures** are tabular. `align="end"` makes a number a block aligned right, for a column of figures outside a
   table; in a `Table`, the cell's `variant="numeric"` aligns it.
 - **`DateTime`** takes `zone`, `precision` (`seconds`, `milliseconds` or `microseconds`) and `show` (`date-time`,
@@ -1751,7 +1798,7 @@ Declare each column's `value`, which it sorts, copies and exports by, and draw t
 text is not enough:
 
 ```tsx
-import { DataTable, Money, numberText } from "@basis/ui";
+import { DataTable, Money, numberText, TextLink } from "@basis/ui";
 import type { DataTableColumn } from "@basis/ui";
 
 // The text the price's cell shows, for the filter: `$99.97`, rounded by the formatter, as the cell is.
@@ -1762,7 +1809,11 @@ const columns: readonly DataTableColumn<Position>[] = [
     id: "cusip",
     header: "CUSIP",
     value: (row) => row.cusip,
-    cell: (row) => <Link to={`/bonds/${row.cusip}`}>{row.cusip}</Link>,
+    cell: (row) => (
+      <TextLink render={<Link to="/bonds/$cusip" params={{ cusip: row.cusip }} />}>
+        {row.cusip}
+      </TextLink>
+    ),
   },
   { id: "par", header: "Par", variant: "numeric", value: (row) => row.par },
   {
@@ -1793,7 +1844,10 @@ const columns: readonly DataTableColumn<Position>[] = [
 
 - **Columns.** A column with `variant: "numeric"` takes a number as the API sends it, and aligns right in tabular
   figures, its heading too; it sorts by value, shows by its `format`, the display format the API declares, and exports
-  as a number. Any other column's value is text, a boolean or a number. `sortable`, `hideable` and `filterable` are on
+  as a number. `signed: true` writes its sign and colours a gain and a loss, as `<Formatted signed />` does, for a
+  change such as a day's P&L, whose filter matches `+0.25` as the cell shows it:
+  `{ id: "change", header: "Change", variant: "numeric", value: (row) => row.price_change, format:
+  displayFormats.Quote.price_change, signed: true }`. Any other column's value is text, a boolean or a number. `sortable`, `hideable` and `filterable` are on
   unless set to `false`. `width` sets a column's width in CSS pixels, which a wider cell widens.
 - **Sorting.** A heading sorts its column ascending, then descending, then not at all; Shift adds the column to the
   sort, and each sorted heading shows its place. Missing values sort last either way. Text sorts as people read it,

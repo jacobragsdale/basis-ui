@@ -33,17 +33,19 @@ import { useRowOrder, useSmallTable } from "./use-small-table.ts";
 /** `<Chart>` over a dataset, whose layout names only its columns when its rows are of a known type. */
 type DatasetChartProps<TRow extends AnyRow = AnyRow> = Omit<
   ChartViewProps,
-  "dataset" | "layout" | "order" | "source" | "problem"
-> & {
-  /** The dataset to draw, from `useDataset`. */
-  readonly dataset: Dataset<TRow>;
-  /** The view and its chart, as a layout: its `chart` section says what to draw. A dataset of rows of a known type,
-   * `useDataset<Position>`, takes only its columns' names. */
-  readonly layout: LayoutFor<TRow>;
-};
+  "dataset" | "layout" | "order" | "source" | "problem" | "onLayoutChange"
+> &
+  Pick<ChartOptions<TRow>, "onLayoutChange"> & {
+    /** The dataset to draw, from `useDataset`. */
+    readonly dataset: Dataset<TRow>;
+    /** The view and its chart, as a layout: its `chart` section says what to draw. A dataset of rows of a known type,
+     * `useDataset<Position>`, takes only its columns' names. */
+    readonly layout: LayoutFor<TRow>;
+  };
 
-/** `<Chart>` over rows the page holds. */
-interface RowsChartProps extends ChartOptions, SmallChart {
+/** `<Chart>` over rows the page holds. `TRow` is never known for them, so its layout names any column; it is the same
+ * parameter as a dataset's chart's, so that `onLayoutChange={(layout) => ...}` is typed in either. */
+interface RowsChartProps<TRow extends AnyRow = AnyRow> extends ChartOptions<TRow>, SmallChart {
   /** The rows, such as an API's; the chart reads only its x, y and series columns, each a number, text, a
    * `YYYY-MM-DD` date or a boolean, and null or absent where a row has none. */
   readonly rows: readonly ChartRow[];
@@ -113,7 +115,7 @@ function RowsChart(props: RowsChartProps): ReactNode {
  * ```
  */
 function Chart<TRow extends AnyRow = AnyRow>(
-  props: DatasetChartProps<TRow> | RowsChartProps,
+  props: DatasetChartProps<TRow> | RowsChartProps<TRow>,
 ): ReactNode;
 function Chart(props: ChartProps): ReactNode {
   return "rows" in props ? <RowsChart {...props} /> : <ChartView {...props} />;

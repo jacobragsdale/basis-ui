@@ -368,6 +368,7 @@ export {
   TypographyMuted,
   TypographyP,
 } from "./components/typography.ts";
+export { TextLink } from "./components/text-link.ts";
 
 // Numbers and dates: the firm's own components, which show and take values by parallax's rules.
 export { AmountInput } from "./components/amount-input.tsx";
@@ -419,7 +420,12 @@ export {
   readDisplayFormat,
   type DisplayFormat,
 } from "./format/display-format.ts";
-export { numberText, type NumberFormat, type NumericValue } from "./components/num-text.ts";
+export {
+  numberText,
+  type NumberFormat,
+  type NumberTextFormat,
+  type NumericValue,
+} from "./components/num-text.ts";
 
 // Data: the firm's own components for small tables, boards of cards, filtering them, searching for an entity, and
 // importing a CSV file.
@@ -746,6 +752,7 @@ export {
   type FormFields,
   type SubmitErrors,
   type SubmitToOptions,
+  type SubmittedForm,
 } from "./api/form-errors.ts";
 export { isNetworkError, NetworkError } from "./api/network-error.ts";
 export {
@@ -1124,6 +1131,7 @@ export type {
   TableRowProps,
   TabsListProps,
   TextareaProps,
+  TextLinkProps,
   ToastProps,
   ToastActionProps,
   ToastCloseProps,

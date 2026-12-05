@@ -18,6 +18,7 @@ import type {
   TableRow,
   TabsList,
   Textarea,
+  TextLink,
   Toast,
   ToastAction,
   ToastClose,
@@ -62,6 +63,7 @@ type TableHeaderProps = ComponentProps<typeof TableHeader>;
 type TableRowProps = ComponentProps<typeof TableRow>;
 type TabsListProps = ComponentProps<typeof TabsList>;
 type TextareaProps = ComponentProps<typeof Textarea>;
+type TextLinkProps = ComponentProps<typeof TextLink>;
 type ToastProps = ComponentProps<typeof Toast>;
 type ToastActionProps = ComponentProps<typeof ToastAction>;
 type ToastCloseProps = ComponentProps<typeof ToastClose>;
@@ -106,6 +108,7 @@ export type {
   TableRowProps,
   TabsListProps,
   TextareaProps,
+  TextLinkProps,
   ToastProps,
   ToastActionProps,
   ToastCloseProps,

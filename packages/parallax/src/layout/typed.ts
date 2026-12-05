@@ -3,7 +3,7 @@
  * cell kind, a rule or an order naming any other is a type error where it is written, not the engine's refusal when it
  * runs. A dataset of rows of no known type takes any name, as `LayoutInput` does. */
 
-import type { LayoutInput } from "./layout.ts";
+import type { Layout, LayoutInput } from "./layout.ts";
 
 /** Rows of no known type. */
 type AnyRow = object;
@@ -70,4 +70,10 @@ type TypedLayout<TColumn extends string> = Omit<LayoutInput, ColumnFields> & {
  * known type. */
 type LayoutFor<TRow> = string extends ColumnOf<TRow> ? LayoutInput : TypedLayout<ColumnOf<TRow>>;
 
-export type { AnyRow, ColumnOf, LayoutFor, TypedLayout };
+/** A layout a grid, a pivot or a chart gives back once the user changes it: a whole `Layout`, every default filled in,
+ * that names only the columns of rows of `TRow`, since the user picks among the dataset's own. It is a `LayoutFor<TRow>`
+ * too, so the setter of `useState<LayoutFor<Position>>()` takes it as `onLayoutChange={setLayout}`, as that of a
+ * `useState<LayoutInput>()` or a `useState<Layout>()` does. */
+type ChangedLayout<TRow = AnyRow> = Layout & LayoutFor<TRow>;
+
+export type { AnyRow, ChangedLayout, ColumnOf, LayoutFor, TypedLayout };

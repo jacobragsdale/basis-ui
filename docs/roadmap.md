@@ -1076,3 +1076,21 @@ preset and the tests, and measures how agents of three sizes of model build an a
     whose reading was right. A shot passes a page whose only console errors are the API's 4xx answers to a query or a
     mutation, which `BasisApp` reports and the page shows, and quotes the first error that does fail it. The filters'
     docs say the route's file imports only types from the generated client. Built on 2026-12-05.
+14. **9.18 What the trials found in the library.** 18 agent trials building pages on the template found five places
+    where an agent worked around the library, each fixed in the library with a test that fails without it. A form the
+    API refused on one field could not be sent until that very field changed, since TanStack Form keeps a 422's
+    errors in the fields' submit errors and sends nothing while one holds any: `submitTo` now clears them as the next
+    submit starts, so the answer places its own, a change to a field still clears its error and the schema's errors
+    still stop a submit. A grid's layout kept in `useState<LayoutFor<Row>>` did not type-check as `onLayoutChange`,
+    which gave back a `Layout`: `Grid`, `Pivot` and `Chart` give back a `ChangedLayout<TRow>`, a whole `Layout` that
+    names only the rows' columns. A page test of an Arrow dataset decoded its fixture's base64 by hand:
+    `fixtureBody(name)` in `@basis/ui/testing` reads a committed fixture as fixture mode does, for the generated
+    `get<Operation>MockHandler`, and the show-data skill's page test reads a desk's total from the grid's focused
+    cell. A change column drew `<Formatted signed />` in its `cell`, or wrote its sign with a regex: a DataTable
+    numeric column and `numberText` take `signed`. And a link in a table's cell gave the router's `Link`
+    `text-primary underline`: `TextLink` gives a link in text the theme's look, and `basis/theme-classes` refuses
+    colour and decoration classes on the router's `Link`, naming it. Built on 2026-12-05. Not yet: parallax's grid has
+    no signed format, since its cells are the Rust engine's text; the refused form's errors go when the next submit
+    starts, not when its answer comes, so a submit the schema stops shows none of the API's until it is sent; and the
+    show-data skill's page test was run as its parts, the fixture's handler in the example app and the focused cell's
+    total in parallax's browser tests, since no app here commits a grouped positions fixture.

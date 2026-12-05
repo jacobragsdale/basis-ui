@@ -4,7 +4,8 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
-import type { Layout, LayoutFilter, LayoutInput } from "#layout/layout.ts";
+import type { LayoutFilter, LayoutInput } from "#layout/layout.ts";
+import type { AnyRow, ChangedLayout } from "#layout/typed.ts";
 import { MaximizeContext, useMaximize } from "#react/maximize.ts";
 import { MaximizeBefore, MaximizeButton } from "#react/maximize-parts.tsx";
 import type { Dataset } from "#react/use-dataset.ts";
@@ -21,11 +22,13 @@ import type { ChartSelection } from "./scene.ts";
 import { useChart } from "./use-chart.ts";
 import type { ChartState } from "./use-chart.ts";
 
-/** What every form of `<Chart>` takes besides its data. */
-interface ChartOptions {
-  /** Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps
-   * its own changes until its `layout` changes. */
-  readonly onLayoutChange?: (layout: Layout) => void;
+/** What every form of `<Chart>` takes besides its data. `TRow` is the dataset's rows' type, as `useDataset<Position>`
+ * gives it, which the layout it gives back names the columns of. */
+interface ChartOptions<TRow extends AnyRow = AnyRow> {
+  /** Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that
+   * names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart
+   * keeps its own changes until its `layout` changes. */
+  readonly onLayoutChange?: (layout: ChangedLayout<TRow>) => void;
   /** Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and
    * null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped,
    * which the app may then reset. */

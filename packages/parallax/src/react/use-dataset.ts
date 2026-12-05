@@ -213,16 +213,26 @@ function useLoad(client: ParallaxClient, wanted: Wanted, settle: (settled: Settl
  * @example
  * ```tsx
  * import { Grid, useDataset } from "@basis/parallax";
- * import type { LayoutInput } from "@basis/parallax";
+ * import type { LayoutFor } from "@basis/parallax";
  * import { useState } from "react";
  * import type { ReactNode } from "react";
  *
  * // The generated client's call for an Arrow route, as in `(await listPositions()).data.arrayBuffer()`.
  * declare const positionsBytes: () => Promise<ArrayBuffer>;
  *
+ * // A row of the dataset, so that a layout names only its columns.
+ * interface Position {
+ *   readonly position_id: string;
+ *   readonly ticker: string;
+ *   readonly market_value_usd: number;
+ * }
+ *
  * export function Positions(): ReactNode {
- *   const positions = useDataset("positions", positionsBytes, { primaryKey: "position_id" });
- *   const [layout, setLayout] = useState<LayoutInput>({ pinned: ["ticker"] });
+ *   const positions = useDataset<Position>("positions", positionsBytes, {
+ *     primaryKey: "position_id",
+ *   });
+ *   // The layout is the page's state: the grid hands back each change the user makes.
+ *   const [layout, setLayout] = useState<LayoutFor<Position>>({ pinned: ["ticker"] });
  *   return <Grid dataset={positions} layout={layout} onLayoutChange={setLayout} />;
  * }
  * ```

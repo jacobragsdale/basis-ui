@@ -13648,6 +13648,31 @@
     },
     {
       "extends": [
+        "ComponentProps<\"a\">"
+      ],
+      "family": "text-link",
+      "module": "@basis/ui",
+      "name": "TextLink",
+      "props": [
+        {
+          "description": "Renders it as another element or component, such as a router's link, keeping its behaviour: a React element, or a function of its props and state.",
+          "from": "@base-ui/react",
+          "name": "render",
+          "optional": true,
+          "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
+        }
+      ],
+      "purpose": "A link in text, in the theme's look for one: an `<a>`, or the element `render` names, such as the router's Link.",
+      "use": "For a link within text or in a table's cell: to a page of the app as `<TextLink render={<Link to=\"/bonds/$security\" params={{ security }} />}>`, or elsewhere by `href`. For a link that looks like a button, use ButtonLink; for the app's navigation, the shell's sidebar.",
+      "with": [
+        "ButtonLink",
+        "Breadcrumb"
+      ],
+      "variants": {},
+      "example": "import { TextLink } from \"@basis/ui\";\nimport { Link } from \"@tanstack/react-router\";\n\n<TextLink render={<Link to=\"/bonds/$security\" params={{ security: \"US91282CRF04\" }} />}>\n  US91282CRF04\n</TextLink>;\n"
+    },
+    {
+      "extends": [
         "Omit<ComponentProps<\"input\">, \"value\" | \"defaultValue\" | \"onChange\" | \"type\" | \"children\" | \"size\">"
       ],
       "family": "amount-input",
@@ -18240,12 +18265,6 @@
       "name": "Chart",
       "props": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
-          "name": "onLayoutChange",
-          "optional": true,
-          "type": "(layout: Layout) => void"
-        },
-        {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
           "name": "onError",
           "optional": true,
@@ -18292,6 +18311,12 @@
           "name": "className",
           "optional": true,
           "type": "string"
+        },
+        {
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
+          "name": "onLayoutChange",
+          "optional": true,
+          "type": "(layout: ChangedLayout<TRow>) => void"
         },
         {
           "description": "The dataset to draw, from `useDataset`.",
@@ -18387,10 +18412,10 @@
           "type": "LayoutFor<TRow> | undefined"
         },
         {
-          "description": "Takes every change the user makes. Without it, the grid keeps the changes itself until `layout` changes.",
+          "description": "Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it, the grid keeps the changes itself until `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "((layout: Layout) => void) | undefined"
+          "type": "((layout: ChangedLayout<TRow>) => void) | undefined"
         },
         {
           "description": "Takes the reason the grid shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -18539,10 +18564,10 @@
           "type": "LayoutFor<TRow>"
         },
         {
-          "description": "Takes every change the user makes. Without it, the pivot keeps the changes itself until `layout` changes.",
+          "description": "Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it, the pivot keeps the changes itself until `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "((layout: Layout) => void) | undefined"
+          "type": "((layout: ChangedLayout<TRow>) => void) | undefined"
         },
         {
           "description": "Takes the reason the pivot shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -18714,8 +18739,8 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "numberText",
-      "purpose": "A number as text, for a string such as a toast's or an accessible name, by the same rule `Num` shows it with: `numberText(150000, { decimals: 0 })` is `150,000`.",
-      "signature": "numberText(value: NumericValue, format: NumberFormat = {}): string"
+      "purpose": "A number as text, for a string such as a toast's or an accessible name, by the same rule `Num` shows it with: `numberText(150000, { decimals: 0 })` is `150,000`, and `numberText(0.25, { signed: true })` is `+0.25`, as `<Num value={0.25} signed />` writes it.",
+      "signature": "numberText(value: NumericValue, format: NumberTextFormat = {}): string"
     },
     {
       "kind": "function",
@@ -19048,15 +19073,15 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "submitErrors",
-      "purpose": "What a failed submit leaves on the form: the errors of the fields a 422 names, or `message`, a form error, for a failure they cannot hold, which the page shows with ErrorAlert.",
-      "signature": "submitErrors(error: unknown, { fields, message }: { readonly fields: FormFields; readonly message: string }): SubmitErrors"
+      "purpose": "What a failed submit leaves on the form: the errors of the fields a 422 names, or `message`, a form error, for a failure they cannot hold, which the page shows with ErrorAlert. Given the `formApi` its `onSubmitAsync` was called with as `form`, it clears them once the form is submitted again, as `submitTo` does, so a refused form can be sent again whichever field changed.",
+      "signature": "submitErrors(error: unknown, { fields, message, form, }: { readonly fields: FormFields; readonly message: string; readonly form?: SubmittedForm | undefined; }): SubmitErrors"
     },
     {
       "kind": "function",
       "module": "@basis/ui",
       "name": "submitTo",
-      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`.",
-      "signature": "submitTo<TSchema extends z.ZodObject>(schema: TSchema, send: (data: z.output<TSchema>) => Promise<unknown>, { message = \"It was not sent.\" }: SubmitToOptions = {}): (submit: { readonly value: z.input<TSchema> }) => Promise<SubmitErrors | undefined>",
+      "purpose": "A form's `onSubmitAsync`, from the form's Zod object schema and the send: it parses the form's value once with the schema, hands `send` the parsed value, such as `async (data) => mutation.mutateAsync({ data })`, and leaves nothing once it succeeds. A 422 whose errors each name a field of the schema's shape puts them on those fields; any other failure, a 422 that names a field the form lacks among them, is the form's own error, `message`, and the page shows the failure with `<ErrorAlert error={errorsOnFields(mutation.error, schema) === undefined ? mutation.error : null} />`. A field's error from the API goes once the user changes that field, and every error from the API once the form is submitted again, so a refused form is sent again whichever field changed, or none; the schema's own errors still stop a submit. The answer to it places its own.",
+      "signature": "submitTo<TSchema extends z.ZodObject>(schema: TSchema, send: (data: z.output<TSchema>) => Promise<unknown>, { message = \"It was not sent.\" }: SubmitToOptions = {}): (submit: { readonly value: z.input<TSchema>; readonly formApi?: SubmittedForm | undefined; }) => Promise<SubmitErrors | undefined>",
       "use": "For every form that sends to an API, as `validators: { onChange: schema, onSubmitAsync: submitTo(schema, send) }`. For a failure placed by hand, use submitErrors.",
       "with": [
         "submitErrors",
@@ -19867,6 +19892,13 @@
     {
       "kind": "function",
       "module": "@basis/ui/testing",
+      "name": "fixtureBody",
+      "purpose": "The body of one of the app's committed fixtures, by its file's name in `fixtures/`, as fixture mode answers with it: an Arrow stream's bytes from `body_base64`, or from `body_file` in Chromium, as a Blob of the fixture's media type. Give it to the generated client's handler for the operation, whose name is `get<Operation>MockHandler`, so a test answers a dataset route with the fixture's rows in one line: ```ts const api = await mockApi(getPositionsMockHandler(await fixtureBody(\"positions.json\"))); ``` It throws an `ERROR` line, saying what to do, for a name no fixture has, for a body file outside Chromium, and for a test run without basisTest()'s setup.",
+      "signature": "fixtureBody(name: string): Promise<Blob>"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/testing",
       "name": "mockApi",
       "purpose": "The API, answered by `handlers` (such as the generated client's mocks) in whichever run the test is in: MSW's service worker in Chromium, its Node server in a Node DOM. Start it once per file, outside the tests, and `reset` it after each test. `requests` lists what the app sent to `/api`, each body read before it was answered, so a test asserts what a button sent once the page shows the answer: ```ts expect(api.requests).toContainEqual({ method: \"POST\", path: \"/trades\", query: {}, body: { face: 5_000_000 } }); ``` A request to `/api` that no handler takes is answered `501`, and the test it was made in fails, with an `ERROR` line naming it.",
       "signature": "mockApi(...handlers: RequestHandler[]): Promise<MockApi>"
@@ -20011,7 +20043,7 @@
         "useView",
         "LayoutInput"
       ],
-      "example": "import { Grid, useDataset } from \"@basis/parallax\";\nimport type { LayoutInput } from \"@basis/parallax\";\nimport { useState } from \"react\";\nimport type { ReactNode } from \"react\";\n\n// The generated client's call for an Arrow route, as in `(await listPositions()).data.arrayBuffer()`.\ndeclare const positionsBytes: () => Promise<ArrayBuffer>;\n\nexport function Positions(): ReactNode {\n  const positions = useDataset(\"positions\", positionsBytes, { primaryKey: \"position_id\" });\n  const [layout, setLayout] = useState<LayoutInput>({ pinned: [\"ticker\"] });\n  return <Grid dataset={positions} layout={layout} onLayoutChange={setLayout} />;\n}\n"
+      "example": "import { Grid, useDataset } from \"@basis/parallax\";\nimport type { LayoutFor } from \"@basis/parallax\";\nimport { useState } from \"react\";\nimport type { ReactNode } from \"react\";\n\n// The generated client's call for an Arrow route, as in `(await listPositions()).data.arrayBuffer()`.\ndeclare const positionsBytes: () => Promise<ArrayBuffer>;\n\n// A row of the dataset, so that a layout names only its columns.\ninterface Position {\n  readonly position_id: string;\n  readonly ticker: string;\n  readonly market_value_usd: number;\n}\n\nexport function Positions(): ReactNode {\n  const positions = useDataset<Position>(\"positions\", positionsBytes, {\n    primaryKey: \"position_id\",\n  });\n  // The layout is the page's state: the grid hands back each change the user makes.\n  const [layout, setLayout] = useState<LayoutFor<Position>>({ pinned: [\"ticker\"] });\n  return <Grid dataset={positions} layout={layout} onLayoutChange={setLayout} />;\n}\n"
     },
     {
       "kind": "hook",
@@ -20824,7 +20856,7 @@
     },
     {
       "name": "@basis/ui/testing",
-      "purpose": "`@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
+      "purpose": "`@basis/ui/testing`: what an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.tsx` and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
     },
     {
       "name": "@basis/ui/fixtures",
@@ -22766,6 +22798,189 @@
       "purpose": "A cell value, typed by what the engine sent."
     },
     {
+      "extends": [
+        "string extends ColumnOf<TRow> ? LayoutInput : TypedLayout<ColumnOf<TRow>>"
+      ],
+      "fields": [
+        {
+          "description": "The layout's version, `layoutVersion` in what this package writes. Older versions are read and brought up to date, as the Rust crate does.",
+          "name": "version",
+          "optional": true,
+          "type": "unknown"
+        },
+        {
+          "default": "\"\"",
+          "description": "The dataset the view reads. A component's or `useView`'s layout may leave it empty, since its dataset names it; when both are given they must agree.",
+          "name": "dataset",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "default": "{}",
+          "description": "The dataset's parameters. Vestigial: the engine still reads them, but no table in the browser has parameters, so views name a dataset alone.",
+          "name": "parameters",
+          "optional": false,
+          "type": "Record<string, string>"
+        },
+        {
+          "default": "[]",
+          "description": "The columns of a flat view, in order; every column when empty.",
+          "name": "columns",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "default": "[]",
+          "description": "The row groups, outermost first: a grid's groups, or a pivot's rows.",
+          "name": "group_by",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "default": "[]",
+          "description": "The column groups of a pivot: each value of these columns heads its own columns of the measures.",
+          "name": "split_by",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "default": "[]",
+          "description": "The measures of a grouped view, each an aggregate of a column, such as the sum of `market_value_usd`.",
+          "name": "measures",
+          "optional": false,
+          "type": "LayoutMeasure[]"
+        },
+        {
+          "default": "[]",
+          "description": "The row filters, such as `{ column: \"ticker\", op: \"eq\", value: \"UST10Y\" }`.",
+          "name": "filters",
+          "optional": false,
+          "type": "LayoutFilter[]"
+        },
+        {
+          "default": "[]",
+          "description": "The sorts of a flat view, the first deciding first.",
+          "name": "sort",
+          "optional": false,
+          "type": "{ column: string; descending: boolean }[]"
+        },
+        {
+          "default": "{ by: \"key\", descending: false }",
+          "description": "How groups are ordered among their siblings: by their key, by default, or by a measure.",
+          "name": "group_sort",
+          "optional": false,
+          "type": "{ by: \"key\" | { measure: number }; descending: boolean }"
+        },
+        {
+          "default": "[]",
+          "description": "Filters on the groups' measures, such as the groups whose sum passes a value.",
+          "name": "having",
+          "optional": false,
+          "type": "({ measure: number; op: \"gt\" | \"ge\" | \"lt\" | \"le\" | \"eq\" | \"ne\"; value: number })[]"
+        },
+        {
+          "default": "null",
+          "description": "Keeps the N largest or smallest groups among each set of siblings, by a measure, with an Other row for the rest unless `other` is false.",
+          "name": "top_n",
+          "optional": false,
+          "type": "{ n: number; measure: number; largest: boolean; other: boolean } | null"
+        },
+        {
+          "default": "0",
+          "description": "How many levels of groups open by default; none unless set.",
+          "name": "expand_depth",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "default": "[]",
+          "description": "The groups the user opened or closed, each by its values from the outermost level.",
+          "name": "expanded",
+          "optional": false,
+          "type": "({ path: (string | number | boolean | z.null(…))[]; expanded: boolean })[]"
+        },
+        {
+          "default": "{}",
+          "description": "Display formats by source column, in place of the API's; a measure takes its column's unless it sets its own.",
+          "name": "formats",
+          "optional": false,
+          "type": "Record<string, LayoutFormat>"
+        },
+        {
+          "default": "{}",
+          "description": "Column widths in CSS pixels, as the user set them: by source column in a flat view, `__measure:0`, `__measure:1` and so on for a grouped view's data columns, and `__tree` for its group column. The engine ignores them.",
+          "name": "column_widths",
+          "optional": false,
+          "type": "Record<string, number>"
+        },
+        {
+          "default": "null",
+          "description": "Draws the view as a chart: its kind, columns, axis, indicators, panes and drawings, which `<Chart>` reads.",
+          "name": "chart",
+          "optional": false,
+          "type": "LayoutChart | null"
+        },
+        {
+          "default": "\"\"",
+          "description": "Text a row must hold, ignoring case, in one of the searched columns, as well as pass the filters: a flat view's text columns, or a pivot's group and column-group columns. Empty searches nothing.",
+          "name": "search",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "default": "[]",
+          "description": "Columns of a flat or detail view kept at the left while the rest scroll, in order; they come first, whatever `columns` says.",
+          "name": "pinned",
+          "optional": false,
+          "type": "string[]"
+        },
+        {
+          "default": "{}",
+          "description": "Header text by source column, or by a measure's header such as `sum(par)`; a column without one shows its name. An export's headers and a chart's legend take them too.",
+          "name": "titles",
+          "optional": false,
+          "type": "Record<string, string>"
+        },
+        {
+          "default": "[]",
+          "description": "The totals row of a flat or detail view: at most one measure of each column, such as its sum.",
+          "name": "totals",
+          "optional": false,
+          "type": "LayoutMeasure[]"
+        },
+        {
+          "default": "false",
+          "description": "Groups by `group_by` with the rows under them, in `sort` order and with `columns`, as a grid does, rather than as a pivot of measures.",
+          "name": "detail",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "description": "How text columns' values are ordered, by column: `\"tenor\"` by length, `\"rating\"` best first, `{ values }` as listed, or `{ by }` by another column's smallest value. The Rust leaves them out of a layout that sets none, so there is no default.",
+          "name": "orders",
+          "optional": true,
+          "type": "Record<string, LayoutOrder>"
+        },
+        {
+          "description": "How a flat or detail view's cells draw, by source column, such as `{ pnl: { kind: \"bar\" } }`. The engine gives each frame the domain of a flat view's bar and heat columns.",
+          "name": "cells",
+          "optional": true,
+          "type": "Record<string, LayoutCell>"
+        },
+        {
+          "description": "Conditional formats by source column, such as `{ price: [{ when: { op: \"lt\", value: 95 }, format: { tone: \"negative\" } }] }`: the first rule whose condition a cell's value meets styles it.",
+          "name": "rules",
+          "optional": true,
+          "type": "Record<string, LayoutRule[]>"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/parallax",
+      "name": "ChangedLayout",
+      "parameters": "<TRow = AnyRow>",
+      "purpose": "A layout a grid, a pivot or a chart gives back once the user changes it: a whole `Layout`, every default filled in, that names only the columns of rows of `TRow`, since the user picks among the dataset's own. It is a `LayoutFor<TRow>` too, so the setter of `useState<LayoutFor<Position>>()` takes it as `onLayoutChange={setLayout}`, as that of a `useState<LayoutInput>()` or a `useState<Layout>()` does."
+    },
+    {
       "fields": [
         {
           "description": "Categorical slots, assigned to series in this order and never cycled.",
@@ -23088,10 +23303,10 @@
     {
       "fields": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "(layout: Layout) => void"
+          "type": "(layout: ChangedLayout<TRow>) => void"
         },
         {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -23145,7 +23360,8 @@
       "exported": true,
       "module": "@basis/parallax",
       "name": "ChartOptions",
-      "purpose": "What every form of `<Chart>` takes besides its data."
+      "parameters": "<TRow extends AnyRow = AnyRow>",
+      "purpose": "What every form of `<Chart>` takes besides its data. `TRow` is the dataset's rows' type, as `useDataset<Position>` gives it, which the layout it gives back names the columns of."
     },
     {
       "definition": "{ readonly [TKey in keyof ChartColors]?: ChartColors[TKey] }",
@@ -23224,10 +23440,10 @@
     {
       "fields": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "(layout: Layout) => void"
+          "type": "(layout: ChangedLayout<AnyRow>) => void"
         },
         {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -23469,12 +23685,6 @@
     {
       "fields": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
-          "name": "onLayoutChange",
-          "optional": true,
-          "type": "(layout: Layout) => void"
-        },
-        {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
           "name": "onError",
           "optional": true,
@@ -23521,6 +23731,12 @@
           "name": "className",
           "optional": true,
           "type": "string"
+        },
+        {
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
+          "name": "onLayoutChange",
+          "optional": true,
+          "type": "(layout: ChangedLayout<TRow>) => void"
         },
         {
           "description": "The dataset to draw, from `useDataset`.",
@@ -23985,10 +24201,10 @@
           "type": "LayoutFor<TRow> | undefined"
         },
         {
-          "description": "Takes every change the user makes. Without it, the grid keeps the changes itself until `layout` changes.",
+          "description": "Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it, the grid keeps the changes itself until `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "((layout: Layout) => void) | undefined"
+          "type": "((layout: ChangedLayout<TRow>) => void) | undefined"
         },
         {
           "description": "Takes the reason the grid shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -24212,10 +24428,10 @@
           "type": "LayoutFor<TRow> | undefined"
         },
         {
-          "description": "Takes every change the user makes. Without it, the grid keeps the changes itself until `layout` changes.",
+          "description": "Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it, the grid keeps the changes itself until `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "((layout: Layout) => void) | undefined"
+          "type": "((layout: ChangedLayout<TRow>) => void) | undefined"
         },
         {
           "description": "Takes the reason the grid shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -26058,10 +26274,10 @@
     {
       "fields": [
         {
-          "description": "Called with the layout the chart changed: a series hidden or shown, a zoom, a drawing. Without it the chart keeps its own changes until its `layout` changes.",
+          "description": "Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart keeps its own changes until its `layout` changes.",
           "name": "onLayoutChange",
           "optional": true,
-          "type": "(layout: Layout) => void"
+          "type": "(layout: ChangedLayout<TRow>) => void"
         },
         {
           "description": "Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped, which the app may then reset.",
@@ -26163,7 +26379,8 @@
       "exported": true,
       "module": "@basis/parallax",
       "name": "RowsChartProps",
-      "purpose": "`<Chart>` over rows the page holds."
+      "parameters": "<TRow extends AnyRow = AnyRow>",
+      "purpose": "`<Chart>` over rows the page holds. `TRow` is never known for them, so its layout names any column; it is the same parameter as a dataset's chart's, so that `onLayoutChange={(layout) => ...}` is typed in either."
     },
     {
       "fields": [
@@ -27656,6 +27873,12 @@
           "name": "format",
           "optional": true,
           "type": "DisplayFormat | undefined"
+        },
+        {
+          "description": "Show the number's sign, as `<Formatted signed />` does, for a change such as a day's P&L: a plus sign before a gain, in the theme's `gain` colour, and a loss in `loss`; zero, once rounded, takes neither. The filter matches the sign too.",
+          "name": "signed",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "exported": true,
@@ -27731,6 +27954,12 @@
           "name": "format",
           "optional": true,
           "type": "DisplayFormat | undefined"
+        },
+        {
+          "description": "Show the number's sign, as `<Formatted signed />` does, for a change such as a day's P&L: a plus sign before a gain, in the theme's `gain` colour, and a loss in `loss`; zero, once rounded, takes neither. The filter matches the sign too.",
+          "name": "signed",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "exported": true,
@@ -29222,6 +29451,50 @@
       "purpose": "An active number range filter: the least and greatest numbers it takes, at least one of them."
     },
     {
+      "fields": [
+        {
+          "description": "Digits after the point; each value type's default unless set.",
+          "name": "decimals",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Group thousands with commas; yes unless set.",
+          "name": "thousands",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Divide by a thousand, million or billion and show the suffix.",
+          "name": "abbreviate",
+          "optional": true,
+          "type": "Abbreviation | undefined"
+        },
+        {
+          "description": "`par` writes the abbreviation as bond markets write par amounts, `M`, `MM` and `BN`; `amount`'s `K`, `M` and `B` unless set.",
+          "name": "suffixes",
+          "optional": true,
+          "type": "SuffixStyle | undefined"
+        },
+        {
+          "description": "`-1,234.50` or `(1,234.50)`; `minus` unless set.",
+          "name": "negative",
+          "optional": true,
+          "type": "Negative | undefined"
+        },
+        {
+          "description": "Write a plus sign before a gain, as `<Num signed />` does; a loss keeps its minus, and zero, once rounded, takes neither.",
+          "name": "signed",
+          "optional": true,
+          "type": "boolean | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "NumberTextFormat",
+      "purpose": "How `numberText` writes a number: its format, and whether it shows its sign, as a `signed` Num does."
+    },
+    {
       "definition": "number | null | undefined",
       "exported": true,
       "module": "@basis/ui",
@@ -30185,6 +30458,32 @@
       "module": "@basis/ui",
       "name": "SubmitErrors",
       "purpose": "What `onSubmitAsync` returns for a failure: a form error's text, or the errors of the fields a 422 names."
+    },
+    {
+      "fields": [
+        {
+          "description": "The form's state, with how many times it was submitted.",
+          "name": "state",
+          "optional": false,
+          "type": "{ readonly submissionAttempts: number }"
+        },
+        {
+          "description": "The store of that state, which tells a subscriber each change.",
+          "name": "store",
+          "optional": false,
+          "type": "{ readonly subscribe: (listener: (state: { readonly submissionAttempts: number }) => void) => { readonly unsubscribe: () => void; }; }"
+        },
+        {
+          "description": "Sets the form's errors; `{ onSubmit: { fields: {} } }` clears those of the last submit from every field.",
+          "name": "setErrorMap",
+          "optional": false,
+          "type": "(errorMap: { readonly onSubmit: { readonly fields: Readonly<Record<string, never>> }; }) => void"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SubmittedForm",
+      "purpose": "What of TanStack Form's `FormApi` a submit's errors use: its state's count of submits, a subscription to it, and `setErrorMap`, through which they are cleared. A form's `onSubmitAsync` is given it as `formApi`."
     },
     {
       "fields": [

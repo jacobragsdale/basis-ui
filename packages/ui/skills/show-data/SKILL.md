@@ -12,7 +12,9 @@ LayoutInput` print each one's props and fields.
 
 ```tsx
 import { Grid, ParallaxProvider, useDataset } from "@basis/parallax";
+import type { LayoutFor } from "@basis/parallax";
 import { arrowResponse } from "@basis/ui";
+import { useState } from "react";
 
 // Once, around the pages that use it: it starts the engine's worker.
 <ParallaxProvider prewarm>{children}</ParallaxProvider>;
@@ -24,11 +26,11 @@ const positions = useDataset<Position>(
   async ({ signal }) => arrowResponse(getPositionsUrl(), { signal }),
   { primaryKey: "position_id" },
 );
-<Grid
-  dataset={positions}
-  layout={{ sort: [{ column: "market_value_usd", descending: true }] }}
-  asOf="2026-11-06"
-/>;
+// The layout is the page's state, typed by the rows, and the grid hands back each change the user makes.
+const [layout, setLayout] = useState<LayoutFor<Position>>({
+  sort: [{ column: "market_value_usd", descending: true }],
+});
+<Grid dataset={positions} layout={layout} onLayoutChange={setLayout} asOf="2026-11-06" />;
 ```
 
 - **The name** is the page's key for the rows: components that give one name the same source share one load, and two
@@ -36,7 +38,9 @@ const positions = useDataset<Position>(
   ``useDataset(`positions-${fund}`, …)``, so that each fund's rows are their own.
 - **The layout** is the view: columns, sorts, filters, groups, pivots, formats, widths, pinned columns, `titles` and
   totals. Its column names are the row type's, so a typo is a type error. It is plain JSON: keep it in state, the
-  address, or a `SavedViews` store.
+  address, or a `SavedViews` store. `onLayoutChange` gives back a whole `Layout` that names only the rows' columns,
+  `ChangedLayout<Position>`, which the setter of a `useState<LayoutFor<Position>>` takes, on `Grid`, `Pivot` and
+  `Chart` alike.
 - **Cells**: `cells` draws a column as a `bar`, `heat`, `badge`, `sparkline` or `link`, and `rules` formats cells by the
   filters' conditions. Exports write what Excel can express.
 - **Events and menu**: `onCellClick`, `onRowActivate`, `onContextMenu`, and `contextMenuItems` for the app's own items
@@ -48,6 +52,35 @@ const positions = useDataset<Position>(
   scatter, heatmap, histogram, candlestick, OHLC, pie, donut or waterfall, with indicators and panes. It takes its
   parent's height, so give the parent one, such as a card's `h-80`; a tile-sized chart names its marks in a legend.
 - **As of**: pass `asOf`, the date the data is for, so the status bar never shows the browser's load time.
+- **A page test** answers the dataset's route with its committed fixture, `fixtureBody` and the generated handler,
+  and reads a figure from the focused cell, which the grid says as text since its canvas has none. A grid draws only
+  in Chromium, so name the file `*.browser.test.tsx`. For a page whose layout groups by `desk` with a sum of
+  `market_value`, titled `Market value`, over a fixture whose Credit positions sum to 202.25:
+
+  ```tsx
+  import { fixtureBody, mockApi, renderApp, screen, userEvent, waitFor } from "@basis/ui/testing";
+  import { expect, test } from "vite-plus/test";
+
+  import { getPositionsMockHandler } from "#api/mocks.ts";
+  import { routeTree } from "#routes.ts";
+
+  await mockApi(getPositionsMockHandler(await fixtureBody("positions.json")));
+
+  test("the positions page totals each desk's market value", async () => {
+    renderApp(routeTree, "/positions");
+    const grid = await screen.findByRole("grid", { name: "Positions" });
+    // The total's row, then Credit's and Rates'.
+    await waitFor(() => {
+      expect(grid.getAttribute("aria-rowcount")).toBe("3");
+    });
+    grid.focus();
+    // The first key selects the total's group cell; down to Credit's, then right to its market value.
+    await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowRight}");
+    await waitFor(() => {
+      expect(screen.getByRole("gridcell").textContent).toBe("Market value: 202.25");
+    });
+  });
+  ```
 
 The canvases follow the user's theme, mode and density from `@basis/ui`. Look at the page with `vp run shot` after
 the first rows load (`--wait 2000`), and run `vp run verify`.

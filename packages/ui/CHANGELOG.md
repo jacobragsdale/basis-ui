@@ -57,6 +57,50 @@ anything of an app.
   on a form's fields: `[telemetry] error ApiError` and Chromium's line for the response are listed in the console file
   as `shown, not counted`. Every other console error still fails it, and its `ERROR` line quotes the first.
 
+- A form the API refused is sent again on the next submit, whichever field changed, or none. `submitTo` put a 422's
+  errors where TanStack Form keeps a submit's errors, which only a change to that field cleared, and TanStack Form
+  sends nothing while a field holds one, so changing another field, such as the desk where the API refused the face
+  amount, left the form unsendable. Now the next submit clears the errors of the last answer before the form checks
+  its fields, and the answer to it places its own; a change to a field still clears that field's error, and the
+  schema's errors still stop a submit. `submitErrors` does the same when given the `formApi` its `onSubmitAsync` was
+  called with, as `submitErrors(error, { fields, message, form: formApi })`.
+  What to do: where a page cleared `errorMap.onSubmit` with `setFieldMeta` before `handleSubmit` to get past this,
+  drop that code and call `form.handleSubmit()` alone.
+
+- A grid's, a pivot's or a chart's layout kept in a typed state goes back to it: `onLayoutChange` takes a
+  `ChangedLayout<TRow>`, a whole `Layout` that names only the columns of the dataset's rows, where it took a
+  `Layout`, so `const [layout, setLayout] = useState<LayoutFor<Position>>(...)` with `onLayoutChange={setLayout}`
+  compiles on `Grid`, `Pivot` and `Chart`, as a state of `LayoutInput` or `Layout` still does. `ChartOptions` takes
+  the rows' type, `ChartOptions<TRow>`, and `ChangedLayout` is exported.
+  What to do: where a page kept a typed dataset's layout out of state, or cast it, because the setter did not
+  compile, keep it in `useState<LayoutFor<Row>>` and pass the setter.
+
+- A test answers a dataset route from a committed fixture in one line: `fixtureBody(name)`, from
+  `@basis/ui/testing`, reads the fixture in `fixtures/` by its file's name as fixture mode reads it, its `body_base64`
+  bytes, or its `body_file` in Chromium, and gives them as a Blob for the generated client's handler, as
+  `await mockApi(getPositionsMockHandler(await fixtureBody("positions.json")))`. A name no fixture has, a body file
+  in a Node DOM and a test run without basisTest()'s setup each fail with an `ERROR` line that says what to do.
+  What to do: where a test read a fixture with `import.meta.glob` or a JSON import and decoded its base64 itself,
+  hand the generated handler `await fixtureBody(...)` instead.
+
+- A DataTable numeric column takes `signed`, as `Num` and `Formatted` do: it writes a gain's plus sign, colours a
+  gain and a loss with the `gain` and `loss` tokens, and leaves zero, once rounded, in neither, and the filter matches
+  the sign. `numberText(value, { signed: true })` writes the same text, `+0.25`, and its options' type is
+  `NumberTextFormat`. parallax's grid has no signed format: its cells are the engine's text, which this release
+  does not change.
+  What to do: where a column drew `cell: (row) => <Formatted value={row.change} format={...} signed />`, or wrote
+  its sign itself, write `signed: true` on the column and drop the `cell` and its `text`.
+
+- `TextLink` gives a link in text, such as a CUSIP in a table's cell, the theme's look for one: the primary colour,
+  underlined, with the focus outline every control has. It takes the router's `Link` through `render`, as
+  `<TextLink render={<Link to="/bonds/$security" params={{ security }} />}>`, as `ButtonLink` does. `basis/theme-classes`
+  now reads the router's `Link`, which renders a plain `<a>`, and refuses a text or background colour and a text
+  decoration on it, such as `text-primary underline`, with an `ERROR` line that names `TextLink` and `ButtonLink`; a
+  class that only places it still passes.
+  What to do: `vp check` may fail on a `Link` from `@tanstack/react-router` given colour or decoration classes. Write
+  it as `<TextLink render={<Link to="..." />}>`, or as a `ButtonLink` where it looks like a button, with the classes
+  that place it, if any, on `TextLink`.
+
 - The lint refuses React's APIs that React 19 and the React Compiler made obsolete, in app code, each with an `ERROR`
   line naming the form to write: `forwardRef`, since `ref` is a prop of a function component; `memo`, `useMemo` and
   `useCallback`, since the compiler memoises; `useContext`, for `use(Ctx)`; `<Ctx.Provider>`, for

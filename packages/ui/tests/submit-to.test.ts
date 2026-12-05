@@ -1,11 +1,14 @@
 /* submitTo, a form's `onSubmitAsync` from its schema and its send: the value parsed once and sent, a 422's errors on
- * the fields of the schema's shape they name, and any other failure the form's own error. */
+ * the fields of the schema's shape they name, and any other failure the form's own error, each cleared once the form
+ * is submitted again. */
 
 import { describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
+import type { Mock } from "vite-plus/test";
 import { z } from "zod";
 
 import { amountSchema } from "#components/amount-schema.ts";
 import { errorsOnFields, submitTo } from "#api/form-errors.ts";
+import type { SubmittedForm } from "#api/form-errors.ts";
 import { ApiError } from "#api/fetch.ts";
 
 const settlement = z.object({ face: amountSchema(), security_id: z.string().length(12) });
@@ -20,6 +23,38 @@ function unprocessable(...pointers: readonly string[]): ApiError {
 /** A send that fails with `error`. */
 function failing(error: Error): () => Promise<unknown> {
   return vi.fn<() => Promise<unknown>>().mockRejectedValue(error);
+}
+
+/** A stand-in for TanStack Form's `FormApi`, as `onSubmitAsync` is given it: `change` sets its count of submits and
+ * tells its subscribers, `listening` counts them. */
+function submittedForm(attempts: number): SubmittedForm & {
+  readonly setErrorMap: Mock<SubmittedForm["setErrorMap"]>;
+  readonly change: (submissionAttempts: number) => void;
+  readonly listening: () => number;
+} {
+  const state = { submissionAttempts: attempts };
+  const listeners = new Set<(changed: typeof state) => void>();
+  return {
+    change: (submissionAttempts) => {
+      state.submissionAttempts = submissionAttempts;
+      for (const listener of listeners) {
+        listener(state);
+      }
+    },
+    listening: () => listeners.size,
+    setErrorMap: vi.fn<SubmittedForm["setErrorMap"]>(),
+    state,
+    store: {
+      subscribe: (listener) => {
+        listeners.add(listener);
+        return {
+          unsubscribe: () => {
+            listeners.delete(listener);
+          },
+        };
+      },
+    },
+  };
 }
 
 describe(submitTo, () => {
@@ -51,6 +86,27 @@ describe(submitTo, () => {
   test("makes any other failure the form's own error", async () => {
     const submit = submitTo(settlement, failing(new ApiError(502, { type: "about:blank" }, "Bad")));
     await expect(submit({ value: filled })).resolves.toBe("It was not sent.");
+  });
+
+  test("clears what a refusal placed once the form is submitted again, and only then", async () => {
+    const form = submittedForm(1);
+    const submit = submitTo(settlement, failing(unprocessable("#/face")));
+    await submit({ formApi: form, value: filled });
+    form.change(1);
+    expect(form.setErrorMap).not.toHaveBeenCalled();
+    form.change(2);
+    expect(form.setErrorMap.mock.calls).toStrictEqual([[{ onSubmit: { fields: {} } }]]);
+    form.change(3);
+    expect(form.setErrorMap).toHaveBeenCalledTimes(1);
+    expect(form.listening()).toBe(0);
+  });
+
+  test("leaves the form alone once it is sent", async () => {
+    const form = submittedForm(1);
+    await submitTo(settlement, async () => Promise.resolve())({ formApi: form, value: filled });
+    form.change(2);
+    expect(form.setErrorMap).not.toHaveBeenCalled();
+    expect(form.listening()).toBe(0);
   });
 
   test("names the fields from the schema's shape, as errorsOnFields does", () => {

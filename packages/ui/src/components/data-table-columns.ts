@@ -59,6 +59,10 @@ interface DataTableNumericColumn<TRow, TId extends string = string> extends Data
   /** The display format the API declares for it, such as `displayFormats.CouponRow.interest` from the generated
    * client, which the cell shows it by unless the column draws its own `cell`. */
   readonly format?: DisplayFormat | undefined;
+  /** Show the number's sign, as `<Formatted signed />` does, for a change such as a day's P&L: a plus sign before a
+   * gain, in the theme's `gain` colour, and a loss in `loss`; zero, once rounded, takes neither. The filter matches
+   * the sign too. */
+  readonly signed?: boolean | undefined;
 }
 
 /** One of a DataTable's columns: `{ id, header, value }`, with `variant: "numeric"` for numbers. `TId` is its id's
@@ -128,7 +132,7 @@ function shownText<TRow>(column: DataTableColumn<TRow>, row: TRow): string {
     return column.text(row);
   }
   return column.variant === "numeric"
-    ? formattedText(column.value(row), column.format)
+    ? formattedText(column.value(row), column.format, column.signed)
     : cellText(cellOf(column, row));
 }
 

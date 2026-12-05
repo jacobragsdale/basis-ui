@@ -17,7 +17,7 @@ import {
   numVariants as pctVariants,
   numVariants as price32Variants,
 } from "./num-variants.ts";
-import { bpsText, moneyText, numText, pctText, price32Text, signedText } from "./num-text.ts";
+import { bpsText, moneyText, numText, pctText, price32Text, textOf } from "./num-text.ts";
 import type { NumberFormat, NumericValue, PriceFormat, Shown } from "./num-text.ts";
 
 /** What every number component takes. */
@@ -54,7 +54,7 @@ function NumberText({
       )}
       {...props}
     >
-      {signed ? signedText(shown.text, shown.direction) : shown.text}
+      {textOf(shown, signed)}
     </span>
   );
 }

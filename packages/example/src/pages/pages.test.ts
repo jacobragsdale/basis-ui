@@ -2,20 +2,18 @@
  * and in a Node DOM on a machine with no browser (`BASIS_TEST_DOM=node vp test`). */
 
 import { fakeSignIn } from "@basis/ui";
-import { mockApi, renderApp, screen, userEvent, within } from "@basis/ui/testing";
+import { fixtureBody, mockApi, renderApp, screen, userEvent, within } from "@basis/ui/testing";
 import type { MockApi } from "@basis/ui/testing";
-import { http, HttpResponse } from "msw";
 import { afterAll, afterEach, describe, expect, test } from "vite-plus/test";
 
 import type { Bond, DayCount, Settlement } from "#api/client.ts";
 import {
   getBondMockHandler,
   getConventionsMockHandler,
+  getCouponsMockHandler,
   getRecordSettlementMockHandler,
 } from "#api/mocks.ts";
 import { routeTree } from "#routes.ts";
-
-import couponsRecord from "#fixtures/bond-US91282CRF04-coupons.json";
 
 const conventions: DayCount[] = [
   { convention: "30/360", year_days: 360 },
@@ -40,22 +38,11 @@ const settlement: Settlement = {
   settlement_id: "019a5c3e-0000-7000-8000-0000000000aa",
 };
 
-/** The coupons as the committed fixture holds them: real Arrow, with the interest's display format in its metadata. */
-const couponBytes = Uint8Array.from(
-  atob(couponsRecord.response.body_base64),
-  (c) => c.codePointAt(0) ?? 0,
-);
-
+// The coupons as the committed fixture holds them: real Arrow, with the interest's display format in its metadata.
 const api: MockApi = await mockApi(
   getConventionsMockHandler(conventions),
   getBondMockHandler(bond),
-  http.get(
-    "*/bonds/:security/coupons",
-    () =>
-      new HttpResponse(couponBytes, {
-        headers: { "content-type": "application/vnd.apache.arrow.stream" },
-      }),
-  ),
+  getCouponsMockHandler(await fixtureBody("bond-US91282CRF04-coupons.json")),
 );
 
 afterEach(() => {
