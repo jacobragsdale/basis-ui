@@ -14,7 +14,8 @@
 import { createContext, use, useEffect, useRef } from "react";
 
 import { inDevelopment } from "./development.ts";
-import { comboText, isPlain, matchesCombo, parseKeys } from "./shortcut-keys.ts";
+import { comboText, isPlain, matchesCombo } from "./shortcut-keys.ts";
+import { onMac, readKeys } from "./shortcut-reading.ts";
 
 /** A shortcut as a component declares it. `keys` is a combination such as `mod+k` (Ctrl on Windows, Cmd on a Mac),
  * `shift+?` or `/`, by the grammar shortcut-keys.ts states; `description` is what the `?` overlay says it does. */
@@ -116,26 +117,21 @@ function typedIntoField(event: KeyboardEvent, shortcut: ScopedShortcut): boolean
   );
 }
 
-/** Whether the page runs on a Mac, where `mod` is Cmd rather than Ctrl. */
-function onMac(): boolean {
-  return /Mac|iPhone|iPad/u.test(navigator.userAgent);
-}
-
 /** Whether `event` is the combination `keys` names; never, for keys the grammar refuses. */
 function matchesKeys(keys: string, event: KeyboardEvent): boolean {
-  const reading = parseKeys(keys);
+  const reading = readKeys(keys);
   return reading.ok && matchesCombo(reading.combo, event, onMac());
 }
 
 /** A combination written one way, so that `Mod+K`, `ctrl+k` and `mod+k`, or `shift+?` and `?`, are the same keys. */
 function normalKeys(keys: string): string {
-  const reading = parseKeys(keys);
+  const reading = readKeys(keys);
   return reading.ok ? comboText(reading.combo) : keys.toLowerCase();
 }
 
 /** Whether a combination is a plain key, which waits while the user types into a field. */
 function plainKeys(keys: string): boolean {
-  const reading = parseKeys(keys);
+  const reading = readKeys(keys);
   return !reading.ok || isPlain(reading.combo);
 }
 
@@ -206,7 +202,7 @@ function keyLabel(key: string): string {
 
 /** How the `?` overlay writes a combination: `Ctrl K`, or `⌘ K` on a Mac. */
 function keyLabels(keys: string): readonly string[] {
-  const reading = parseKeys(keys);
+  const reading = readKeys(keys);
   if (!reading.ok) {
     return [keys];
   }
@@ -223,7 +219,7 @@ function keyLabels(keys: string): readonly string[] {
  * an `ERROR` line in production, where the shortcut is left out rather than bound to the bare key. Returns whether
  * the keys are taken. */
 function checkKeys(keys: string): boolean {
-  const reading = parseKeys(keys);
+  const reading = readKeys(keys);
   if (reading.ok) {
     return true;
   }
