@@ -135,6 +135,21 @@ impl Staging {
         Ok(())
     }
 
+    /// Makes room in each staged column for `rows` rows in all, those staged
+    /// included, as a load whose estimate of its size grew does, so that each
+    /// grows once more rather than by doubling. A column with room is left.
+    pub fn reserve(&mut self, rows: usize) {
+        for column in &mut self.columns {
+            column.reserve(rows.saturating_sub(column.len()));
+        }
+    }
+
+    /// About how many bytes of the heap the staged rows hold.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.columns.iter().map(Column::heap_bytes).sum()
+    }
+
     /// The rows staged so far.
     #[must_use]
     pub fn rows(&self) -> usize {
@@ -799,7 +814,10 @@ impl Table {
         self.indexed = true;
     }
 
-    /// Makes a first load's staged columns the table's own.
+    /// Makes a load's staged columns the table's own: a first load's, or one
+    /// that replaces every row of a table without a key. Replaced rows are not
+    /// kept as old images: the change says the table was recoded, and its views
+    /// rebuild.
     fn adopt(
         &mut self,
         staged: Vec<Column>,
@@ -807,6 +825,8 @@ impl Table {
         mut report: LoadReport,
     ) -> (LoadReport, ChangeSet) {
         let rows = report.rows;
+        let replaced = !self.live.is_empty();
+        report.deleted = self.live.count_ones();
         let removed = RemovedRows {
             columns: self
                 .columns
@@ -821,7 +841,9 @@ impl Table {
         for column in &mut self.columns {
             column.refresh_ranks();
         }
+        self.live = Bitmap::new();
         self.live.extend_ones(rows);
+        self.free = Vec::new();
         let first = self.next_seq;
         self.next_seq += rows as u64;
         self.seq = (first..self.next_seq).collect();
@@ -841,7 +863,7 @@ impl Table {
                 load_version: self.load_version,
                 removed,
                 added: (0..rows).collect(),
-                recoded: false,
+                recoded: replaced,
             },
         )
     }
@@ -880,6 +902,12 @@ impl Table {
         {
             return Ok(self.adopt(staged, index, report));
         }
+        // Without a key, a load replaces every row, so its staged columns become
+        // the table's, rather than each row being copied into a freed slot after
+        // every old row is copied out.
+        if self.key_column.is_none() && replace {
+            return Ok(self.adopt(staged, Index::Deferred, report));
+        }
 
         self.ensure_index();
         let staged = &staged;
@@ -890,10 +918,12 @@ impl Table {
         if let Some(k) = self.key_column {
             let key_name = self.schema.field(k).name().clone();
             let staged_key = &staged[k];
-            let mut first_row: FxHashMap<Key, usize> = FxHashMap::default();
+            // Each key's last row, in one map sized for the rows: a key met
+            // again is a repeat.
+            let mut last_row: FxHashMap<Key, usize> =
+                FxHashMap::with_capacity_and_hasher(rows, rustc_hash::FxBuildHasher);
             let mut duplicates = 0;
             let mut examples = Vec::new();
-            let mut last_row: FxHashMap<Key, usize> = FxHashMap::default();
             for row in 0..rows {
                 let key = staged_key.key(row);
                 if key == Key::Null {
@@ -902,13 +932,12 @@ impl Table {
                         row,
                     });
                 }
-                if first_row.insert(key, row).is_some() {
+                if last_row.insert(key, row).is_some() {
                     duplicates += 1;
                     if examples.len() < 5 {
                         examples.push(format!("{:?}", staged_key.scalar(row)));
                     }
                 }
-                last_row.insert(key, row);
             }
             if duplicates > 0 {
                 if self.options.duplicates == DuplicatePolicy::Error {
@@ -927,8 +956,6 @@ impl Table {
                     .table_key(staged_key, row)
                     .and_then(|key| self.index.get(&key).copied());
             }
-        } else if replace {
-            // Without a key, a load replaces every row.
         }
 
         // From here on nothing can fail.
@@ -943,10 +970,8 @@ impl Table {
             seq: Vec::new(),
         };
         let mut added = Vec::new();
-        let mut seen = Bitmap::new();
-        for _ in 0..self.live.len() {
-            seen.push(false);
-        }
+        let slots = self.live.len();
+        let mut seen = Bitmap::from_words(vec![0; slots.div_ceil(64)], slots);
         let mut updates = Vec::new();
         let mut inserts = Vec::new();
         for &row in &keep {
@@ -1110,6 +1135,57 @@ mod tests {
                 )
             })
             .collect()
+    }
+
+    #[test]
+    fn a_reload_without_a_key_takes_its_staged_rows_and_reports_what_a_diff_did() {
+        let mut table = Table::new(&schema(), TableOptions::default()).unwrap();
+        table
+            .load(&[batch(
+                &[Some(1), Some(2), Some(3)],
+                &[Some("a"), None, Some("b")],
+            )])
+            .unwrap();
+        let mut staging = table.staging(1);
+        // Room for the rows the load turns out to have, before they come.
+        staging.reserve(1_000);
+        let room = staging.heap_bytes();
+        let ids: Vec<Option<i64>> = (0..1_000).map(Some).collect();
+        let names: Vec<Option<&str>> = (0..1_000)
+            .map(|i| [Some("b"), Some("c"), None][i % 3])
+            .collect();
+        staging.push(&batch(&ids[..2], &names[..2])).unwrap();
+        staging.push(&batch(&ids[2..], &names[2..])).unwrap();
+        assert!(staging.heap_bytes() <= room + 1_000, "grew past its room");
+        let (report, change) = table.load_staged(staging).unwrap();
+        // As the diff reported it: every old row deleted, every new one inserted.
+        assert_eq!(
+            report,
+            LoadReport {
+                rows: 1_000,
+                inserted: 1_000,
+                deleted: 3,
+                load_version: 2,
+                ..LoadReport::default()
+            }
+        );
+        // The old rows are not kept: views rebuild.
+        assert!(change.removed.is_empty() && change.recoded);
+        assert_eq!(change.added, (0..1_000).collect::<Vec<_>>());
+        assert_eq!(table.num_rows(), 1_000);
+        assert_eq!(table.num_slots(), 1_000);
+        // Rows follow the old ones in insertion order, each in its row's slot.
+        let rows = rows(&table);
+        assert_eq!(rows[0], (0, 3, Scalar::Int64(0), Scalar::Utf8("b".into())));
+        assert_eq!(
+            rows[999],
+            (999, 1_002, Scalar::Int64(999), Scalar::Utf8("b".into()))
+        );
+        assert_eq!(rows[2].3, Scalar::Null);
+        // A further load still appends after them.
+        let (report, _) = table.upsert(&[batch(&[Some(7)], &[Some("z")])]).unwrap();
+        assert_eq!((report.inserted, table.num_rows()), (1, 1_001));
+        assert_eq!(table.seq(1_000), 1_003);
     }
 
     #[test]

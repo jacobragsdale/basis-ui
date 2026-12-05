@@ -763,6 +763,8 @@ impl Worker {
             Target::Reload { existing, staging } => {
                 let mut state = existing.write().map_err(|_| locked())?;
                 let staging = staging.get_or_insert_with(|| state.table.staging(room));
+                // Room that grew past the first estimate grows the columns once.
+                staging.reserve(room);
                 if let Err(error) = staging.push(batch) {
                     // Rows the table refuses are a failed refresh, which its views
                     // show; a broken stream never reached the table.

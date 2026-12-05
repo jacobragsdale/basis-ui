@@ -143,10 +143,9 @@ fn reloads_of_an_unkeyed_table_hold_no_old_rows_once_its_views_catch_up() {
     open(&mut session, 1);
     for seed in 2..30 {
         reload(&shared, seed);
-        // The open view has yet to apply this load: it needs its old rows,
-        // unless the load recoded the table's text, which a view rebuilds from.
-        let held = shared.read().unwrap().held_rows();
-        assert!([0, ROWS as usize].contains(&held), "{held}");
+        // The open view has yet to apply this load, which replaced every row:
+        // it rebuilds, and the table keeps none of the old ones for it.
+        assert_eq!(shared.read().unwrap().held_rows(), 0);
         let pushed = session.refresh();
         let frame = pushed
             .iter()
