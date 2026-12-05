@@ -92,6 +92,25 @@ describe("EntityPicker's search", () => {
     await expect.element(page.getByRole("option", { name: "US Treasury" })).not.toBeInTheDocument();
   });
 
+  test("says how many results arrived, in the status line", async () => {
+    const held = heldSearch<Issuer>();
+    const screen = await render(<IssuerPicker search={held.search} />);
+    await userEvent.type(screen.getByRole("combobox", { name: "Issuer" }), "u");
+    await expect.poll(() => held.calls.length).toBe(1);
+    const status = page.getByRole("status");
+    await expect.element(status).toHaveTextContent("Searching…");
+    held.calls[0]?.answer(issuers.slice(0, 2));
+    await expect.element(status).toHaveTextContent("2 results");
+  });
+
+  test("says one result in the singular", async () => {
+    const screen = await render(
+      <IssuerPicker search={async () => Promise.resolve(issuers.slice(0, 1))} />,
+    );
+    await userEvent.type(screen.getByRole("combobox", { name: "Issuer" }), "tre");
+    await expect.poll(() => page.getByRole("status").element().textContent).toBe("1 result");
+  });
+
   test("says when nothing matches", async () => {
     const screen = await render(<IssuerPicker search={searchIssuers} />);
     await userEvent.type(screen.getByRole("combobox", { name: "Issuer" }), "zzz");

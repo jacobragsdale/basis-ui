@@ -20,25 +20,21 @@
  * preview chooses among them when several do. It refuses, with the reason and what to do, an Excel 97-2003 or binary
  * workbook or an OpenDocument spreadsheet (save it as .xlsx), a password-protected workbook, any other file, one over
  * its size limit, one with more rows than its row limit, and one without a column the schema needs.
- * file-import-read.ts reads the file, and file-import-rows.ts checks it. */
+ * file-import-read.ts reads the file, file-import-rows.ts checks it, and file-import-stage.tsx draws each stage.
+ *
+ * One element holds every stage, and the focus follows the stage, since the button pressed goes with the stage it was
+ * in: to the preview's summary, a status line, as the preview opens, and to "Choose a file" on the way back. */
 
-import type { ReactElement } from "react";
+import { useEffect, useRef } from "react";
+import type { ReactElement, RefObject } from "react";
 import type { z } from "zod";
 
-import { CircleCheckIcon } from "#vendor/lucide/circle-check.tsx";
-import { OctagonXIcon } from "#vendor/lucide/octagon-x.tsx";
-
-import { Alert, AlertDescription, AlertTitle } from "./alert.tsx";
-import { Button } from "./button.tsx";
-import { ErrorAlert } from "./error-alert.tsx";
-import { FileImportDrop } from "./file-import-drop.tsx";
 import { sizeText } from "./file-import-file.ts";
-import { FileImportPreview } from "./file-import-preview.tsx";
 import { displayHeader } from "./file-import-rows.ts";
 import type { ImportHeaders, ImportSchema } from "./file-import-rows.ts";
+import { Stage } from "./file-import-stage.tsx";
 import { defaultMaxBytes, defaultMaxRows, rowsText, useFileImport } from "./file-import-state.ts";
 import type { ImportStage } from "./file-import-state.ts";
-import { Spinner } from "./spinner.tsx";
 
 interface FileImportProps<TSchema extends ImportSchema> {
   /** What a row must be: an object whose keys are the file's columns. Its fields read text, as a CSV's cells are and
@@ -64,129 +60,35 @@ interface FileImportProps<TSchema extends ImportSchema> {
   readonly sheet?: string | undefined;
 }
 
-/** What happened to the last file: refused, with the reason, or imported. */
-function Notice({
-  refused,
-  imported,
-}: {
-  readonly refused: string | undefined;
-  readonly imported: string | undefined;
-}): ReactElement | null {
-  if (refused !== undefined) {
-    return (
-      <Alert variant="destructive">
-        <OctagonXIcon />
-        <AlertTitle>The file was not imported</AlertTitle>
-        <AlertDescription>{refused}</AlertDescription>
-      </Alert>
-    );
-  }
-  return imported === undefined ? null : (
-    <Alert variant="success">
-      <CircleCheckIcon />
-      <AlertTitle>{imported}</AlertTitle>
-    </Alert>
-  );
-}
-
 /** The import's limits, as the drop zone states them before a file is chosen. */
 function limitsText(maxBytes: number, maxRows: number): string {
   return `A CSV file or an Excel workbook (.xlsx) with a header row, up to ${sizeText(maxBytes)} and ${rowsText(maxRows)}.`;
 }
 
-/** What shows while a file is read and checked. */
-function Reading({ fileName }: { readonly fileName: string }): ReactElement {
-  return (
-    <div className="flex items-center gap-2 text-sm text-muted-foreground">
-      <Spinner aria-label={`Reading ${fileName}`} />
-      {`Reading ${fileName}…`}
-    </div>
-  );
-}
+/** Where the focus goes as the import enters a stage: the preview's summary, or the drop zone's "Choose a file". */
+const focusTargets: Readonly<Record<ImportStage<unknown>["stage"], string | undefined>> = {
+  choosing: '[data-slot="file-import-drop"] button',
+  previewing: '[data-slot="file-import-summary"]',
+  reading: undefined,
+};
 
-/** The preview's buttons: import the valid rows, or go back for another file. */
-function PreviewActions({
-  valid,
-  importing,
-  onImport,
-  onCancel,
-}: {
-  readonly valid: number;
-  readonly importing: boolean;
-  readonly onImport: () => void;
-  readonly onCancel: () => void;
-}): ReactElement {
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Button disabled={valid === 0 || importing} onClick={onImport}>
-        {importing ? <Spinner data-icon="inline-start" aria-label="Importing" /> : null}
-        {`Import ${rowsText(valid)}`}
-      </Button>
-      <Button variant="outline" disabled={importing} onClick={onCancel}>
-        Choose another file
-      </Button>
-    </div>
-  );
-}
-
-/** A file read, previewed, and the buttons that import it or choose another. */
-function Previewing<TRow>({
-  stage,
-  headerOf,
-  rowCap,
-  onImport,
-  onCancel,
-  onSheet,
-}: {
-  readonly stage: Extract<ImportStage<TRow>, { readonly stage: "previewing" }>;
-  readonly headerOf: (key: string) => string;
-  readonly rowCap: number;
-  readonly onImport: () => void;
-  readonly onCancel: () => void;
-  readonly onSheet: (sheet: string) => void;
-}): ReactElement {
-  return (
-    <div data-slot="file-import" className="flex min-w-0 flex-col gap-3">
-      {/* Keyed by the sheet, so choosing another starts its table on its first page with every row shown. */}
-      <FileImportPreview
-        key={stage.check.sheet ?? ""}
-        check={stage.check}
-        headerOf={headerOf}
-        rowCap={rowCap}
-        importing={stage.importing}
-        onSheet={onSheet}
-      />
-      <ErrorAlert error={stage.error} />
-      <PreviewActions
-        valid={stage.check.valid.length}
-        importing={stage.importing}
-        onImport={onImport}
-        onCancel={onCancel}
-      />
-    </div>
-  );
-}
-
-/** Waiting for a file: what became of the last one, and the drop zone. */
-function Choosing({
-  stage,
-  title,
-  limits,
-  onFile,
-  onFiles,
-}: {
-  readonly stage: Extract<ImportStage<unknown>, { readonly stage: "choosing" }>;
-  readonly title: string;
-  readonly limits: string;
-  readonly onFile: (file: File) => void;
-  readonly onFiles: (count: number) => void;
-}): ReactElement {
-  return (
-    <div data-slot="file-import" className="flex min-w-0 flex-col gap-3">
-      <Notice refused={stage.refused} imported={stage.imported} />
-      <FileImportDrop title={title} limits={limits} onFile={onFile} onFiles={onFiles} />
-    </div>
-  );
+/** Moves the focus into the stage the import enters, since the button pressed went with the last; not as it mounts,
+ * when the focus is the page's. */
+function useStageFocus(
+  stage: ImportStage<unknown>["stage"],
+  holder: RefObject<HTMLDivElement | null>,
+): void {
+  const last = useRef(stage);
+  useEffect(() => {
+    if (last.current === stage) {
+      return;
+    }
+    last.current = stage;
+    const target = focusTargets[stage];
+    if (target !== undefined) {
+      holder.current?.querySelector<HTMLElement>(target)?.focus();
+    }
+  }, [stage, holder]);
 }
 
 /** A CSV or Excel import, checked against `schema`, that hands the app the valid rows once the user confirms.
@@ -228,37 +130,26 @@ function FileImport<TSchema extends ImportSchema>({
     schema,
     sheet,
   });
-  if (stage.stage === "reading") {
-    return <Reading fileName={stage.fileName} />;
-  }
-  if (stage.stage === "previewing") {
-    return (
-      <Previewing
+  const holder = useRef<HTMLDivElement>(null);
+  useStageFocus(stage.stage, holder);
+  return (
+    <div ref={holder} data-slot="file-import" className="flex min-w-0 flex-col gap-3">
+      <Stage
         stage={stage}
         headerOf={(key) => displayHeader(key, headers)}
         rowCap={maxRows}
-        onImport={() => {
+        title={title}
+        limits={limitsText(maxBytes, maxRows)}
+        onRead={(file) => {
+          read(file).catch(reportError);
+        }}
+        onConfirm={() => {
           confirm().catch(reportError);
         }}
-        onCancel={() => {
-          choose();
-        }}
+        onChoose={choose}
         onSheet={chooseSheet}
       />
-    );
-  }
-  return (
-    <Choosing
-      stage={stage}
-      title={title}
-      limits={limitsText(maxBytes, maxRows)}
-      onFile={(file) => {
-        read(file).catch(reportError);
-      }}
-      onFiles={(count) => {
-        choose(`${String(count)} files were dropped. Drop one file at a time.`);
-      }}
-    />
+    </div>
   );
 }
 

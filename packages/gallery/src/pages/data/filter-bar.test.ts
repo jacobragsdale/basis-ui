@@ -72,6 +72,21 @@ describe(FilterBar, () => {
   });
 });
 
+describe("FilterBar's result count", () => {
+  test("is a status line from the first render, which says each new count", async () => {
+    const router = await openTrades();
+    const status = bar.getByRole("status");
+    await expect.element(status).toHaveTextContent("6 results");
+    const line = status.element();
+    await choose(book, "Credit");
+    await expectSearch(router, { book: "credit" });
+    await expect.element(status).toHaveTextContent("2 results");
+    expect(status.element()).toBe(line);
+    await typeIssuer("apple");
+    await expect.poll(() => status.element().textContent).toBe("1 result");
+  });
+});
+
 describe("FilterBar's text filter", () => {
   test("filters once typing pauses, in one history entry", async () => {
     const router = await openTrades();
@@ -234,6 +249,31 @@ describe("FilterBar's chips", () => {
     router.history.back();
     await expect.element(book).toHaveTextContent("Rates");
     expect(chipTexts()).toStrictEqual(["Book: Rates", "Par: at most 3,000,000"]);
+  });
+
+  test("clearing a chip moves the focus to the next chip's button, else the one before", async () => {
+    const router = await openTrades({ book: "rates", issuer: "mae", par: { max: 3_000_000 } });
+    await chips.getByRole("button", { name: "Clear Issuer" }).click();
+    await expectSearch(router, { book: "rates", par: { max: 3_000_000 } });
+    await expect.element(chips.getByRole("button", { name: "Clear Book" })).toHaveFocus();
+    await chips.getByRole("button", { name: "Clear Par" }).click();
+    await expectSearch(router, { book: "rates" });
+    await expect.element(chips.getByRole("button", { name: "Clear Book" })).toHaveFocus();
+  });
+
+  test("clearing the last chip moves the focus to its filter's control", async () => {
+    const router = await openTrades({ book: "rates" });
+    await chips.getByRole("button", { name: "Clear Book" }).click();
+    await expectSearch(router, {});
+    await expect.element(chips).not.toBeInTheDocument();
+    await expect.element(book).toHaveFocus();
+  });
+
+  test("Clear all moves the focus to the first cleared filter's control", async () => {
+    const router = await openTrades({ book: "rates", par: { max: 3_000_000 } });
+    await page.getByRole("button", { name: "Clear all" }).click();
+    await expectSearch(router, {});
+    await expect.element(book).toHaveFocus();
   });
 
   test("a chip's button keeps the 24 px target in the compact density", async () => {

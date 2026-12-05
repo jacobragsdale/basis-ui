@@ -2,18 +2,19 @@
  * filter that clears it, with one button that clears them all. The filters live in the page's search parameters, read
  * and written by `useFilters`, so a filtered view survives a reload, can be sent as a link, and Back and Forward step
  * through it; the route types them with `filterSearchSchema`. A saved view stores and restores `values` through
- * `setAll`, and sits in the bar's `actions`. */
+ * `setAll`, and sits in the bar's `actions`. filter-chips.tsx holds the chips, and where the focus goes as they clear.
+ * A `resultCount` is a status line, there from the first render, so a screen reader says each new count and not the
+ * first. */
 
 import { cn } from "cn";
-import type { ReactElement, ReactNode } from "react";
+import { useRef } from "react";
+import type { ReactElement, ReactNode, RefObject } from "react";
 
-import { XIcon } from "#vendor/lucide/x.tsx";
-
-import { Button } from "./button.tsx";
+import { activeFilters, focusControl } from "./filter-active.ts";
+import { FilterChips } from "./filter-chips.tsx";
 import { FilterControl } from "./filter-controls.tsx";
 import type { AnyFilterValue, FilterDefinition, FilterDefinitions } from "./filter-definitions.ts";
-import type { FilterState } from "./filter-state.ts";
-import { filterValueText } from "./filter-text.ts";
+import type { FilterState, FilterWrite } from "./filter-state.ts";
 
 interface FilterBarProps<TFilters extends FilterDefinitions> {
   /** The page's filters and their values, as `useFilters` returns them. */
@@ -22,67 +23,58 @@ interface FilterBarProps<TFilters extends FilterDefinitions> {
   readonly label?: string | undefined;
   /** What sits at the end of the controls, such as the page's saved views. */
   readonly actions?: ReactNode;
+  /** How many rows the filters keep, said in a status line under the controls, as "12 results", which a screen
+   * reader reads out each time it changes; no line unless set. */
+  readonly resultCount?: number | undefined;
   readonly className?: string | undefined;
 }
 
-/** One active filter, with what its chip says. */
-interface ActiveFilter {
-  readonly name: string;
-  readonly label: string;
-  readonly text: string;
+const counts = new Intl.NumberFormat("en-US");
+
+/** The rows the filters keep, as a status line: "12 results". */
+function ResultCount({ count }: { readonly count: number }): ReactElement {
+  return (
+    <output
+      aria-live="polite"
+      data-slot="filter-bar-count"
+      className="text-sm text-muted-foreground tabular-nums"
+    >
+      {`${counts.format(count)} ${count === 1 ? "result" : "results"}`}
+    </output>
+  );
 }
 
-/** The active filters, in the bar's order, each with what its chip says. */
-function activeFilters(
-  entries: readonly (readonly [string, FilterDefinition])[],
-  values: Readonly<Record<string, AnyFilterValue | undefined>>,
-): readonly ActiveFilter[] {
-  return entries.flatMap(([name, definition]) => {
-    const value = values[name];
-    return value === undefined
-      ? []
-      : [{ label: definition.label, name, text: filterValueText(definition, value) }];
-  });
-}
-
-/** The chips of the active filters, each clearing its own, and a button that clears them all. */
-function FilterChips({
-  active,
-  onClear,
-  onClearAll,
+/** The filters' controls, in the bar's order, and the page's actions at their end. */
+function ControlsRow({
+  entries,
+  values,
+  onChange,
+  actions,
+  ref,
 }: {
-  readonly active: readonly ActiveFilter[];
-  readonly onClear: (name: string) => void;
-  readonly onClearAll: () => void;
+  readonly entries: readonly (readonly [string, FilterDefinition])[];
+  readonly values: Readonly<Record<string, AnyFilterValue | undefined>>;
+  readonly onChange: (name: string, value: AnyFilterValue | undefined, write?: FilterWrite) => void;
+  readonly actions: ReactNode;
+  readonly ref: RefObject<HTMLDivElement | null>;
 }): ReactElement {
   return (
-    <div data-slot="filter-chips" className="flex flex-wrap items-center gap-2">
-      <ul aria-label="Active filters" className="flex flex-wrap items-center gap-2">
-        {active.map(({ name, label, text }) => (
-          <li
-            key={name}
-            data-slot="filter-chip"
-            className="flex h-(--control-sm-height) items-center gap-1 rounded-md bg-muted pl-(--control-sm-inset) text-xs text-foreground"
-          >
-            <span>
-              <span className="font-medium">{label}:</span> {text}
-            </span>
-            <Button
-              variant="ghost"
-              size="icon-xs"
-              aria-label={`Clear ${label}`}
-              onClick={() => {
-                onClear(name);
-              }}
-            >
-              <XIcon />
-            </Button>
-          </li>
-        ))}
-      </ul>
-      <Button variant="ghost" size="sm" onClick={onClearAll}>
-        Clear all
-      </Button>
+    <div ref={ref} className="flex flex-wrap items-start gap-3">
+      {entries.map(([name, definition]) => (
+        <FilterControl
+          key={name}
+          definition={definition}
+          value={values[name]}
+          onChange={(value, write) => {
+            onChange(name, value, write);
+          }}
+        />
+      ))}
+      {actions === undefined ? null : (
+        <div data-slot="filter-bar-actions" className="ml-auto flex items-center gap-2 self-end">
+          {actions}
+        </div>
+      )}
     </div>
   );
 }
@@ -125,7 +117,7 @@ function FilterChips({
  * });
  *
  * <>
- *   <FilterBar filters={filters} />
+ *   <FilterBar filters={filters} resultCount={shown.length} />
  *   <DataTable
  *     label="Trades"
  *     columns={[{ header: "Issuer", id: "issuer", value: (row: (typeof trades)[number]) => row.issuer }]}
@@ -139,10 +131,13 @@ function FilterBar<TFilters extends FilterDefinitions>({
   filters,
   label = "Filters",
   actions,
+  resultCount,
   className,
 }: FilterBarProps<TFilters>): ReactElement {
+  const row = useRef<HTMLDivElement>(null);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each control and chip sets the filter it was made for, by its name, with a value of its kind, which TypeScript cannot follow through `Object.entries`.
   const state = filters as unknown as FilterState<FilterDefinitions>;
+  const { set, clear, clearAll } = state;
   const values: Readonly<Record<string, AnyFilterValue | undefined>> = state.values;
   const entries: readonly (readonly [string, FilterDefinition])[] = Object.entries(state.filters);
   const active = activeFilters(entries, values);
@@ -154,34 +149,18 @@ function FilterBar<TFilters extends FilterDefinitions>({
       data-slot="filter-bar"
       className={cn("flex flex-col gap-3", className)}
     >
-      <div className="flex flex-wrap items-start gap-3">
-        {entries.map(([name, definition]) => (
-          <FilterControl
-            key={name}
-            definition={definition}
-            value={values[name]}
-            onChange={(value, write) => {
-              state.set(name, value, write);
-            }}
-          />
-        ))}
-        {actions === undefined ? null : (
-          <div data-slot="filter-bar-actions" className="ml-auto flex items-center gap-2 self-end">
-            {actions}
-          </div>
-        )}
-      </div>
+      <ControlsRow ref={row} entries={entries} values={values} onChange={set} actions={actions} />
       {active.length === 0 ? null : (
         <FilterChips
           active={active}
-          onClear={(name) => {
-            state.clear(name);
-          }}
-          onClearAll={() => {
-            state.clearAll();
+          onClear={clear}
+          onClearAll={clearAll}
+          onFocusControl={(name) => {
+            focusControl(row.current, entries, name);
           }}
         />
       )}
+      {resultCount === undefined ? null : <ResultCount count={resultCount} />}
     </div>
   );
 }

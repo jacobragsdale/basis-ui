@@ -2,12 +2,14 @@
  * `@basis/ui/utils`. A workbook's sheet is the one the app names, or else the first visible worksheet that holds the
  * schema's columns; when several do, as a workbook with a tab for each month does, the preview lets the user choose
  * among them, and each is read and checked once, before the preview shows. A hidden sheet, which usually holds a
- * template's lists, is read only when the app names it or the workbook has no other. */
+ * template's lists, is read only when the app names it or the workbook has no other.
+ *
+ * The workbook reader, with its unzipping and XML, loads only when a workbook is chosen, as a chunk of its own, so an
+ * app that imports CSV never fetches it. */
 
 import type { z } from "zod";
 
 import { parseCsv } from "#utils/parse-csv.ts";
-import { readWorkbook } from "#utils/read-workbook.ts";
 import type { Workbook, WorkbookSheet } from "#utils/read-workbook.ts";
 
 import { decodeText, fileRefusal, importFormat, workbookRefusal } from "./file-import-file.ts";
@@ -94,6 +96,7 @@ async function readWorkbookFile<TSchema extends ImportSchema>(
   file: File,
   options: ImportOptions<TSchema>,
 ): Promise<FileReading<z.output<TSchema>>> {
+  const { readWorkbook } = await import("#utils/read-workbook.ts");
   const reading = await readWorkbook(await file.arrayBuffer());
   if (!reading.ok) {
     return { ok: false, reason: workbookRefusal(file.name, reading.reason) };

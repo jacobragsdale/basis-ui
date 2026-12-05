@@ -59,7 +59,7 @@ function TradesPage(): ReactElement {
   const rows = filterRows(trades, { fields, filters: tradeFilters, values: filters.values });
   return (
     <div className="flex flex-col gap-4">
-      <FilterBar filters={filters} label={label} />
+      <FilterBar filters={filters} label={label} resultCount={rows.length} />
       <TradesTable rows={rows} />
     </div>
   );
@@ -79,7 +79,7 @@ function FilterBarSection(): ReactElement {
   return (
     <Section
       title="FilterBar"
-      description="A page's filters over its rows, kept in its address: text, a choice, several choices, a range of days and a range of numbers, with a chip for each active filter that clears it, and Clear all. Back and Forward step through them; typing adds one history entry, not one a key."
+      description="A page's filters over its rows, kept in its address: text, a choice, several choices, a range of days and a range of numbers, with a chip for each active filter that clears it, Clear all, and a status line of how many rows they keep. Back and Forward step through them; typing adds one history entry, not one a key."
     >
       <div className="flex flex-col gap-8">
         <BarLabel value="Trade filters, at rest">

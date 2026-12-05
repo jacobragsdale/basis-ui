@@ -3,7 +3,10 @@
  * problems, and which of the file's columns the import ignores; a DataTable, paged, shows every row by its line in the
  * CSV or its row in the sheet, with each refused cell marked and its reason under it in words, and under a cell whose
  * value the schema reads as something its text does not say, such as `5M` par as 5,000, what will be sent; a switch
- * narrows it to the rows with problems; and the import button hands the app only the valid rows. */
+ * narrows it to the rows with problems; and the import button hands the app only the valid rows.
+ *
+ * The summary is a status line, which FileImport focuses as the preview opens, so a screen reader says it, and which
+ * stays in place as another sheet is chosen, so it says the new sheet's too. */
 
 import { useId, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
@@ -154,20 +157,15 @@ function SheetChoice({
   );
 }
 
-/** The rows of a file, checked, with a switch that shows only the rows with problems, and for a workbook a select of
- * the sheets it could import instead. */
-function FileImportPreview<TRow>({
+/** A sheet's rows, with a switch that shows only the rows with problems. */
+function PreviewRows<TRow>({
   check,
   headerOf,
   rowCap,
-  importing,
-  onSheet,
 }: {
   readonly check: ImportCheck<TRow>;
   readonly headerOf: (key: string) => string;
   readonly rowCap: number;
-  readonly importing: boolean;
-  readonly onSheet: (sheet: string) => void;
 }): ReactElement {
   const [onlyProblems, setOnlyProblems] = useState(false);
   const switchId = useId();
@@ -175,16 +173,7 @@ function FileImportPreview<TRow>({
   const rows = onlyProblems ? check.rows.filter((row) => hasProblem(row)) : check.rows;
   const refused = check.rows.length > check.valid.length;
   return (
-    <div className="flex min-w-0 flex-col gap-3">
-      {check.sheet !== undefined && check.sheets.length > 1 ? (
-        <SheetChoice
-          sheet={check.sheet}
-          sheets={check.sheets}
-          disabled={importing}
-          onSheet={onSheet}
-        />
-      ) : null}
-      <p className="text-sm">{summaryOf(check)}</p>
+    <>
       {refused ? (
         <div className="flex items-center gap-2">
           <Switch id={switchId} checked={onlyProblems} onCheckedChange={setOnlyProblems} />
@@ -201,6 +190,40 @@ function FileImportPreview<TRow>({
         rowCap={rowCap}
         exportable={false}
       />
+    </>
+  );
+}
+
+/** The rows of a file, checked, with a switch that shows only the rows with problems, and for a workbook a select of
+ * the sheets it could import instead. */
+function FileImportPreview<TRow>({
+  check,
+  headerOf,
+  rowCap,
+  importing,
+  onSheet,
+}: {
+  readonly check: ImportCheck<TRow>;
+  readonly headerOf: (key: string) => string;
+  readonly rowCap: number;
+  readonly importing: boolean;
+  readonly onSheet: (sheet: string) => void;
+}): ReactElement {
+  return (
+    <div className="flex min-w-0 flex-col gap-3">
+      {check.sheet !== undefined && check.sheets.length > 1 ? (
+        <SheetChoice
+          sheet={check.sheet}
+          sheets={check.sheets}
+          disabled={importing}
+          onSheet={onSheet}
+        />
+      ) : null}
+      <output aria-live="polite" tabIndex={-1} data-slot="file-import-summary" className="text-sm">
+        {summaryOf(check)}
+      </output>
+      {/* Keyed by the sheet, so choosing another starts its table on its first page with every row shown. */}
+      <PreviewRows key={check.sheet ?? ""} check={check} headerOf={headerOf} rowCap={rowCap} />
     </div>
   );
 }

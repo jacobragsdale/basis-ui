@@ -56,6 +56,18 @@ function ConventionsPage(): ReactElement {
   const report = (error: unknown): void => {
     telemetry.error(error, { source: "conventions" });
   };
+  // The conventions the filters keep, which the bar counts, once they load.
+  const shown =
+    conventions.data === undefined
+      ? undefined
+      : filterRows(conventions.data.data, {
+          fields: {
+            convention: (row) => row.convention,
+            days: (row) => String(row.year_days),
+          },
+          filters: conventionFilters,
+          values: filters.values,
+        });
   return (
     <>
       <TypographyH1>Day count conventions</TypographyH1>
@@ -66,20 +78,9 @@ function ConventionsPage(): ReactElement {
           conventions.refetch().catch(report);
         }}
       />
-      <FilterBar filters={filters} label="Convention filters" />
+      <FilterBar filters={filters} label="Convention filters" resultCount={shown?.length} />
       {conventions.isPending ? <Skeleton className="h-40 w-full" /> : null}
-      {conventions.data === undefined ? null : (
-        <ConventionsTable
-          conventions={filterRows(conventions.data.data, {
-            fields: {
-              convention: (row) => row.convention,
-              days: (row) => String(row.year_days),
-            },
-            filters: conventionFilters,
-            values: filters.values,
-          })}
-        />
-      )}
+      {shown === undefined ? null : <ConventionsTable conventions={shown} />}
     </>
   );
 }
