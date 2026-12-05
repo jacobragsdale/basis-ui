@@ -2,7 +2,8 @@
  * and Shift extending the selection; Ctrl+A selects everything and Escape nothing, leaving an Escape with no selection
  * to drop to the page, which restores a maximized grid with it; Space checks the focused row when rows are chosen by
  * checkbox, and with Shift every row from the last one checked; Enter or Space on a group opens or
- * closes it; Ctrl+Space checks every row, as the header's checkbox does; Enter on a link cell clicks it; Ctrl+F
+ * closes it; Ctrl+Space checks every row, as the header's checkbox does; Enter on a link cell clicks it, and on
+ * another data cell does what a double click does, a pivot's value opening the rows behind it; Ctrl+F
  * searches the grid rather than the page; Alt+Down opens the focused cell's column menu, as a spreadsheet's filter
  * does; and Shift+F10 or the Menu key opens the focused cell's menu. Alt with an arrow is left to the browser, and with
  * nothing selected a key that moves first selects the first cell. */
@@ -11,7 +12,7 @@ import { cellClickEvent, cellOf, rowActivateEvent, send } from "./events.ts";
 import type { GridHost } from "./host.ts";
 import { asksForMenu, openMenuAt } from "./keyboard-menu.ts";
 import { moveFocus, selectAll } from "./selection.ts";
-import type { Extent, Selection } from "./selection.ts";
+import type { CellRef, Extent, Selection } from "./selection.ts";
 
 /** How many rows short of a page Page Up and Page Down move, so a few rows stay in view. */
 const pageOverlap = 2;
@@ -79,8 +80,9 @@ class KeyInput {
     return this.#move(this.#navigate(event, selection, extent));
   }
 
-  /** Enter or Space on a group's cell opens or closes it, and Enter on a data cell activates its row, which the app
-   * hears; Alt+Enter is the page's, which maximizes the grid. Returns whether it acted. */
+  /** Enter or Space on a group's cell opens or closes it, and Enter on a data cell does what a double click does: it
+   * activates its row, which the app hears, and on a pivot's value opens the rows behind it. Alt+Enter is the page's,
+   * which maximizes the grid. Returns whether it acted. */
   #enter(event: KeyboardEvent, { focus }: Selection): boolean {
     if (event.altKey || (event.key !== "Enter" && event.key !== " ")) {
       return false;
@@ -90,12 +92,20 @@ class KeyInput {
       return true;
     }
     if (event.key === "Enter" && focus.column >= 0) {
-      // A link cell's Enter is its click, as a link's is; any other activates the row.
-      const link = cellOf(this.#host, focus)?.link === true;
-      send(this.#host, link ? cellClickEvent : rowActivateEvent, focus);
+      this.#activate(focus);
       return true;
     }
     return false;
+  }
+
+  /** Enter on a data cell: a link cell's is its click, as a link's is, and any other's is its double click, which
+   * activates the row and, on a pivot's value, asks for the rows behind it. */
+  #activate(focus: CellRef): void {
+    const link = cellOf(this.#host, focus)?.link === true;
+    if (!link) {
+      this.#host.drill(focus.row, focus.column);
+    }
+    send(this.#host, link ? cellClickEvent : rowActivateEvent, focus);
   }
 
   /** Ctrl+A selects everything, whatever case its letter arrives in, as with Caps Lock or Shift, and leaves the view

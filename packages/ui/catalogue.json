@@ -18442,7 +18442,7 @@
           "type": "number | undefined"
         },
         {
-          "description": "Takes a double click on a pivot's value, which asks for the rows behind its group.",
+          "description": "Takes a double click on a pivot's value, or Enter on it, which asks for the rows behind its group.",
           "name": "onDrill",
           "optional": true,
           "type": "((request: DrillRequest) => void) | undefined"
@@ -23910,7 +23910,7 @@
       "exported": true,
       "module": "@basis/parallax",
       "name": "DrillRequest",
-      "purpose": "A request for the rows behind one group of a pivot, which a double click on its value makes."
+      "purpose": "A request for the rows behind one group of a pivot, which a double click on its value, or Enter on it, makes."
     },
     {
       "definition": "\"xlsx\" | \"csv\"",
@@ -24238,7 +24238,7 @@
           "type": "number | undefined"
         },
         {
-          "description": "Takes a double click on a pivot's value, which asks for the rows behind its group.",
+          "description": "Takes a double click on a pivot's value, or Enter on it, which asks for the rows behind its group.",
           "name": "onDrill",
           "optional": true,
           "type": "((request: DrillRequest) => void) | undefined"
@@ -24465,7 +24465,7 @@
           "type": "number | undefined"
         },
         {
-          "description": "Takes a double click on a pivot's value, which asks for the rows behind its group.",
+          "description": "Takes a double click on a pivot's value, or Enter on it, which asks for the rows behind its group.",
           "name": "onDrill",
           "optional": true,
           "type": "((request: DrillRequest) => void) | undefined"

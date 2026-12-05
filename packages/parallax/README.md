@@ -148,7 +148,7 @@ rows, not the whole range.
 | `onError` | Takes the reason the grid shows in place of its rows, or for a change the engine refused, each time it changes, and null once it clears: a saved layout that names a column the API dropped, which the app may reset |
 | `toolbar`        | `true` (the default) shows the toolbar, `false` hides it, and an object turns parts off: `search`, `chips`, `columns`, `totals`, `export`, `group`, `expand` and `maximize` |
 | `height`         | `fill`, the default, takes the container's height; `auto` sizes the grid to its rows up to `maxHeight` pixels (480 by default)               |
-| `onDrill`        | Takes a double click on a pivot's value: the group's path, the column's pivot values and a label, for the rows behind it                     |
+| `onDrill`        | Takes a double click on a pivot's value, or Enter on it: the group's path, the column's pivot values and a label, for the rows behind it      |
 | `label`          | What screen readers call the grid; the dataset's name by default                                                                            |
 | `asOf`           | The date the data is for, as `YYYY-MM-DD`: the status bar shows `as of 2026-11-06`, with no age. Without it, the bar shows when the source was read and how long ago, when `useDataset`'s `sourceAsOfMicros` or the stream's `parallax.load` gives the time, and no "as of" otherwise, never the time the browser loaded the table. A string that is not a calendar date shows an `ERROR` line there, with the fix, in place of the date |
 | `measureMenu`    | The menu a pivot's measure header opens, which the pivot gives the grid; without it, a measure's header has none                            |
@@ -183,7 +183,8 @@ and "Exclude" in a cell's menu send the cell's exact value, never its text. The 
 move the focused cell, Ctrl to the edge and Shift extending the selection;
 with nothing selected, the first key selects the first cell. Ctrl+A selects
 everything, Enter or Space opens or closes a group, Enter on a link cell clicks
-it and on another cell activates its row, Space checks the focused row and
+it and on another cell does what a double click does, activating its row and,
+on a pivot's value, opening the rows behind it, Space checks the focused row and
 Ctrl+Space every row, as the header's checkbox does, Shift+F10 or the Menu key
 opens the focused cell's menu, Ctrl+F searches the grid, and Ctrl+C copies the
 selection as tab-separated text with every digit, which pastes into Excel as
@@ -360,7 +361,8 @@ filter editor, a list of the column's values with their counts, `(blank)` among
 them, or a condition; a field put in Filters shows `(All)` until a value is
 picked. The options set how many levels open and top-N.
 
-Double-clicking a value opens the rows behind it in a grid below the pivot,
+Double-clicking a value, or Enter on the focused one, opens the rows behind it
+in a grid below the pivot,
 filtered to its group and pivot values, which its toolbar searches and
 exports; it closes when the pivot's groups or filters change. `drillLayout`
 gives that view for an app that shows the rows elsewhere. Maximize, in the

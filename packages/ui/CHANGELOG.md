@@ -9,6 +9,9 @@ anything of an app.
 
 ## Unreleased
 
+- Enter on a pivot's value opens the rows behind it, as a double click does, so the drill-down needs no pointer: a
+  grid's Enter on a data cell does what its double click does, activating the row and, in a pivot, calling
+  `onDrill`. Space still checks rows and opens groups, and Enter on a link cell still clicks it.
 - `FrameColumn.value(row)` says what it returns, in the catalogue and in the parallax README's new "Read a frame's
   cells": a `CellValue`, an object whose `kind` says what it holds, such as `{ kind: "number", value: 250.75 }` or
   `{ kind: "text", value: "Atlas" }`, never a bare number or string, with how to read a number and a text out of a

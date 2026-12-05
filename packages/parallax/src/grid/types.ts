@@ -9,7 +9,7 @@ import type { GridCell, GridMenuItem, GridRow } from "./events.ts";
 import type { RowSelectionInputs, RowsChosen } from "./row-selection.ts";
 import type { Selection } from "./selection.ts";
 
-/** A request for the rows behind one group of a pivot, which a double click on its value makes. */
+/** A request for the rows behind one group of a pivot, which a double click on its value, or Enter on it, makes. */
 interface DrillRequest {
   /** The group's values from the outermost level; empty for the grand total. */
   readonly path: readonly LayoutScalar[];

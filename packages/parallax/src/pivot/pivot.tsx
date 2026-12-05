@@ -124,7 +124,7 @@ function Settings({ layout, fields, source, onChange, defaultOpen }: SettingsPro
   );
 }
 
-/** The rows behind the value double-clicked, below the table, until they are closed. */
+/** The rows behind the value double-clicked, or entered, below the table, until they are closed. */
 function Drilled({
   dataset,
   asOf,
