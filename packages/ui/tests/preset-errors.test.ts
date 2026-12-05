@@ -121,7 +121,9 @@ function browserApiFindings(file: string): Diagnostic[] {
     'import { render } from "vitest-browser-react";\nimport { expect, test } from "vite-plus/test";\n\ntest("x", async () => {\n  const screen = await render(null);\n  await expect.element(screen.container).toBeVisible();\n});\n',
   );
   return lintDiagnostics(`.lint-probe/${file}`).filter(
-    ({ help }) => help?.includes("*.browser.test.tsx") === true,
+    ({ help }) =>
+      help?.includes("name its file *.browser.test.ts, or *.browser.test.tsx if it holds JSX") ===
+      true,
   );
 }
 

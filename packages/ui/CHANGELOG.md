@@ -9,6 +9,20 @@ anything of an app.
 
 ## Unreleased
 
+- An app's lint no longer counts a test's statements: `eslint(max-statements)` is off in `*.test.ts` and
+  `*.test.tsx`, where a test that sets up, acts and asserts ten things went over its ten, and holds the app's own
+  code as before. A browser test may be named `*.browser.test.tsx` with no JSX in it; the docs now name one
+  `*.browser.test.ts`, and `.tsx` only when it holds JSX, and the lint still refuses any other `.tsx` file with none.
+  What to do: nothing; a test split into helpers only to pass the limit may be one test again.
+- `vp run verify`'s lint stage ends the line of a stock rule agents meet most in the preset's own fix, in place of
+  Oxlint's help, which said "Consider …" or named a web page: `max-statements`, `max-lines`, `no-await-in-loop`,
+  `no-continue`, `id-length`, `prefer-await-to-callbacks`, `no-useless-undefined`, `prefer-top-level-await`,
+  `no-await-expression-member`, `no-array-reduce`, `strict-boolean-expressions`, `no-unnecessary-type-assertion`,
+  `jsx-filename-extension` and the `typescript(no-unsafe-*)` rules. A `no-unsafe-*` line on a value typed `error`
+  says to fix the type error that typed it first. The JSON's `fix` is the same words. What to do: nothing.
+- The `AGENTS.md` block `vp run sync` writes opens with the lookups, `vp run docs NAME`, `vp run docs --search WORDS`,
+  `vp run docs icons`, `vp run docs api` and `vp run docs api/OPERATION`, each with what it answers. What to do: run
+  `vp run sync`, which `vp run upgrade` runs.
 - `eslint(id-length)` no longer checks an object's property keys, which an API names, so a call to the generated
   client such as `searchCounterparties({ query: { q: text } })` passes an app's lint. A one-letter variable or
   parameter, a destructured key renamed to one among them, still fails, as before. What to do: nothing; a search

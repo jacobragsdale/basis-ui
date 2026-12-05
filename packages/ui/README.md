@@ -819,9 +819,11 @@ by its name, `screen.getByRole("dialog", { name: "Book trade" })`, and asserts t
 which a toast raised meanwhile also answers. It finds a toast within the region:
 `within(screen.getByRole("region", { name: "Notifications" })).getByRole("dialog", { name: "Trade booked" })`.
 
-A test that needs a real browser, for layout, focus or pixels, goes in a file named `*.browser.test.tsx`, which may use
-Vitest's browser API (`vitest-browser-react`, `expect.element`) and which the Node run leaves out. The lint refuses that
-API in every other test, with the fix in its message. Under a Node DOM, parallax's charts and grids render their text
+A test that needs a real browser, for layout, focus or pixels, goes in a file named `*.browser.test.ts`, or
+`*.browser.test.tsx` when it holds JSX, which may use Vitest's browser API (`vitest-browser-react`, `expect.element`)
+and which the Node run leaves out; both run in Chromium. The lint refuses that API in every other test, with the fix in
+its message. Every other file with no JSX in it is named `.ts`, and the lint says so of a `.tsx` one. A test sets up,
+acts and asserts in one body, so the lint holds no test to a number of statements, as it holds a page's functions. Under a Node DOM, parallax's charts and grids render their text
 alternative, not pixels.
 
 ### A dataset from its fixture: `fixtureBody`
@@ -842,13 +844,13 @@ const api = await mockApi(
 ```
 
 A fixture's `body_base64` is read in Chromium and in a Node DOM alike. Its `body_file`, which `vp dev` serves, is read
-only in Chromium, so a test that needs one is named `*.browser.test.tsx`, as a test of a parallax grid is, which draws
+only in Chromium, so a test that needs one is named `*.browser.test.ts`, as a test of a parallax grid is, which draws
 on a canvas. A name no fixture has, a body file in a Node DOM, and a test run without `basisTest()`'s setup each fail
 with an `ERROR` line:
 
 ```text
 ERROR fixtureBody found no fixture position.json: name a file in fixtures/ by its name, such as positions.json, trades.json.
-ERROR fixtureBody reads fixtures/trades.json's body_file only in Chromium, where vp dev serves it: name the test *.browser.test.tsx, or hold the body in the fixture as body_base64.
+ERROR fixtureBody reads fixtures/trades.json's body_file only in Chromium, where vp dev serves it: name the test *.browser.test.ts, or *.browser.test.tsx if it holds JSX, or hold the body in the fixture as body_base64.
 ```
 
 ### Every route on its fixtures: `checkRoutes`
@@ -939,7 +941,7 @@ renderApp(routeTree, "/desk/", { router: { basepath: "/desk" } });
 What a route's test does not cover: what loads outside the router and the query client, such as a parallax dataset
 through `useDataset`, whose failure shows on its grid and is not reported to telemetry; what fails after the page has
 been still for 100 ms, such as a request a timer starts; the page as drawn, its layout, colours and canvases, which
-`vp run shot` and a `*.browser.test.tsx` see; and the sign-in adapter the app ships, since it runs under
+`vp run shot` and a `*.browser.test.ts` see; and the sign-in adapter the app ships, since it runs under
 `anonymousSignIn()` unless `signIn` says otherwise.
 
 `expectAccessible(container?)` runs the same axe check in any test. With no argument it checks the whole document, as
@@ -1000,6 +1002,16 @@ ERROR src/pages/positions.tsx:9: Type 'string' is not assignable to type 'number
 ok    tests          13.4 s
 ...
 ERROR vp run verify failed 2 of 10 stages, lint and types: fix each ERROR line above, then run vp run verify --stage lint --stage types to check them again.
+```
+
+A stock lint rule's line ends in Oxlint's own help, which for some rules says "Consider …" or names a web page; for the
+rules agents meet most, the lint stage ends it in the preset's own fix instead, in this framework's terms. A
+`typescript(no-unsafe-*)` line on a value typed `error` follows from a type error, which the `types` stage reports:
+fix that first, and the line goes with it.
+
+```text
+ERROR src/pages/import.tsx:40: Unexpected `await` inside a loop (eslint(no-await-in-loop)): collect the calls and await them one at a time through a helper, ...
+ERROR src/pages/bond.tsx:12: Unsafe call of a(n) `error` type typed value (typescript(no-unsafe-call)): its type is `error`, which a type error left: fix the TS error the types stage reports in this file first, ...
 ```
 
 `--stage NAME`, given once for each, runs those stages alone, in their order. `--json` prints the report instead, as

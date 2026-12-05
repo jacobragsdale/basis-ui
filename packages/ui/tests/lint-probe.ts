@@ -12,6 +12,7 @@ const labelSchema = z.object({ span: spanSchema });
 const diagnosticSchema = z.object({
   // A diagnostic of Oxlint's own, such as an unused directive's, has no code.
   code: z.string().default(""),
+  filename: z.string().default(""),
   help: z.string().optional(),
   labels: z.array(labelSchema),
   message: z.string(),
@@ -19,19 +20,25 @@ const diagnosticSchema = z.object({
 const reportSchema = z.object({ diagnostics: z.array(diagnosticSchema) });
 type Diagnostic = z.infer<typeof diagnosticSchema>;
 
-/** `vp lint`'s diagnostics in packages/consumer on `file`, a path in the app such as `src/positions.tsx`. */
-function lintDiagnostics(file: string): Diagnostic[] {
+/** What `vp lint --format json` prints in packages/consumer on `files`, paths in the app such as `src/positions.tsx`,
+ * from its first `{`. A file is named, since a folder's walk skips what the app's `.gitignore` names, as the probes. */
+function lintOutput(...files: string[]): string {
   const vp = new URL("node_modules/.bin/vp", consumer).pathname;
   let output = "";
   try {
-    output = execFileSync(vp, ["lint", "--format", "json", file], {
+    output = execFileSync(vp, ["lint", "--format", "json", ...files], {
       cwd: consumer,
       encoding: "utf8",
     });
   } catch (error) {
     output = error instanceof Error && "stdout" in error ? String(error.stdout) : String(error);
   }
-  const parsed: unknown = JSON.parse(output.slice(output.indexOf("{")));
+  return output.slice(output.indexOf("{"));
+}
+
+/** `vp lint`'s diagnostics in packages/consumer on `file`, a path in the app such as `src/positions.tsx`. */
+function lintDiagnostics(file: string): Diagnostic[] {
+  const parsed: unknown = JSON.parse(lintOutput(file));
   return reportSchema.parse(parsed).diagnostics;
 }
 
@@ -50,5 +57,5 @@ function findingsIn(found: Diagnostic[], source: string): (rule: string, text: s
 const rawColourText =
   "is not a colour or shadow of @basis/ui's theme, whose tokens follow the user's theme and mode: name a colour by what it means, as text-loss or bg-destructive for red, text-gain or bg-success for green, bg-warning for amber, bg-info or bg-primary for blue, text-muted-foreground, bg-muted or border-edge for grey, and text-foreground or bg-background for black and white; a status is a Badge or Alert variant, and a shadow shadow-sm or shadow-md.";
 
-export { consumer, findingsIn, lintDiagnostics, rawColourText };
+export { consumer, findingsIn, lintDiagnostics, lintOutput, rawColourText };
 export type { Diagnostic };

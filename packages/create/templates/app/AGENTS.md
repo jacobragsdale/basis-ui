@@ -1,7 +1,10 @@
 # Agent guide
 
 This repo is a UI on `@basis/ui` and `@basis/parallax`, made from the `@basis/create` template. Replace this paragraph
-with what the app is for and which API it calls. The block below is basis-ui's, which `vp run sync` keeps current.
+with what the app is for and which API it calls.
+
+Look a name up with `vp run docs` before reading `node_modules` or parsing `openapi.json`: the block below, which is
+basis-ui's and which `vp run sync` keeps current, opens with its lookups.
 
 ## Naming the app
 
@@ -28,10 +31,19 @@ has no operation for.
 
 ## basis-ui
 
-This repo's `vite.config.ts` is `@basis/ui`'s preset, so it checks, builds and tests as every basis-ui app does, and
-`vp run docs` lists the docs of the installed version, `vp run docs PAGE` printing one, `vp run docs icons` the icons
-and `vp run docs api` the operations of `openapi.json`, `vp run docs api/ID` printing one's parameters, body and
-responses. Every task's failure is one line that starts with `ERROR`, gives the reason and ends with the fix.
+Look a name up before reading `node_modules` or `openapi.json`: `vp run docs` answers from the installed version and
+the app's own API.
+
+```sh
+vp run docs NAME              # a component, hook, type or README section, as Select or ApiError: use, props, example
+vp run docs --search WORDS    # whatever holds every word: components, props, sections, icons, the API's operations
+vp run docs icons             # every icon, by group, under the name to import it by
+vp run docs api               # the API's operations in openapi.json: id, method, path and summary
+vp run docs api/OPERATION     # one operation: its parameters, body, responses, and the client's hook and mocks
+```
+
+This repo's `vite.config.ts` is `@basis/ui`'s preset, so it checks, builds and tests as every basis-ui app does. Every
+task's failure is one line that starts with `ERROR`, gives the reason and ends with the fix.
 
 ### Checks
 
@@ -103,7 +115,8 @@ nothing.
 - Numbers stay as the API sends them until they are displayed: never round, scale or format a value before the
   component that shows it, which formats it with `@basis/ui`'s display formats.
 - Tests are written with `@basis/ui/testing`, so they run in Chromium and in a Node DOM. A test that needs a real
-  browser, such as one of layout or canvas, is named `*.browser.test.tsx`, and runs only in Chromium.
+  browser, such as one of layout or canvas, is named `*.browser.test.ts`, or `.tsx` when it holds JSX, and runs only
+  in Chromium.
 - `src/routes.test.ts` calls `checkRoutes(routeTree)`: one test for each route, rendered on the fixtures in
   `fixtures/` as `vp dev` answers them, failing with an `ERROR` line on a request nothing answers or only the
   generated handlers answer, an error the page reports, raises as a toast or logs, and what axe finds. A route with a

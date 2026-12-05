@@ -227,7 +227,7 @@ const browserOnlyTests = "**/*.browser.test.{ts,tsx}";
 interface BasisTestOptions {
   /** Run in headless Chromium, as the screenshots and the desktops do: yes unless set, or unless the environment
    * variable `BASIS_TEST_DOM` is `node`. Without a browser, tests run in a Node DOM (happy-dom), and the
-   * `*.browser.test.tsx` files, which need one, are left out. */
+   * `*.browser.test.ts` and `*.browser.test.tsx` files, which need one, are left out. */
   readonly browser?: boolean;
 }
 

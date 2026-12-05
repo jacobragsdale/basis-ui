@@ -45,7 +45,7 @@ async function bodyOf(
   }
   if (bodyFiles === undefined && bodyFileOf(fixture) !== undefined) {
     throw new Error(
-      `ERROR fixtureBody reads ${fixture.file}'s body_file only in Chromium, where vp dev serves it: name the test *.browser.test.tsx, or hold the body in the fixture as body_base64.`,
+      `ERROR fixtureBody reads ${fixture.file}'s body_file only in Chromium, where vp dev serves it: name the test *.browser.test.ts, or *.browser.test.tsx if it holds JSX, or hold the body in the fixture as body_base64.`,
     );
   }
   const answer = await responseOf(fixture, bodyFiles ?? servedBodyFiles("/"));

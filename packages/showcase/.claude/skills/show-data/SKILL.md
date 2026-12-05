@@ -56,10 +56,11 @@ const [layout, setLayout] = useState<LayoutFor<Position>>({
 - **As of**: pass `asOf`, the date the data is for, so the status bar never shows the browser's load time.
 - **A page test** answers the dataset's route with its committed fixture, `fixtureBody` and the generated handler,
   and reads a figure from the focused cell, which the grid says as text since its canvas has none. A grid draws only
-  in Chromium, so name the file `*.browser.test.tsx`. For a page whose layout groups by `desk` with a sum of
-  `market_value`, titled `Market value`, over a fixture whose Credit positions sum to 202.25:
+  in Chromium, so name the file `*.browser.test.ts`, as `src/pages/positions.browser.test.ts`: it holds no JSX. For a
+  page whose layout groups by `desk` with a sum of `market_value`, titled `Market value`, over a fixture whose Credit
+  positions sum to 202.25:
 
-  ```tsx
+  ```ts
   import { fixtureBody, mockApi, renderApp, screen, userEvent, waitFor } from "@basis/ui/testing";
   import { expect, test } from "vite-plus/test";
 
