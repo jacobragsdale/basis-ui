@@ -159,9 +159,8 @@ function waterfallOf(
     ...input,
     chart: { ...input.chart, horizontal: false, log_y: false, stacked: false },
   };
-  const texts = [...first.texts, ...(first.total === null ? [] : [first.total])];
   const total = first.totalValue ?? Number.NaN;
-  const place = placement(upright, { data, steps, total }, texts);
+  const place = placement(upright, { data, steps, total });
   const positions = (i: number): number => place.plot.x + (i + 1 / 2) * place.band;
   return {
     empty: data.categories.length === 0 ? "No groups to show" : null,

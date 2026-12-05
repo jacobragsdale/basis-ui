@@ -60,13 +60,13 @@ function placement(
     readonly steps: readonly (Step | null)[];
     readonly total: number;
   },
-  texts: readonly string[],
 ): Placement {
   const categories = [...data.categories, ...(Number.isFinite(total) ? [totalLabel] : [])];
   const ends = steps.flatMap((step) => (step === null ? [] : [step.from, step.to]));
   const totals = withLabelSpace(input, [0, ...ends, ...(Number.isFinite(total) ? [total] : [])]);
+  // The totals hold the labels' room past both ends already, so the bar chart's plot leaves none of its own.
   const fit = (xAxis: number): ReturnType<typeof barPlot> =>
-    barPlot(input, { labelWidth: 0, texts, totals, xAxis });
+    barPlot(input, { labelWidth: 0, texts: [], totals, xAxis });
   const labels = categoryAxis(input, categories, fit(xAxisHeight).plot.width);
   const { plot, value } = fit(labels.height);
   const band = plot.width / Math.max(1, categories.length);
