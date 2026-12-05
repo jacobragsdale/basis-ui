@@ -942,7 +942,16 @@ preset and the tests, and measures how agents of three sizes of model build an a
    2026-12-04. Not yet: the table's page steps and `FileImport`'s, which step 9.5 makes focusable when disabled;
    the `?` overlay opened from inside a dialog, which `?`, the app's own key, cannot be while one is open; and a
    preference that turns the single-key shortcuts off, the maintainer's to decide.
-4. **9.6 Types an agent cannot get wrong.** A form field takes only a field that can hold what its control writes,
+4. **9.4 Board.** `Board` is one tab stop: a card's "Move to" button is in the tab order only beside the focused
+   card, and the context-menu key or Shift+F10 opens the menu from the card. One menu serves the board, anchored to
+   the card that opened it. Ctrl with Left or Right moves the focused card a column, with Up or Down a lane; after a
+   move by keys or the menu the focus is on the card in its new cell, and a polite status line says "Moved NAME to
+   COLUMN in LANE", or that a move was refused and, when `canMove` returns a string, why. A key, a drag or a click
+   draws again only the cards it touches, where each drew all of them: the board's context is split from each card's
+   focus, choice and drag, and cards and cells are memoised, so on 300 cards an arrow key and a drag over a cell's
+   edge cost no long frame with the CPU slowed four times. Column and lane ids are type parameters inferred from
+   `columns` and `lanes`, carried to items, `canMove`, `onMove` and `empty`. Built on 2026-12-04.
+5. **9.6 Types an agent cannot get wrong.** A form field takes only a field that can hold what its control writes,
    `FieldBinding`, so `FormTextField` on an enum's field and `FormAmountField` on a `z.number()` one no longer compile,
    and no cast or suppression is left in the bindings. `RadioGroup`, `Tabs`, `Slider`, `ToggleGroup` and the menus'
    radio groups take one value type, as `Select` does. `filterRows`' fields are typed by their filter's kind.
@@ -953,7 +962,7 @@ preset and the tests, and measures how agents of three sizes of model build an a
    `data-table-control.ts`'s `useControllable`, step 9.5's, and `TreeSelect`'s and the multiple `SecurityPicker`'s
    choices, which still keep their state by hand; parallax's chart toolbar and the demo's appearance menu keep the
    `unknown` checks the erased types asked for.
-5. **9.9 Parallax's React layer.** The theme watcher counts only the class, `data-theme`, `data-density` and
+6. **9.9 Parallax's React layer.** The theme watcher counts only the class, `data-theme`, `data-density` and
    `data-motion` of `<html>` and `<body>` and a stylesheet added to the head or taken from it, so a dialog's scroll
    lock, which writes their `style`, no longer makes every canvas read its tokens. The grid's search box sends its
    search once typing pauses for 150 ms, or at once on Enter, on clearing and on leaving the box. A selection repaints

@@ -11,17 +11,21 @@ import { z } from "zod";
 import { positionColumns } from "#pages/data/columns.tsx";
 import { positions } from "#pages/data/fixtures.ts";
 import type { Position } from "#pages/data/fixtures.ts";
+import { BigBoard } from "#pages/data/board-big.tsx";
+import { arrowDownTo, cross, dragParts, found, quiet } from "#pages/data/board-measure.ts";
+import { dragEvent, ticketName } from "#pages/data/board-test-data.ts";
 import { DialogExample } from "#pages/overlays-and-menus/dialogs.tsx";
 
 /* The main thread's budget, with the CPU slowed four times through DevTools, as spike 0.3's proxy for a Citrix
- * desktop: what `DataTable` at its row cap, a dialog opening, a key in the table's filter and a change of mode over it
- * cost, as long animation frames, the frames whose work took over 50 ms. Each budget is the count of such frames and
- * their longest, set from measurement on the build host, an 8-core Ryzen 7 8745HS, alone and beside the rest of the
- * gallery's suite, while other agents' builds and tests shared the host: the dialog's on 2026-11-09 (step 6.2c), the
- * table's on 2026-11-10 (step 6.7.3), at a load average of 2 to 5. The counts held steady; the longest frames varied up
- * to twice over, so their budgets are about twice the worst seen. A change that adds frames, or makes one much longer,
- * fails here. Step 6.7.3's target was no frame over 200 ms: a key and a change of mode meet it alone, and the first
- * render, which runs the table's code for the first time, does not (PLAN.md, "Found while building").
+ * desktop: what `DataTable` at its row cap, a dialog opening, a key in the table's filter, a change of mode over it,
+ * and an arrow key and a drag on a `Board` of 300 cards cost, as long animation frames, the frames whose work took over
+ * 50 ms. Each budget is the count of such frames and their longest, set from measurement on the build host, an 8-core
+ * Ryzen 7 8745HS, alone and beside the rest of the gallery's suite, while other agents' builds and tests shared the
+ * host: the dialog's on 2026-11-09 (step 6.2c), the table's on 2026-11-10 (step 6.7.3), at a load average of 2 to 5,
+ * the board's on 2026-12-04 (step 9.4). The counts held steady; the longest frames varied up to twice over, so their
+ * budgets are about twice the worst seen. A change that adds frames, or makes one much longer, fails here. Step
+ * 6.7.3's target was no frame over 200 ms: a key and a change of mode meet it alone, and the first render, which runs
+ * the table's code for the first time, does not (PLAN.md, "Found while building").
  *
  * GitHub's runners are slower and shared: in CI the counts hold as they are, and the longest frame meets a ceiling of
  * `ciSlack` times its budget, which a host's run measures and CI only bounds. */
@@ -210,6 +214,41 @@ describe("the main thread, with the CPU slowed four times", { timeout: slowTimeo
      * frame that filters the 2,000 rows by the text their cells show and draws the page they leave. Before step 6.7.3,
      * every key drew every row again: 1.0 to 1.4 s a key. */
     expect(within(spent, { longFrames: 3, longest: 450 })).toStrictEqual(spent);
+  });
+
+  test("an arrow key on a board of 300 cards", async () => {
+    const screen = await render(<BigBoard />);
+    const ticket = (index: number): HTMLElement =>
+      found(screen.getByRole("button", { exact: true, name: ticketName(index) }));
+    const [first, second, third] = [ticket(0), ticket(5), ticket(10)];
+    first.focus();
+    // The first key after the board's first draw also pays for the layout that draw left for later, as any key would.
+    await arrowDownTo(second);
+    await quiet();
+    const spent = await cost(async () => {
+      await arrowDownTo(third);
+    });
+    /* Measured on 2026-12-04 (step 9.4), at a load average of 4 to 6: no long frame, alone and after the tables, since
+     * the key draws the two cards whose focus changed. Before, every card drew again: 1 long frame of 143 to 188 ms
+     * on a quiet board, and 4 frames, the longest 0.9 to 1.5 s, straight after its first draw. */
+    expect(within(spent, { longFrames: 0, longest: 0 })).toStrictEqual(spent);
+  });
+
+  test("a drag over a cell's edge on a board of 300 cards", async () => {
+    const screen = await render(<BigBoard />);
+    const [card, first, second, third] = dragParts(screen);
+    const data = new DataTransfer();
+    dragEvent(card, "dragstart", { data });
+    // As for a key, the first crossing after the board's first draw pays for what that draw left for later.
+    dragEvent(first, "dragover", { data });
+    await cross({ data, entered: second, left: first });
+    await quiet();
+    const spent = await cost(async () => {
+      await cross({ data, entered: third, left: second });
+    });
+    /* Measured likewise: no long frame, and 1 to 5 ms of script, since the crossing draws the two cells it leaves and
+     * enters and no card. Before, 1 long frame of 73 to 129 ms, 81 ms of it the crossing's own script. */
+    expect(within(spent, { longFrames: 0, longest: 0 })).toStrictEqual(spent);
   });
 
   test("a change of mode, over the table at its row cap", async () => {
