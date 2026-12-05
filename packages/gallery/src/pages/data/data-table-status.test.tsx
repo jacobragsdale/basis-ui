@@ -57,9 +57,16 @@ describe("DataTable's status line", () => {
   });
 });
 
+/** The scroll padding at the top of `element`, in pixels. */
+function scrollPaddingOf(element: Element | null): number {
+  return element === null
+    ? 0
+    : Number(getComputedStyle(element).scrollPaddingTop.replace(/px$/u, ""));
+}
+
 describe("DataTable's sticky heading row", () => {
   test.for(["condensed", "default", "relaxed"] as const)(
-    "a row the focus moves to scrolls clear of the heading row, %s",
+    "the rows scroll with a padding of the heading row's height, so a focused row is not under it, %s",
     async (density) => {
       const screen = await render(
         <Positions
@@ -70,11 +77,12 @@ describe("DataTable's sticky heading row", () => {
           className="h-80"
         />,
       );
-      const heading = screen.getByRole("columnheader", { name: "Book" }).element();
+      const heading = screen.getByRole("row").first().element();
       const scroller = heading.closest('[data-slot="table-container"]');
+      expect(scrollPaddingOf(scroller)).toBeCloseTo(heading.getBoundingClientRect().height, 0);
       scroller?.scrollBy({ top: 400 });
       await expect.poll(() => scroller?.scrollTop).toBeGreaterThan(300);
-      // The first row's checkbox, scrolled out of view above the heading row.
+      // The first row's checkbox, scrolled out of view above the heading row, comes back below it.
       const checkbox = screen.getByRole("row").nth(1).getByRole("checkbox").element();
       checkbox.focus();
       const row = checkbox.closest("tr")?.getBoundingClientRect().top ?? 0;
