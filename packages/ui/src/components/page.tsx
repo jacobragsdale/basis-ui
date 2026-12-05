@@ -89,10 +89,6 @@ function PageHeader({
   );
 }
 
-/** In a shell with phone tabs, a phone's document scrolls: a page that scrolls grows with its content, and one that
- * fills takes the window's height, which its grid or chart scrolls inside. */
-const fillsOnPhone = "max-md:in-data-[phone=tabs]:h-svh max-md:in-data-[phone=tabs]:flex-none";
-
 /** A page of the app in AppShell: a header with its title, description and actions, and optionally an eyebrow over
  * the title, facts beside it and line tabs along its foot, and its content, which scrolls or fills the window. Its
  * `breadcrumb` titles the last breadcrumb from its data.
@@ -140,11 +136,7 @@ function Page({
   const titleId = useId();
   const scrolls = layout === "scroll";
   return (
-    <div
-      data-slot="page"
-      data-layout={layout}
-      className={cn("flex min-h-0 flex-1 flex-col", !scrolls && fillsOnPhone)}
-    >
+    <div data-slot="page" data-layout={layout} className="flex min-h-0 flex-1 flex-col">
       <PageHeader
         titleId={titleId}
         title={title}
@@ -161,11 +153,9 @@ function Page({
         className={cn(
           "flex min-h-0 flex-1 flex-col gap-4 p-5",
           scrolls
-            ? "overflow-y-auto outline-none *:shrink-0 focus-visible:outline-solid focus-visible:outline focus-visible:-outline-offset-(--focus-width) focus-visible:outline-ring max-md:in-data-[phone=tabs]:overflow-visible"
+            ? "overflow-y-auto outline-none *:shrink-0 focus-visible:outline-solid focus-visible:outline focus-visible:-outline-offset-(--focus-width) focus-visible:outline-ring"
             : "overflow-hidden",
         )}
-        // The side padding the page sets its content in, which a picture that runs edge to edge steps out of.
-        style={{ "--gutter": "calc(var(--spacing) * 5)" }}
       >
         {children}
       </div>
