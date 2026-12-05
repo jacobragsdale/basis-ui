@@ -192,6 +192,7 @@ function sameRequest(root: string, fixture: NewFixture, file: string): string[] 
 
 export {
   answering,
+  asNewFixture,
   checkFixtures,
   fixtureOperations,
   fixtureParameters,

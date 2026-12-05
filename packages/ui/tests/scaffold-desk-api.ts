@@ -101,6 +101,8 @@ const deskDocument = {
           notes: { title: "Notes", type: "string" },
           price: { anyOf: [{ type: "number" }, { type: "null" }], title: "Price" },
           quantity: { title: "Quantity", type: "integer" },
+          // A date, which a page shows through DateTime, and one the API may leave out.
+          settled: { format: "date", title: "Settled", type: "string" },
           side,
           trade_id: { title: "Trade Id", type: "integer" },
         },
@@ -117,12 +119,14 @@ const deskDocument = {
           {
             books: ["CREDIT", "RATES"],
             confirm: true,
+            cusip: "91282CJL6",
             cutoff: "16:00:00",
             notes: "The desk's own",
             price: 99.515625,
             quantity: 5000,
             settle: "2026-11-16",
             side: "SELL",
+            yield: 0.0425,
           },
         ],
         properties: {
@@ -132,6 +136,8 @@ const deskDocument = {
             type: "array",
           },
           confirm: { title: "Confirm", type: "boolean" },
+          // A title in capitals, which the label keeps, and one Pydantic made, whose ID the label writes in capitals.
+          cusip: { title: "CUSIP", type: "string" },
           cutoff: { format: "time", title: "Cutoff", type: "string" },
           instructions: { maxLength: 500, title: "Instructions", type: "string" },
           limit_price: {
@@ -146,6 +152,9 @@ const deskDocument = {
             $ref: "#/components/schemas/Side",
             description: 'The side of the trade, "BUY" or "SELL", as {side} reads it <here>.',
           },
+          trader_id: { title: "Trader Id", type: "string" },
+          // A rate, a fraction its display format shows as a percentage, typed in percent or basis points.
+          yield: { title: "Yield", type: "number", "x-basis-format": { decimals: 3, kind: "pct" } },
         },
         required: [
           "side",
@@ -156,6 +165,8 @@ const deskDocument = {
           "limit_price",
           "books",
           "price",
+          "cusip",
+          "yield",
         ],
         title: "TradeRequest",
         type: "object",

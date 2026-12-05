@@ -19,6 +19,7 @@ function textField(
     name,
     nullable: false,
     options: [],
+    rate: false,
     required: true,
   };
 }

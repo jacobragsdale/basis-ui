@@ -5,9 +5,10 @@
  *   vp run new form NAME --operation ID    a form for the body an operation takes, sent with its mutation
  *
  * Each writes four things: the page, `src/pages/NAME.tsx`; its test beside it; a fixture whose body the schema
- * accepts, `fixtures/NAME.json`, unless a fixture answers that request already; and the route `/NAME`, with a segment
- * for each path parameter, in `src/routes.ts`. Then it prints the commands to run next. It never overwrites a file
- * unless `--force` says to. Every failure is one ERROR line that ends with its fix. */
+ * accepts, `fixtures/NAME.json`, unless a fixture of the operation's success is there already, whose path the page
+ * then opens at (scaffold-fixtures.ts); and the route, `/NAME` with a segment for each path parameter or the path
+ * `--path` gives, in `src/routes.ts`. Then it prints the commands to run next. It never overwrites a file unless
+ * `--force` says to. Every failure is one ERROR line that ends with its fix. */
 
 import { readFileSync } from "node:fs";
 import { writeFile } from "node:fs/promises";
@@ -15,20 +16,27 @@ import path from "node:path";
 
 import { camel, operationNamed, pascal, readApi } from "./api-operations.ts";
 import type { ApiDocument, ApiOperation } from "./api-operations.ts";
-import { answering, sameRequest } from "./fixture-files.ts";
 import { appDependencies } from "./installed.ts";
-import { fixtureFor, parameterValue, requestFor } from "./fixture-new.ts";
-import type { NewFixture } from "./fixture-new.ts";
+import { parameterValue } from "./fixture-new.ts";
 import { parameterKind } from "./scaffold-code.ts";
 import { fieldsOf } from "./scaffold-fields.ts";
 import { formatFiles, writeNew } from "./scaffold-files.ts";
 import type { NewFile } from "./scaffold-files.ts";
+import {
+  matchBodies,
+  ownFixtures,
+  refusalOf,
+  refusalsToMatch,
+  successOf,
+  successesOf,
+} from "./scaffold-fixtures.ts";
 import { formPage } from "./scaffold-form.ts";
 import { filesOf } from "./scaffold-plan.ts";
 import type { Scaffold, ScaffoldKind } from "./scaffold-plan.ts";
-import { routesFile, withRoute } from "./scaffold-route.ts";
+import { openPathOf, routePathOf, routesFile, withRoute } from "./scaffold-route.ts";
 import { checkCallable, modelOf, shapeOf } from "./scaffold-shape.ts";
-import { formTest, viewTest } from "./scaffold-tests.ts";
+import { formTest } from "./scaffold-form-test.ts";
+import { viewTest } from "./scaffold-tests.ts";
 import { detailPage, tablePage } from "./scaffold-view.ts";
 import { wordsOf } from "./schema-example.ts";
 import { readArgs } from "./task-args.ts";
@@ -36,7 +44,7 @@ import type { TaskSpec } from "./task-args.ts";
 import { TaskError } from "./task-error.ts";
 
 const usage =
-  "run vp run new page|table|form NAME --operation ID, such as vp run new table positions --operation list_positions, with --force to replace the files it would write";
+  "run vp run new page|table|form NAME --operation ID, such as vp run new table positions --operation list_positions, with --path for a route other than /NAME, quoted for the shell, as --path '/bonds/$cusip', and --force to replace the files it would write";
 
 const pages: Readonly<Record<ScaffoldKind, (scaffold: Scaffold) => string>> = {
   form: formPage,
@@ -49,6 +57,8 @@ interface NewArgs {
   readonly name: string;
   readonly operation: string;
   readonly force: boolean;
+  /** The route's path `--path` gives, as `/bonds/$cusip`, else `/NAME` with a segment for each path parameter. */
+  readonly path: string | undefined;
 }
 
 function isKind(kind: string): kind is ScaffoldKind {
@@ -58,7 +68,14 @@ function isKind(kind: string): kind is ScaffoldKind {
 const needsOperation = `ERROR vp run new needs the operation the page calls, as --operation ID: ${usage}.`;
 
 const spec: TaskSpec = {
-  flags: { force: {}, operation: { missing: needsOperation, value: true } },
+  flags: {
+    force: {},
+    operation: { missing: needsOperation, value: true },
+    path: {
+      missing: `ERROR --path needs the route's path, as --path '/bonds/$cusip': ${usage}.`,
+      value: true,
+    },
+  },
   most: 2,
   task: "vp run new",
   usage,
@@ -81,11 +98,16 @@ function argsOf(args: readonly string[]): NewArgs {
   if (operation === undefined) {
     throw new TaskError(needsOperation);
   }
-  return { force: read.has("force"), kind, name, operation };
+  return { force: read.has("force"), kind, name, operation, path: read.values("path").at(-1) };
 }
 
-/** The operation's path parameters, as the route names them and the API declares them. */
-function pathParameters(api: ApiDocument, operation: ApiOperation): Scaffold["parameters"] {
+/** The operation's path parameters, as the route names them and the API declares them, each with the value a fixture
+ * of the operation gives it, else one its schema accepts. */
+function pathParameters(
+  api: ApiDocument,
+  operation: ApiOperation,
+  values: Readonly<Record<string, string>>,
+): Scaffold["parameters"] {
   return operation.parameters
     .filter((parameter) => parameter.in === "path")
     .map((parameter) => {
@@ -94,46 +116,51 @@ function pathParameters(api: ApiDocument, operation: ApiOperation): Scaffold["pa
         kind: declared.kind,
         name: parameter.name,
         options: declared.options,
-        value: parameterValue(api, parameter, false),
+        value: values[parameter.name] ?? parameterValue(api, parameter, false),
         variable: camel(parameter.name),
       };
     });
 }
 
-/** The fixture a scaffold's test answers with: one in `fixtures/` that answers its request already, written by hand
- * where the schema is one no example can be made from, else one made from the schema. */
-function fixtureOf(
+/** The fixtures a scaffold reads: its fixture of success, the values that gives the path parameters, and a form's
+ * refusal. */
+function fixturesOf(
   root: string,
   api: ApiDocument,
-  { operation, name }: { readonly operation: ApiOperation; readonly name: string },
-): NewFixture {
-  const request = requestFor(api, operation, false);
-  const [first] = answering(root, request, filesOf({ name }).fixture);
-  return first?.fixture ?? fixtureFor(api, operation);
+  { kind, name, operation }: Pick<Scaffold, "kind" | "name" | "operation">,
+): Pick<Scaffold, "fixture" | "parameters" | "refusal"> {
+  const own = ownFixtures(root, api, { file: filesOf({ name }).fixture, operation });
+  const success = successOf(api, operation, own);
+  return {
+    fixture: success.fixture,
+    parameters: pathParameters(api, operation, success.values),
+    refusal: kind === "form" ? refusalOf(api, operation, own) : undefined,
+  };
 }
 
-function planOf(root: string, api: ApiDocument, { kind, name, operation: id }: NewArgs): Scaffold {
+function planOf(root: string, api: ApiDocument, options: NewArgs): Scaffold {
+  const { kind, name, operation: id } = options;
   const operation = operationNamed(api, id);
   const reading = { api, kind, operation };
   const shape = shapeOf(reading);
   checkCallable(reading, shape);
-  const parameters = pathParameters(api, operation);
-  const segments = parameters.map(({ variable }) => `/$${variable}`);
-  const values = parameters.map(({ value }) => `/${encodeURIComponent(value)}`);
+  const { fixture, parameters, refusal } = fixturesOf(root, api, { kind, name, operation });
+  const routePath = routePathOf(options.path, { name, operation, parameters });
   const cased = pascal(operation.id);
   return {
     client: { call: camel(operation.id), handler: `get${cased}MockHandler`, hook: `use${cased}` },
     component: `${pascal(name)}Page`,
     document: api.document,
     fields: fieldsOf(api.document, shape),
-    fixture: fixtureOf(root, api, { name, operation }),
+    fixture,
     kind,
     model: modelOf(reading, shape),
     name,
-    openPath: [`/${name}`, ...values].join(""),
+    openPath: openPathOf(routePath, parameters),
     operation,
     parameters,
-    routePath: [`/${name}`, ...segments].join(""),
+    refusal,
+    routePath,
     title: wordsOf(name),
   };
 }
@@ -149,34 +176,61 @@ function routesText(root: string): string {
   }
 }
 
+/** What the fixtures in `fixtures/` did to what vp run new wrote: those that answer its request with success already,
+ * so it wrote none, and the refusals it gave a `request.body_match`. */
+interface FixturesSeen {
+  readonly others: readonly string[];
+  readonly matched: readonly string[];
+}
+
+/** The lines that say which fixtures answer the request already, and which refusals now match their own body. */
+function fixtureLines(scaffold: Scaffold, { others, matched }: FixturesSeen): readonly string[] {
+  const { method, path: asked } = scaffold.fixture.request;
+  const lines: string[] = [];
+  if (others.length > 0) {
+    lines.push(
+      `${others.join(", ")} ${others.length === 1 ? "answers" : "answer"} ${method} ${asked} already, so vp run new wrote no fixture of its own.`,
+    );
+  }
+  if (matched.length > 0) {
+    lines.push(
+      `Gave ${matched.join(" and ")} its request's body as request.body_match, so fixture mode answers that body with it and any other with ${filesOf(scaffold).fixture}.`,
+    );
+  }
+  return lines;
+}
+
 /** What `vp run new` prints once it has written the files: what it wrote, and the commands to run next. */
 function doneText(
   scaffold: Scaffold,
   written: readonly NewFile[],
   {
     hasForm,
-    others,
     routed,
-  }: { readonly hasForm: boolean; readonly others: readonly string[]; readonly routed: boolean },
+    seen,
+  }: { readonly hasForm: boolean; readonly routed: boolean; readonly seen: FixturesSeen },
 ): string {
   const names = written.map(({ file }) => file);
   const last = names.pop() ?? "";
   const route = routed
     ? `, and added the route ${scaffold.routePath} to ${routesFile}`
     : `; ${routesFile} has its route already`;
-  const lines = [`Wrote ${names.length === 0 ? last : `${names.join(", ")} and ${last}`}${route}.`];
-  if (others.length > 0) {
-    lines.push(
-      `${others.join(", ")} ${others.length === 1 ? "answers" : "answer"} ${scaffold.fixture.request.method} ${scaffold.fixture.request.path} already, so vp run new wrote no fixture of its own.`,
-    );
-  }
-  lines.push(
+  return [
+    `Wrote ${names.length === 0 ? last : `${names.join(", ")} and ${last}`}${route}.`,
+    ...fixtureLines(scaffold, seen),
     "Next, run:",
     ...(scaffold.kind === "form" && !hasForm ? ["  vp add @tanstack/react-form"] : []),
     "  vp run verify",
     `  vp run shot ${scaffold.openPath}`,
-  );
-  return lines.join("\n");
+  ].join("\n");
+}
+
+/** The fixtures in `fixtures/` that answer the scaffold's request with success already, and, where there are none,
+ * the refusals that need a `request.body_match` beside the fixture of success it writes. */
+function fixturesSeen(root: string, scaffold: Scaffold): FixturesSeen {
+  const own = filesOf(scaffold).fixture;
+  const others = successesOf(root, scaffold, own);
+  return { matched: others.length === 0 ? refusalsToMatch(root, scaffold, own) : [], others };
 }
 
 /** The files a scaffold writes: the page, its test, and its fixture unless another answers the same request. */
@@ -194,30 +248,46 @@ function newFiles(scaffold: Scaffold, others: readonly string[]): NewFile[] {
   ];
 }
 
-/** `vp run new KIND NAME --operation ID [--force]` in the app at `root`. */
-async function newTask(root: string, args: readonly string[]): Promise<string> {
-  const options = argsOf(args);
-  const scaffold = planOf(root, readApi(root), options);
-  const routed = withRoute(routesText(root), scaffold);
-  const others = sameRequest(root, scaffold.fixture, filesOf(scaffold).fixture);
-  const files = newFiles(scaffold, others);
-  writeNew(root, files, {
-    force: options.force,
-    instead: "give the page another NAME",
-    task: "vp run new",
-  });
+/** Writes the scaffold's files, gives the refusals their `body_match`, adds the route, and formats what it wrote. */
+async function writeAll(
+  root: string,
+  {
+    files,
+    force,
+    matched,
+    routed,
+  }: {
+    readonly files: readonly NewFile[];
+    readonly force: boolean;
+    readonly matched: readonly string[];
+    readonly routed: string | undefined;
+  },
+): Promise<void> {
+  writeNew(root, files, { force, instead: "give the page another NAME", task: "vp run new" });
+  matchBodies(root, matched);
   if (routed !== undefined) {
     await writeFile(path.join(root, routesFile), routed);
   }
   formatFiles(root, [
     ...files.map(({ file }) => file),
+    ...matched,
     ...(routed === undefined ? [] : [routesFile]),
   ]);
+}
+
+/** `vp run new KIND NAME --operation ID [--path PATH] [--force]` in the app at `root`. */
+async function newTask(root: string, args: readonly string[]): Promise<string> {
+  const options = argsOf(args);
+  const scaffold = planOf(root, readApi(root), options);
+  const routed = withRoute(routesText(root), scaffold);
+  const seen = fixturesSeen(root, scaffold);
+  const files = newFiles(scaffold, seen.others);
+  await writeAll(root, { files, force: options.force, matched: seen.matched, routed });
   return doneText(scaffold, files, {
     // A form's page imports TanStack Form, which an app made from a template older than the form scaffold lacks.
     hasForm: appDependencies(root).has("@tanstack/react-form"),
-    others,
     routed: routed !== undefined,
+    seen,
   });
 }
 

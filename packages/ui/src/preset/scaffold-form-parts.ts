@@ -31,13 +31,24 @@ const price32: Widget = {
   ui: ["price32Schema"],
 };
 
+/** A rate, typed in percent or basis points and held as a fraction, which `rateSuffixes` reads. */
+const rate: Widget = {
+  component: "FormAmountField",
+  reader: "amountSchema",
+  ui: ["amountSchema", "rateSuffixes"],
+};
+
 /** Text of several lines. */
 const textarea: Widget = { component: "FormTextareaField", ui: [] };
 
-/** A field's form field: its kind's, but a price in 32nds on FormPrice32Field and long text on FormTextareaField. */
+/** A field's form field: its kind's, but a price in 32nds on FormPrice32Field, a rate on FormAmountField with
+ * `rateSuffixes`, and long text on FormTextareaField. */
 function widgetOf(field: Field): Widget {
   if (field.kind === "number" && field.formatKind === "price32") {
     return price32;
+  }
+  if (field.rate) {
+    return rate;
   }
   return field.long ? textarea : widgets[field.kind];
 }

@@ -10,7 +10,7 @@ import type { Schema } from "./openapi-walk.ts";
 import { readDisplayFormat } from "#format/display-format.ts";
 
 import { displayFormatsOf } from "./display-formats.ts";
-import { wordsOf } from "./schema-example.ts";
+import { isRate, labelOf } from "./scaffold-labels.ts";
 
 /** What a field holds: a flag, one of an enum's values or a list of them, a date, an instant, a time of day
  * (`format: time`), a number, or text. */
@@ -32,6 +32,9 @@ interface Field {
   /** Whether it holds text of several lines: a `maxLength` over 200, or, with none, a name that says it holds notes
    * or a comment. */
   readonly long: boolean;
+  /** Whether it holds a rate, a fraction typed in percent or basis points: its display format is `pct` or `bps`, or,
+   * with none, its name is `rate`, `yield` or `coupon`. */
+  readonly rate: boolean;
   readonly description: string | undefined;
 }
 
@@ -137,12 +140,6 @@ function access(name: string): string {
   return /^[$A-Z_a-z][\w$]*$/u.test(name) ? `.${name}` : `[${JSON.stringify(name)}]`;
 }
 
-/** A field's label: its schema's title as written, as `P&L note`, unless it is only the name in Title Case, as
- * Pydantic writes `Security Id` for `security_id`, which reads as `Security id`. */
-function labelOf(name: string, title: unknown): string {
-  return typeof title === "string" && wordsOf(title) !== wordsOf(name) ? title : wordsOf(name);
-}
-
 /** Where a scaffold reads fields: the document, and the component whose display formats they take. */
 interface Source {
   readonly document: Schema;
@@ -164,19 +161,22 @@ function fieldOf(
   const { kind, options } = read;
   const { title, description } = schema;
   const formats = component === undefined ? {} : (displayFormatsOf(document)[component] ?? {});
+  const formatKind =
+    kind === "number" ? readDisplayFormat(schema["x-basis-format"])?.kind : undefined;
   return {
     description: typeof description === "string" ? description.split("\n").join(" ") : undefined,
     format:
       component !== undefined && name in formats
         ? `displayFormats${access(component)}${access(name)}`
         : undefined,
-    formatKind: kind === "number" ? readDisplayFormat(schema["x-basis-format"])?.kind : undefined,
+    formatKind,
     kind,
     label: labelOf(name, title),
     long: kind === "text" && isLong(name, schema),
     name,
     nullable,
     options,
+    rate: kind === "number" && isRate(name, formatKind),
     required: required.has(name),
   };
 }

@@ -9,6 +9,19 @@ anything of an app.
 
 ## Unreleased
 
+- `vp run new` writes what agents in trials rewrote. A table's test finds the first row by a cell no other row shows,
+  where it failed with "Found multiple elements" on a fixture of several rows of one desk. A label keeps a schema's
+  `title` as written, `CUSIP` where it wrote `Cusip`, and one made from a name writes identifiers and codes in
+  capitals, `Security ID`. A route the sidebar lists takes a plain icon of its kind, `TableIcon`, `InfoIcon` or
+  `SquarePenIcon`. `--path '/bonds/$cusip'` gives the route another path than `/NAME`. A page or a form opens at a
+  committed fixture of the operation's success and writes no placeholder fixture beside it, and a form's fixture of
+  success is written beside a refusal that was the only fixture of the request, the refusal given its body as
+  `request.body_match` so fixture mode reaches both. A page lays its fields out in `DescriptionList` and shows a date
+  through `DateTime`. A rate, by a `pct` or `bps` display format or a name `rate`, `yield` or `coupon`, takes
+  `rateSuffixes`. A form's test sends on the success's handler, and a second test answers with the 422 on
+  `get<Operation>MockHandler422` and finds it on the page, where it answered the 422's problem under the 201 handler
+  and asserted the success. What to do: nothing; a scaffold written before keeps its text until it is written again
+  with `--force`.
 - The first `vp test` after a page first imports a package, as a form imports `@tanstack/react-form`, or a module of
   `@basis/ui` no page imported before, as `@basis/ui/dates`, passes. It failed once and passed on the next run: Vite
   reuses what it pre-bundled while the lockfile and its configuration's hash are unchanged, without reading the app's

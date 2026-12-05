@@ -36,6 +36,17 @@ beforeAll(async () => {
     await runIn(app, "new", "page", "note", "--operation", "latest_desk_note"),
     // A form named after one of its fields, whose label is then the form's own name too.
     await runIn(app, "new", "form", "settle", "--operation", "book_trade"),
+    // A page at a route of its own, of the trade the first page's fixture holds.
+    await runIn(
+      app,
+      "new",
+      "page",
+      "trade-detail",
+      "--operation",
+      "get_trade",
+      "--path",
+      "/trades/$tradeId",
+    ),
   );
 }, appTimeout);
 
@@ -84,7 +95,7 @@ describe("vp run new on the desk's document", () => {
 
   test("adds each route to the root's own children, past the layout's and the comment", () => {
     expect(read("src/routes.ts")).toContain(
-      "adminRoute.addChildren([usersRoute]),\n  auditRoute,\n  ordersRoute,\n  tradeRoute,\n  bookTradeRoute,\n  latestPageRoute,\n  noteRoute,\n  settleRoute,\n  // The audit log",
+      "adminRoute.addChildren([usersRoute]),\n  auditRoute,\n  ordersRoute,\n  tradeRoute,\n  bookTradeRoute,\n  latestPageRoute,\n  noteRoute,\n  settleRoute,\n  tradeDetailRoute,\n  // The audit log",
     );
   });
 
@@ -161,4 +172,75 @@ describe("what it writes on the desk's document", () => {
     },
     appTimeout,
   );
+});
+
+describe("what the trials found in what it wrote", () => {
+  test("finds a table's first row by a cell no other row shows, at the path its fixture gives", () => {
+    const written = read("src/pages/orders.test.ts");
+    expect(written).toContain('renderApp(routeTree, "/orders/BUY");');
+    expect(written).toContain(
+      'expect(await screen.findByRole("cell", { name: "BUY" })).toBeTruthy();',
+    );
+  });
+
+  test("keeps a title in capitals, and writes an identifier in capitals in a label made from a name", () => {
+    const page = read("src/pages/book-trade.tsx");
+    expect(page).toContain('label="CUSIP"');
+    expect(page).toContain('label="Trader ID"');
+    expect(page).not.toContain('label="Cusip"');
+  });
+
+  test("binds a rate to rateSuffixes, and types it in percent", () => {
+    const page = read("src/pages/book-trade.tsx");
+    expect(page).toMatch(/id="book-trade-yield"\s+label="Yield"\s+suffixes=\{rateSuffixes\}/u);
+    expect(page).toMatch(/import \{[^}]*\brateSuffixes\b[^}]*\} from "@basis\/ui";/u);
+    expect(read("src/pages/book-trade.test.ts")).toContain('getByLabelText("Yield"), "4.25%")');
+  });
+
+  test("tests a form's success on its success and its refusal on the 422's handler", () => {
+    const written = read("src/pages/book-trade.test.ts");
+    expect(written).toMatch(/api\.use\(\s*getBookTradeMockHandler422\(\{/u);
+    expect(written).toMatch(
+      /await screen\.findAllByText\("9,000,000 is over the desk's limit of 5,000,000\.", \{\s*exact: false,?\s*\}\)/u,
+    );
+    expect(written).toContain('expect(screen.queryByText("Book trade: sent")).toBeNull();');
+  });
+
+  test("writes a form's success beside its refusal, and gives the refusal its body to match", () => {
+    expect(runs[3]?.stdout).toContain(
+      "Gave fixtures/refused-trade.json its request's body as request.body_match, so fixture mode answers that body with it and any other with fixtures/book-trade.json.",
+    );
+    const success = z
+      .looseObject({ response: z.looseObject({ status: z.number() }) })
+      .parse(JSON.parse(read("fixtures/book-trade.json")));
+    expect(success.response.status).toBe(201);
+    const refusal = z
+      .looseObject({ request: z.looseObject({ body: z.unknown(), body_match: z.unknown() }) })
+      .parse(JSON.parse(read("fixtures/refused-trade.json")));
+    expect(refusal.request.body_match).toStrictEqual(refusal.request.body);
+  });
+
+  test("writes a page at --path, at the trade a fixture holds, with no placeholder fixture of its own", () => {
+    expect(runs[7]?.stdout).toContain(
+      "fixtures/trade.json answers GET /trades/12 already, so vp run new wrote no fixture of its own.",
+    );
+    expect(runs[7]?.stdout).toContain("added the route /trades/$tradeId to src/routes.ts.");
+    expect(read("src/pages/trade-detail.tsx")).toContain('useParams({ from: "/trades/$tradeId" })');
+  });
+
+  test("lays a page's fields out in a DescriptionList, a date through DateTime", () => {
+    const page = read("src/pages/trade.tsx");
+    expect(page).toContain("<DescriptionList");
+    expect(page).not.toContain("<dl");
+    expect(page).toContain('{ description: <DateTime value={value.settled} />, term: "Settled" },');
+  });
+
+  test("gives a route the sidebar lists an icon, imported from @basis/ui, and a route with a parameter none", () => {
+    const routesText = read("src/routes.ts");
+    expect(routesText).toContain('import { AppShell, InfoIcon } from "@basis/ui";');
+    expect(routesText).toContain(
+      'staticData: {\n    // Its icon in the sidebar: vp run docs icons lists the others.\n    icon: InfoIcon,\n    title: "Note",\n  },',
+    );
+    expect(routesText).toContain('path: "/orders/$side",\n  staticData: { title: "Orders" },');
+  });
 });

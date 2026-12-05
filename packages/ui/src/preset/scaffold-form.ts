@@ -76,6 +76,8 @@ function fieldElement(scaffold: Scaffold, field: Field): string {
       : []),
     // `format: time` is RFC 3339's time, which has its seconds, as `16:00:00`.
     ...(field.kind === "time" ? ["seconds"] : []),
+    // A rate is typed with its unit, `4.25%` or `425bp`, and held as the fraction the API takes.
+    ...(field.rate ? ["suffixes={rateSuffixes}"] : []),
   ];
   return `        <form.Field name=${JSON.stringify(field.name)}>
           {(field) => <${widgetOf(field).component} ${props.join(" ")} field={field} />}

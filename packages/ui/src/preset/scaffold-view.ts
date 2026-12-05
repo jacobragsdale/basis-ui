@@ -2,7 +2,7 @@
  * rows, or a card with each field of the response, each number shown by the display format the API declares. The
  * query's loading, error and retry are the DataTable's, or QueryState's. */
 
-import { choiceReader, jsxText, parameterArgument } from "./scaffold-code.ts";
+import { choiceReader, parameterArgument } from "./scaffold-code.ts";
 import { access } from "./scaffold-fields.ts";
 import type { Field } from "./scaffold-fields.ts";
 import { opening, skippedNote } from "./scaffold-plan.ts";
@@ -89,15 +89,21 @@ const identifierName = /(?:^|_)(?:id|cusip|isin|sedol|figi)$/iu;
 /** A camel-case name ending in an id, `tradeId`, where `paid` is no id. */
 const camelIdentifierName = /[a-z]Id$/u;
 
-/** A table's column for a field: a text column whose field names an identifier sorts by code point. */
+/** Whether a field holds a date or an instant, which DateTime shows. */
+function timed({ kind }: Field): boolean {
+  return kind === "date" || kind === "instant";
+}
+
+/** A table's column for a field: a text column whose field names an identifier sorts by code point, and a date or an
+ * instant the row always holds shows through DateTime. */
 function columnLine(field: Field): string {
   const numeric = field.kind === "number";
   const identifier =
     field.kind === "text" &&
     (identifierName.test(field.name) || camelIdentifierName.test(field.name));
-  const instant = field.kind === "instant" && field.required && !field.nullable;
+  const shownTime = timed(field) && field.required && !field.nullable;
   const parts = [
-    ...(instant ? [`cell: (row) => <DateTime value={row${access(field.name)}} />`] : []),
+    ...(shownTime ? [`cell: (row) => <DateTime value={row${access(field.name)}} />`] : []),
     ...(numeric && field.format !== undefined ? [`format: ${field.format}`] : []),
     `header: ${JSON.stringify(field.label)}`,
     `id: ${JSON.stringify(field.name)}`,
@@ -149,10 +155,8 @@ function rowIdNote(fields: readonly Field[]): string {
 /** `vp run new table`: a DataTable of the rows the operation answers. */
 function tablePage(scaffold: Scaffold): string {
   const { fields } = scaffold.fields;
-  const instants = fields.some(
-    ({ kind, required, nullable }) => kind === "instant" && required && !nullable,
-  );
-  const ui = ["DataTable", "Page", "useTelemetry", ...(instants ? ["DateTime"] : [])];
+  const times = fields.some((field) => timed(field) && field.required && !field.nullable);
+  const ui = ["DataTable", "Page", "useTelemetry", ...(times ? ["DateTime"] : [])];
   const comment = opening(
     `${scaffold.title}: a table of what operation ${scaffold.operation.id} answers (${scaffold.operation.method} ${scaffold.operation.template}), as vp run new table wrote it, a column for each field of a row, each number shown by the display format the API declares.${skippedNote(scaffold)}${rowIdNote(fields)}`,
   );
@@ -204,8 +208,8 @@ function numberShown(field: Field, read: string): Shown {
     : { code: `<Formatted value={${shown}} format={${field.format}} />`, ui: ["Formatted"] };
 }
 
-/** What the detail shows of a field: a number by its format, an instant by DateTime, a flag as yes or no, a list as
- * text. */
+/** What the detail shows of a field, as an expression: a number by its format, a date or an instant by DateTime,
+ * which shows the formatter's text for a null, a flag as yes or no, a list as text. */
 function detailValue(field: Field): Shown {
   const read = `value${access(field.name)}`;
   const present = field.required && !field.nullable;
@@ -213,25 +217,28 @@ function detailValue(field: Field): Shown {
     return numberShown(field, read);
   }
   if (field.kind === "boolean") {
-    return { code: present ? `{${read} ? "Yes" : "No"}` : `{String(${read} ?? "")}`, ui: [] };
+    return { code: present ? `${read} ? "Yes" : "No"` : `String(${read} ?? "")`, ui: [] };
   }
   if (field.kind === "choices") {
-    return { code: `{${listText(field, read)}}`, ui: [] };
+    return { code: listText(field, read), ui: [] };
   }
-  return field.kind === "instant" && present
+  return timed(field)
     ? { code: `<DateTime value={${read}} />`, ui: ["DateTime"] }
-    : { code: `{${read}}`, ui: [] };
+    : { code: read, ui: [] };
 }
 
-/** `vp run new page`: a card of each field the operation answers. */
+/** What every detail page imports from @basis/ui, whatever its fields. */
+const detailParts = ["Card", "CardContent", "DescriptionList", "Page", "QueryState"];
+
+/** `vp run new page`: a card of each field the operation answers, in a DescriptionList. */
 function detailPage(scaffold: Scaffold): string {
   const { fields } = scaffold.fields;
   const shown = fields.map((field) => ({ field, shown: detailValue(field) }));
-  const ui = ["Card", "CardContent", "Page", "QueryState", ...shown.flatMap((one) => one.shown.ui)];
+  const ui = [...detailParts, ...shown.flatMap((one) => one.shown.ui)];
   const rows = shown
     .map(
       ({ field, shown: { code } }) =>
-        `          <dt className="text-muted-foreground">${jsxText(field.label)}</dt>\n          <dd>${code}</dd>`,
+        `            { description: ${code}, term: ${JSON.stringify(field.label)} },`,
     )
     .join("\n");
   const comment = opening(
@@ -245,9 +252,12 @@ function Details({ value }: { readonly value: ${scaffold.model.name} }): ReactEl
   return (
     <Card>
       <CardContent>
-        <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+        <DescriptionList
+          columns={2}
+          items={[
 ${rows}
-        </dl>
+          ]}
+        />
       </CardContent>
     </Card>
   );

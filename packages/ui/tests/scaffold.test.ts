@@ -5,7 +5,7 @@
 
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { text as textOf } from "node:stream/consumers";
@@ -91,21 +91,19 @@ Next, run:
     });
   });
 
-  test("writes a page with its fixture, at a route with the operation's path parameter", () => {
+  test("writes a page at a route with the operation's path parameter, opened at the bond a committed fixture holds", () => {
     expect(runs[1]?.stdout)
-      .toBe(`Wrote src/pages/bond-terms.tsx, src/pages/bond-terms.test.ts and fixtures/bond-terms.json, and added the route /bond-terms/$security to src/routes.ts.
+      .toBe(`Wrote src/pages/bond-terms.tsx and src/pages/bond-terms.test.ts, and added the route /bond-terms/$security to src/routes.ts.
+fixtures/bond-US91282CRF04.json answers GET /bonds/US91282CRF04 already, so vp run new wrote no fixture of its own.
 Next, run:
   vp run verify
-  vp run shot /bond-terms/AAAAAAAAAAAA
+  vp run shot /bond-terms/US91282CRF04
 `);
-    const fixture: unknown = JSON.parse(
-      readFileSync(path.join(app, "fixtures/bond-terms.json"), "utf8"),
-    );
-    expect(fixture).toMatchObject({
-      operation_id: "bond",
-      request: { method: "GET", path: "/bonds/AAAAAAAAAAAA" },
-      response: { media_type: "application/json", status: 200 },
-    });
+    expect(existsSync(path.join(app, "fixtures/bond-terms.json"))).toBe(false);
+  });
+
+  test("gives a route the sidebar lists the icon of its kind of page", () => {
+    expect(readFileSync(path.join(app, "src/routes.ts"), "utf8")).toContain("icon: TableIcon,");
   });
 
   test("writes a form whose fields are the body's, bound to the generated schema", () => {
@@ -119,7 +117,7 @@ Next, run:
 
   test("replaces what it wrote with --force, and leaves the route it added", () => {
     expect(runs[4]?.stdout.split("\n")[0]).toBe(
-      "Wrote src/pages/bond-terms.tsx, src/pages/bond-terms.test.ts and fixtures/bond-terms.json; src/routes.ts has its route already.",
+      "Wrote src/pages/bond-terms.tsx and src/pages/bond-terms.test.ts; src/routes.ts has its route already.",
     );
   });
 });

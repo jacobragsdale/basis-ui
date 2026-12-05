@@ -124,6 +124,60 @@ const handNote = {
   },
 };
 
+/* The desk's orders, written by hand: both rows of the same book, so a table's test finds the first by its side, which
+ * no other row shows. */
+const handOrders = {
+  format: "basis-ui-fixture/1",
+  operation_id: "list_orders",
+  recorded_at: "2026-11-13T09:00:00Z",
+  request: { method: "GET", path: "/books/BUY/orders" },
+  response: {
+    body: [
+      { book: "RATES", quantity: 5_000_000, side: "BUY" },
+      { book: "RATES", quantity: 2_000_000, side: "SELL" },
+    ],
+    media_type: "application/json",
+    status: 200,
+  },
+};
+
+/* The desk's refusal of a ticket over its limit, the only fixture of booking a trade, which names no body to match:
+ * vp run new form writes the success beside it and gives it its body to match. */
+const handRefusal = {
+  format: "basis-ui-fixture/1",
+  operation_id: "book_trade",
+  recorded_at: "2026-11-13T09:00:00Z",
+  request: {
+    body: {
+      books: ["RATES"],
+      confirm: true,
+      cusip: "91282CJL6",
+      cutoff: "16:00:00",
+      limit_price: null,
+      price: 99.515625,
+      quantity: 9_000_000,
+      settle: "2026-11-16",
+      side: "BUY",
+      yield: 0.0425,
+    },
+    method: "POST",
+    path: "/desks/12/trades",
+  },
+  response: {
+    body: {
+      detail: "One field breaks the desk's checks.",
+      errors: [
+        { detail: "9,000,000 is over the desk's limit of 5,000,000.", pointer: "#/quantity" },
+      ],
+      status: 422,
+      title: "The trade breaks the desk's checks",
+      type: "invalid-request",
+    },
+    media_type: "application/problem+json",
+    status: 422,
+  },
+};
+
 const leftOut = new Set(["src/sample", "src/pages/home.test.ts", "fixtures", "openapi.json"]);
 
 /** The app's package.json without TanStack Form, as an app made before the template had it, which its node_modules,
@@ -152,6 +206,8 @@ function makeDeskApp(): string {
   const files = {
     // The desk's note, which no example can be made for, answered by a fixture written by hand.
     "fixtures/desk-note.json": `${JSON.stringify(handNote, undefined, 2)}\n`,
+    "fixtures/orders-buy.json": `${JSON.stringify(handOrders, undefined, 2)}\n`,
+    "fixtures/refused-trade.json": `${JSON.stringify(handRefusal, undefined, 2)}\n`,
     "openapi.json": `${JSON.stringify(deskDocument, undefined, 2)}\n`,
     "src/api/mocks.test.ts": deskMocksTest,
     "src/pages/audit.tsx": plainPage("AuditPage", "Audit"),

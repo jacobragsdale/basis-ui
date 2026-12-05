@@ -10,13 +10,18 @@ test and a fixture, all of which pass the app's checks as written.
 
 ```sh
 vp run new table positions --operation list_positions   # a DataTable of the rows a GET answers
-vp run new page bond --operation bond                   # a card of the fields a GET answers
+vp run new page bond --operation bond --path '/bonds/$cusip'   # a card of the fields a GET answers, at the route given
 vp run new form new-trade --operation book_trade        # a form for the body an operation takes
 vp run fixtures new book_trade --status 422             # an error's body, for the form's error path
 vp run fixtures check                                   # every fixture against openapi.json
 ```
 
-It prints what to run next. An operation the document lacks fails with the closest ids it has. `vp run docs api`
+It prints what to run next. The route is `/NAME` with a segment for each path parameter unless `--path` gives
+another, quoted for the shell as `--path '/bonds/$cusip'`, and it opens at a committed fixture of the operation's success where there is one, which it then writes no
+placeholder beside. A route the sidebar lists gets a plain icon of its kind (`TableIcon`, `InfoIcon`,
+`SquarePenIcon`) to replace with one from `vp run docs icons`. A form's test sends on the success and finds the API's
+422 on the refusal's handler; a rate field takes `rateSuffixes`, typed `4.25%`. An operation the document lacks fails
+with the closest ids it has. `vp run docs api`
 lists the operations, and `vp run docs api/ID` prints one's parameters, body and responses, with the client's hook
 and mock handler for it, so the document is never read by hand.
 
