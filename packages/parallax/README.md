@@ -30,6 +30,9 @@ on at its own version.
    @import "@basis/parallax/styles.css";
    ```
 
+   A page test imports it too, by the app's `src/styles.css`: without it the
+   grid cannot lay its canvas out, and shows an `ERROR` line saying so.
+
 2. Start the engine in a provider around the part of the app that shows
    parallax. The provider starts the package's own worker, which an app's
    bundler finds beside the package's code and bundles with the engine, so an
@@ -147,7 +150,7 @@ rows, not the whole range.
 | `onLayoutChange` | Takes each layout the user makes                                                                                                            |
 | `onError` | Takes the reason the grid shows in place of its rows, or for a change the engine refused, each time it changes, and null once it clears: a saved layout that names a column the API dropped, which the app may reset |
 | `toolbar`        | `true` (the default) shows the toolbar, `false` hides it, and an object turns parts off: `search`, `chips`, `columns`, `totals`, `export`, `group`, `expand` and `maximize` |
-| `height`         | `fill`, the default, takes the container's height; `auto` sizes the grid to its rows up to `maxHeight` pixels (480 by default)               |
+| `height`         | `fill`, the default, takes the container's height; `auto` sizes the grid to its rows up to `maxHeight` pixels (480 by default). A container that gives a `fill` grid no height, or a page without the stylesheet, as a page test that imports none, shows an `ERROR` line in place of the rows that says what to give it |
 | `onDrill`        | Takes a double click on a pivot's value, or Enter on it: the group's path, the column's pivot values and a label, for the rows behind it      |
 | `label`          | What screen readers call the grid; the dataset's name by default                                                                            |
 | `asOf`           | The date the data is for, as `YYYY-MM-DD`: the status bar shows `as of 2026-11-06`, with no age. Without it, the bar shows when the source was read and how long ago, when `useDataset`'s `sourceAsOfMicros` or the stream's `parallax.load` gives the time, and no "as of" otherwise, never the time the browser loaded the table. A string that is not a calendar date shows an `ERROR` line there, with the fix, in place of the date |

@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- A grid in a page without its stylesheet, as an app's page test that imports no CSS, no longer grows without
+  bound: its canvas sat in the box whose height it was sized to, so each resize made both taller. It now keeps no
+  height and shows one line where its rows would be, `ERROR The grid is unstyled, …: import the app's
+  src/styles.css, …`. A grid whose container gives it no height says so as before. What to do: import the app's
+  `src/styles.css` in a page test that renders a grid, as the example's `test-support.tsx` does.
 - Enter on a pivot's value opens the rows behind it, as a double click does, so the drill-down needs no pointer: a
   grid's Enter on a data cell does what its double click does, activating the row and, in a pivot, calling
   `onDrill`. Space still checks rows and opens groups, and Enter on a link cell still clicks it.

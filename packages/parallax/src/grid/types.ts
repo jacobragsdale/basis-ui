@@ -106,6 +106,14 @@ interface OpenMenu {
   readonly measure: number | null;
 }
 
+/** The visible area: its size and how far it is scrolled. */
+interface Area {
+  readonly scrollTop: number;
+  readonly scrollLeft: number;
+  readonly width: number;
+  readonly height: number;
+}
+
 /** What the user is doing with the grid: the selection, what the pointer is over, a header being dragged, and the
  * menu open. */
 interface Interaction {
@@ -124,4 +132,12 @@ interface Interaction {
 
 export { rowKeyOf, rowSelectionOf };
 export type { AnyRow, ChangedLayout, LayoutFor } from "#layout/typed.ts";
-export type { DrillRequest, GridEventProps, GridInputs, GridRowSelection, Interaction, OpenMenu };
+export type {
+  Area,
+  DrillRequest,
+  GridEventProps,
+  GridInputs,
+  GridRowSelection,
+  Interaction,
+  OpenMenu,
+};

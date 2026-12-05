@@ -254,16 +254,16 @@ class GridSurface {
     model.interaction.menu = { ...menu, name: menu.name ?? "" };
   }
 
-  /** Reads the area's size and scroll, and a horizontal scrollbar's height; returns whether the scroll moved. */
+  /** Reads the area's size and scroll, and a horizontal scrollbar's height; returns whether the scroll moved. A scroll
+   * no stylesheet places holds the canvas, which sized to it would grow it on every resize: it is then given no height. */
   #measure(): boolean {
     const { scroll } = this.dom.parts;
-    const was = this.#host.model.area;
-    const scrollbar = scroll.offsetHeight - scroll.clientHeight;
-    if (scrollbar > 0) {
-      this.#scrollbarPx = scrollbar;
-    }
-    this.#host.model.area = {
-      height: scroll.clientHeight,
+    const { model } = this.#host;
+    const was = model.area;
+    this.#scrollbarPx = Math.max(scroll.offsetHeight - scroll.clientHeight, 0) || this.#scrollbarPx;
+    model.styled = getComputedStyle(scroll).position === "absolute";
+    model.area = {
+      height: model.styled ? scroll.clientHeight : 0,
       scrollLeft: scroll.scrollLeft,
       scrollTop: scroll.scrollTop,
       width: scroll.clientWidth,

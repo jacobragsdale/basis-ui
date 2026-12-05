@@ -32,15 +32,7 @@ import type { Metrics } from "./paint/metrics.ts";
 import type { HeaderLook, Searched, SortMark } from "./paint/scene.ts";
 import { RowChoice } from "./row-selection.ts";
 import type { Extent } from "./selection.ts";
-import type { Interaction } from "./types.ts";
-
-/** The visible area: its size and how far it is scrolled. */
-interface Area {
-  readonly scrollTop: number;
-  readonly scrollLeft: number;
-  readonly width: number;
-  readonly height: number;
-}
+import type { Area, Interaction } from "./types.ts";
 
 /** A width being dragged, before it is committed to the layout. */
 interface LiveWidth {
@@ -58,6 +50,8 @@ class GridModel {
   public frame: FrameData | null = null;
   public theme: GridTheme | null = null;
   public area: Area = { height: 0, scrollLeft: 0, scrollTop: 0, width: 0 };
+  /** Whether the page's stylesheet lays the grid out; in a page without it the canvas would size the box it fills. */
+  public styled = true;
   public liveWidth: LiveWidth | null = null;
   /** Whether a pivot's measure headers open a menu, which the pivot gives the grid. */
   public measureMenus = false;
@@ -297,4 +291,4 @@ class GridModel {
 }
 
 export { GridModel };
-export type { Area, LiveWidth };
+export type { LiveWidth };

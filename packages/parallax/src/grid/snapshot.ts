@@ -96,9 +96,16 @@ interface Published {
 const noHeight =
   'ERROR The grid has no height, as its container gives it none: give the container a height, such as h-96 or flex-1 in a flex column, or pass the grid height="auto".';
 
-/** Why the grid cannot show rows: laid out with a width but no height, a grid that fills its container never opens
- * its view. One not laid out, as in a hidden tab, has neither, and waits. */
+/** Why a grid shows nothing in a page without its stylesheet, and the fix. */
+const unstyled =
+  'ERROR The grid is unstyled, as the page has no stylesheet with @basis/parallax\'s classes, so its canvas would size the box it fills: import the app\'s src/styles.css, which imports "@basis/parallax/styles.css" after "@basis/ui/styles.css", where the grid renders, in a page test as in main.tsx.';
+
+/** Why the grid cannot show rows: in a page without its stylesheet, or, laid out with a width but no height, a grid
+ * that fills its container never opens its view. One not laid out, as in a hidden tab, has neither, and waits. */
 function problemOf(model: GridModel, fill: boolean): string | null {
+  if (!model.styled) {
+    return unstyled;
+  }
   const { width, height } = model.area;
   return fill && width > 0 && height === 0 ? noHeight : null;
 }
