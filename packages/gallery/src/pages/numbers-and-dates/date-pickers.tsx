@@ -80,7 +80,7 @@ function MonthPickerSection(): ReactElement {
   return (
     <Section
       title="MonthPicker"
-      description="A month, such as a statement's: a year and its twelve months, the arrow keys moving by a month or a quarter, months outside the bounds disabled."
+      description="A month, such as a statement's: a year and its twelve months, the arrow keys moving by a month or a quarter, months outside the bounds disabled; with clearable, Clear empties it."
     >
       <FieldGroup className="max-w-sm">
         <Field {...openedByKeyboard()}>
@@ -94,6 +94,14 @@ function MonthPickerSection(): ReactElement {
         <Field>
           <FieldLabel htmlFor="report-month">Report month</FieldLabel>
           <MonthPicker id="report-month" />
+        </Field>
+        <Field>
+          <FieldLabel htmlFor="close-month">Close month, clearable</FieldLabel>
+          <MonthPicker
+            id="close-month"
+            clearable
+            defaultValue={Temporal.PlainYearMonth.from("2026-09")}
+          />
         </Field>
       </FieldGroup>
     </Section>

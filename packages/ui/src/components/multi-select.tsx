@@ -1,9 +1,10 @@
 /* MultiSelect: several choices from a list the page holds, such as the books a report covers, on Base UI's select in
  * its multiple mode. The trigger counts what is chosen, "3 of 8 books", or names the one choice, or says "All books";
  * the list opens with "Select all", which chooses every option, and again clears them. The list stays open as options
- * are chosen. */
+ * are chosen. Whether it is open is the select's own unless the app holds it, `open` with `onOpenChange`, as Select's
+ * is. */
 
-import type { ReactElement } from "react";
+import type { ComponentProps, ReactElement } from "react";
 
 import { deepEqual } from "#utils/equal.ts";
 import type { VariantProps } from "#vendor/cva/cva.ts";
@@ -46,8 +47,18 @@ interface MultiSelectProps<TValue extends string> extends VariantProps<
   readonly "aria-label"?: string | undefined;
   /** Whether the select is disabled. */
   readonly disabled?: boolean | undefined;
-  /** Whether the list starts open. */
+  /** Whether the list is open, when the app controls it, with `onOpenChange`. */
+  readonly open?: boolean | undefined;
+  /** Whether the list starts open, when the select keeps it. */
   readonly defaultOpen?: boolean | undefined;
+  /** Called with whether the list is open each time it opens or closes. */
+  readonly onOpenChange?: ((open: boolean) => void) | undefined;
+  /** The ids of the elements that describe the trigger, such as its field's description and error. */
+  readonly "aria-describedby"?: string | undefined;
+  /** Marks the trigger invalid, as its field's validation finds it. */
+  readonly "aria-invalid"?: boolean | undefined;
+  /** Called when the focus leaves the trigger, as a form marks its field touched. */
+  readonly onBlur?: (() => void) | undefined;
   /** Places the select, as with `w-64`; its look is fixed. */
   readonly className?: string | undefined;
 }
@@ -137,6 +148,48 @@ function useChosen<TValue extends string>({
   });
 }
 
+/** Whether the list is open, the app's when it holds it, as Base UI's select takes it. */
+function openProps(
+  open: boolean | undefined,
+  onOpenChange: ((open: boolean) => void) | undefined,
+): { readonly open?: boolean; readonly onOpenChange?: (open: boolean) => void } {
+  return {
+    ...(open === undefined ? {} : { open }),
+    ...(onOpenChange === undefined
+      ? {}
+      : {
+          onOpenChange: (next: boolean) => {
+            onOpenChange(next);
+          },
+        }),
+  };
+}
+
+/** The trigger's props: its size, and those the app set, leaving out the rest, which Base UI's trigger does not take as
+ * `undefined`. */
+function triggerProps({
+  id,
+  size = "default",
+  className,
+  "aria-label": ariaLabel,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
+  onBlur,
+}: Pick<
+  MultiSelectProps<string>,
+  "id" | "size" | "className" | "aria-label" | "aria-describedby" | "aria-invalid" | "onBlur"
+>): ComponentProps<typeof SelectTrigger> {
+  return {
+    ...(id === undefined ? {} : { id }),
+    ...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel }),
+    ...(className === undefined ? {} : { className }),
+    "aria-describedby": describedBy,
+    "aria-invalid": invalid,
+    onBlur,
+    size,
+  };
+}
+
 /** A select of several options, with "Select all" and a count. Label it with a `FieldLabel` whose `htmlFor` is its
  * `id`, or with `aria-label`.
  *
@@ -167,12 +220,11 @@ function MultiSelect<TValue extends string>({
   onValueChange,
   noun = "items",
   placeholder = "None",
-  size = "default",
-  id,
-  "aria-label": ariaLabel,
   disabled = false,
+  open,
   defaultOpen = false,
-  className,
+  onOpenChange,
+  ...trigger
 }: MultiSelectProps<TValue>): ReactElement {
   const [chosen, change] = useChosen({ defaultValue, onValueChange, value });
   const all = allChosen(chosen, options);
@@ -181,17 +233,13 @@ function MultiSelect<TValue extends string>({
       multiple
       disabled={disabled}
       defaultOpen={defaultOpen}
+      {...openProps(open, onOpenChange)}
       value={all ? [allValue, ...chosen] : [...chosen]}
       onValueChange={(next) => {
         change(chosenAfter(next, chosen, options));
       }}
     >
-      <SelectTrigger
-        {...(id === undefined ? {} : { id })}
-        {...(ariaLabel === undefined ? {} : { "aria-label": ariaLabel })}
-        {...(className === undefined ? {} : { className })}
-        size={size}
-      >
+      <SelectTrigger {...triggerProps(trigger)}>
         <SelectValue>{() => countText(chosen, { noun, options, placeholder })}</SelectValue>
       </SelectTrigger>
       <SelectContent>

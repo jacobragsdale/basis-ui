@@ -122,4 +122,37 @@ describe("TreeSelect", () => {
     await expect.element(trigger).toHaveTextContent("Rates / Agencies");
     expect(onValueChange).toHaveBeenCalledWith("agency");
   });
+
+  test("with clearable, Clear under the tree empties it and hands null on", async () => {
+    const onValueChange = vi.fn<(value: string | null) => void>();
+    const screen = await render(
+      <TreeSelect
+        aria-label="Book"
+        nodes={books}
+        pickerLabel="Books"
+        defaultValue="ust"
+        clearable
+        onValueChange={onValueChange}
+      />,
+    );
+    const trigger = screen.getByRole("button", { name: "Book" });
+    await userEvent.click(trigger);
+    await userEvent.click(page.getByRole("button", { name: "Clear" }));
+    await expect.element(page.getByRole("tree", { name: "Books" })).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveTextContent("Choose…");
+    expect(onValueChange).toHaveBeenLastCalledWith(null);
+    await userEvent.click(trigger);
+    await expect.element(page.getByRole("button", { name: "Clear" })).toBeDisabled();
+  });
+
+  test("without clearable, offers no Clear; a value of null shows none chosen", async () => {
+    const screen = await render(
+      <TreeSelect aria-label="Book" nodes={books} pickerLabel="Books" value={null} />,
+    );
+    const trigger = screen.getByRole("button", { name: "Book" });
+    await expect.element(trigger).toHaveTextContent("Choose…");
+    await userEvent.click(trigger);
+    await expect.element(page.getByRole("tree", { name: "Books" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Clear" })).not.toBeInTheDocument();
+  });
 });
