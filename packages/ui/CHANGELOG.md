@@ -670,6 +670,15 @@ anything of an app.
   (`onSelect`). An item's `section` heads a run of cards in a cell, such as an on-hold strip. It is DOM, with no
   motion or shadow, and each card is laid out only in view (`content-visibility`), for a desktop that draws on the CPU.
 
+- Sharp edges of the preset's tasks: `vp run verify` formats and reports a file whose path holds a space, which it
+  skipped, and reads a tool's JSON report past a note with a brace printed before it or a line after it; `vp run new
+  form` holds a record's version out of sight only where the record always holds it and never as null, so the form
+  it writes passes `tsc`; `vp run shot`'s `type:TARGET=TEXT` and `upload:TARGET=FILE` split at the `=` after a `)`
+  that closes no bracket, as in a name `Smile :)`, and an upload of a file named `..trades.csv` is a file of the app;
+  `vp run fixtures show OPERATION` takes the operation's fixture in `fixtures/` before a record of it in
+  `.fixtures/`, where it refused, saying two answered. `@basis/create` refuses a file at the new app's name with one
+  `ERROR` line. What to do: nothing.
+
 ## 0.1.0 - 2026-11-13
 
 - `windowsSignIn({ tokenUrl })`, the adapter for the firm's Windows authentication: the token from the endpoint, kept

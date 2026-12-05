@@ -10,7 +10,15 @@
  * (docs/design/tasks.md, A UI repo). Every failure is one line that starts with ERROR and ends with the fix. */
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  cpSync,
+  existsSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -57,7 +65,13 @@ function targetOf(args) {
       `ERROR ${base} cannot name the app's package, which takes lowercase letters, digits, dots, dashes and underscores: ${usage}.`,
     );
   }
-  if (existsSync(target) && readdirSync(target).length > 0) {
+  const found = statSync(target, { throwIfNoEntry: false });
+  if (found !== undefined && !found.isDirectory()) {
+    throw new CreateError(
+      `ERROR ${target} is a file, and @basis/create makes a new app in a folder: name a new folder, or move the file, then run it again.`,
+    );
+  }
+  if (found !== undefined && readdirSync(target).length > 0) {
     throw new CreateError(
       `ERROR ${target} exists and is not empty, and @basis/create makes a new app: name a new folder, or empty this one, then run it again.`,
     );

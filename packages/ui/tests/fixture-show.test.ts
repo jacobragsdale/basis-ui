@@ -1,6 +1,7 @@
 /* `vp run fixtures show`: what a fixture's body holds, read in an app of its own fixtures: an Arrow stream held as
  * `body_base64` and one in a `body_file`, a JSON list, a page of results holding one, and an object, which is printed as
- * it is; a column summed for each group, a column's values, and each line a mistyped name fails with. */
+ * it is; a column summed for each group, a column's values, and each line a mistyped name fails with. An operation's
+ * id names its committed fixture before a record of `.fixtures/`. */
 
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -44,6 +45,7 @@ const json = "application/json";
 
 const root = mkdtempSync(path.join(tmpdir(), "basis-ui-fixture-show-"));
 mkdirSync(path.join(root, "fixtures/data"), { recursive: true });
+mkdirSync(path.join(root, ".fixtures"));
 const files: Readonly<Record<string, string | Uint8Array>> = {
   "fixtures/bond.json": record("get_bond", "/bonds/91282CJL6", {
     body: { coupon_rate: 0.04125, cusip: "91282CJL6" },
@@ -63,6 +65,16 @@ const files: Readonly<Record<string, string | Uint8Array>> = {
     media_type: json,
   }),
   "fixtures/trades.json": record("list_trades", "/trades", { body: trades, media_type: json }),
+  // A record exported from the API's run store, of an operation a committed fixture answers too.
+  ".fixtures/get_bond-1.json": record("get_bond", "/bonds/912810TV0", {
+    body: { coupon_rate: 0.045, cusip: "912810TV0" },
+    media_type: json,
+  }),
+  // A record of an operation no committed fixture answers.
+  ".fixtures/get_curve-1.json": record("get_curve", "/curves/ust", {
+    body: { name: "UST" },
+    media_type: json,
+  }),
 };
 for (const [file, contents] of Object.entries(files)) {
   writeFileSync(path.join(root, file), contents);
@@ -136,6 +148,15 @@ describe("vp run fixtures show", () => {
   test("prints any other body as JSON", async () => {
     expect(await show("bond")).toBe(
       'fixtures/bond.json answers GET /bonds/91282CJL6 with 200.\n\n{\n  "coupon_rate": 0.04125,\n  "cusip": "91282CJL6"\n}',
+    );
+  });
+
+  test("by an operation's id, shows its committed fixture before a record of it, and else the record", async () => {
+    expect(await show("get_bond")).toContain(
+      "fixtures/bond.json answers GET /bonds/91282CJL6 with 200.",
+    );
+    expect(await show("get_curve")).toContain(
+      ".fixtures/get_curve-1.json answers GET /curves/ust with 200.",
     );
   });
 

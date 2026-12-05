@@ -63,7 +63,8 @@ function targetEnd(argument: string): number {
     } else if (quotes.has(character)) {
       quote = character;
     } else {
-      depth += bracketDepth[character] ?? 0;
+      // A bracket that closes none, as the `)` of a name such as `Smile :)`, opens none either.
+      depth = Math.max(0, depth + (bracketDepth[character] ?? 0));
     }
   }
   return -1;
@@ -184,7 +185,8 @@ function checkStepFiles(root: string, steps: readonly Step[]): void {
     if (step.action === "upload") {
       const resolved = path.resolve(root, step.file);
       const inside = path.relative(root, resolved);
-      if (path.isAbsolute(step.file) || inside.startsWith("..")) {
+      // `..trades.csv` is a file in the app; `..` and `../trades.csv` are outside it.
+      if (path.isAbsolute(step.file) || inside === ".." || inside.startsWith(`..${path.sep}`)) {
         throw stepError(
           step.source,
           `names ${step.file}, which is outside the app: copy the file into the app, such as under tests/ or fixtures/, and give its path from the app's root, as upload:tests/trades.csv.`,

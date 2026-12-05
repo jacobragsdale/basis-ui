@@ -106,19 +106,32 @@ function notFound(
   );
 }
 
+/** The fixtures that answer the operation `id`: those committed in `fixtures/`, else the records in `.fixtures/`. */
+function answering(
+  id: string,
+  {
+    fixtures,
+    records,
+  }: { readonly fixtures: readonly LoadedFixture[]; readonly records: readonly LoadedFixture[] },
+): readonly LoadedFixture[] {
+  const committed = fixtures.filter((fixture) => fixture.record.operation_id === id);
+  return committed.length > 0
+    ? committed
+    : records.filter((fixture) => fixture.record.operation_id === id);
+}
+
 /** The fixture `name` names: by its path, its file in `fixtures/`, with or without `.json`, or its operation's id, the
  * committed fixtures before the records. */
 function fixtureNamed(root: string, name: string): LoadedFixture {
   const { fixtures, records } = readFixtures(root);
-  const all = [...fixtures, ...records];
   const file = name.endsWith(".json") ? name : `${name}.json`;
-  const byFile = all.find(
+  const byFile = [...fixtures, ...records].find(
     (fixture) =>
       fixture.file === name ||
       fixture.file === `fixtures/${file}` ||
       fixture.file === `.fixtures/${file}`,
   );
-  const byOperation = all.filter((fixture) => fixture.record.operation_id === name);
+  const byOperation = answering(name, { fixtures, records });
   const found = byFile ?? (byOperation.length === 1 ? byOperation[0] : undefined);
   if (found === undefined) {
     throw notFound(name, fixtures, byOperation);

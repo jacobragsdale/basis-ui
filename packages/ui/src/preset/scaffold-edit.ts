@@ -127,13 +127,18 @@ function recordFixture(
 /** The last word of a name that says a field holds a record's version: `version`, `row_version`, `etag`, `revision`. */
 const versionName = /\b(?:version|e ?tag|revision)$/u;
 
-/** The body's field that names the version of the record it changes, which the record holds by the same name. */
+/** The body's field that names the version of the record it changes, which the record holds by the same name, always
+ * and never as null: the form sends it back as it read it, so a version the record may leave out or hold as null
+ * would be sent where the body requires one, which the compiler refuses. Such a field is a field like any other. */
 function versionOf(body: readonly Field[], record: readonly Field[]): Field | undefined {
   return body.find(
     (field) =>
       field.required &&
       versionName.test(wordsOf(field.name).toLowerCase()) &&
-      record.some((held) => held.name === field.name && held.kind === field.kind),
+      record.some(
+        (held) =>
+          held.name === field.name && held.kind === field.kind && held.required && !held.nullable,
+      ),
   );
 }
 
@@ -223,4 +228,4 @@ function scaffoldFixtures(
   };
 }
 
-export { clientOf, heldFor, isEdit, readerOf, resourceOf, scaffoldFixtures };
+export { clientOf, heldFor, isEdit, readerOf, resourceOf, scaffoldFixtures, versionOf };

@@ -6,17 +6,10 @@ import process from "node:process";
 
 import { z } from "zod";
 
+import { jsonIn } from "./verify-json.ts";
 import { findingOf } from "./verify-report.ts";
 import type { Finding } from "./verify-report.ts";
-import {
-  firstLine,
-  fromRoot,
-  jsonIn,
-  unread,
-  vp,
-  withReportFile,
-  writtenTo,
-} from "./verify-tools.ts";
+import { firstLine, fromRoot, unread, vp, withReportFile, writtenTo } from "./verify-tools.ts";
 import type { Ran } from "./verify-tools.ts";
 
 const testSchema = z.object({
