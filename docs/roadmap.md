@@ -1131,3 +1131,24 @@ preset and the tests, and measures how agents of three sizes of model build an a
     is given one; a test that lints the README's samples with the app's rules, which needs the fragments' own
     declarations kept out of 1,190 hits; `id-length` refuses an API's one-letter key, such as `q`, in the generated
     client's call; and a 422 fixture whose body equals the success's example is left unmatched.
+17. **9.20 Parallax leftovers the trials found.** Five things the agent trials met in `@basis/parallax`, each with a
+    test that fails without its fix. A measure of `{ aggregate: "count" }` with no column type-checked and then failed
+    as the view opened, the engine refusing a column named `(none)`: a measure's type names its column unless it is
+    `count_all`, which counts the rows, `checkLayout` refuses one from storage or a link before the engine sees it, and
+    every layout it refuses is one line, `ERROR The layout is not valid at measures[0]: count needs a column, …`, each
+    problem at its place and the last ending in what to write, which a grid, a pivot and a chart show where they showed
+    `Invalid layout:` and Zod's lines. `FrameColumn.value(row)` gives a `CellValue`, `{ kind, value }` and its kin,
+    which an agent read as a bare number: its docs and the README's new "Read a frame's cells" say so, with how to read
+    a number and a text, and `pathValue` for a plain one in a test. Enter on a pivot's focused value opens the rows
+    behind it, as a double click does; Space stays the grid's check and toggle. A grid in a page without its
+    stylesheet, as a page test that imports none, grew on every resize, its canvas in the box whose height it was sized
+    to: the grid now reads that the stylesheet has not placed its scroll, keeps no height and shows
+    `ERROR The grid is unstyled, …`, ending in the import. And the grid's digits were 0.83 px wider than the DOM's over
+    ten: `@basis/ui`'s `text-sm` has a letter spacing of -0.006em, which the canvas did not draw, so the theme has a
+    `--px-letter-spacing` token that `basisTheme` sets to `--text-sm--letter-spacing`, and the grid draws and fits
+    columns in it. Built on 2026-12-05. Not yet: the engine's refusal of an aggregate of the wrong type, such as
+    `sum does not apply to column fund of type Utf8`, is not an `ERROR` line ending in its fix, a change to
+    `ConfigError::AggregateType`'s message in `crates/parallax-engine/src/error.rs` and a rebuild of the wasm; the
+    type does not require a weighted mean's weight or a percentile's fraction, since the pivot's measure menu passes
+    through a weighted mean with no weight; and charts still draw their labels without the letter spacing,
+    as no DOM column sits beside them.
