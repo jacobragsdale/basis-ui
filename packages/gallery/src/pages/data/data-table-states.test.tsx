@@ -107,6 +107,32 @@ describe("DataTable's states", () => {
     expect(retried).toBe(1);
   });
 
+  test("failed while it holds rows, as a refetch does, it shows the error above the rows it still has", async () => {
+    let retried = 0;
+    const screen = await render(
+      <DataTable
+        label="Positions"
+        columns={positionColumns}
+        data={positions}
+        getRowId={(row) => row.id}
+        error={unavailable}
+        onRetry={() => {
+          retried += 1;
+        }}
+      />,
+    );
+    const alert = screen.getByRole("alert", { name: "Positions are unavailable" });
+    const table = screen.getByRole("table", { name: "Positions" });
+    await expect.element(table).toBeVisible();
+    expect(columnText(table, 0)).toHaveLength(12);
+    // The alert sits above the table's frame.
+    expect(alert.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      table.element().getBoundingClientRect().top,
+    );
+    await alert.getByRole("button", { name: "Try again" }).click();
+    expect(retried).toBe(1);
+  });
+
   test("filtered to nothing, it says what matched nothing and offers to clear the filter", async () => {
     const screen = await render(
       <DataTable
@@ -158,16 +184,17 @@ describe("DataTable's filter, columns, pages and actions", () => {
       .not.toBeInTheDocument();
   });
 
-  test("pages through the rows, a button disabled at each end", async () => {
+  test("pages through the rows, a button disabled at each end and still focusable", async () => {
     const screen = await render(<DataTableSection />);
     const previous = screen.getByRole("button", { name: "Previous page" });
     const next = screen.getByRole("button", { name: "Next page" });
-    await expect.element(screen.getByText("Rows 1–8 of 12")).toBeVisible();
-    await expect.element(previous).toBeDisabled();
+    await expect.element(previous).toHaveAttribute("aria-disabled", "true");
     await next.click();
     await expect.element(screen.getByText("Rows 9–12 of 12")).toBeVisible();
     await expect.element(screen.getByText("Page 2 of 2")).toBeVisible();
-    await expect.element(next).toBeDisabled();
+    await expect.element(next).toHaveAttribute("aria-disabled", "true");
+    // The button pressed to reach the last page keeps the focus there.
+    await expect.element(next).toHaveFocus();
   });
 
   test("a row's actions menu, named after the row, runs an action", async () => {

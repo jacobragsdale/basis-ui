@@ -11,11 +11,13 @@ import type { FilterRowsOptions } from "./filter-rows.ts";
 interface DataTableProps<
   TRow extends RowData,
   TFilters extends FilterDefinitions = FilterDefinitions,
-> extends DataTableStateProps<TRow> {
+  TColumnId extends string = string,
+> extends DataTableStateProps<TRow, TColumnId> {
   /** The table's name, for assistive technology and the filter, and its CSV file's unless `exportName` is set. */
   readonly label: string;
-  /** The columns, in order: each one's `id`, `header` and `value`, and `cell` when its value's text is not enough. */
-  readonly columns: readonly DataTableColumn<TRow>[];
+  /** The columns, in order: each one's `id`, `header` and `value`, and `cell` when its value's text is not enough.
+   * Their ids, written in place, type the ids a sort or a hidden column may name. */
+  readonly columns: readonly DataTableColumn<TRow, TColumnId>[];
   /** The rows, or `undefined` while there are none yet, as a query's `data` is before it loads, which shows the
    * loading rows unless `loading` is false or there is an `error`. */
   readonly data: readonly TRow[] | undefined;
@@ -30,6 +32,12 @@ interface DataTableProps<
   readonly onRowClick?: ((row: TRow) => void) | undefined;
   /** Adds a checkbox to each row and the heading, and the button that copies the selection; no unless set. */
   readonly selectable?: boolean | undefined;
+  /** What can be done to every selected row at once, such as approving them, as buttons in the toolbar beside the
+   * count while any row is selected, gone once none is. Given the selected rows the filters keep, on every page, in
+   * the table's order, and their ids. Needs `selectable`. */
+  readonly selectionActions?:
+    | ((rows: readonly TRow[], ids: readonly string[]) => readonly DataTableRowAction[])
+    | undefined;
   /** A FilterBar's filters, the values `useFilters` gives and how each reads its field, as `filterRows` takes them:
    * the table shows the rows they keep, and keeps the selection of rows they hide. */
   readonly filterBy?: FilterRowsOptions<TRow, TFilters> | undefined;
