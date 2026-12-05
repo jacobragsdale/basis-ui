@@ -8,6 +8,7 @@ import type { GridHost } from "./host.ts";
 import type { GridModel } from "./model.ts";
 import { isKeyList, keyColumn, keysIn, maxRowsFetched, noRows, rowsOf } from "./row-selection.ts";
 import type { KeyColumn, RowSelect, RowSelectionInputs, RowsChosen } from "./row-selection.ts";
+import { Outdating } from "./outdating.ts";
 import type { GridInputs } from "./types.ts";
 
 /** What checking rows asks of the grid. */
@@ -49,19 +50,18 @@ class RowChecks {
   #pendingFocus = false;
   /** Why rows cannot be chosen, as the status bar last said it, so it is said once each time it changes. */
   #reason = "";
+  /** Keys on their way for a choice, which a later choice, moved rows or a closed view drop. */
+  readonly #fetches = new Outdating();
 
   public constructor(host: RowChecksHost) {
     this.#host = host;
   }
 
-  /** Takes the app's row selection: where its key column is, and the keys the app holds, if it holds them. After a
-   * new layout, the rows have moved: a Shift range has no row to start from, and "every row" no longer holds. */
+  /** Takes the app's row selection: where its key column is, and the keys the app holds, if it holds them. */
   public take({ rowSelection, rowKey, layout, fields }: GridInputs, moved: boolean): void {
     const { choice } = this.#host.model;
     if (moved) {
-      choice.moved();
-      // A row the focus was on before its rows loaded may now be another.
-      this.#pendingFocus = false;
+      this.#moved();
     }
     const column = this.#takeKey(rowSelection?.key ?? rowKey, { fields, layout });
     const select = selectOf(rowSelection, column);
@@ -70,6 +70,20 @@ class RowChecks {
       choice.select = select;
     }
     this.#takeRows(rowSelection);
+  }
+
+  /** After a new layout, the rows have moved: a Shift range has no row to start from, "every row" no longer holds,
+   * nor does a focus on rows not yet loaded, and keys still on their way are of other rows. */
+  #moved(): void {
+    this.#host.model.choice.moved();
+    this.#pendingFocus = false;
+    this.#fetches.cancel();
+  }
+
+  /** Runs `work`, fetching keys for a choice, which commits while `current` says no later one came and the view is open. */
+  #fetching(work: (current: () => boolean) => Promise<void>): void {
+    const handle = this.#host.handle();
+    this.#fetches.run(work, () => handle?.isClosed !== true && this.#host.handle() === handle);
   }
 
   /** Takes the column the app names rows by, if it names one, and returns where the view shows it. */
@@ -121,7 +135,7 @@ class RowChecks {
     const { anchor } = choice;
     choice.anchor = row;
     if (range && anchor !== null && anchor !== row) {
-      this.#checkRange(anchor, row).catch(reportError);
+      this.#fetching(async (current) => this.#checkRange(anchor, row, current));
     } else {
       this.#commit(choice.toggledChoice(key), false);
     }
@@ -152,7 +166,7 @@ class RowChecks {
     } else if (model.frame?.tree === null && (selected === undefined || !isKeyList(selected))) {
       this.#commit({ all: true, keys: [] }, false);
     } else {
-      this.#checkShown().catch(reportError);
+      this.#fetching(async (current) => this.#checkShown(current));
     }
   }
 
@@ -222,18 +236,18 @@ class RowChecks {
     return keysIn(await handle.fetch(window), keyed.name);
   }
 
-  /** Checks every row from `from` to `to`, both included. */
-  async #checkRange(from: number, to: number): Promise<void> {
+  /** Checks every row from `from` to `to`, both included, unless another choice came first. */
+  async #checkRange(from: number, to: number, current: () => boolean): Promise<void> {
     const keys = await this.#keysOf(Math.min(from, to), Math.abs(to - from) + 1);
-    if (keys !== null) {
+    if (keys !== null && current()) {
       this.#commit(this.#host.model.choice.withRange(keys), false);
     }
   }
 
-  /** Checks every row the view shows. */
-  async #checkShown(): Promise<void> {
+  /** Checks every row the view shows, unless another choice came first. */
+  async #checkShown(current: () => boolean): Promise<void> {
     const keys = await this.#keysOf(0, this.#host.model.totalRows);
-    if (keys !== null) {
+    if (keys !== null && current()) {
       this.#commit({ all: false, keys }, true);
     }
   }
@@ -242,9 +256,10 @@ class RowChecks {
   async #handKeys(
     onChange: (keys: readonly string[]) => void,
     except: readonly string[],
+    current: () => boolean,
   ): Promise<void> {
     const keys = await this.#keysOf(0, this.#host.model.totalRows);
-    if (keys !== null) {
+    if (keys !== null && current()) {
       const left = new Set(except);
       onChange(keys.filter((key) => !left.has(key)));
     }
@@ -268,13 +283,14 @@ class RowChecks {
     this.#host.update();
   }
 
-  /** Hands an app that takes keys the keys chosen: for every row but some, once they are fetched. */
+  /** Hands an app that takes keys the keys chosen, every row's but some once fetched, dropping those on their way. */
   #handTo(onChange: RowSelectionInputs["onChange"], rows: RowsChosen): void {
+    this.#fetches.cancel();
     if (onChange === undefined) {
       return;
     }
     if (rows.all) {
-      this.#handKeys(onChange, rows.keys).catch(reportError);
+      this.#fetching(async (current) => this.#handKeys(onChange, rows.keys, current));
     } else {
       onChange(rows.keys);
     }
