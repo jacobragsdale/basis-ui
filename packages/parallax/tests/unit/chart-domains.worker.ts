@@ -13,9 +13,11 @@ import { categoriesOf, frameOf, modelOf, seriesFrame, seriesOf } from "./chart-m
 /** What a model is drawn from. */
 type Data = Parameters<typeof modelOf>[1];
 
-/** What a case's value axes came to: how many ticks, and whether every tick and the plot are finite numbers. */
+/** What a case's value axes came to: how many ticks in all, how many on the axis the values are plotted on, and
+ * whether every tick and the plot are finite numbers. */
 interface Answer {
   readonly ticks: number;
+  readonly valueTicks: number;
   readonly finite: boolean;
   /** What the model threw, if it did. */
   readonly error?: string;
@@ -30,7 +32,8 @@ const styles: Readonly<Record<string, NonNullable<LayoutInput["formats"]>[string
   "thirty-seconds": { thirty_seconds: "thirty_seconds" },
 };
 
-function answerOf(model: ChartModel): Answer {
+/** What `model`'s value axes came to, the values being plotted on the axis on `side`. */
+function answerOf(model: ChartModel, side: "left" | "right"): Answer {
   const ticks = model.yAxes.flatMap((axis) => axis.ticks);
   const numbers = [
     ...ticks.flatMap((tick) => [tick.px, tick.value]),
@@ -38,7 +41,14 @@ function answerOf(model: ChartModel): Answer {
     model.plot.x,
     model.plot.width,
   ];
-  return { finite: numbers.every((value) => Number.isFinite(value)), ticks: ticks.length };
+  const valueTicks = model.yAxes
+    .filter((axis) => axis.side === side)
+    .reduce((count, axis) => count + axis.ticks.length, 0);
+  return {
+    finite: numbers.every((value) => Number.isFinite(value)),
+    ticks: ticks.length,
+    valueTicks,
+  };
 }
 
 /** The ends of `values`' finite values. */
@@ -88,9 +98,12 @@ function modelFor(form: string, style: string, values: readonly number[]): Chart
 
 parentPort?.on("message", (message: { form: string; style: string; values: number[] }) => {
   try {
-    parentPort?.postMessage(answerOf(modelFor(message.form, message.style, message.values)), []);
+    // The right form plots the values on the right axis, beside a series of its own on the left.
+    const side = message.form === "right" ? "right" : "left";
+    const model = modelFor(message.form, message.style, message.values);
+    parentPort?.postMessage(answerOf(model, side), []);
   } catch (error) {
-    parentPort?.postMessage({ error: String(error), finite: false, ticks: 0 }, []);
+    parentPort?.postMessage({ error: String(error), finite: false, ticks: 0, valueTicks: 0 }, []);
   }
 });
 

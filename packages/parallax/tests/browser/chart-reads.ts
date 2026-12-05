@@ -1,5 +1,8 @@
 /* What the chart's browser tests read off a chart, and how they move the pointer over it: its plot, its status line's
- * summary, its text alternative, its canvas's surface, and pointer, mouse and wheel events at a point of its plot. */
+ * summary, its text alternative, its canvas's surface, the zoom its layout records, and pointer, mouse and wheel events
+ * at a point of its plot. */
+
+import type { Layout } from "#layout/layout.ts";
 
 /** The channels of a pixel's colour, without its alpha. */
 const channels = 3;
@@ -125,4 +128,22 @@ async function rest(ms: number): Promise<void> {
   return promise;
 }
 
-export { colouredMiddleOf, fire, plotOf, rest, summaryOf, surfaceOf, wordsOf };
+/** Where a sweep of the pointer starts and ends across the plot, and its step, in CSS pixels. */
+const sweepFrom = 100;
+const sweepTo = 500;
+const sweepStep = 4;
+
+/** Moves the pointer across the plot, a few pixels a step. */
+function sweep(root: HTMLElement): void {
+  for (let x = sweepFrom; x < sweepTo; x += sweepStep) {
+    fire(root, "pointermove", { x, y: 120 });
+  }
+}
+
+/** Whether a layout records a zoom: a range of the x axis, from before to. */
+function zoomed(layout: Layout): boolean {
+  const range = layout.chart?.range ?? null;
+  return range !== null && range.from < range.to;
+}
+
+export { colouredMiddleOf, fire, plotOf, rest, summaryOf, surfaceOf, sweep, wordsOf, zoomed };

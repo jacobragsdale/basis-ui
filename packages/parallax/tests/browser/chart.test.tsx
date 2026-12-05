@@ -17,7 +17,9 @@ import {
   rest,
   summaryOf,
   surfaceOf,
+  sweep,
   wordsOf,
+  zoomed,
 } from "./chart-reads.ts";
 import { PricesChart } from "./charts.tsx";
 import { startWorker } from "./data.ts";
@@ -33,12 +35,15 @@ const line = { chart: { kind: "line", x: "date", y: ["close"] } } satisfies Layo
 /** How long a chart may take to draw first: the engine's worker starts with it, which a busy host slows. */
 const firstDraw = { timeout: 20_000 } as const;
 
-/** Renders a line chart of the prices, counting React's renders of it, once it has drawn and settled. */
+/** Renders a line chart of the prices, counting React's renders of it and keeping each layout it hands back, once it
+ * has drawn and settled. */
 async function countedLine(): Promise<{
   readonly root: HTMLElement;
   readonly renders: () => number;
+  readonly layouts: readonly Layout[];
 }> {
   let renders = 0;
+  const layouts: Layout[] = [];
   const screen = await render(
     <ParallaxProvider worker={startWorker}>
       <PricesChart
@@ -46,20 +51,16 @@ async function countedLine(): Promise<{
         onRender={() => {
           renders += 1;
         }}
+        onLayoutChange={(layout) => {
+          layouts.push(layout);
+        }}
       />
     </ParallaxProvider>,
   );
   await expect.poll(() => summaryOf(screen.container), firstDraw).toMatch(/points drawn$/u);
   // Whatever React rendered while the chart loaded and laid itself out is done.
   await rest(300);
-  return { renders: () => renders, root: screen.container };
-}
-
-/** Moves the pointer across the plot, a few pixels a step. */
-function sweep(root: HTMLElement): void {
-  for (let x = 100; x < 500; x += 4) {
-    fire(root, "pointermove", { x, y: 120 });
-  }
+  return { layouts, renders: () => renders, root: screen.container };
 }
 
 afterEach(() => {
@@ -243,13 +244,15 @@ describe("Chart over a dataset", () => {
   });
 
   test("zooms with the wheel, rendering once, when the wheel rests and the layout records the zoom", async () => {
-    const { root, renders } = await countedLine();
+    const { root, renders, layouts } = await countedLine();
     const settled = renders();
     for (let step = 0; step < 10; step += 1) {
       fire(root, "wheel", { deltaY: -100, x: 300, y: 120 });
     }
     await expect.poll(() => summaryOf(root)).toContain("zoomed in");
+    await expect.poll(() => layouts.map((layout) => zoomed(layout))).toStrictEqual([true]);
     await rest(600);
+    expect(layouts).toHaveLength(1);
     expect(renders() - settled).toBeLessThanOrEqual(1);
   });
 

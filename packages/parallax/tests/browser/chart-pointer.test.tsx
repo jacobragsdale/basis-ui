@@ -82,11 +82,19 @@ function withoutCapture(root: HTMLElement): void {
   plot.hasPointerCapture = (): boolean => false;
 }
 
+/** Waits until the chart records a layout after the `before` it had recorded, with a range, and returns that range. */
+async function recordedAfter(layouts: readonly Layout[], before: number): Promise<unknown> {
+  await expect
+    .poll(() => layouts.slice(before).some((layout) => (layout.chart?.range ?? null) !== null))
+    .toBe(true);
+  return layouts.at(-1)?.chart?.range;
+}
+
 /** Zooms in with a key, and returns the range it recorded. */
 async function zoomedIn(root: HTMLElement, layouts: readonly Layout[]): Promise<unknown> {
+  const before = layouts.length;
   press(root, { key: "+" });
-  await rest(100);
-  return layouts.at(-1)?.chart?.range;
+  return recordedAfter(layouts, before);
 }
 
 /** Pans by dragging, then loses the pointer by `ending`; returns the range recorded then. */
@@ -94,14 +102,14 @@ async function panThenLose(
   root: HTMLElement,
   { ending, layouts }: { readonly ending: string; readonly layouts: readonly Layout[] },
 ): Promise<unknown> {
+  const before = layouts.length;
   pointer(root, "pointerdown", { down: true, x: 300 });
   pointer(root, "pointermove", { down: true, x: 250 });
   if (ending === "lost capture") {
     pointer(root, "lostpointercapture", { down: false, x: 250 });
   }
   pointer(root, "pointermove", { down: false, x: 200 });
-  await rest(100);
-  return layouts.at(-1)?.chart?.range;
+  return recordedAfter(layouts, before);
 }
 
 describe("a chart's plot, among the page's controls", () => {

@@ -41,8 +41,8 @@ test("moves the picture at once when it zooms, before the engine answers, then d
   const before = pictureOf(container);
   gate.close();
   fire(container, "wheel", { deltaY: -100, x: 300, y: 120 });
-  await rest(100);
-  expect(pictureOf(container)).not.toBe(before);
+  // The engine cannot answer while the gate is closed, so whatever moves the picture is the zoom's preview.
+  await expect.poll(() => pictureOf(container)).not.toBe(before);
   gate.open();
   await expect.poll(() => summaryOf(container)).toContain("zoomed in");
 });

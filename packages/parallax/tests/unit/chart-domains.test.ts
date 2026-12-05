@@ -31,9 +31,8 @@ const domains: Readonly<Record<string, readonly number[]>> = {
 /** The value axes: a line's left and right, a log axis, a bar chart's, and a scatter's density. */
 const forms = ["left", "right", "log", "bar", "density"];
 const styles = ["plain", "percent", "bps", "par", "thirty-seconds"];
-const cases = Object.entries(domains).flatMap(([name, values]) =>
-  forms.flatMap((form) => styles.map((style) => ({ form, name, style, values }))),
-);
+/** Every axis in every format, which each domain is drawn on. */
+const axes = forms.flatMap((form) => styles.map((style) => ({ form, style })));
 
 /** A worker, and its first message, which says its modules are loaded. Its heap is held small, so that a loop that
  * fills it ends there and not in the host's memory. */
@@ -76,15 +75,46 @@ async function answer(
   }
 }
 
+/** What is wrong with the model of `values` on an axis, if anything: it failed, took too long, drew a number that is not
+ * finite, drew too many ticks, or drew none on the values' axis though they hold a finite value. */
+function problem(result: Answer | null, values: readonly number[]): string | null {
+  if (result === null) {
+    return "took too long or ran out of memory";
+  }
+  if (result.error !== undefined) {
+    return result.error;
+  }
+  if (!result.finite) {
+    return "drew a number that is not finite";
+  }
+  if (result.ticks > 40) {
+    return `drew ${String(result.ticks)} ticks`;
+  }
+  return result.valueTicks === 0 && values.some((value) => Number.isFinite(value))
+    ? "drew no tick on the values' axis"
+    : null;
+}
+
+/** Each of `remaining` axes that drew `values` wrongly, with what was wrong, one model after another, as the worker
+ * answers them. */
+async function problemsOf(
+  values: readonly number[],
+  remaining: readonly { readonly form: string; readonly style: string }[],
+): Promise<readonly string[]> {
+  const [axis, ...rest] = remaining;
+  if (axis === undefined) {
+    return [];
+  }
+  const wrong = problem(await answer(axis.form, axis.style, values), values);
+  const others = await problemsOf(values, rest);
+  return wrong === null ? others : [`${axis.form} in ${axis.style}: ${wrong}`, ...others];
+}
+
 describe("a chart's value axes over degenerate ranges", () => {
-  test.for(cases)(
-    "return a few finite ticks on a $form axis in $style when the values are $name",
-    async ({ form, style, values }) => {
-      const result = await answer(form, style, values);
-      expect(result).not.toBeNull();
-      expect(result?.error).toBeUndefined();
-      expect(result?.finite).toBe(true);
-      expect(result?.ticks).toBeLessThanOrEqual(40);
+  test.for(Object.entries(domains))(
+    "return a few finite ticks, one at least where a value is finite, on every axis in every format when the values are %s",
+    async ([, values]) => {
+      expect(await problemsOf(values, axes)).toStrictEqual([]);
     },
   );
 });
