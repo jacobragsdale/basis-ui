@@ -1091,8 +1091,9 @@ fn write_flat_csv<T: ReadTable + ?Sized, W: Write>(
             .map(|c| table.column(c.column).to_arrow(&slots))
             .collect();
         drop(table);
-        line.clear();
+        // A line at a time, as a writer that hands on chunks of a size expects.
         for i in 0..slots.len() {
+            line.clear();
             for (c, (values, column)) in arrays.iter().zip(&columns).enumerate() {
                 if c > 0 {
                     line.push(',');
@@ -1100,8 +1101,8 @@ fn write_flat_csv<T: ReadTable + ?Sized, W: Write>(
                 push_flat_cell(&mut line, values, i, column.formatter);
             }
             line.push('\n');
+            out.write_all(line.as_bytes())?;
         }
-        out.write_all(line.as_bytes())?;
     }
     out.flush()?;
     Ok(())
