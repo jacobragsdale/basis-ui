@@ -44,8 +44,14 @@ function collectUnion(node: Node, walk: Walk): void {
   }
 }
 
-/** The arguments of a reference to `declaration`, by its type parameters, defaults filled in. */
-function argumentsOf(declaration: Node, reference: Node, walk: Walk): Map<string, string> {
+/** The arguments of a reference to `declaration`, by its type parameters, defaults filled in. An argument is text of
+ * the reference's file, `walk.file`; a default is text of the declaration's own, `file`, read from that file's text,
+ * since a node's positions are only its own file's. */
+function argumentsOf(
+  { declaration, file }: { readonly declaration: Node; readonly file: ParsedFile },
+  reference: Node,
+  walk: Walk,
+): Map<string, string> {
   const given = children(child(reference, "typeArguments"), "params");
   const entries = children(child(declaration, "typeParameters"), "params").flatMap(
     (parameter, index): [string, string][] => {
@@ -55,7 +61,7 @@ function argumentsOf(declaration: Node, reference: Node, walk: Walk): Map<string
       if (argument !== undefined) {
         return [[name, typeText(walk, argument)]];
       }
-      return fallback === undefined ? [] : [[name, text(walk.file, fallback)]];
+      return fallback === undefined ? [] : [[name, text(file, fallback)]];
     },
   );
   return new Map(entries);
@@ -81,7 +87,7 @@ function collectDeclaration(
   walk: Walk,
 ): void {
   const { declaration, file } = declared;
-  const inner = deeper(walk, { arguments: argumentsOf(declaration, reference, walk), file });
+  const inner = deeper(walk, { arguments: argumentsOf(declared, reference, walk), file });
   const type = child(declaration, "typeAnnotation");
   if (declaration.type === "TSInterfaceDeclaration") {
     collectInterface(declaration, inner);

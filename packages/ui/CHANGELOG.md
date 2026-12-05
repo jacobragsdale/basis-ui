@@ -130,6 +130,11 @@ anything of an app.
   task; and a flag the task does not take, which fails with one line, `ERROR vp run TASK takes no --FLAG:` and how to
   run it. `vp run docs NAME --full` and `vp run sync --write` now fail with that line, where each had its own.
 
+- `vp run docs` and `catalogue.json` give each prop whose type fills in one of Base UI's default type arguments its
+  real type, as `React.ReactElement | ComponentRenderFn<HTMLProps, ButtonState> | undefined` for `render`, where 231
+  props of 196 components, `render` on most Base UI parts and a few `value`, `handle` and `className` props, showed a
+  garbled one, as `ComponentRenderFn<, ButtonState>`.
+
 - A route's test from `checkRoutes` fails on a request that only orval's generated handlers answered, since their
   made-up data proves nothing about the page, with an `ERROR` line that names the `vp run fixtures new OPERATION` to
   run. `vp dev`'s fixture mode still answers from them.
