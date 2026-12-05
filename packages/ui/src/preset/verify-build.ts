@@ -92,7 +92,7 @@ function buildFindings(root: string): readonly Finding[] {
       BASIS_VERIFY_FAKE_KEY: developmentKeyMark,
       BASIS_VERIFY_OUT: output,
     });
-    const report = buildReportSchema.safeParse(jsonIn(writtenTo(output)));
+    const report = jsonIn(writtenTo(output), buildReportSchema);
     return report.success
       ? [
           ...report.data.errors.map((error) => buildFinding(root, error)),

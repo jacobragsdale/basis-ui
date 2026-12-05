@@ -1,5 +1,7 @@
-/* The JSON report a tool prints, read past what it prints around it: a note before it, which may hold a brace, and a
- * line after it. Oxlint's report spans several lines; Vitest's and the build's are one. */
+/* The JSON report a tool prints, read past what it prints around it: a note before it, which may hold a brace or an
+ * object of its own, and a line after it. Oxlint's report spans several lines; Vitest's and the build's are one. */
+
+import type { z } from "zod";
 
 /** A string of JSON, which may hold a brace, or a brace. */
 const jsonToken = /"(?:[^"\\]|\\.)*"|[{}]/gu;
@@ -40,17 +42,19 @@ function parsedJson(text: string): unknown {
   }
 }
 
-/** The first object of JSON in `text`, past any note a tool prints before it, a `{` in the note among it, and before
- * any line it prints after it, or `undefined`. */
-function jsonIn(text: string): unknown {
+/** The report in `text` that `schema` accepts: the first object of JSON it holds that is one, past any note a tool
+ * prints before it, a `{` or an object of the note's among it, and before any line it prints after it. Where none is,
+ * `schema`'s verdict on `null`, so a report cut short is not taken for one of the objects inside it. */
+function jsonIn<TReport>(text: string, schema: z.ZodType<TReport>): z.ZodSafeParseResult<TReport> {
   for (const start of objectStarts(text)) {
     const end = objectEnd(text, start);
     const parsed = end === -1 ? undefined : parsedJson(text.slice(start, end));
-    if (parsed !== undefined) {
-      return parsed;
+    const report = parsed === undefined ? undefined : schema.safeParse(parsed);
+    if (report?.success === true) {
+      return report;
     }
   }
-  return undefined;
+  return schema.safeParse(null);
 }
 
 export { jsonIn };
