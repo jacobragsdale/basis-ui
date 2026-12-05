@@ -22,6 +22,7 @@ import { searchForWorkspaceRoot } from "vite-plus";
 import type { Logger, Plugin, UserConfig, ViteDevServer } from "vite-plus";
 
 import { fixtureFolders } from "#fixtures/load.ts";
+import { debounce } from "#utils/timing.ts";
 
 import { serveBodyFiles } from "./fixture-bodies.ts";
 import { fixtureOperations, fixtureParameters, readFixtures } from "./fixture-files.ts";
@@ -99,16 +100,14 @@ function reloadFixtures(server: ViteDevServer, root: string, logger: Logger): vo
 /** Reloads the fixtures once a burst of changes to them, or to the document, has settled. */
 function watchFixtures(server: ViteDevServer, root: string, logger: Logger): void {
   const watched = [`${fixtureFolders.record}/`, `${fixtureFolders.fixture}/`];
-  let pending: ReturnType<typeof setTimeout> | undefined = undefined;
+  const reload = debounce(() => {
+    reloadFixtures(server, root, logger);
+  }, settleMilliseconds);
   server.watcher.on("all", (_event, file) => {
     const name = path.relative(root, file).split(path.sep).join("/");
-    if (name !== documentFile && !watched.some((folder) => name.startsWith(folder))) {
-      return;
+    if (name === documentFile || watched.some((folder) => name.startsWith(folder))) {
+      reload();
     }
-    clearTimeout(pending);
-    pending = setTimeout(() => {
-      reloadFixtures(server, root, logger);
-    }, settleMilliseconds);
   });
 }
 
