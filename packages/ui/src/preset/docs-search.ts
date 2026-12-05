@@ -153,6 +153,11 @@ interface Found {
   readonly mentions: number;
 }
 
+/** What a type gives up to what an app builds with: a component whose prop the query names ranks above the type that
+ * describes the same prop, and a type with no purpose of its own lower still. */
+const typeBeside = points.prop / 2;
+const typeAlone = typeBeside + 1;
+
 /** An item's score for the query's words, how many it holds, and how often. */
 function scoreOf(item: Searchable, query: readonly string[]): Found {
   const each = query.map((word) => wordPoints(item, word));
@@ -163,7 +168,7 @@ function scoreOf(item: Searchable, query: readonly string[]): Found {
     item,
     matched,
     mentions,
-    score: item.kind === "type" && item.purpose === "" ? score - 1 : score,
+    score: item.kind === "type" ? score - (item.purpose === "" ? typeAlone : typeBeside) : score,
   };
 }
 

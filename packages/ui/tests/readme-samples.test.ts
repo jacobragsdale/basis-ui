@@ -188,6 +188,10 @@ function unexportedNames(
   );
 }
 
+/** A sample's `import type { ... }` from one of the app's own modules, such as the generated client: `app.d.ts`
+ * declares those modules whole, which gives their names no types, so each name is declared as a type instead. */
+const typeImport = /^import type \{(?<names>[^}]*)\} from "#[^"]+";$/gmu;
+
 /** The sample as it is checked: its relative imports under `#app/`, an import of each name the packages export that
  * it uses unimported, and a declaration of each of the app's own. */
 function completed(
@@ -206,7 +210,14 @@ function completed(
   const own = free
     .filter((name) => !exported.has(name))
     .map((name) => `declare const ${name}: any;\ntype ${name}<A = any, B = any> = any;`);
-  const body = sample.text.replaceAll(/from "\.{1,2}\//gu, 'from "#app/');
+  const body = sample.text
+    .replaceAll(typeImport, (_line, names: string) =>
+      names
+        .split(",")
+        .map((name) => `type ${name.trim()}<A = any, B = any> = any;`)
+        .join("\n"),
+    )
+    .replaceAll(/from "\.{1,2}\//gu, 'from "#app/');
   return `${[...head, body, ...own].join("\n")}\n`;
 }
 
