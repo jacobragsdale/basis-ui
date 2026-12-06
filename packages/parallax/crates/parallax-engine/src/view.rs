@@ -666,11 +666,29 @@ struct Flat {
     domains: Option<Domains>,
 }
 
+impl Flat {
+    /// The rows that pass `mask`, every live row without one, in the view's
+    /// sort: the table's kept order, walked for the rows that pass.
+    fn ordered(&self, table: &Table, mask: Option<&Bitmap>) -> FlatOrder {
+        let sorted = {
+            let _phase = crate::profile::span("flat: sort");
+            crate::sort::sorted(table, &self.sort, &self.orders)
+        };
+        match mask {
+            None => FlatOrder::All(sorted),
+            Some(mask) => {
+                let _phase = crate::profile::span("flat: filter");
+                FlatOrder::Passing(walk(&sorted.slots, mask))
+            }
+        }
+    }
+}
+
 /// A flat view's domains: for each column of `ViewConfig::domains`, its least
 /// and greatest value over the rows that pass the filters, found in one pass
 /// over those rows each time the view rebuilds, as a flat view does on every
-/// change, so that only the two values are kept, where a count of every
-/// distinct value was kept for each.
+/// change but a new sort, so that only the two values are kept, where a count
+/// of every distinct value was kept for each.
 #[derive(Clone, Debug)]
 struct Domains {
     /// Per column: its minimum as a measure, which types the values, and the
@@ -683,26 +701,92 @@ impl Domains {
     fn find(&mut self, table: &Table, slots: &[u32]) {
         for (measure, values) in &mut self.columns {
             let column = table.column(measure.column.expect("a domain names its column"));
-            let mut least: Option<Key> = None;
-            let mut greatest: Option<Key> = None;
-            for &slot in slots {
-                let key = column.key(slot as usize);
-                if key == Key::Null {
-                    continue;
-                }
-                if least.is_none_or(|l| column.cmp_keys(key, l) == Ordering::Less) {
-                    least = Some(key);
-                }
-                if greatest.is_none_or(|g| column.cmp_keys(key, g) == Ordering::Greater) {
-                    greatest = Some(key);
-                }
-            }
-            *values = [least, greatest].map(|key| {
+            *values = extremes(column, slots).map(|key| {
                 let value = key.map_or(MeasureValue::Null, |k| MeasureValue::Key(KeyValue(k)));
                 to_cell(table, measure, value)
             });
         }
     }
+}
+
+/// The least and the greatest key among `slots` of `column`, nulls skipped, in
+/// the order [`Column::cmp_keys`] gives, the first of equal keys kept: each
+/// type's values are read from their own slice, so that no row is matched on
+/// the column's type.
+fn extremes(column: &Column, slots: &[u32]) -> [Option<Key>; 2] {
+    let valid = column.valid.words();
+    let found = |lo: Option<Key>, hi: Option<Key>| [lo, hi];
+    match &column.values {
+        Values::Boolean(v) => {
+            let (lo, hi) = least_greatest(slots, valid, |s| v[s], |a: bool, b| !a & b);
+            found(lo.map(Key::Bool), hi.map(Key::Bool))
+        }
+        Values::Int64(v) => {
+            let (lo, hi) = least_greatest(slots, valid, |s| v[s], |a, b| a < b);
+            found(lo.map(Key::Int), hi.map(Key::Int))
+        }
+        Values::Float64(v) => {
+            // A key holds zero without its sign.
+            let read = |s: usize| if v[s] == 0.0 { 0.0 } else { v[s] };
+            let (lo, hi) = least_greatest(slots, valid, read, |a: f64, b| a.total_cmp(&b).is_lt());
+            found(lo.map(Key::float), hi.map(Key::float))
+        }
+        Values::Decimal(Decimals::Narrow(v)) => {
+            let (lo, hi) = least_greatest(slots, valid, |s| v[s], |a, b| a < b);
+            let key = |d: i64| Key::Decimal(i128::from(d));
+            found(lo.map(key), hi.map(key))
+        }
+        Values::Decimal(Decimals::Wide(v)) => {
+            let (lo, hi) = least_greatest(slots, valid, |s| v[s], |a, b| a < b);
+            found(lo.map(Key::Decimal), hi.map(Key::Decimal))
+        }
+        Values::Utf8 { codes, dictionary } => {
+            let read = |s: usize| (dictionary.rank(codes[s]), codes[s]);
+            let (lo, hi) = least_greatest(slots, valid, read, |a, b| a.0 < b.0);
+            found(lo.map(|(_, c)| Key::Str(c)), hi.map(|(_, c)| Key::Str(c)))
+        }
+        Values::Date32(v) => {
+            let (lo, hi) = least_greatest(slots, valid, |s| v[s], |a, b| a < b);
+            found(lo.map(Key::Date), hi.map(Key::Date))
+        }
+        Values::Timestamp(v) => {
+            let (lo, hi) = least_greatest(slots, valid, |s| v[s], |a, b| a < b);
+            found(lo.map(Key::Ts), hi.map(Key::Ts))
+        }
+    }
+}
+
+/// The least and the greatest of the values `read` gives for the slots of
+/// `slots` whose bit in `valid` is set, by `less`, the first of equals kept.
+#[inline]
+fn least_greatest<T: Copy>(
+    slots: &[u32],
+    valid: &[u64],
+    read: impl Fn(usize) -> T,
+    less: impl Fn(T, T) -> bool,
+) -> (Option<T>, Option<T>) {
+    let mut found: Option<(T, T)> = None;
+    for &slot in slots {
+        let slot = slot as usize;
+        if valid[slot / 64] >> (slot % 64) & 1 == 0 {
+            continue;
+        }
+        let value = read(slot);
+        match &mut found {
+            None => found = Some((value, value)),
+            Some((least, greatest)) => {
+                if less(value, *least) {
+                    *least = value;
+                }
+                if less(*greatest, value) {
+                    *greatest = value;
+                }
+            }
+        }
+    }
+    found.map_or((None, None), |(least, greatest)| {
+        (Some(least), Some(greatest))
+    })
 }
 
 /// A flat view's rows, in order: the table's kept order of every live row
@@ -1047,6 +1131,17 @@ fn without_order(config: &ViewConfig) -> ViewConfig {
     }
 }
 
+/// A configuration without how a flat view sorts its rows, which it changes
+/// without finding which rows pass, or their totals and domains, again: the
+/// text orders a flat view follows order only its sort.
+fn without_sort(config: &ViewConfig) -> ViewConfig {
+    ViewConfig {
+        sort: Vec::new(),
+        orders: BTreeMap::new(),
+        ..config.clone()
+    }
+}
+
 fn check_running(config: &ViewConfig) -> Result<(), ConfigError> {
     let running = |i: usize| {
         config
@@ -1191,20 +1286,23 @@ impl View {
 
     /// Switches to `config` without computing the rows again, if it differs from
     /// the current configuration only in how they are shown: formats, titles,
-    /// totals, and which columns a flat view shows in what order; and for a
-    /// grouped view, how its groups are sorted, filtered by a value, ranked and
-    /// opened, which reorders the groups it holds. Totals that changed are
-    /// computed over the same rows. Returns `false`, changing nothing, when it
-    /// differs in anything else.
+    /// totals, and which columns a flat view shows in what order; for a flat
+    /// view, how its rows are sorted, which orders the rows that pass again and
+    /// keeps its totals and domains; and for a grouped view, how its groups are
+    /// sorted, filtered by a value, ranked and opened, which reorders the groups
+    /// it holds. Totals that changed are computed over the same rows. Returns
+    /// `false`, changing nothing, when it differs in anything else.
     ///
     /// # Errors
     ///
-    /// Returns an error if a new format, column or total is invalid; the view is
-    /// then unchanged.
+    /// Returns an error if a new format, column, total, domain, sort or order is
+    /// invalid; the view is then unchanged.
     pub fn reformat(&mut self, table: &Table, config: &ViewConfig) -> Result<bool, ConfigError> {
         let (old, new) = (without_display(&self.config), without_display(config));
         let reorder = old != new;
-        if reorder && !(self.is_grouped() && without_order(&old) == without_order(&new)) {
+        let resort = reorder && !self.is_grouped() && without_sort(&old) == without_sort(&new);
+        if reorder && !resort && !(self.is_grouped() && without_order(&old) == without_order(&new))
+        {
             return Ok(false);
         }
         let formatters = Formatters::new(table, config)?;
@@ -1225,37 +1323,8 @@ impl View {
             }
             detail.columns = flat_columns(table, config)?;
         }
-        if let Kind::Flat(flat) = &mut self.kind {
-            let columns = flat_columns(table, config)?;
-            let totals = if totals_computed(&self.config) == totals_computed(config) {
-                None
-            } else {
-                Some(compile_totals(table, config)?)
-            };
-            flat.columns = columns;
-            if let Some(mut totals) = totals {
-                if let Some(grouped) = &mut totals {
-                    for filter in &mut self.filters {
-                        filter.prepare(table, false);
-                    }
-                    let mask = mask(table, &self.filters);
-                    let rows = mask
-                        .as_ref()
-                        .map_or_else(|| table.num_rows(), Bitmap::count_ones);
-                    let passes = |slot: usize| mask.as_ref().is_none_or(|m| m.get(slot));
-                    let built = grouped.build(table, &passes, rows, Limits::NONE);
-                    debug_assert!(built.is_ok(), "totals have one leaf and no limits");
-                    grouped.invalidate();
-                }
-                flat.totals = totals;
-            }
-            if self.config.domains != config.domains {
-                let mut domains = compile_domains(table, config)?;
-                if let Some(domains) = &mut domains {
-                    domains.find(table, flat.order.slots());
-                }
-                flat.domains = domains;
-            }
+        if !self.is_grouped() {
+            self.reformat_flat(table, config, resort)?;
         }
         if let Kind::Grouped(g) = &mut self.kind
             && reorder
@@ -1273,6 +1342,75 @@ impl View {
         self.formatters = formatters;
         self.config = config.clone();
         Ok(true)
+    }
+
+    /// Takes a flat view to `config`, which differs from its own only in how
+    /// its rows are shown, or with `resort`, also in how they are sorted. Every
+    /// part that can fail is compiled before any is kept, so that an error
+    /// leaves the view unchanged.
+    fn reformat_flat(
+        &mut self,
+        table: &Table,
+        config: &ViewConfig,
+        resort: bool,
+    ) -> Result<(), ConfigError> {
+        let columns = flat_columns(table, config)?;
+        let totals = if totals_computed(&self.config) == totals_computed(config) {
+            None
+        } else {
+            Some(compile_totals(table, config)?)
+        };
+        let domains = if self.config.domains == config.domains {
+            None
+        } else {
+            Some(compile_domains(table, config)?)
+        };
+        let sort = if resort {
+            Some((
+                flat_sort(table, config)?,
+                Orders::compile(table, &config.orders)?,
+            ))
+        } else {
+            None
+        };
+        let mask = if totals.is_some() || sort.is_some() {
+            for filter in &mut self.filters {
+                filter.prepare(table, false);
+            }
+            mask(table, &self.filters)
+        } else {
+            None
+        };
+        let Kind::Flat(flat) = &mut self.kind else {
+            unreachable!("a flat view")
+        };
+        flat.columns = columns;
+        if let Some((sort, orders)) = sort {
+            // The same rows pass, so the totals and domains hold: only their
+            // order is new.
+            flat.sort = sort;
+            flat.orders = orders;
+            flat.order = flat.ordered(table, mask.as_ref());
+        }
+        if let Some(mut totals) = totals {
+            if let Some(grouped) = &mut totals {
+                let rows = mask
+                    .as_ref()
+                    .map_or_else(|| table.num_rows(), Bitmap::count_ones);
+                let passes = |slot: usize| mask.as_ref().is_none_or(|m| m.get(slot));
+                let built = grouped.build(table, &passes, rows, Limits::NONE);
+                debug_assert!(built.is_ok(), "totals have one leaf and no limits");
+                grouped.invalidate();
+            }
+            flat.totals = totals;
+        }
+        if let Some(mut domains) = domains {
+            if let Some(domains) = &mut domains {
+                domains.find(table, flat.order.slots());
+            }
+            flat.domains = domains;
+        }
+        Ok(())
     }
 
     /// The grand totals of a flat or detail view, one per configured total, in
@@ -1447,23 +1585,15 @@ impl View {
                 if !opening {
                     flat.orders.refresh(table);
                 }
-                let sorted = {
-                    let _phase = crate::profile::span("flat: sort");
-                    crate::sort::sorted(table, &flat.sort, &flat.orders)
-                };
-                flat.order = match &mask {
-                    None => FlatOrder::All(sorted),
-                    Some(mask) => {
-                        let _phase = crate::profile::span("flat: filter");
-                        FlatOrder::Passing(walk(&sorted.slots, mask))
-                    }
-                };
+                flat.order = flat.ordered(table, mask.as_ref());
                 if let Some(grouped) = &mut flat.totals {
+                    let _phase = crate::profile::span("flat: totals");
                     let built = grouped.build(table, &passes, rows, Limits::NONE);
                     debug_assert!(built.is_ok(), "totals have one leaf and no limits");
                     grouped.invalidate();
                 }
                 if let Some(domains) = &mut flat.domains {
+                    let _phase = crate::profile::span("flat: domains");
                     domains.find(table, flat.order.slots());
                 }
             }
@@ -4160,6 +4290,124 @@ mod tests {
             ],
         )
         .unwrap()
+    }
+
+    /// The least and greatest key as every row's key, matched on its type, finds
+    /// them: what [`extremes`] reads from each type's slice instead.
+    fn extremes_by_key(column: &Column, slots: &[u32]) -> [Option<Key>; 2] {
+        let mut least: Option<Key> = None;
+        let mut greatest: Option<Key> = None;
+        for &slot in slots {
+            let key = column.key(slot as usize);
+            if key == Key::Null {
+                continue;
+            }
+            if least.is_none_or(|l| column.cmp_keys(key, l) == Ordering::Less) {
+                least = Some(key);
+            }
+            if greatest.is_none_or(|g| column.cmp_keys(key, g) == Ordering::Greater) {
+                greatest = Some(key);
+            }
+        }
+        [least, greatest]
+    }
+
+    #[test]
+    fn extremes_read_from_each_types_values_equal_those_found_by_key() {
+        use arrow_array::{BooleanArray, Date32Array, Decimal128Array, TimestampMicrosecondArray};
+        let n = 500_usize;
+        let at = |i: usize| (i * 7_919 + 13) % 1_009;
+        let null = |i: usize| at(i) % 5 == 0;
+        let wide = i128::from(i64::MAX) * 4;
+        let columns: Vec<(&str, ArrayRef)> = vec![
+            (
+                "bool",
+                Arc::new(BooleanArray::from_iter(
+                    (0..n).map(|i| (!null(i)).then_some(at(i) % 2 == 0)),
+                )),
+            ),
+            (
+                "int",
+                Arc::new(Int64Array::from_iter(
+                    (0..n).map(|i| (!null(i)).then_some(at(i) as i64 - 500)),
+                )),
+            ),
+            (
+                "float",
+                Arc::new(Float64Array::from_iter((0..n).map(|i| {
+                    (!null(i)).then_some(match at(i) % 4 {
+                        0 => -0.0,
+                        1 => 0.0,
+                        _ => (at(i) as f64 - 500.0) / 3.0,
+                    })
+                }))),
+            ),
+            (
+                "narrow",
+                Arc::new(
+                    Decimal128Array::from_iter(
+                        (0..n).map(|i| (!null(i)).then_some(at(i) as i128 - 300)),
+                    )
+                    .with_precision_and_scale(18, 2)
+                    .unwrap(),
+                ),
+            ),
+            (
+                "wide",
+                Arc::new(
+                    Decimal128Array::from_iter(
+                        (0..n).map(|i| (!null(i)).then_some(wide - at(i) as i128 * wide / 500)),
+                    )
+                    .with_precision_and_scale(38, 2)
+                    .unwrap(),
+                ),
+            ),
+            (
+                "text",
+                Arc::new(StringArray::from_iter((0..n).map(|i| {
+                    (!null(i)).then(|| ["b", "A", "a", "é", "", "Z"][at(i) % 6].to_owned())
+                }))),
+            ),
+            (
+                "date",
+                Arc::new(Date32Array::from_iter(
+                    (0..n).map(|i| (!null(i)).then_some(at(i) as i32 - 400)),
+                )),
+            ),
+            (
+                "time",
+                Arc::new(TimestampMicrosecondArray::from_iter(
+                    (0..n).map(|i| (!null(i)).then_some(at(i) as i64 * 1_000_003)),
+                )),
+            ),
+        ];
+        let schema = Arc::new(Schema::new(
+            columns
+                .iter()
+                .map(|(name, a)| Field::new(*name, a.data_type().clone(), true))
+                .collect::<Vec<_>>(),
+        ));
+        let batch =
+            RecordBatch::try_new(schema, columns.into_iter().map(|(_, a)| a).collect()).unwrap();
+        let mut table = Table::new(&batch.schema(), TableOptions::default()).unwrap();
+        table.load(&[batch]).unwrap();
+        let every: Vec<u32> = (0..n as u32).collect();
+        let some: Vec<u32> = every.iter().copied().filter(|s| s % 3 == 1).collect();
+        let nulls: Vec<u32> = every
+            .iter()
+            .copied()
+            .filter(|&s| null(s as usize))
+            .collect();
+        for c in 0..table.schema().fields().len() {
+            let column = table.column(c);
+            for slots in [&every[..], &some[..], &nulls[..], &[]] {
+                let found = extremes(column, slots);
+                assert_eq!(found, extremes_by_key(column, slots), "column {c}");
+                if slots.len() > nulls.len() {
+                    assert!(found[0].is_some(), "column {c}");
+                }
+            }
+        }
     }
 
     #[test]

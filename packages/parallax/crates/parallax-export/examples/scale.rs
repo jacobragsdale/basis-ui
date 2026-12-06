@@ -2,8 +2,9 @@
 //! browser's worker does it in WebAssembly: a load as the worker grows a table,
 //! the demo's reference pivot, chart reductions (candles, a histogram and a
 //! scatter dense enough to draw as a density, each opened, then panned and
-//! zoomed), a CSV export of every row, an Excel export of about a million
-//! cells, and a reload that replaces every row of a table without a key.
+//! zoomed), a filtered flat view with totals and domains sorted anew, a CSV
+//! export of every row, an Excel export of about a million cells, and a reload
+//! that replaces every row of a table without a key.
 //!
 //! Each argument is an Arrow IPC stream, such as one the scale harness writes
 //! (`vp run @basis/parallax#bench -- --sizes 1000000 --modes plain`), or a
@@ -16,8 +17,8 @@
 //! ```
 //!
 //! What a stream has decides what runs: the pivot and the exports need the
-//! positions' columns, the charts the trades'. `--step pivot`, `csv`, `xlsx`,
-//! `charts` or `reload`, repeated, runs only those. Without `--features
+//! positions' columns, the charts the trades'. `--step pivot`, `flat`, `csv`,
+//! `xlsx`, `charts` or `reload`, repeated, runs only those. Without `--features
 //! parallax-engine/profile` it prints the totals alone. Memory is this
 //! process's resident set from Linux's `/proc`: a step's peak is measured from
 //! the resident set as it starts, so it is what the step added; memory freed
@@ -31,7 +32,10 @@ use parallax_datagen::positions::{Positions, PositionsOptions};
 use parallax_engine::chart::{
     ChartConfig, ChartKind, ChartRequest, ChartView, OhlcColumns, PointColumns, XAxis,
 };
-use parallax_engine::{Aggregate, Measure, Table, TableOptions, View, ViewConfig};
+use parallax_engine::view::Sort;
+use parallax_engine::{
+    Aggregate, Filter, FilterOp, Measure, Table, TableOptions, View, ViewConfig,
+};
 use parallax_export::{ExportSource, write_csv, write_xlsx};
 use parallax_protocol::layout::{FilterOpName, Layout, LayoutFilter};
 
@@ -207,6 +211,61 @@ fn pivots(table: &Table) {
             peak,
         );
     }
+}
+
+/// A grid of the positions as a desk filters it, with a total and the domains
+/// of two columns drawn as data bars, sorted by `column`.
+fn flat_grid(column: &str, descending: bool) -> ViewConfig {
+    ViewConfig {
+        filters: vec![Filter::new("beta", FilterOp::IsNotNull)],
+        sort: vec![Sort {
+            column: column.into(),
+            descending,
+        }],
+        totals: vec![
+            Measure::new(Aggregate::Sum, "market_value_usd"),
+            Measure::new(Aggregate::Sum, "daily_pnl_usd"),
+        ],
+        domains: vec!["market_value_usd".into(), "beta".into()],
+        ..ViewConfig::default()
+    }
+}
+
+/// Opens the flat grid, then sorts it by other columns, each sorted once
+/// before so that the table keeps its order, as a desk sorting back and forth
+/// does: built again, as every sort was, and reordered in place.
+fn flat(table: &Table) {
+    let (mut view, seconds, peak) =
+        timed(|| View::new(table, flat_grid("market_value_usd", true)).expect("a view"));
+    report("flat grid with totals and domains: open", seconds, peak);
+    let sorts = [
+        ("ticker", false),
+        ("beta", true),
+        ("market_value_usd", false),
+        ("as_of_date", true),
+        ("market_value_usd", true),
+    ];
+    for &(column, descending) in &sorts {
+        std::hint::black_box(View::new(table, flat_grid(column, descending)).expect("a view"));
+    }
+    parallax_engine::profile::take();
+    let (_, seconds, _) = timed(|| {
+        for &(column, descending) in &sorts {
+            let mut built = View::new(table, flat_grid(column, descending)).expect("a view");
+            std::hint::black_box(built.window(table, 0..60, 0..15));
+        }
+    });
+    report("flat grid: five sorts, each built again", seconds, None);
+    let (_, seconds, _) = timed(|| {
+        for &(column, descending) in &sorts {
+            assert!(
+                view.reformat(table, &flat_grid(column, descending))
+                    .expect("a sort")
+            );
+            std::hint::black_box(view.window(table, 0..60, 0..15));
+        }
+    });
+    report("flat grid: five sorts, each reordered", seconds, None);
 }
 
 fn chart(kind: ChartKind, x: &str) -> ChartConfig {
@@ -396,6 +455,9 @@ fn main() {
         if table.column_index("market_value_usd").is_some() {
             if runs("pivot") {
                 pivots(&table);
+            }
+            if runs("flat") {
+                flat(&table);
             }
             if runs("csv") {
                 csv(&table);

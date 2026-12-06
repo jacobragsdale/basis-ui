@@ -401,12 +401,24 @@ fn column_changes_keep_the_rows_and_new_totals_count_them() {
         Err(ConfigError::Total { .. })
     ));
     assert_eq!(view.config(), &shown);
-    // Another sort computes the rows again.
+    // Another sort orders the same rows again, as a view built with it does.
     let resorted = ViewConfig {
         sort: Vec::new(),
         ..shown
     };
-    assert!(!view.reformat(&t, &resorted).unwrap());
+    assert!(view.reformat(&t, &resorted).unwrap());
+    let mut fresh = View::new(&t, resorted).unwrap();
+    assert_eq!(
+        view.window(&t, 0..10, 0..10).batch,
+        fresh.window(&t, 0..10, 0..10).batch
+    );
+    assert_eq!(view.totals(&t), fresh.totals(&t));
+    // Another filter computes the rows again.
+    let filtered = ViewConfig {
+        filters: Vec::new(),
+        ..view.config().clone()
+    };
+    assert!(!view.reformat(&t, &filtered).unwrap());
 }
 
 #[test]
