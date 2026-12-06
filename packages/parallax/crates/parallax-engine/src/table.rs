@@ -845,6 +845,9 @@ impl Table {
         self.columns = staged;
         for column in &mut self.columns {
             column.refresh_ranks();
+            // Room staged for rows that never came goes back, as it does when a
+            // first load that grew the table finishes.
+            column.shrink_to_fit();
         }
         self.live = Bitmap::new();
         self.live.extend_ones(rows);
@@ -1191,6 +1194,34 @@ mod tests {
         let (report, _) = table.upsert(&[batch(&[Some(7)], &[Some("z")])]).unwrap();
         assert_eq!((report.inserted, table.num_rows()), (1, 1_001));
         assert_eq!(table.seq(1_000), 1_003);
+    }
+
+    #[test]
+    fn a_reload_without_a_key_holds_the_bytes_a_fresh_load_of_its_rows_does() {
+        let ids: Vec<Option<i64>> = (0..5_000).map(Some).collect();
+        let names: Vec<String> = (0..5_000).map(|i| format!("name {}", i % 1_700)).collect();
+        let names: Vec<Option<&str>> = names.iter().map(|n| Some(n.as_str())).collect();
+        let batches: Vec<RecordBatch> = (0..5_000)
+            .step_by(700)
+            .map(|at: usize| {
+                let end = (at + 700).min(5_000);
+                batch(&ids[at..end], &names[at..end])
+            })
+            .collect();
+        let mut fresh = Table::new(&schema(), TableOptions::default()).unwrap();
+        fresh.load(&batches).unwrap();
+        let mut reloaded = Table::new(&schema(), TableOptions::default()).unwrap();
+        reloaded
+            .load(&[batch(&[Some(1), Some(2)], &[Some("name 1"), None])])
+            .unwrap();
+        // An estimate far short of the rows: the staged columns grow past them.
+        let mut staging = reloaded.staging(10);
+        for batch in &batches {
+            staging.push(batch).unwrap();
+        }
+        reloaded.load_staged(staging).unwrap();
+        assert_eq!(reloaded.num_rows(), fresh.num_rows());
+        assert_eq!(reloaded.heap_bytes(), fresh.heap_bytes());
     }
 
     #[test]
