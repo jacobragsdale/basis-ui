@@ -530,6 +530,20 @@ struct OpenView {
     status_error: Option<String>,
     /// The load version a rebuild last failed at, so the error is reported once.
     broken_at: Option<u64>,
+    /// What the last frame that carried totals and domains was of, and whether
+    /// it had each: a frame of the same says so rather than sending them again.
+    sent_parts: Option<SentParts>,
+}
+
+/// The totals and domains a view's last frame carried: those of its load,
+/// configuration version and the columns asked for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SentParts {
+    load_version: u64,
+    config_version: u64,
+    columns: Range<usize>,
+    totals: bool,
+    domains: bool,
 }
 
 /// Why a chart refuses a viewport, or a window sent with an update.
@@ -1045,6 +1059,7 @@ impl Session {
                 status_version,
                 status_error,
                 broken_at: None,
+                sent_parts: None,
             },
         );
         Ok(vec![reply(
@@ -1164,21 +1179,42 @@ impl Session {
             Ok(bytes) => bytes,
             Err(e) => return Some(error(request_id, view_id, e.to_string())),
         };
-        let totals = match view
-            .totals_window(&state.table, columns.clone())
-            .map(|t| encode_batch(&t))
-            .transpose()
-        {
-            Ok(bytes) => bytes.unwrap_or_default(),
-            Err(e) => return Some(error(request_id, view_id, e.to_string())),
-        };
-        let domains = match view
-            .domains_window(&state.table, columns)
-            .map(|d| encode_batch(&d))
-            .transpose()
-        {
-            Ok(bytes) => bytes.unwrap_or_default(),
-            Err(e) => return Some(error(request_id, view_id, e.to_string())),
+        // Totals and domains change only with the rows that pass, the layout and
+        // the columns, so a frame of the same as the last that carried them,
+        // such as a scroll down the rows, says so rather than sending them.
+        let sent = open.sent_parts.as_ref().filter(|sent| {
+            sent.load_version == window.load_version
+                && sent.config_version == open.config_version
+                && sent.columns == columns
+        });
+        let (totals, domains, same_totals, same_domains) = match sent {
+            Some(sent) => (Vec::new(), Vec::new(), sent.totals, sent.domains),
+            None => {
+                let totals = match view
+                    .totals_window(&state.table, columns.clone())
+                    .map(|t| encode_batch(&t))
+                    .transpose()
+                {
+                    Ok(bytes) => bytes.unwrap_or_default(),
+                    Err(e) => return Some(error(request_id, view_id, e.to_string())),
+                };
+                let domains = match view
+                    .domains_window(&state.table, columns.clone())
+                    .map(|d| encode_batch(&d))
+                    .transpose()
+                {
+                    Ok(bytes) => bytes.unwrap_or_default(),
+                    Err(e) => return Some(error(request_id, view_id, e.to_string())),
+                };
+                open.sent_parts = Some(SentParts {
+                    load_version: window.load_version,
+                    config_version: open.config_version,
+                    columns,
+                    totals: !totals.is_empty(),
+                    domains: !domains.is_empty(),
+                });
+                (totals, domains, false, false)
+            }
         };
         Some(reply(
             request_id,
@@ -1195,6 +1231,8 @@ impl Session {
                 pushed,
                 totals,
                 domains,
+                same_totals,
+                same_domains,
             }),
         ))
     }

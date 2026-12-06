@@ -59,6 +59,8 @@ function decodedMessage(bytes: Uint8Array): ServerMessage | string {
 class Connection implements ViewChannel {
   readonly #transport: Transport;
   readonly #views = new Map<number, OpenView>();
+  /** Each view's last frame decoded, whose totals and domains the next frame may keep. */
+  readonly #frames = new Map<number, FrameData>();
   readonly #errors: ((message: string) => void)[] = [];
   #nextRequest = firstRequest;
   #nextView = 1;
@@ -102,12 +104,14 @@ class Connection implements ViewChannel {
   /** @internal Forgets a closed view. */
   public readonly forget = (viewId: number): void => {
     this.#views.delete(viewId);
+    this.#frames.delete(viewId);
   };
 
   /** Marks every view disconnected: their requests fail and each view reports `reason`. */
   public disconnect(reason: string): void {
     const views = [...this.#views.values()];
     this.#views.clear();
+    this.#frames.clear();
     for (const view of views) {
       view.receiveDisconnect(reason);
     }
@@ -156,8 +160,10 @@ class Connection implements ViewChannel {
     if (view === undefined) {
       return;
     }
-    const result = decoded<Frame, FrameData>(decodeFrame, encoded);
+    const previous = this.#frames.get(encoded.viewId);
+    const result = decoded<Frame, FrameData>((frame) => decodeFrame(frame, previous), encoded);
     if (result.ok) {
+      this.#frames.set(encoded.viewId, result.frame);
       view.receiveFrame(result.frame, requestId);
     } else {
       view.receiveError(result.reason, requestId);

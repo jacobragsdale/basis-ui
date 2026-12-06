@@ -429,6 +429,97 @@ mod races {
     }
 
     #[test]
+    fn a_scroll_down_the_rows_sends_the_totals_and_domains_once() {
+        let (shared, mut session) = setup(1_000);
+        let layout = |search: &str| {
+            format!(
+                r#"{{"version":1,"columns":["position_id","fund","market_value_usd","beta"],
+                    "totals":[{{"column":"market_value_usd","aggregate":"sum"}}],
+                    "cells":{{"beta":{{"kind":"bar"}}}},"search":{search:?}}}"#
+            )
+        };
+        let answer = ask(
+            &mut session,
+            client_message::Body::OpenView(OpenView {
+                view_id: 1,
+                dataset: "positions".into(),
+                parameters: Default::default(),
+                layout_json: layout(""),
+            }),
+        );
+        assert!(matches!(answer[0], Body::ViewOpened(_)), "{answer:?}");
+        let at = |session: &mut Session, first_row: u64, first_column: u32| {
+            let replies = ask(
+                session,
+                client_message::Body::SetViewport(SetViewport {
+                    view_id: 1,
+                    first_row,
+                    row_count: 40,
+                    first_column,
+                    column_count: 4,
+                }),
+            );
+            match replies.into_iter().next() {
+                Some(Body::Frame(frame)) => frame,
+                other => panic!("a frame, got {other:?}"),
+            }
+        };
+        let carried = |frame: &parallax_protocol::v1::Frame| {
+            assert!(!frame.same_totals && !frame.same_domains);
+            assert!(!frame.totals.is_empty() && !frame.domains.is_empty());
+            (frame.totals.clone(), frame.domains.clone())
+        };
+        let kept = |frame: &parallax_protocol::v1::Frame| {
+            assert!(frame.same_totals && frame.same_domains);
+            assert!(frame.totals.is_empty() && frame.domains.is_empty());
+        };
+        let first = at(&mut session, 0, 0);
+        let parts = carried(&first);
+        // Down the rows: the same totals and domains, not sent again.
+        for row in [40, 400, 960] {
+            let frame = at(&mut session, row, 0);
+            kept(&frame);
+            assert_ne!(frame.batch, first.batch);
+        }
+        // Across the columns, they are sent for the new ones; and back again.
+        assert_ne!(carried(&at(&mut session, 0, 1)), parts);
+        assert_eq!(carried(&at(&mut session, 0, 0)), parts);
+        kept(&at(&mut session, 80, 0));
+        // A new layout sends them, and a scroll after it does not.
+        let replies = ask(
+            &mut session,
+            client_message::Body::UpdateView(parallax_protocol::v1::UpdateView {
+                view_id: 1,
+                layout_json: layout("Atlas"),
+                config_version: 1,
+                viewport: None,
+            }),
+        );
+        let Some(Body::Frame(searched)) = replies.into_iter().next() else {
+            panic!("a frame")
+        };
+        assert_ne!(carried(&searched), parts);
+        kept(&at(&mut session, 40, 0));
+        // So does a load.
+        shared
+            .write()
+            .unwrap()
+            .reload(&[positions(900, 23)], 2, 2)
+            .unwrap();
+        let pushed = session.refresh();
+        let frame = pushed
+            .iter()
+            .find_map(|m| match &m.body {
+                Some(Body::Frame(f)) => Some(f.clone()),
+                _ => None,
+            })
+            .expect("a pushed frame");
+        assert_eq!(frame.load_version, 2);
+        carried(&frame);
+        kept(&at(&mut session, 0, 0));
+    }
+
+    #[test]
     fn drilling_into_an_infinite_float_group_works() {
         use arrow_array::{Float64Array, Int64Array, RecordBatch};
         let batch = RecordBatch::try_from_iter([

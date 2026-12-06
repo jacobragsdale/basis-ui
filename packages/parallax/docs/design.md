@@ -857,6 +857,12 @@ every view's tagged by its ID.
   for copying. Every Arrow field names its role and column index in its
   metadata, so the client pairs them by index, never by name. Column-pivot names
   can display alike: 1.001 and 1.004 both read 1.00 at two decimals.
+- A flat or detail view's frame carries its totals row and its columns'
+  domains, which change only with the load, the layout and the columns. A
+  frame of the same load, layout version and columns as the last that carried
+  them says they are the same rather than sending them again, so a scroll down
+  the rows neither encodes nor decodes them, and the client keeps the last
+  ones, refusing a frame that keeps parts of a frame it does not hold.
 - Names can repeat within a frame: a detail view grouped by a column it also
   shows has that column's group key and its values under one name. Arrow JS
   merges the metadata of same-named fields when it builds a batch, so the client
