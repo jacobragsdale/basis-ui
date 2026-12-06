@@ -9,6 +9,17 @@ anything of an app.
 
 ## Unreleased
 
+- Parallax's engine does less work and holds less memory at a million rows. A pivot counts its limits as it builds and
+  holds 40 bytes a cell where it held 88; the reference pivot of 1,000,000 positions builds in about half the time. A
+  reload of a table without a key takes the staged rows as the table, where it copied them a third time, and gives back
+  the room it reserved; a flat view sorted anew reorders its rows and keeps its totals and domains; candles, histograms
+  and scatters reduce in a fraction of the time; a CSV export reads the table directly, about four times as fast, and an
+  export whose layout a view on the screen already shows reads that view. Text without flags travels once, as its
+  values, a scroll sends no totals or domains it sent already, and a chart's text is decoded when first read. A
+  histogram of a range whose span is not a finite number has no bins. What to do: nothing.
+- What the engine counts as held, which decides when it starts its worker again to give memory back, counts what its
+  open views hold besides their tables, a pivot's tree among them. A worker whose open pivot holds most of its memory is
+  no longer replaced as if that memory were free. What to do: nothing.
 - Parallax refuses, where it trapped or misread, what no table or layout can mean. A `Decimal128` column whose
   precision is outside 1 to 38, or whose scale is more than its precision, is refused when it loads. A grouped view
   with more measures than the column limit, 10,000, is refused whether or not it splits by columns. A layout's
