@@ -9,8 +9,6 @@ import { contains } from "#grid/selection.ts";
 
 import { fillRect, withClip } from "./canvas.ts";
 import { cellText } from "./cell-text.ts";
-import { translucent } from "./metrics.ts";
-import { cellKey } from "./scene.ts";
 import type { Pass } from "./scene.ts";
 import { lookKey, lookOf, richBehind } from "./rich.ts";
 import type { Look } from "./rich.ts";
@@ -51,13 +49,15 @@ function selectionMark(pass: Pass, at: RowAt, column: number): string {
   return (selected ? "\u0002" : "") + (focused ? "\u0003" : "");
 }
 
+/** What a cell drawn shows, kept by its data column in its row: -1 for the group column, -2 for the checkboxes. */
+interface Drawn {
+  readonly column: number;
+  readonly text: string;
+}
+
 /** Whether a cell can be left as it was drawn: the pass redraws only what changed, and its text is unchanged. */
-function unchanged(
-  pass: Pass,
-  row: number,
-  drawn: { readonly key: string; readonly text: string },
-): boolean {
-  return !pass.full && !pass.stale.has(row) && pass.drawn.get(drawn.key) === drawn.text;
+function unchanged(pass: Pass, row: number, drawn: Drawn): boolean {
+  return !pass.full && !pass.stale.has(row) && pass.drawn.get(row, drawn.column) === drawn.text;
 }
 
 /** Strokes the focused cell's ring inside it: a stroke is centred on its path, so the path sits half the ring's width
@@ -99,7 +99,7 @@ function cellBackground(pass: Pass, at: RowAt, cell: CellAt): void {
   const { theme, metrics, focus, hover } = pass;
   const rect = [cell.x, at.y, cell.width, metrics.rowPx] as const;
   const fill = hover?.row === at.row ? hover.color : at.stripe;
-  if (fill !== theme.background && translucent(fill)) {
+  if (fill !== theme.background && pass.translucent.has(fill)) {
     fillRect(pass, theme.background, rect);
   }
   fillRect(pass, fill, rect);
@@ -141,11 +141,11 @@ function keepCell(
   }: {
     readonly at: RowAt;
     readonly cell: CellAt;
-    readonly drawn: { readonly key: string; readonly text: string };
+    readonly drawn: Drawn;
   },
 ): void {
   const { metrics } = pass;
-  pass.drawn.set(drawn.key, drawn.text);
+  pass.drawn.set(at.row, drawn.column, drawn.text);
   const [left, right] = columnArea(pass, cell.column);
   const body = [left, metrics.headerPx, right - left, pass.bodyBottom - metrics.headerPx] as const;
   pass.tally.cell([cell.x, at.y, cell.width, metrics.rowPx], body);
@@ -164,26 +164,22 @@ function cellOf(pass: Pass, column: number): CellAt {
 function paintCell(
   pass: Pass,
   at: RowAt,
-  {
-    cell,
-    data,
-    drawn,
-    look,
-  }: { cell: CellAt; data: FrameColumn; drawn: { key: string; text: string }; look: Look | null },
+  { cell, data, drawn, look }: { cell: CellAt; data: FrameColumn; drawn: Drawn; look: Look | null },
 ): void {
   cellBackground(pass, at, cell);
   const ink = look === null ? null : richBehind(pass, { at, cell }, look);
-  cellText(pass, at, { cell, data, ink, key: drawn.key, look });
+  cellText(pass, at, { cell, data, ink, look });
   cellLines(pass, at, cell);
   keepCell(pass, { at, cell, drawn });
 }
 
 /** Draws data column `column`'s cell in a row, if its text, its row or its look changed. Returns whether it drew it. */
 function dataCell(pass: Pass, at: RowAt, column: number): boolean {
-  const data = at.frame.columns[column - at.frame.firstColumn];
-  const look = data === undefined ? null : lookOf(pass, at, data);
+  const index = column - at.frame.firstColumn;
+  const data = at.frame.columns[index];
+  const look = data === undefined ? null : lookOf(pass, at, { data, index });
   const drawn = {
-    key: cellKey(at.row, column),
+    column,
     text:
       (data?.text(at.local) ?? "") + rowMark(at) + selectionMark(pass, at, column) + lookKey(look),
   };

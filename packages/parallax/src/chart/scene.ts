@@ -141,6 +141,7 @@ class ChartScene {
 
   /** A measurement's card's callback ref: the scene places the card once it shows. */
   public readonly measureCardRef = (card: HTMLElement | null): void => {
+    this.#view.card = card;
     if (card !== null) {
       this.schedule();
     }

@@ -55,8 +55,12 @@ function tintOf(theme: GridTheme, tone: Tone): string {
   return tints[tone];
 }
 
-/** How a data cell of `data` at `at` draws, from the layout, or null for plain text. */
-function lookOf(pass: Pass, at: RowAt, data: FrameColumn): Look | null {
+/** How a data cell of `data`, the frame's column `index`, at `at` draws, from the layout, or null for plain text. */
+function lookOf(
+  pass: Pass,
+  at: RowAt,
+  { data, index }: { readonly data: FrameColumn; readonly index: number },
+): Look | null {
   const { layout } = pass.scene;
   const kind = layout?.cells?.[data.name] ?? null;
   const rules = layout?.rules?.[data.name];
@@ -65,13 +69,21 @@ function lookOf(pass: Pass, at: RowAt, data: FrameColumn): Look | null {
   }
   const value = data.value(at.local);
   const ranged = kind?.kind === "bar" || kind?.kind === "heat";
-  const domain = ranged ? domainOf(at.frame, at.frame.columns.indexOf(data)) : null;
+  const domain = ranged ? domainOf(at.frame, index) : null;
   return { domain, kind, rule: ruleFor(rules, value, data.text(at.local)), value };
 }
 
-/** What a look adds to a cell's drawn text, so that a cell whose domain or rule changed is drawn again. */
+/** What a look adds to a cell's drawn text, so that a cell whose domain or rule changed is drawn again: written field
+ * by field, since every cell of a rich column has one on every draw. */
 function lookKey(look: Look | null): string {
-  return look === null ? "" : `\u0002${JSON.stringify([look.domain, look.rule])}`;
+  if (look === null) {
+    return "";
+  }
+  const { domain, rule } = look;
+  const range = domain === null ? "" : `${String(domain[0])},${String(domain[1])}`;
+  const format =
+    rule === null ? "" : `${rule.tone ?? ""},${String(rule.fill)},${String(rule.bold)}`;
+  return `\u0002${range}\u0002${format}`;
 }
 
 /** An sRGB channel's top, and the weights of red, green and blue in a colour's luminance. */

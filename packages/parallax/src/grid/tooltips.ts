@@ -3,7 +3,6 @@
 
 import type { Hit } from "./hit.ts";
 import type { GridHost } from "./host.ts";
-import { cellKey } from "./paint/scene.ts";
 
 const tooltipDelayMs = 350;
 /** Where a tooltip shows, from the pointer. */
@@ -24,7 +23,7 @@ class Tooltips {
     const text =
       hit.header || hit.row === null || hit.column === null
         ? undefined
-        : this.#host.note(cellKey(hit.row, hit.column));
+        : this.#host.note(hit.row, hit.column);
     if (text === undefined) {
       return;
     }

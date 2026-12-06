@@ -11,24 +11,46 @@ const cachedTexts = 50_000;
 const markInset = 6;
 const noMarks: Ranges = [];
 
-/** Text widths, measured in the font and letter spacing the context was last given here, and kept by both. */
+/** Text widths, measured in the font and letter spacing the context was last given here, and kept by both. Setting a
+ * canvas's font and letter spacing makes the browser parse them as CSS, so `use` sets them only when they change from
+ * what it last set on the same context: a cell drawn in the font already set costs nothing. A canvas resized, or a
+ * context restored past a font set inside its save, loses what was set, so a draw or a measurement starts with `forget`,
+ * and a font set inside a save is set back before its restore. */
 class TextWidths {
   readonly #widths = new Map<string, Map<string, number>>();
   #font = "";
   /** The letter spacing every font is set with, as the canvas's `letterSpacing` takes it. */
   #tracking = "0px";
+  /** The context whose font and letter spacing were last set here, and the widths in them: null when not known. */
+  #context: CanvasRenderingContext2D | null = null;
+  #set: { readonly font: string; readonly tracking: string } | null = null;
+  #active: Map<string, number> | null = null;
 
   /** Sets the letter spacing the fonts `use` sets then take: the theme's, so digits on the canvas are as wide as the
    * DOM's text of the same size, which has it. Returns these widths. */
   public track(tracking: string): this {
-    this.#tracking = tracking;
+    if (tracking !== this.#tracking) {
+      this.#tracking = tracking;
+      this.#active = null;
+    }
     return this;
   }
 
-  /** Sets the context's font, with the letter spacing `track` set, which `measure` then measures in. */
+  /** Forgets what was set on the context, so the next `use` sets it: a resized canvas has its default font again. */
+  public forget(): this {
+    this.#context = null;
+    this.#set = null;
+    return this;
+  }
+
+  /** Sets the context's font, with the letter spacing `track` set, which `measure` then measures in. Either is set only
+   * where it differs from what was last set on this context. */
   public use(context: CanvasRenderingContext2D, font: string): void {
-    Object.assign(context, { font, letterSpacing: this.#tracking });
-    this.#font = font;
+    this.#setOn(context, font);
+    if (font !== this.#font) {
+      this.#font = font;
+      this.#active = null;
+    }
   }
 
   /** The font last set. */
@@ -38,7 +60,8 @@ class TextWidths {
 
   /** The width of `text` in the font last set. */
   public measure(context: CanvasRenderingContext2D, text: string): number {
-    const widths = this.#inFont();
+    this.#active ??= this.#inFont();
+    const widths = this.#active;
     const known = widths.get(text);
     if (known !== undefined) {
       return known;
@@ -54,6 +77,21 @@ class TextWidths {
   /** Forgets every width, as when the font changes. */
   public clear(): void {
     this.#widths.clear();
+    this.#active = null;
+  }
+
+  /** Sets `font` and the letter spacing on `context` where they differ from what was last set on it. */
+  #setOn(context: CanvasRenderingContext2D, font: string): void {
+    const set = context === this.#context ? this.#set : null;
+    const tracking = this.#tracking;
+    if (set?.font !== font) {
+      Object.assign(context, { font });
+    }
+    if (set?.tracking !== tracking) {
+      Object.assign(context, { letterSpacing: tracking });
+    }
+    this.#context = context;
+    this.#set = set?.font === font && set.tracking === tracking ? set : { font, tracking };
   }
 
   #inFont(): Map<string, number> {

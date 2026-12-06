@@ -46,6 +46,9 @@ function px(value: number): string {
 class GridDom {
   readonly #parts: GridParts;
   #cursor = "default";
+  /** Whether the tooltip shows, and the text it was given, as the grid last set them. */
+  #tipShown = true;
+  #tipText: string | null = null;
 
   public constructor(parts: GridParts) {
     this.#parts = parts;
@@ -85,17 +88,29 @@ class GridDom {
     }
   }
 
-  /** Shows a tooltip with `text` at `x`, `y` over the canvas, or hides it. */
+  /** Shows a tooltip with `text` at `x`, `y` over the canvas, or hides it. Only what changed is written: the pointer
+   * hides the tooltip on every move, and each write would make the browser work out the page's styles again. */
   public tooltip(
     tip: { readonly x: number; readonly y: number; readonly text: string } | null,
   ): void {
     const { tooltip } = this.#parts;
-    tooltip.hidden = tip === null;
-    tooltip.textContent = tip?.text ?? "";
-    Object.assign(
-      tooltip.style,
-      tip === null ? { left: "", top: "" } : { left: px(tip.x), top: px(tip.y) },
-    );
+    if (tip === null && !this.#tipShown) {
+      return;
+    }
+    this.#tipShown = tip !== null;
+    if (tooltip.hidden !== (tip === null)) {
+      tooltip.hidden = tip === null;
+    }
+    this.#tipTextOf(tip?.text ?? "");
+    setStyle(tooltip, tip === null ? { left: "", top: "" } : { left: px(tip.x), top: px(tip.y) });
+  }
+
+  /** Sets the tooltip's text, if it changed. */
+  #tipTextOf(text: string): void {
+    if (this.#tipText !== text) {
+      this.#tipText = text;
+      this.#parts.tooltip.textContent = text;
+    }
   }
 
   /** Places the element a header menu opens from over the header it belongs to. */

@@ -25,11 +25,18 @@ function fitText(text: string, width: number, measure: (text: string) => number)
   if (measure(text) <= width) {
     return text;
   }
-  let cut = text.length;
-  while (cut > 0 && measure(`${text.slice(0, cut)}…`) > width) {
-    cut -= 1;
+  // A longer cut is never narrower, so the longest that fits is found by halves: a few measurements, not one a
+  // character dropped.
+  let [fits, over] = [0, text.length];
+  while (over - fits > 1) {
+    const cut = Math.floor((fits + over) / 2);
+    if (measure(`${text.slice(0, cut)}…`) > width) {
+      over = cut;
+    } else {
+      fits = cut;
+    }
   }
-  return cut === 0 ? "" : `${text.slice(0, cut).trimEnd()}…`;
+  return fits === 0 ? "" : `${text.slice(0, fits).trimEnd()}…`;
 }
 
 export { fitText, wrapText };

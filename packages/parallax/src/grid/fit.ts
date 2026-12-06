@@ -194,7 +194,28 @@ class ColumnFitter {
       whole: frame.firstRow === 0 && frame.rowCount >= frame.totalRows,
     };
     const fitting = keyed.filter(({ key }) => this.#due(layout, key, measuring));
+    // Most frames, as a scroll's, have no column due: setting the fonts to measure nothing is slow.
+    if (fitting.length === 0) {
+      return false;
+    }
     const view = { pinned: pivot ? null : layout.pinned, rows: frame.rowCount, tree: frame.tree };
+    return this.#measure(ruler, { fitting, measuring, view });
+  }
+
+  /** Measures the columns `fitting` over `view`, remembering what each was measured over, and widens each to its new
+   * width where that is wider. Returns whether any grew. */
+  #measure(
+    ruler: Ruler,
+    {
+      fitting,
+      measuring,
+      view,
+    }: {
+      readonly fitting: readonly { readonly data: FrameColumn; readonly key: string }[];
+      readonly measuring: Measured;
+      readonly view: Parameters<typeof fittedWidths>[2];
+    },
+  ): boolean {
     const widths = fittedWidths(
       ruler,
       fitting.map(({ data }) => data),

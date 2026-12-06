@@ -4,52 +4,108 @@
 
 import type { FrameData } from "#frame/frame.ts";
 import type { CellRange, CellRef } from "#grid/selection.ts";
+import type { Layout } from "#layout/layout.ts";
 
+import { CellMap } from "./cell-map.ts";
+import type { InView } from "./cell-map.ts";
 import type { Area, Scene } from "./scene.ts";
+
+/** Values to compare part by part with `sameParts`, each a number, a string, a boolean or an object compared by
+ * identity: comparing them costs nothing, where writing them as JSON on every draw did. */
+type Parts = readonly unknown[];
+
+/** Whether `one` and `other` hold the same parts. */
+function sameParts(one: Parts | null, other: Parts): boolean {
+  return (
+    one !== null && one.length === other.length && one.every((part, index) => part === other[index])
+  );
+}
 
 /** What the header alone shows of the pointer: the header under it, the column whose menu is open, and a header being
  * dragged. A change to it draws the header again, and leaves the rows. */
-function headerShapeOf(scene: Scene): string {
-  return JSON.stringify([scene.hoverHeader, scene.menuColumn, scene.drag]);
+function headerShapeOf(scene: Scene): Parts {
+  const { drag } = scene;
+  return [scene.hoverHeader, scene.menuColumn, drag?.from ?? null, drag?.before ?? null];
 }
 
-/** Everything a full redraw depends on, as one comparable string. Where the view is scrolled to is not: a scroll moves
- * the pixels it can and paints what it exposed, nor is the pointer over the header, which draws the header alone. */
-function shapeOf(scene: Scene, at: Area, ratio: number): string {
-  const { frame, layout, geometry } = scene;
-  const versions =
-    frame === null
-      ? null
-      : [
-          frame.configVersion.toString(),
-          frame.loadVersion.toString(),
-          frame.totalRows,
-          frame.totals === null,
-        ];
-  const decor =
-    layout === null
-      ? null
-      : [
-          layout.column_widths,
-          layout.sort,
-          layout.group_sort,
-          layout.filters,
-          layout.pinned,
-          layout.cells ?? null,
-          layout.rules ?? null,
-          // The header's checkbox is drawn with the header, so a change to it draws everything again.
-          scene.rowSelection?.header ?? null,
-        ];
-  const columns = [geometry.selectPx, geometry.treePx, geometry.contentWidth];
-  return JSON.stringify([[at.width, at.height, ratio], versions, columns, decor]);
+/** The parts of each layout drawn that a full redraw depends on, as one string, written once for each layout: a
+ * layout taken again whole, with the same values, draws as it did. */
+const decorations = new WeakMap<Layout, string>();
+
+function decorOf(layout: Layout | null): string | null {
+  if (layout === null) {
+    return null;
+  }
+  const known = decorations.get(layout);
+  if (known !== undefined) {
+    return known;
+  }
+  const decor = JSON.stringify([
+    layout.column_widths,
+    layout.sort,
+    layout.group_sort,
+    layout.filters,
+    layout.pinned,
+    layout.cells ?? null,
+    layout.rules ?? null,
+  ]);
+  decorations.set(layout, decor);
+  return decor;
+}
+
+/** Everything a full redraw depends on, part by part. Where the view is scrolled to is not: a scroll moves the pixels
+ * it can and paints what it exposed, nor is the pointer over the header, which draws the header alone. */
+function shapeOf(
+  scene: Pick<Scene, "frame" | "layout" | "rowSelection"> & {
+    readonly geometry: Pick<Scene["geometry"], "contentWidth" | "selectPx" | "treePx">;
+  },
+  at: Pick<Area, "height" | "width">,
+  ratio: number,
+): Parts {
+  const { frame, geometry } = scene;
+  return [
+    at.width,
+    at.height,
+    ratio,
+    frame?.configVersion ?? null,
+    frame?.loadVersion ?? null,
+    frame?.totalRows ?? null,
+    frame === null ? null : frame.totals === null,
+    decorOf(scene.layout),
+    // The header's checkbox is drawn with the header, so a change to it draws everything again.
+    scene.rowSelection?.header ?? null,
+    geometry.selectPx,
+    geometry.treePx,
+    geometry.contentWidth,
+  ];
 }
 
 /** What a cell's text depends on besides its row and column: the frame, and the search its matches are marked for. */
-type DrawnWith = readonly [FrameData | null, string];
+interface DrawnWith {
+  readonly frame: FrameData | null;
+  readonly search: string;
+  readonly searched: ReadonlySet<string>;
+  readonly labelsSearched: boolean;
+}
 
 function drawnWith(scene: Scene): DrawnWith {
-  const { search, searched, labelsSearched } = scene.searched;
-  return [scene.frame, JSON.stringify([search, [...searched], labelsSearched])];
+  return { frame: scene.frame, ...scene.searched };
+}
+
+/** Whether two sets hold the same values. */
+function sameSet(one: ReadonlySet<string>, other: ReadonlySet<string>): boolean {
+  return one.size === other.size && [...one].every((value) => other.has(value));
+}
+
+/** Whether a draw with `now` draws each cell's text as one with `was` did. */
+function sameText(now: DrawnWith, was: DrawnWith): boolean {
+  return (
+    now.frame !== null &&
+    now.frame === was.frame &&
+    now.search === was.search &&
+    now.labelsSearched === was.labelsSearched &&
+    sameSet(now.searched, was.searched)
+  );
 }
 
 /** Forgets the entries of `keyed` whose key `keep` refuses. */
@@ -113,9 +169,24 @@ function hoverRows(now: Shown, was: Shown): number[] {
   return [now.hover, was.hover].filter((row) => row !== null);
 }
 
+/** Whether two ranges are the same cells. */
+function sameRange(one: CellRange | null, other: CellRange | null): boolean {
+  return one === null || other === null
+    ? one === other
+    : one.top === other.top &&
+        one.left === other.left &&
+        one.bottom === other.bottom &&
+        one.right === other.right;
+}
+
 /** Whether the selection moved since the canvas was drawn. */
 function moved(now: Shown, was: Shown): boolean {
-  return JSON.stringify([now.range, now.focus]) !== JSON.stringify([was.range, was.focus]);
+  const [focus, wasFocus] = [now.focus, was.focus];
+  const sameFocus =
+    focus === null || wasFocus === null
+      ? focus === wasFocus
+      : focus.row === wasFocus.row && focus.column === wasFocus.column;
+  return !sameFocus || !sameRange(now.range, was.range);
 }
 
 /** The rows a draw looks at again although their text is unchanged. */
@@ -146,45 +217,30 @@ function rowsToRedraw(
   return { stale: new Set([...focused, ...hoverRows(now, was)]), touched: new Set(touched) };
 }
 
-/** The rows and data columns in view, as a scroll leaves them: the view rows from `first`, `count` of them, and the
- * columns, -2 for the checkboxes and -1 for the group column. */
-interface InView {
-  readonly first: number;
-  readonly count: number;
-  readonly columns: ReadonlySet<number>;
-}
-
-/** Whether the cell of key `key`, `row:column`, is in view. */
-function keyInView(key: string, view: InView): boolean {
-  const colon = key.indexOf(":");
-  const [row, column] = [Number(key.slice(0, colon)), Number(key.slice(colon + 1))];
-  return row >= view.first && row < view.first + view.count && view.columns.has(column);
-}
-
-/** What the painter remembers of what it drew: each cell's text, by cell key, its tooltip, the rows drawn, each
- * header's title, and the totals the totals row showed. A full redraw forgets it all; a scroll that moves the pixels
- * forgets what it took out of view, so that what is remembered stays the size of the view however far it scrolls, and a
- * cell that comes back is painted with what the scroll exposes. */
+/** What the painter remembers of what it drew: each cell's text, by cell, its tooltip, the rows drawn, each header's
+ * title, and the totals the totals row showed. A full redraw forgets it all; a scroll that moves the pixels forgets
+ * what it took out of view, so that what is remembered stays the size of the view however far it scrolls, and a cell
+ * that comes back is painted with what the scroll exposes. */
 class Memory {
-  public readonly drawn = new Map<string, string>();
-  public readonly notes = new Map<string, string>();
+  public readonly drawn = new CellMap<string>();
+  public readonly notes = new CellMap<string>();
   public readonly drawnRows = new Set<number>();
   public readonly chosenRows = new Map<number, boolean>();
   public readonly titles = new Map<number, string>();
   /** The totals the totals row was drawn with, or undefined until it is drawn. */
   public totals: FrameData["totals"] | undefined = undefined;
-  /** What the header was drawn showing of the pointer, as `headerShapeOf` gives it. */
-  public header = "";
+  /** What the header was drawn showing of the pointer, as `headerShapeOf` gives it, or null until it is drawn. */
+  public header: Parts | null = null;
   /** The frame and the search the canvas was last drawn with. */
-  #drawnWith: DrawnWith = [null, ""];
+  #drawnWith: DrawnWith | null = null;
 
   /** Remembers the frame and search `scene` draws with; returns whether they are those of the draw before, so that no
    * cell's text changed. */
   public drawingWith(scene: Scene): boolean {
     const now = drawnWith(scene);
-    const [frame, search] = this.#drawnWith;
+    const was = this.#drawnWith;
     this.#drawnWith = now;
-    return now[0] !== null && now[0] === frame && now[1] === search;
+    return was !== null && sameText(now, was);
   }
 
   /** Forgets everything, for a full redraw. */
@@ -195,19 +251,19 @@ class Memory {
     this.chosenRows.clear();
     this.titles.clear();
     this.totals = undefined;
-    this.header = "";
+    this.header = null;
   }
 
   /** Forgets the cells, rows and headers out of `view`. */
   public keepOnly(view: InView): void {
     const inRows = (row: number): boolean => row >= view.first && row < view.first + view.count;
-    forget(this.drawn, (key) => keyInView(key, view));
-    forget(this.notes, (key) => keyInView(key, view));
+    this.drawn.keepOnly(view);
+    this.notes.keepOnly(view);
     forget(this.drawnRows, inRows);
     forget(this.chosenRows, inRows);
     forget(this.titles, (column) => view.columns.has(column));
   }
 }
 
-export { Memory, headerShapeOf, nothingShown, rowsToRedraw, shapeOf };
-export type { InView, RowsToRedraw, Shown };
+export { Memory, headerShapeOf, nothingShown, rowsToRedraw, sameParts, shapeOf };
+export type { Parts, RowsToRedraw, Shown };

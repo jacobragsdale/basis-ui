@@ -221,7 +221,7 @@ class SceneModel {
 
   /** The model as drawn with the pointer at `hover`: a pie's slice under it moves out. */
   public model(hover: Point | null): ChartModel | null {
-    const resting = this.#restingModel();
+    const resting = this.resting();
     const hovered =
       resting === null || hover === null || !resting.marks.some((mark) => mark.kind === "slice")
         ? null
@@ -262,7 +262,8 @@ class SceneModel {
     }
   }
 
-  #restingModel(): ChartModel | null {
+  /** The model as drawn with the pointer off the plot, made once a version. */
+  public resting(): ChartModel | null {
     if (this.#resting?.version !== this.#version) {
       const input = this.#input();
       this.#resting =

@@ -28,19 +28,31 @@ anything of an app.
 - `useView`'s `handle` is `null` while the layout is invalid or its dataset cannot open, and the view opens afresh with
   the latest layout and windows once the data loads, where it kept the closed handle of its last attempt and its old
   state. What to do: a component that reads `handle` checks it for `null`, as its type already says.
+- Grids, charts and the pivot's field list do less work for each frame, move and render, for desktops that draw
+  without a GPU. A grid sets a canvas font only where it changes, reads its box only when it resizes, and keeps its
+  tooltip's place unless it moves; a chart finds the mark under the pointer by an index, reads its plot's box once a
+  hover, writes its tooltip in place, and strokes a run of candles in one path a colour, drawing the same pixels. A
+  view checks its layout once a layout; `<Chart rows={...}>` reads its rows again only when they or its columns
+  change, and its table's bytes move to the engine's worker rather than being copied. A chart's reversed axis, gain
+  colour, donut, labels and drawing tools no longer ask the engine for anything when they change. A status bar's
+  clock ticks only while it shows how old its data is. What to do: nothing.
 - Charts draw and say what they show more exactly. A bar chart or waterfall leaves room for its labels once, so a
   waterfall's bars are taller than before, and a short bar chart's bars keep their length. A scatter's dot at or
   below zero on a log axis is left out rather than drawn at the axis's foot. A chart's model takes the theme's line
   width and line of small text, and its gutter holds a turned pane's labels. A measurement measures only a series the
   plot draws, its band stays inside the plot after a zoom, and it ends when the pointer is lost, as a drawing being
-  made does. The text alternative counts only the series, slices and kinds of step shown, leaves out a pie's share of
+  made does. The text alternative counts and lists only the series, slices and kinds of step shown, telling a waterfall's
+  rise from its fall by its running totals, as it draws them, leaves out a pie's share of
   the whole once a slice is hidden, and says a waterfall's or a pie's refusal. A par axis past a thousand trillion is
   written in scientific notation, a waterfall whose steps reach its total but for rounding is drawn, and a pie whose
   slices sum past the largest double is drawn. What to do: nothing.
-- `<Chart rows={...}>` reads a row's getters and inherited properties, as a class's instances have, takes a `Date` at
-  a day's midnight in UTC as that day, and shows a problem in place of the plot for a bigint, another `Date` or an
-  object that holds itself, where it threw. It also reads the columns its settings name, `y_right`, `events`, `ohlc`
-  and `panes`, which it left out of its table. What to do: nothing.
+- `<Chart rows={...}>` reads a row's getters and its class's properties, as a class's instances have, but not those
+  every object has, such as `constructor` or `toString`, which a plain row without them still reads as none. It takes
+  a `Date` at a day's midnight in UTC as that day, any other `Date` as its ISO timestamp's text, as before, and an
+  object with a `toJSON` method as what that gives, as before. It shows a problem in place of the plot for a bigint, a
+  function, an invalid `Date`, an object that holds itself, and a getter or `toJSON` that throws, where it threw. It
+  also reads the columns its settings name, `y_right`, `events`, `ohlc`, `volume` and `panes`, which it left out of
+  its table. What to do: nothing.
 - A grid in a page that imports `@basis/ui/styles.css` but not `@basis/parallax/styles.css` now says it is unstyled,
   as one in a page with no stylesheet did: `@basis/ui`'s classes placed its scroll, so the check passed while the
   grid's own classes were missing. The grid reads `--px-styled`, which parallax's stylesheet sets, so a page whose

@@ -256,7 +256,7 @@ class GridModel {
     const { theme, metrics } = this;
     return theme === null || metrics === null || context === null
       ? null
-      : { context, metrics, theme, widths: widths.track(theme.tracking) };
+      : { context, metrics, theme, widths: widths.track(theme.tracking).forget() };
   }
 
   /** The layout's widths, with the one being dragged. */

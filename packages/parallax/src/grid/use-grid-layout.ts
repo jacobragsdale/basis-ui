@@ -18,7 +18,8 @@ function useGridLayout(
   onLayoutChange: ((layout: Layout) => void) | undefined,
 ): readonly [LayoutInput, (next: Layout) => void] {
   const [edited, setEdited] = useState<Edited | null>(null);
-  const given = JSON.stringify(layout);
+  // Only a grid that keeps its own changes compares the app's layout by value; one the app holds shows the app's.
+  const given = onLayoutChange === undefined ? JSON.stringify(layout) : "";
   const shown = onLayoutChange === undefined && edited?.from === given ? edited.layout : layout;
   const change = (next: Layout): void => {
     if (onLayoutChange === undefined) {

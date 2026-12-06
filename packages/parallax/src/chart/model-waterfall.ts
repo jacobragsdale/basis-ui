@@ -38,6 +38,15 @@ function stepsOf(first: CategorySeries, runs: CategorySeries): readonly (Step | 
   });
 }
 
+/** The kind of step the legend shows or hides for `step`: a rise or a fall, from the running totals it runs between,
+ * or none for a group with no value or a step of no height, which draws nothing. */
+function stepKindOf(step: Step | null): string {
+  if (step === null || step.to === step.from) {
+    return "";
+  }
+  return step.to >= step.from ? rising : falling;
+}
+
 /** Whether the steps' last running total is the total, but for the rounding of summing doubles in another order. */
 function reaches(reached: number, total: number): boolean {
   return Math.abs(total - reached) <= Math.max(smallest, Math.abs(total) * relativeError);
@@ -94,10 +103,11 @@ function stepMarks(
   place: Placement,
 ): Mark[] {
   return steps.flatMap((step, i): Mark[] => {
-    const up = step !== null && step.to >= step.from;
-    if (step === null || step.to === step.from || hidden(input, up ? rising : falling)) {
+    const kind = stepKindOf(step);
+    if (step === null || kind === "" || hidden(input, kind)) {
       return [];
     }
+    const up = kind === rising;
     const text = first.texts[i] ?? "";
     return [
       stepMark(input, place, {
@@ -210,4 +220,4 @@ function waterfallModel(input: ModelInput, data: CategoryData): ChartModel {
     : emptyModel(input, refused);
 }
 
-export { waterfallModel };
+export { stepKindOf, stepsOf, waterfallModel };

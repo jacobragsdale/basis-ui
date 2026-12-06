@@ -28,9 +28,18 @@ interface IconSpec {
   readonly alpha?: number;
 }
 
+/** Each icon's shape, parsed from its path once, when first drawn: never where there is no canvas, as in Node. */
+const shapes = new Map<string, Path2D>();
+
 /** The icon's shape, from its path. */
 function shapeOf(path: string): Path2D {
-  return new Path2D(path);
+  const known = shapes.get(path);
+  if (known !== undefined) {
+    return known;
+  }
+  const shape = new Path2D(path);
+  shapes.set(path, shape);
+  return shape;
 }
 
 /** Draws an icon's path, `size` pixels square, with its top left at `x`, `y`, at `alpha` strength. */

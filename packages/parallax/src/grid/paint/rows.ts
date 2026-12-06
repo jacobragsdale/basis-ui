@@ -135,12 +135,7 @@ function clearRow(
     const rect = [0, at.y, pass.width, pass.metrics.rowPx] as const;
     fillRect(pass, pass.theme.background, rect);
     pass.tally.cell(rect, bodyOf(pass));
-    const prefix = `${String(at.row)}:`;
-    for (const key of pass.drawn.keys()) {
-      if (key.startsWith(prefix)) {
-        pass.drawn.delete(key);
-      }
-    }
+    pass.drawn.deleteRow(at.row);
   }
 }
 

@@ -57,20 +57,23 @@ function cellStyle(pass: Pass, data: FrameColumn, shown: Shown): Style {
   };
 }
 
-/** Keeps what a cell's tooltip says, or forgets it when null. */
-function noteCell(pass: Pass, key: string, note: string | null): void {
+/** Keeps what the tooltip of the cell at `row` and `column` says, or forgets it when null. */
+function noteCell(
+  pass: Pass,
+  { row, column }: { readonly row: number; readonly column: number },
+  note: string | null,
+): void {
   if (note === null) {
-    pass.notes.delete(key);
+    pass.notes.delete(row, column);
   } else {
-    pass.notes.set(key, note);
+    pass.notes.set(row, column, note);
   }
 }
 
-/** What a data cell draws: its place, its column, its key, and how its layout draws it, with the ink its fill asks. */
+/** What a data cell draws: its place, its column, and how its layout draws it, with the ink its fill asks. */
 interface CellDraw {
   readonly cell: CellAt;
   readonly data: FrameColumn;
-  readonly key: string;
   readonly look: Look | null;
   readonly ink: string | null;
 }
@@ -83,6 +86,7 @@ function inkedText(
 ): boolean {
   Object.assign(pass.context, { fillStyle: ink });
   const { font } = pass.pen.widths;
+  // Most cells draw in the font already set, and setting a font is slow, so only bold text sets one, and sets it back.
   if (bold) {
     pass.pen.widths.use(pass.context, pass.fonts.group);
   }
@@ -96,7 +100,9 @@ function inkedText(
     y: at.y + pass.metrics.rowPx / 2,
   };
   const cut = clipText(pass.pen, placed);
-  pass.pen.widths.use(pass.context, font);
+  if (bold) {
+    pass.pen.widths.use(pass.context, font);
+  }
   return cut;
 }
 
@@ -139,11 +145,15 @@ function cellText(pass: Pass, at: RowAt, draw: CellDraw): void {
     text,
   };
   if (inPlace(pass, at, { ...draw, text })) {
-    noteCell(pass, draw.key, flagNotes[shown.flag] ?? null);
+    noteCell(pass, { column: draw.cell.column, row: at.row }, flagNotes[shown.flag] ?? null);
     return;
   }
   const cut = styledText(pass, at, { ...draw, shown });
-  noteCell(pass, draw.key, flagNotes[shown.flag] ?? (cut ? text : null));
+  noteCell(
+    pass,
+    { column: draw.cell.column, row: at.row },
+    flagNotes[shown.flag] ?? (cut ? text : null),
+  );
 }
 
 export { cellText, noteCell };

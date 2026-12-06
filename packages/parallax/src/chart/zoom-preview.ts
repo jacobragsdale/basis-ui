@@ -98,13 +98,21 @@ class ZoomPreview {
     }
   }
 
-  /** The canvas as painted, copied once a paint. */
+  /** Gives back the copy's memory, as when the chart detaches; the next preview copies the canvas again. */
+  public dispose(): void {
+    if (this.#still !== null) {
+      Object.assign(this.#still, { height: 0, width: 0 });
+    }
+    [this.#still, this.#model, this.#fresh] = [null, null, false];
+  }
+
+  /** The canvas as painted, copied once a paint, opaque as the canvas is. */
   #copy(canvas: HTMLCanvasElement): HTMLCanvasElement {
     this.#still ??= canvas.ownerDocument.createElement("canvas");
     const still = this.#still;
     if (this.#fresh) {
       [still.width, still.height, this.#fresh] = [canvas.width, canvas.height, false];
-      still.getContext("2d")?.drawImage(canvas, 0, 0);
+      still.getContext("2d", { alpha: false })?.drawImage(canvas, 0, 0);
     }
     return still;
   }

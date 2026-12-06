@@ -76,10 +76,25 @@ describe("a chart's words", () => {
       inputOf({ hidden: ["Decrease"], kind: "waterfall" }, { categories: explain }),
     );
     expect([
+      words.startsWith("2 groups. "),
       words.includes("Carry:"),
       words.includes("Curve:"),
       words.includes("Spread:"),
-    ]).toStrictEqual([true, false, true]);
+    ]).toStrictEqual([true, true, false, true]);
+  });
+
+  test("tell a waterfall's rise from its fall by its running totals, as it draws them, so a step of no height is neither", () => {
+    const flat: CategoryData = {
+      ...explain,
+      series: [
+        { label: "pnl", texts: ["40", "0.00", "20"], total: "60", values: [40, 1e-18, 20] },
+        { label: "run", texts: ["40", "40", "60"], total: "60", values: [40, 40, 60] },
+      ],
+    };
+    const words = chartWords(
+      inputOf({ hidden: ["Increase"], kind: "waterfall" }, { categories: flat }),
+    );
+    expect(words).toBe("1 groups. Curve: pnl 0.00, run 40");
   });
 
   test("say why a chart refused to draw its groups, and list none of their values", () => {
