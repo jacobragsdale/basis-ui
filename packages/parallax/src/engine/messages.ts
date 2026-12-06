@@ -90,7 +90,7 @@ interface UnloadedReply {
   readonly id: number;
   /** The WebAssembly memory's size, its high-water mark. */
   readonly memoryBytes: number;
-  /** About how many bytes the tables still held take. */
+  /** About how many bytes the tables still held take, with what the views open on them hold besides. */
   readonly heldBytes: number;
 }
 

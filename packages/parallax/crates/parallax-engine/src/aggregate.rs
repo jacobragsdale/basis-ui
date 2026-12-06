@@ -336,6 +336,26 @@ fn add_exact(sum: &mut Sum128, wide: &mut Option<Box<ExactWide>>, x: i128, sign:
 }
 
 impl State {
+    /// About how many bytes of the heap the state holds besides itself: its
+    /// boxed accumulators, and the values or rows it keeps.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        use std::mem::size_of;
+        let sum = size_of::<ExactSum>();
+        match self {
+            Self::Count(_) | Self::Lazy => 0,
+            Self::Float { squares, .. } => sum + squares.as_ref().map_or(0, |_| sum),
+            Self::Exact { wide, .. } => wide.as_ref().map_or(0, |_| size_of::<ExactWide>()),
+            Self::WeightedFloat { .. } => 2 * sum,
+            Self::WeightedExact(_) => size_of::<WeightedExact>(),
+            // A hash table's entry and its control byte; a B-tree's entry and
+            // about half again for its nodes.
+            Self::Values(values) => values.capacity() * (size_of::<(Key, u32)>() + 1),
+            Self::Sequence(rows) => rows.len() * size_of::<(u64, Key)>() * 3 / 2,
+        }
+    }
+}
+
+impl State {
     /// An exact sum's state of `n` values summing to `sum`.
     pub(crate) fn exact(sum: i256, n: i64) -> Self {
         let (sum, wide) = match sum.to_i128() {

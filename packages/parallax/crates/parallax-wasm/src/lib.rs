@@ -376,8 +376,8 @@ impl Worker {
         self.unload(name)
     }
 
-    /// About how many bytes the tables held take, as
-    /// [`MemoryCatalog::held_bytes`] counts them.
+    /// About how many bytes the tables held and the views open on them take,
+    /// as [`Worker::held_bytes`] counts them.
     #[wasm_bindgen(js_name = heldBytes)]
     #[must_use]
     pub fn held_bytes_js(&self) -> f64 {
@@ -647,10 +647,11 @@ impl Worker {
         self.catalog.remove(name).is_some() || loading
     }
 
-    /// About how many bytes the tables held take.
+    /// About how many bytes the tables held take, with what the views open on
+    /// them hold besides, such as a pivot's tree.
     #[must_use]
     pub fn held_bytes(&self) -> usize {
-        self.catalog.held_bytes()
+        self.catalog.held_bytes() + self.session.views_heap_bytes()
     }
 
     fn loading(&mut self, name: &str) -> Result<&mut Loading, String> {
@@ -1083,8 +1084,8 @@ mod tests {
     use arrow_array::{Float64Array, Int64Array, RecordBatch, StringArray};
     use arrow_schema::{DataType, Field, Schema};
     use parallax_protocol::v1::{
-        ClientMessage, OpenView, ServerMessage, SetViewport, TableStatus, client_message,
-        server_message::Body,
+        ClientMessage, CloseView, OpenView, ServerMessage, SetViewport, TableStatus,
+        client_message, server_message::Body,
     };
     use parallax_session::LOAD_METADATA;
     use prost::Message;
@@ -1252,6 +1253,39 @@ mod tests {
         assert!(worker.add_bytes("arriving", Box::new(Vec::new())).is_err());
         assert!(worker.unload("small"));
         assert_eq!(worker.held_bytes(), 0);
+    }
+
+    #[test]
+    fn the_bytes_held_grow_as_a_pivot_opens_and_fall_as_it_closes() {
+        let mut worker = Worker::new();
+        worker
+            .load("trades", stream(20_000, None), &load(100_000))
+            .unwrap();
+        let tables = worker.held_bytes();
+        let layout = r#"{"version":1,"group_by":["id"],"measures":[{"aggregate":"sum","column":"price"},{"aggregate":"distinct_count","column":"ticker"}],"expand_depth":1}"#;
+        let opened = send(
+            &mut worker,
+            1,
+            client_message::Body::OpenView(OpenView {
+                view_id: 1,
+                dataset: "trades".into(),
+                parameters: HashMap::new(),
+                layout_json: layout.into(),
+            }),
+        );
+        assert!(
+            opened.iter().any(|b| matches!(b, Body::ViewOpened(_))),
+            "{opened:?}"
+        );
+        let pivot = worker.held_bytes();
+        // 20,000 groups, each a node with its cells and a set of its tickers.
+        assert!(pivot - tables >= 20_000 * 100, "{tables} then {pivot}");
+        send(
+            &mut worker,
+            2,
+            client_message::Body::CloseView(CloseView { view_id: 1 }),
+        );
+        assert_eq!(worker.held_bytes(), tables);
     }
 
     #[test]

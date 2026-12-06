@@ -383,6 +383,22 @@ impl Cell {
         }
     }
 
+    /// About how many bytes of the heap the cell holds: its states and what
+    /// they keep, and its units' rows.
+    fn heap_bytes(&self) -> usize {
+        use std::mem::size_of;
+        let states = self.states.capacity() * size_of::<State>()
+            + self.states.iter().map(State::heap_bytes).sum::<usize>();
+        let units = self.units.capacity() * size_of::<Option<FxHashMap<Key, u32>>>()
+            + self
+                .units
+                .iter()
+                .flatten()
+                .map(|u| u.capacity() * (size_of::<(Key, u32)>() + 1))
+                .sum::<usize>();
+        states + units
+    }
+
     /// Merges only measure `m` of `other`, and its rows.
     fn merge_measure(&mut self, other: &Self, m: usize) {
         self.rows += other.rows;
@@ -420,6 +436,23 @@ struct Node {
     children: FxHashMap<Key, u32>,
     total: Cell,
     split: Splits,
+}
+
+impl Node {
+    /// About how many bytes of the heap the node holds besides itself: its
+    /// children's index and its cells.
+    fn heap_bytes(&self) -> usize {
+        use std::mem::size_of;
+        self.children.capacity() * (size_of::<(Key, u32)>() + 1)
+            + self.total.heap_bytes()
+            + self.split.0.capacity() * size_of::<(u32, Cell)>()
+            + self
+                .split
+                .0
+                .iter()
+                .map(|(_, c)| c.heap_bytes())
+                .sum::<usize>()
+    }
 }
 
 /// A node's cells by column-pivot key, sorted by the key's id: a pivot has a few
@@ -1252,6 +1285,25 @@ impl View {
         view.check_measure_columns()?;
         view.build(table, true)?;
         Ok(view)
+    }
+
+    /// About how many bytes of the heap the view holds besides its table: a
+    /// flat view's rows that pass and its totals, a grouped view's tree and its
+    /// cells, the rows it shows, and a detail view's rows by group. The orders
+    /// and filters' bits the table keeps for it are the table's
+    /// ([`Table::heap_bytes`]), as is a flat view's order of every row.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        match &self.kind {
+            Kind::Flat(flat) => {
+                let order = match &flat.order {
+                    FlatOrder::All(_) => 0,
+                    FlatOrder::Passing(slots) => slots.capacity() * 4,
+                };
+                order + flat.totals.as_deref().map_or(0, Grouped::heap_bytes)
+            }
+            Kind::Grouped(g) => g.heap_bytes(),
+        }
     }
 
     /// Whether loads applied to a grouped view have grown its leaves' totals
@@ -2754,6 +2806,50 @@ impl Grouped {
             scratch_path: Vec::new(),
             orders: Orders::default(),
         }
+    }
+
+    /// About how many bytes of the heap the tree holds: its nodes and their
+    /// cells, its column-pivot keys, the rows it shows, a detail view's rows by
+    /// group, and the values and orders it has worked out.
+    fn heap_bytes(&self) -> usize {
+        use std::mem::size_of;
+        let nodes = self.nodes.capacity() * size_of::<Option<Node>>()
+            + self
+                .nodes
+                .iter()
+                .flatten()
+                .map(Node::heap_bytes)
+                .sum::<usize>()
+            + self.free.capacity() * 4;
+        let keys: usize = self.split_keys.iter().map(|k| k.len()).sum();
+        let splits = 2 * keys * size_of::<Key>()
+            + self.split_ids.capacity() * (size_of::<(Box<[Key]>, u32)>() + 1)
+            + self.split_keys.capacity() * size_of::<Box<[Key]>>()
+            + self.split_rows.capacity() * 8;
+        let shown = self.visible.as_ref().map_or(0, |v| {
+            v.entries.capacity() * size_of::<Visible>() + v.ends.capacity() * 8
+        });
+        let detail = self
+            .detail
+            .as_ref()
+            .and_then(|d| d.buckets.as_ref())
+            .map_or(0, |buckets| {
+                buckets.capacity() * (size_of::<(u32, Bucket)>() + 1)
+                    + buckets
+                        .values()
+                        .map(|b| b.slots.capacity() * 4)
+                        .sum::<usize>()
+            });
+        let entry = size_of::<((u32, u32, usize), MeasureValue)>() + 1;
+        let worked = (self.lazy_values.borrow().capacity() + self.running.borrow().capacity())
+            * entry
+            + self
+                .child_orders
+                .borrow()
+                .values()
+                .map(|order| (order.0.capacity() + order.1.capacity()) * 4)
+                .sum::<usize>();
+        nodes + splits + shown + detail + worked
     }
 
     fn levels(&self) -> usize {

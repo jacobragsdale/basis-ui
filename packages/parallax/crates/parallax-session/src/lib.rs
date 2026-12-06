@@ -705,6 +705,21 @@ impl Session {
         }
     }
 
+    /// About how many bytes of the heap the open views hold besides their
+    /// tables, as [`View::heap_bytes`] and [`ChartView::heap_bytes`] count them:
+    /// a pivot's tree and cells, a grid's rows that pass, a chart's rows in x
+    /// order.
+    #[must_use]
+    pub fn views_heap_bytes(&self) -> usize {
+        self.views
+            .values()
+            .map(|open| match &open.view {
+                Computed::Grid(view) => view.heap_bytes(),
+                Computed::Chart(chart) => chart.view.heap_bytes(),
+            })
+            .sum()
+    }
+
     /// The number of open views.
     #[must_use]
     pub fn open_views(&self) -> usize {

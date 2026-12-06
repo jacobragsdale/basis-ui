@@ -977,6 +977,35 @@ impl ChartView {
         &self.config
     }
 
+    /// About how many bytes of the heap the chart holds besides its table: each
+    /// series' rows in x order, and its indicators' inputs and lines.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        let floats = |v: &Vec<f64>| v.capacity() * 8;
+        let words = |v: &Vec<usize>| v.capacity() * size_of::<usize>();
+        let rows: usize = self
+            .rows
+            .iter()
+            .map(|(_, o)| floats(&o.x) + words(&o.slots))
+            .sum();
+        let gathered: usize = self
+            .gathered
+            .iter()
+            .flatten()
+            .map(|g| {
+                words(&g.rows) + words(&g.sessions) + g.columns.iter().map(floats).sum::<usize>()
+            })
+            .sum();
+        let computed: usize = self
+            .computed
+            .iter()
+            .flatten()
+            .flat_map(|c| &c.lines)
+            .map(floats)
+            .sum();
+        rows + gathered + computed
+    }
+
     /// The table load this chart reflects.
     #[must_use]
     pub fn load_version(&self) -> u64 {

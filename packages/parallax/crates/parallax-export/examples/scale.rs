@@ -199,14 +199,17 @@ fn pivots(table: &Table) {
         ("reference pivot", reference_pivot()),
         ("reference pivot without its column pivot", row_pivot()),
     ] {
-        let (rows, seconds, peak) = timed(|| {
+        let ((rows, held), seconds, peak) = timed(|| {
             let mut view = View::new(table, config).expect("a view");
             let rows = view.num_rows(table);
             view.window(table, 0..60, 0..15);
-            rows
+            (rows, view.heap_bytes())
         });
         report(
-            &format!("{what}: build and first window ({rows} rows)"),
+            &format!(
+                "{what}: build and first window ({rows} rows, {:.0} MB held)",
+                held as f64 / 1e6
+            ),
             seconds,
             peak,
         );
