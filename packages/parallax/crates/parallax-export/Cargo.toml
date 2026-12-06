@@ -26,9 +26,12 @@ rust_xlsxwriter = { version = "0.102", default-features = false, features = ["co
 rust_xlsxwriter = { version = "0.102", default-features = false, features = ["ryu", "wasm"] }
 
 [dev-dependencies]
+arrow-ipc.workspace = true
 calamine = "0.39"
 # Path only, so that publishing drops it: the generator depends on the engine.
 parallax-datagen = { path = "../parallax-datagen" }
+rayon.workspace = true
+serde_json.workspace = true
 tempfile = "3.27"
 zip = { version = "9.2", default-features = false, features = ["deflate"] }
 

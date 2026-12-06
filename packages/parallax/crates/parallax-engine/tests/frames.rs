@@ -6,7 +6,7 @@ use std::sync::Arc;
 use arrow_array::cast::AsArray;
 use arrow_array::{ArrayRef, Float64Array, RecordBatch, StringArray, TimestampMicrosecondArray};
 use arrow_schema::{DataType, Field, Schema, TimeUnit};
-use parallax_engine::format::{Abbreviation, Format, Negative};
+use parallax_engine::format::{Abbreviation, Format, Formatter, Negative};
 use parallax_engine::view::{meta, role};
 use parallax_engine::{Aggregate, ConfigError, Measure, Table, TableOptions, View, ViewConfig};
 
@@ -60,17 +60,26 @@ fn fields_with(batch: &RecordBatch, wanted: &str) -> Vec<usize> {
         .collect()
 }
 
+/// A data column's display text: its text column's, or for text shown as it
+/// is, which has none, its values', a null shown as nothing.
 fn text_of(batch: &RecordBatch, index: usize) -> Vec<String> {
     let schema = batch.schema();
-    let i = fields_with(batch, role::TEXT)
-        .into_iter()
-        .find(|&i| schema.field(i).metadata()[meta::INDEX] == index.to_string())
-        .unwrap();
+    let of = |role: &str| {
+        fields_with(batch, role)
+            .into_iter()
+            .find(|&i| schema.field(i).metadata()[meta::INDEX] == index.to_string())
+    };
+    let i = of(role::TEXT).unwrap_or_else(|| {
+        let value = of(role::VALUE).unwrap();
+        assert_eq!(schema.field(value).data_type(), &DataType::Utf8);
+        assert!(of(role::FLAG).is_none(), "flagged text has text of its own");
+        value
+    });
     batch
         .column(i)
         .as_string::<i32>()
         .iter()
-        .map(|t| t.unwrap().to_owned())
+        .map(|t| t.unwrap_or_default().to_owned())
         .collect()
 }
 
@@ -401,12 +410,24 @@ fn column_changes_keep_the_rows_and_new_totals_count_them() {
         Err(ConfigError::Total { .. })
     ));
     assert_eq!(view.config(), &shown);
-    // Another sort computes the rows again.
+    // Another sort orders the same rows again, as a view built with it does.
     let resorted = ViewConfig {
         sort: Vec::new(),
         ..shown
     };
-    assert!(!view.reformat(&t, &resorted).unwrap());
+    assert!(view.reformat(&t, &resorted).unwrap());
+    let mut fresh = View::new(&t, resorted).unwrap();
+    assert_eq!(
+        view.window(&t, 0..10, 0..10).batch,
+        fresh.window(&t, 0..10, 0..10).batch
+    );
+    assert_eq!(view.totals(&t), fresh.totals(&t));
+    // Another filter computes the rows again.
+    let filtered = ViewConfig {
+        filters: Vec::new(),
+        ..view.config().clone()
+    };
+    assert!(!view.reformat(&t, &filtered).unwrap());
 }
 
 #[test]
@@ -660,4 +681,36 @@ fn a_flat_view_carries_the_domains_of_the_columns_drawn_by_value() {
         let past = only.domains_window(&t, columns).unwrap();
         assert_eq!((past.num_rows(), past.num_columns()), (2, 0));
     }
+}
+
+#[test]
+fn text_shown_as_it_is_travels_as_its_values_alone() {
+    let t = table();
+    let mut flat = View::new(&t, ViewConfig::default()).unwrap();
+    let batch = flat.window(&t, 0..4, 0..4).batch;
+    let names: Vec<&str> = fields_with(&batch, role::TEXT)
+        .into_iter()
+        .map(|i| batch.schema_ref().field(i).name().as_str())
+        .collect();
+    // Every column but the text one carries display text of its own.
+    assert_eq!(names, ["level#text", "pnl#text", "at#text"]);
+    // The text one's values are its text, a null shown as nothing, as the
+    // formatter writes it.
+    let desk = batch.column_by_name("desk").unwrap();
+    assert_eq!(text_of(&batch, 0), Formatter::default().texts(desk));
+    assert_eq!(text_of(&batch, 0), ["Rates", "Rates", "", "(blank)"]);
+    // Text a measure flags keeps text of its own: the least desk of a
+    // pivot's groups.
+    let mut pivot = View::new(
+        &t,
+        ViewConfig {
+            group_by: vec!["level".into()],
+            measures: vec![Measure::new(Aggregate::Min, "desk")],
+            ..ViewConfig::default()
+        },
+    )
+    .unwrap();
+    let batch = pivot.window(&t, 0..3, 0..1).batch;
+    assert_eq!(fields_with(&batch, role::TEXT).len(), 1);
+    assert_eq!(fields_with(&batch, role::FLAG).len(), 1);
 }

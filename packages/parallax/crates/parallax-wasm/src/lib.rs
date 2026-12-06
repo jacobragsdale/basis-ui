@@ -18,8 +18,11 @@ use std::sync::{Arc, RwLock};
 
 use parallax_engine::Staging;
 use parallax_engine::format::Formatter;
-use parallax_engine::{Table, TableOptions};
-use parallax_export::{ExportSource, ReadTable, write_csv, write_xlsx};
+use parallax_engine::{Table, TableOptions, View};
+use parallax_export::{
+    ExportSource, ReadTable, matching_view, write_csv, write_csv_with_view, write_xlsx,
+    write_xlsx_with_view,
+};
 use parallax_protocol::ipc::{Pieces, Step, StreamBatches, StreamSource, stream_rows_of};
 use parallax_protocol::layout::Layout;
 use parallax_session::{
@@ -376,8 +379,8 @@ impl Worker {
         self.unload(name)
     }
 
-    /// About how many bytes the tables held take, as
-    /// [`MemoryCatalog::held_bytes`] counts them.
+    /// About how many bytes the tables held and the views open on them take,
+    /// as [`Worker::held_bytes`] counts them.
     #[wasm_bindgen(js_name = heldBytes)]
     #[must_use]
     pub fn held_bytes_js(&self) -> f64 {
@@ -401,7 +404,7 @@ impl Worker {
     /// Returns the reason the export cannot be made.
     #[wasm_bindgen(js_name = exportXlsx)]
     pub fn export_xlsx(
-        &self,
+        &mut self,
         layout_json: &str,
         load_version: Option<f64>,
         max_cells: u32,
@@ -426,7 +429,7 @@ impl Worker {
     /// Returns the reason the export cannot be made, or the error `sink` threw.
     #[wasm_bindgen(js_name = exportCsv)]
     pub fn export_csv(
-        &self,
+        &mut self,
         layout_json: &str,
         load_version: Option<f64>,
         sink: &js_sys::Function,
@@ -647,10 +650,11 @@ impl Worker {
         self.catalog.remove(name).is_some() || loading
     }
 
-    /// About how many bytes the tables held take.
+    /// About how many bytes the tables held take, with what the views open on
+    /// them hold besides, such as a pivot's tree.
     #[must_use]
     pub fn held_bytes(&self) -> usize {
-        self.catalog.held_bytes()
+        self.catalog.held_bytes() + self.session.views_heap_bytes()
     }
 
     fn loading(&mut self, name: &str) -> Result<&mut Loading, String> {
@@ -763,6 +767,8 @@ impl Worker {
             Target::Reload { existing, staging } => {
                 let mut state = existing.write().map_err(|_| locked())?;
                 let staging = staging.get_or_insert_with(|| state.table.staging(room));
+                // Room that grew past the first estimate grows the columns once.
+                staging.reserve(room);
                 if let Err(error) = staging.push(batch) {
                     // Rows the table refuses are a failed refresh, which its views
                     // show; a broken stream never reached the table.
@@ -834,14 +840,20 @@ impl Worker {
     ///
     /// Returns the reason the export cannot be made.
     pub fn write_xlsx_to<W: Write + std::io::Seek + Send>(
-        &self,
+        &mut self,
         layout_json: &str,
         load_version: Option<u64>,
         max_cells: usize,
         out: W,
     ) -> Result<(), String> {
         let (shared, layout, source) = self.export_source(layout_json, load_version)?;
-        write_xlsx(&shared, &layout, &source, Some(max_cells), out).map_err(|e| e.to_string())?;
+        let written = match self.open_view_for(&shared, &layout)? {
+            Some(view) => {
+                write_xlsx_with_view(&shared, &layout, &source, Some(max_cells), view, out)
+            }
+            None => write_xlsx(&shared, &layout, &source, Some(max_cells), out),
+        };
+        written.map_err(|e| e.to_string())?;
         Ok(())
     }
 
@@ -851,13 +863,17 @@ impl Worker {
     ///
     /// Returns the reason the export cannot be made.
     pub fn write_csv_to<W: Write>(
-        &self,
+        &mut self,
         layout_json: &str,
         load_version: Option<u64>,
         mut out: W,
     ) -> Result<(), String> {
         let (shared, layout, source) = self.export_source(layout_json, load_version)?;
-        write_csv(&shared, &layout, &source, &mut out).map_err(|e| e.to_string())?;
+        let written = match self.open_view_for(&shared, &layout)? {
+            Some(view) => write_csv_with_view(&shared, &layout, &source, view, &mut out),
+            None => write_csv(&shared, &layout, &source, &mut out),
+        };
+        written.map_err(|e| e.to_string())?;
         out.flush().map_err(|e| format!("writing the export: {e}"))
     }
 
@@ -866,6 +882,25 @@ impl Worker {
     #[must_use]
     pub fn handle_bytes(&mut self, message: &[u8]) -> Vec<Vec<u8>> {
         self.session.handle_bytes(message)
+    }
+
+    /// The view open on `shared` that shows what an export of `layout` builds,
+    /// if one does: the export reads it rather than building another.
+    ///
+    /// # Errors
+    ///
+    /// Returns the reason the table cannot be read.
+    fn open_view_for(
+        &mut self,
+        shared: &Shared,
+        layout: &Layout,
+    ) -> Result<Option<&mut View>, String> {
+        let state = read_table(&shared.0)?;
+        Ok(matching_view(
+            self.session.grids_on(&shared.0),
+            &state.table,
+            layout,
+        ))
     }
 
     fn export_source(
@@ -1081,8 +1116,8 @@ mod tests {
     use arrow_array::{Float64Array, Int64Array, RecordBatch, StringArray};
     use arrow_schema::{DataType, Field, Schema};
     use parallax_protocol::v1::{
-        ClientMessage, OpenView, ServerMessage, SetViewport, TableStatus, client_message,
-        server_message::Body,
+        ClientMessage, CloseView, OpenView, ServerMessage, SetViewport, TableStatus,
+        client_message, server_message::Body,
     };
     use parallax_session::LOAD_METADATA;
     use prost::Message;
@@ -1250,6 +1285,96 @@ mod tests {
         assert!(worker.add_bytes("arriving", Box::new(Vec::new())).is_err());
         assert!(worker.unload("small"));
         assert_eq!(worker.held_bytes(), 0);
+    }
+
+    #[test]
+    fn the_bytes_held_grow_as_a_pivot_opens_and_fall_as_it_closes() {
+        let mut worker = Worker::new();
+        worker
+            .load("trades", stream(20_000, None), &load(100_000))
+            .unwrap();
+        let tables = worker.held_bytes();
+        let layout = r#"{"version":1,"group_by":["id"],"measures":[{"aggregate":"sum","column":"price"},{"aggregate":"distinct_count","column":"ticker"}],"expand_depth":1}"#;
+        let opened = send(
+            &mut worker,
+            1,
+            client_message::Body::OpenView(OpenView {
+                view_id: 1,
+                dataset: "trades".into(),
+                parameters: HashMap::new(),
+                layout_json: layout.into(),
+            }),
+        );
+        assert!(
+            opened.iter().any(|b| matches!(b, Body::ViewOpened(_))),
+            "{opened:?}"
+        );
+        let pivot = worker.held_bytes();
+        // 20,000 groups, each a node with its cells and a set of its tickers.
+        assert!(pivot - tables >= 20_000 * 100, "{tables} then {pivot}");
+        send(
+            &mut worker,
+            2,
+            client_message::Body::CloseView(CloseView { view_id: 1 }),
+        );
+        assert_eq!(worker.held_bytes(), tables);
+    }
+
+    #[test]
+    fn an_export_of_an_open_pivots_layout_reads_that_pivot() {
+        let layout = r#"{"version":1,"dataset":"trades","group_by":["ticker"],"measures":[{"aggregate":"sum","column":"price"}],"expanded":[{"path":["T3"],"expanded":true}]}"#;
+        let csv = |worker: &mut Worker| {
+            let mut out = Vec::new();
+            worker.write_csv_to(layout, None, &mut out).unwrap();
+            out
+        };
+        let mut fresh = Worker::new();
+        fresh
+            .load("trades", stream(5_000, None), &load(100_000))
+            .unwrap();
+        let built = csv(&mut fresh);
+        let mut worker = Worker::new();
+        worker
+            .load("trades", stream(5_000, None), &load(100_000))
+            .unwrap();
+        send(
+            &mut worker,
+            1,
+            client_message::Body::OpenView(OpenView {
+                view_id: 1,
+                dataset: "trades".into(),
+                parameters: HashMap::new(),
+                layout_json: layout.into(),
+            }),
+        );
+        let viewport = |worker: &mut Worker, id| {
+            send(
+                worker,
+                id,
+                client_message::Body::SetViewport(SetViewport {
+                    view_id: 1,
+                    first_row: 0,
+                    row_count: 50,
+                    first_column: 0,
+                    column_count: 5,
+                }),
+            )
+        };
+        let before = viewport(&mut worker, 2);
+        let parsed = Layout::from_json(layout).unwrap();
+        let shared = Shared(worker.catalog.get("trades").unwrap());
+        assert!(
+            worker.open_view_for(&shared, &parsed).unwrap().is_some(),
+            "the export finds the open pivot"
+        );
+        let other = Layout {
+            expanded: Vec::new(),
+            ..parsed.clone()
+        };
+        assert!(worker.open_view_for(&shared, &other).unwrap().is_none());
+        assert!(csv(&mut worker) == built);
+        // The pivot shows as it did, its groups as they were opened.
+        assert_eq!(viewport(&mut worker, 3), before);
     }
 
     #[test]
@@ -1504,14 +1629,14 @@ mod tests {
         whole
             .load("app", stream_in(rows, 1_000, None), &load(100_000))
             .unwrap();
-        let csv = |worker: &Worker| {
+        let csv = |worker: &mut Worker| {
             let mut out = Vec::new();
             worker
                 .write_csv_to(r#"{"version":1,"dataset":"app"}"#, None, &mut out)
                 .unwrap();
             out
         };
-        assert_eq!(csv(&sliced), csv(&whole));
+        assert_eq!(csv(&mut sliced), csv(&mut whole));
     }
 
     /// A stream of `rows` ids and a dictionary-encoded comment that is null in

@@ -21,7 +21,7 @@ impl BigUint {
     }
 
     fn bit(&self, i: usize) -> bool {
-        self.0.get(i / 64).is_some_and(|w| w >> (i % 64) & 1 == 1)
+        bit(&self.0, i)
     }
 
     /// Shifts left by `n` bits.
@@ -129,66 +129,100 @@ impl BigUint {
     /// Returns `self * 2^exponent`, plus an infinitesimal if `sticky`, correctly
     /// rounded to the nearest double with ties to even.
     pub(crate) fn to_f64(&self, exponent: i64, sticky: bool, negative: bool) -> f64 {
-        let n = self.bits();
-        if n == 0 {
-            return 0.0;
-        }
-        let top = n - 1;
-        // The value's leading bit is worth 2^(top + exponent). A normal double keeps
-        // 53 bits; the lowest representable bit is 2^-1074.
-        let leading_exponent = top as i64 + exponent;
-        if leading_exponent > 1023 {
-            return if negative {
-                f64::NEG_INFINITY
-            } else {
-                f64::INFINITY
-            };
-        }
-        let lowest_kept = (leading_exponent - 52).max(-1074);
-        // Bits of self at index >= cut are kept.
-        let cut = lowest_kept - exponent;
-        let mut mantissa: u64 = 0;
-        let mut round = false;
-        let mut rest = sticky;
-        if cut <= 0 {
-            for i in (0..=top).rev() {
-                mantissa = mantissa << 1 | u64::from(self.bit(i));
-            }
-            mantissa <<= (-cut) as u32;
-        } else {
-            let cut = cut as usize;
-            for i in (cut..=top).rev() {
-                mantissa = mantissa << 1 | u64::from(self.bit(i));
-            }
-            round = self.bit(cut - 1);
-            rest |= (0..cut - 1).any(|i| self.bit(i));
-        }
-        let mut scale = lowest_kept; // value = mantissa * 2^scale
-        if round && (rest || mantissa & 1 == 1) {
-            mantissa += 1;
-            if mantissa == 1 << 53 {
-                mantissa >>= 1;
-                scale += 1;
-            }
-        }
-        let magnitude = if mantissa < 1 << 52 {
-            debug_assert_eq!(scale, -1074);
-            f64::from_bits(mantissa)
-        } else {
-            let biased = scale + 1075;
-            if biased >= 0x7ff {
-                f64::INFINITY
-            } else {
-                f64::from_bits((biased as u64) << 52 | (mantissa & ((1 << 52) - 1)))
-            }
-        };
-        if negative { -magnitude } else { magnitude }
+        words_to_f64(&self.0, exponent, sticky, negative)
     }
 }
 
+/// Whether bit `i` of little-endian `words` is set.
+fn bit(words: &[u64], i: usize) -> bool {
+    words.get(i / 64).is_some_and(|w| w >> (i % 64) & 1 == 1)
+}
+
+/// Returns the unsigned integer in little-endian `words`, times `2^exponent`,
+/// plus an infinitesimal if `sticky`, correctly rounded to the nearest double
+/// with ties to even, as [`BigUint::to_f64`] does, read where the words lie.
+pub(crate) fn words_to_f64(words: &[u64], exponent: i64, sticky: bool, negative: bool) -> f64 {
+    let n = match words.iter().rposition(|&w| w != 0) {
+        Some(top) => top * 64 + 64 - words[top].leading_zeros() as usize,
+        None => 0,
+    };
+    if n == 0 {
+        return 0.0;
+    }
+    let top = n - 1;
+    // The value's leading bit is worth 2^(top + exponent). A normal double keeps
+    // 53 bits; the lowest representable bit is 2^-1074.
+    let leading_exponent = top as i64 + exponent;
+    if leading_exponent > 1023 {
+        return if negative {
+            f64::NEG_INFINITY
+        } else {
+            f64::INFINITY
+        };
+    }
+    let lowest_kept = (leading_exponent - 52).max(-1074);
+    // Bits of self at index >= cut are kept.
+    let cut = lowest_kept - exponent;
+    let mut mantissa: u64 = 0;
+    let mut round = false;
+    let mut rest = sticky;
+    if cut <= 0 {
+        for i in (0..=top).rev() {
+            mantissa = mantissa << 1 | u64::from(bit(words, i));
+        }
+        mantissa <<= (-cut) as u32;
+    } else {
+        let cut = cut as usize;
+        for i in (cut..=top).rev() {
+            mantissa = mantissa << 1 | u64::from(bit(words, i));
+        }
+        round = bit(words, cut - 1);
+        rest |= (0..cut - 1).any(|i| bit(words, i));
+    }
+    let mut scale = lowest_kept; // value = mantissa * 2^scale
+    if round && (rest || mantissa & 1 == 1) {
+        mantissa += 1;
+        if mantissa == 1 << 53 {
+            mantissa >>= 1;
+            scale += 1;
+        }
+    }
+    let magnitude = if mantissa < 1 << 52 {
+        debug_assert_eq!(scale, -1074);
+        f64::from_bits(mantissa)
+    } else {
+        let biased = scale + 1075;
+        if biased >= 0x7ff {
+            f64::INFINITY
+        } else {
+            f64::from_bits((biased as u64) << 52 | (mantissa & ((1 << 52) - 1)))
+        }
+    };
+    if negative { -magnitude } else { magnitude }
+}
+
+/// The largest integer every smaller one of which a double holds exactly.
+const EXACT_IN_F64: u128 = 1 << 53;
+
 /// Returns `numerator / denominator` correctly rounded, for exact integer inputs.
 /// Several divisors divide in turn, which equals dividing by their product.
+///
+/// A numerator and a single divisor of at most 2^53, as a price or an amount
+/// of money and its power of ten nearly always are, are both doubles exactly,
+/// and IEEE 754 division rounds their quotient once, to nearest with ties to
+/// even: the same double the big integers give, with nothing allocated.
 pub(crate) fn ratio_to_f64(numerator: i128, divisors: &[u128]) -> f64 {
+    if let &[divisor] = divisors
+        && divisor <= EXACT_IN_F64
+        && numerator.unsigned_abs() <= EXACT_IN_F64
+    {
+        return numerator as f64 / divisor as f64;
+    }
+    slow_ratio_to_f64(numerator, divisors)
+}
+
+/// [`ratio_to_f64`] by big integers alone, whatever its inputs.
+fn slow_ratio_to_f64(numerator: i128, divisors: &[u128]) -> f64 {
     big_ratio_to_f64(
         numerator < 0,
         BigUint::from_u128(numerator.unsigned_abs()),
@@ -255,6 +289,80 @@ mod tests {
         };
         assert_eq!(trim(p.checked_sub(&a).unwrap()), trim(a.shl(1)));
         assert!(b.checked_sub(&a).is_none());
+    }
+
+    /// The fast path's inputs at and around its edges: numerators either side
+    /// of 2^53, of both signs, every power of ten a double holds, and divisors
+    /// either side of 2^53.
+    #[test]
+    fn the_fast_path_gives_the_big_integers_double() {
+        let mut numerators: Vec<i128> = vec![0, 1, 2, 3, 5, 7, 9, 10, 11, 99, 101, 2675];
+        for base in [
+            1i128 << 52,
+            1 << 53,
+            1 << 54,
+            10i128.pow(15),
+            10i128.pow(16),
+        ] {
+            numerators.extend((-3..=3).map(|d| base + d));
+        }
+        // Sub-cent ties: a half of the last place at each scale.
+        numerators.extend((0..=22).map(|s| 5 * 10i128.pow(s) / 10 + 1));
+        numerators.extend([
+            999_999_999_999_995,
+            123_456_789_012_345,
+            9_007_199_254_740_993,
+        ]);
+        let mut divisors: Vec<u128> = (0..=22).map(|s| 10u128.pow(s)).collect();
+        divisors.extend([
+            3,
+            7,
+            1 << 52,
+            (1 << 53) - 1,
+            1 << 53,
+            (1 << 53) + 1,
+            1 << 60,
+        ]);
+        for &n in &numerators {
+            for n in [n, -n] {
+                for &d in &divisors {
+                    assert_eq!(
+                        ratio_to_f64(n, &[d]).to_bits(),
+                        slow_ratio_to_f64(n, &[d]).to_bits(),
+                        "{n} / {d}"
+                    );
+                }
+            }
+        }
+        // A pseudo-random sweep of the whole fast range at every scale.
+        let mut state = 0x9E37_79B9_7F4A_7C15u64;
+        for _ in 0..20_000 {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            let n = (state >> 10) as i128 * if state & 1 == 0 { 1 } else { -1 };
+            let d = 10u128.pow((state % 23) as u32);
+            assert_eq!(
+                ratio_to_f64(n, &[d]).to_bits(),
+                slow_ratio_to_f64(n, &[d]).to_bits(),
+                "{n} / {d}"
+            );
+        }
+    }
+
+    #[test]
+    fn words_round_where_they_lie_as_a_big_integer_does() {
+        let words = [u64::MAX, 0x1234, 0, 7];
+        for exponent in [-1074, -64, 0, 10] {
+            for sticky in [false, true] {
+                assert_eq!(
+                    words_to_f64(&words, exponent, sticky, true).to_bits(),
+                    BigUint(words.to_vec())
+                        .to_f64(exponent, sticky, true)
+                        .to_bits()
+                );
+            }
+        }
     }
 
     #[test]

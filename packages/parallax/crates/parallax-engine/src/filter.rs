@@ -122,6 +122,15 @@ impl Clone for FilterCache {
 }
 
 impl FilterCache {
+    /// About how many bytes of the heap the kept words hold.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        kept.filters
+            .iter()
+            .map(|(_, words)| words.capacity() * 8)
+            .sum()
+    }
+
     /// Forgets every filter's words, after the table's rows changed.
     pub(crate) fn clear(&mut self) {
         *self.0.get_mut().unwrap_or_else(PoisonError::into_inner) = KeptWords::default();
@@ -310,7 +319,7 @@ impl Part {
                 let only = only as u32;
                 pack(codes, |code| code == only)
             }
-            _ if pass.iter().all(|&p| p) => pack(codes, |_| true),
+            _ if pass.iter().all(|&p| p) => constant(codes.len(), true),
             // A null's placeholder code may be past the dictionary.
             _ => pack(codes, |code| {
                 pass.get(code as usize).copied().unwrap_or(false)
@@ -348,6 +357,21 @@ fn pack<T: Copy>(values: &[T], pass: impl Fn(T) -> bool) -> Vec<u64> {
     words.extend(chunks.iter().map(|chunk| word(chunk)));
     if !rest.is_empty() {
         words.push(word(rest));
+    }
+    words
+}
+
+/// The words [`pack`] writes when every one of `len` values passes, or none
+/// does, written without testing any.
+fn constant(len: usize, passes: bool) -> Vec<u64> {
+    if !passes {
+        return vec![0; len.div_ceil(64)];
+    }
+    let mut words = vec![u64::MAX; len.div_ceil(64)];
+    if let Some(last) = words.last_mut()
+        && !len.is_multiple_of(64)
+    {
+        *last = u64::MAX >> (64 - len % 64);
     }
     words
 }
@@ -392,7 +416,7 @@ fn compare_words(
                     Ordering::Less => above,
                     Ordering::Greater => !above,
                 };
-                pack(&v[..slots], |_| passes != negate)
+                constant(slots, passes != negate)
             }
         },
         (Values::Boolean(v), Key::Bool(k)) => compare(&v[..slots], k, ordering, negate),
@@ -422,7 +446,7 @@ fn listed<T: Copy, U: Ord + Copy>(
     list.sort_unstable();
     list.dedup();
     match list.as_slice() {
-        [] => pack(values, |_| negate),
+        [] => constant(values.len(), negate),
         &[only] => pack(values, |v| (key(v) == only) != negate),
         _ => pack(values, |v| list.binary_search(&key(v)).is_ok() != negate),
     }
@@ -655,6 +679,16 @@ mod tests {
 
     use super::*;
     use crate::table::TableOptions;
+
+    #[test]
+    fn constant_words_are_those_testing_every_value_writes() {
+        for len in [0, 1, 63, 64, 65, 127, 128, 200] {
+            let values = vec![0u8; len];
+            for passes in [false, true] {
+                assert_eq!(constant(len, passes), pack(&values, |_| passes), "{len}");
+            }
+        }
+    }
 
     /// The columns: a key, then one of each type the engine filters.
     const NAMES: [&str; 8] = ["id", "n", "x", "s", "d", "day", "ts", "b"];

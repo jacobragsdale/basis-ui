@@ -1,7 +1,8 @@
 /* When the engine gives its memory back. WebAssembly's memory never shrinks, so the memory of a dataset the page
  * unloads goes back to the engine's allocator, for later loads, and the page itself only gets it back by ending the
- * worker. A worker whose memory has grown past `restartAboveBytes`, more than twice what its tables still take, is
- * replaced once nothing waits on it: a planned restart, after which the app loads what it still shows again. */
+ * worker. A worker whose memory has grown past `restartAboveBytes`, more than twice what its tables and their views
+ * still take, is replaced once nothing waits on it: a planned restart, after which the app loads what it still shows
+ * again. */
 
 import type { Answered } from "./answers.ts";
 

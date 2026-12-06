@@ -23,7 +23,7 @@ use arrow_array::cast::AsArray;
 use arrow_array::types::{Date32Type, Decimal128Type, Float64Type, Int64Type};
 use arrow_array::{Array, ArrayRef, Int32Array, Int64Array, RecordBatch, StringArray, UInt8Array};
 use arrow_schema::DataType;
-use parallax_engine::format::{Formatter, exact_decimal};
+use parallax_engine::format::{Formatter, decimal_to_f64, exact_decimal};
 use parallax_engine::view::{flag, meta, role};
 use parallax_engine::{ColumnType, ConfigError, Scalar, Table, View};
 use parallax_protocol::layout::{Layout, LayoutError};
@@ -294,7 +294,11 @@ impl<'a> Frame<'a> {
                     values: batch.column(i),
                     totals: part(role::TOTAL, index).map(|t| batch.column(t)),
                     flags: part(role::FLAG, index).map(|f| batch.column(f).as_primitive()),
-                    text: batch.column(part(role::TEXT, index)?).as_string(),
+                    // Text shown as it is comes as its values alone.
+                    text: match part(role::TEXT, index) {
+                        Some(t) => batch.column(t).as_string(),
+                        None => batch.column(i).as_string_opt()?,
+                    },
                     copy: part(role::COPY, index).map(|c| batch.column(c).as_string()),
                     measure: index_of(batch, i, meta::MEASURE),
                     name: field.name().clone(),
@@ -309,15 +313,85 @@ impl<'a> Frame<'a> {
     }
 }
 
-/// Builds the export's view: the layout's, showing every group.
+/// Builds the export's view: the layout's.
 fn view_of(table: &Table, layout: &Layout) -> Result<View, ExportError> {
     let resolved = layout.resolve(table)?;
     let mut view = View::new(table, resolved.config)?;
     for (path, expanded) in resolved.expanded {
         view.set_expanded(path, expanded);
     }
-    view.show_all(true);
     Ok(view)
+}
+
+/// The view an export reads, showing every group while it does: one open
+/// already, such as a session's, which shows as before once the export ends,
+/// or one built for the export.
+struct ShowingAll<'v>(&'v mut View);
+
+impl<'v> ShowingAll<'v> {
+    /// Shows every group of `open`, or of a view of `layout` built into
+    /// `built` when there is none.
+    fn new(
+        open: Option<&'v mut View>,
+        built: &'v mut Option<View>,
+        table: &Table,
+        layout: &Layout,
+    ) -> Result<Self, ExportError> {
+        let view = match open {
+            Some(view) => view,
+            None => built.insert(view_of(table, layout)?),
+        };
+        view.show_all(true);
+        Ok(Self(view))
+    }
+}
+
+impl std::ops::Deref for ShowingAll<'_> {
+    type Target = View;
+
+    fn deref(&self) -> &View {
+        self.0
+    }
+}
+
+impl std::ops::DerefMut for ShowingAll<'_> {
+    fn deref_mut(&mut self) -> &mut View {
+        self.0
+    }
+}
+
+impl Drop for ShowingAll<'_> {
+    fn drop(&mut self) {
+        self.0.show_all(false);
+    }
+}
+
+/// The first of `views` that shows what an export of `layout` builds over
+/// `table`: the layout's configuration and groups opened by hand, at the
+/// table's load. An export handed it reads it rather than building another,
+/// which for a pivot of a million rows takes a fifth of a second and tens of
+/// megabytes; a view a session keeps caught up with its table equals one
+/// built on it.
+pub fn matching_view<'v>(
+    views: impl IntoIterator<Item = &'v mut View>,
+    table: &Table,
+    layout: &Layout,
+) -> Option<&'v mut View> {
+    let resolved = layout.resolve(table).ok()?;
+    if resolved.chart.is_some() {
+        return None;
+    }
+    // Groups opened by hand, as setting each in turn on a new view keeps them.
+    let mut expanded: Vec<(Vec<Scalar>, bool)> = Vec::new();
+    for (path, open) in resolved.expanded {
+        expanded.retain(|(p, _)| *p != path);
+        expanded.push((path, open));
+    }
+    views.into_iter().find(|view| {
+        view.load_version() == table.load_version()
+            && view.config() == &resolved.config
+            && view.expanded() == expanded.as_slice()
+    })
 }
 
 /// The formatter a data column uses on screen.
@@ -346,6 +420,16 @@ fn significant_digits(digits: &str) -> usize {
         .chars()
         .filter(char::is_ascii_digit)
         .count()
+}
+
+/// Significant digits of an exact decimal, as [`significant_digits`] counts
+/// them in its text: every digit of the unscaled value, which a scale of zero
+/// or more only pads with leading zeros.
+fn decimal_digits(unscaled: i128, scale: i32) -> usize {
+    match unscaled.unsigned_abs().checked_ilog10() {
+        Some(digits) if scale >= 0 => digits as usize + 1,
+        _ => significant_digits(&exact_decimal(unscaled, scale)),
+    }
 }
 
 /// Number formats for one column, made once.
@@ -433,14 +517,11 @@ fn write_cell(
             write_number(sheet, row, col, v as f64, text, formats)?;
         }
         DataType::Decimal128(_, scale) => {
-            let exact = exact_decimal(
-                values.as_primitive::<Decimal128Type>().value(i),
-                i32::from(*scale),
-            );
-            if significant_digits(&exact) > 15 {
+            let unscaled = values.as_primitive::<Decimal128Type>().value(i);
+            if decimal_digits(unscaled, i32::from(*scale)) > 15 {
                 notes.add("Some decimals have more than 15 significant digits; Excel keeps 15, so they show rounded in Excel. The CSV export has every digit.");
             }
-            let v: f64 = exact.parse().expect("an exact decimal parses as a double");
+            let v = decimal_to_f64(unscaled, i32::from(*scale));
             write_number(sheet, row, col, v, text, formats)?;
         }
         DataType::Boolean => {
@@ -511,6 +592,24 @@ fn tree_shape(view: &mut View, table: &Table, rows: usize) -> Vec<usize> {
     shape
 }
 
+/// Where each row's descendants end: the first row after it no deeper than it,
+/// or the end. One pass keeps the rows whose end is not yet found, deepest
+/// last, rather than searching onward from each row.
+fn group_ends(shape: &[usize]) -> Vec<usize> {
+    let mut ends = vec![shape.len(); shape.len()];
+    let mut open: Vec<usize> = Vec::new();
+    for (row, &depth) in shape.iter().enumerate() {
+        while let Some(&before) = open.last()
+            && shape[before] >= depth
+        {
+            ends[before] = row;
+            open.pop();
+        }
+        open.push(row);
+    }
+    ends
+}
+
 /// Groups each pivot row's descendants into an Excel outline, with the buttons
 /// beside the group rows, which come first as on screen.
 ///
@@ -519,11 +618,8 @@ fn tree_shape(view: &mut View, table: &Table, rows: usize) -> Vec<usize> {
 /// so collapsing groups here would leave buttons that toggle the wrong way.
 fn outline(sheet: &mut Worksheet, shape: &[usize], notes: &mut Notes) -> Result<(), XlsxError> {
     sheet.group_symbols_above(true);
-    for (i, &depth) in shape.iter().enumerate() {
-        let end = shape[i + 1..]
-            .iter()
-            .position(|&d| d <= depth)
-            .map_or(shape.len(), |p| i + 1 + p);
+    let ends = group_ends(shape);
+    for (i, (&depth, &end)) in shape.iter().zip(&ends).enumerate() {
         if end <= i + 1 {
             continue;
         }
@@ -598,7 +694,32 @@ pub fn write_xlsx<T: ReadTable + ?Sized, W: Write + Seek + Send>(
         source,
         max_cells,
         out,
-        cfg!(target_arch = "wasm32"),
+        (None, cfg!(target_arch = "wasm32")),
+    )
+}
+
+/// Writes the workbook as [`write_xlsx`] does, reading `view` rather than
+/// building a view of the layout: one that [`matching_view`] found for it. The
+/// view shows every group while the export reads it, and as before after.
+///
+/// # Errors
+///
+/// Returns the errors [`write_xlsx`] does.
+pub fn write_xlsx_with_view<T: ReadTable + ?Sized, W: Write + Seek + Send>(
+    tables: &T,
+    layout: &Layout,
+    source: &ExportSource,
+    max_cells: Option<usize>,
+    view: &mut View,
+    out: W,
+) -> Result<ExportSummary, ExportError> {
+    write_sheet(
+        tables,
+        layout,
+        source,
+        max_cells,
+        out,
+        (Some(view), cfg!(target_arch = "wasm32")),
     )
 }
 
@@ -616,7 +737,7 @@ pub fn write_xlsx_in_memory<T: ReadTable + ?Sized, W: Write + Seek + Send>(
     max_cells: Option<usize>,
     out: W,
 ) -> Result<ExportSummary, ExportError> {
-    write_sheet(tables, layout, source, max_cells, out, true)
+    write_sheet(tables, layout, source, max_cells, out, (None, true))
 }
 
 fn write_sheet<T: ReadTable + ?Sized, W: Write + Seek + Send>(
@@ -625,11 +746,12 @@ fn write_sheet<T: ReadTable + ?Sized, W: Write + Seek + Send>(
     source: &ExportSource,
     max_cells: Option<usize>,
     out: W,
-    in_memory: bool,
+    (open, in_memory): (Option<&mut View>, bool),
 ) -> Result<ExportSummary, ExportError> {
     let first = tables.read().map_err(ExportError::Read)?;
     let version = check_load(&first, source)?;
-    let mut view = view_of(&first, layout)?;
+    let mut built = None;
+    let mut view = ShowingAll::new(open, &mut built, &first, layout)?;
     let rows = view.num_rows(&first);
     let columns = view.num_columns(&first);
     // The totals row sits below the rows, outside the filter range.
@@ -961,6 +1083,131 @@ fn csv_text(text: &str) -> String {
     }
 }
 
+/// Adds `text` to a CSV line as [`csv_field`] writes it, quoted only when it
+/// holds a comma, a quote or a line break.
+fn push_field(line: &mut String, text: &str) {
+    if text.contains([',', '"', '\n', '\r']) {
+        line.push('"');
+        line.push_str(&text.replace('"', "\"\""));
+        line.push('"');
+    } else {
+        line.push_str(text);
+    }
+}
+
+/// Adds row `i` of a flat view's column `values` to a CSV line as a frame's
+/// exact text of it writes it: every digit of a number, full timestamps, text
+/// as it is, guarded against running as a formula, and the display text of
+/// what else is not a finite number. A flat view's cells carry no flags.
+fn push_flat_cell(line: &mut String, values: &ArrayRef, i: usize, formatter: &Formatter) {
+    use std::fmt::Write as _;
+    if values.is_null(i) {
+        return;
+    }
+    // Writing into a String cannot fail.
+    let _ = match values.data_type() {
+        DataType::Float64 => {
+            let v = values.as_primitive::<Float64Type>().value(i);
+            if v.is_finite() {
+                write!(line, "{v:?}")
+            } else {
+                push_field(line, &formatter.float(v));
+                Ok(())
+            }
+        }
+        DataType::Int64 => write!(line, "{}", values.as_primitive::<Int64Type>().value(i)),
+        DataType::Decimal128(_, scale) => {
+            let v = values.as_primitive::<Decimal128Type>().value(i);
+            push_field(line, &exact_decimal(v, i32::from(*scale)));
+            Ok(())
+        }
+        DataType::Timestamp(_, zone) => {
+            let v = values
+                .as_primitive::<arrow_array::types::TimestampMicrosecondType>()
+                .value(i);
+            push_field(line, &formatter.timestamp_full(v, zone.is_some()));
+            Ok(())
+        }
+        DataType::Utf8 => {
+            let text = values.as_string::<i32>().value(i);
+            if formula_like(text) {
+                push_field(line, &csv_text(text));
+            } else {
+                push_field(line, text);
+            }
+            Ok(())
+        }
+        DataType::Boolean => {
+            push_field(line, Formatter::boolean(values.as_boolean().value(i)));
+            Ok(())
+        }
+        DataType::Date32 => {
+            push_field(
+                line,
+                &formatter.date(values.as_primitive::<Date32Type>().value(i)),
+            );
+            Ok(())
+        }
+        _ => {
+            push_field(line, &formatter.texts(&values.slice(i, 1))[0]);
+            Ok(())
+        }
+    };
+}
+
+/// Writes a flat view's CSV from the table: its rows a chunk at a time, each
+/// column's values gathered for the chunk, and each cell written as a frame of
+/// the chunk would have it, without a frame's display text for every cell.
+fn write_flat_csv<T: ReadTable + ?Sized, W: Write>(
+    tables: &T,
+    version: u64,
+    view: &View,
+    out: &mut W,
+) -> Result<(), ExportError> {
+    let first = read_at(tables, version)?;
+    let (all, columns) = view.flat_rows(&first).expect("a flat view");
+    let rows = all.len();
+    out.write_all("\u{feff}".as_bytes())?;
+    let mut line = String::new();
+    for (i, column) in columns.iter().enumerate() {
+        if i > 0 {
+            line.push(',');
+        }
+        push_field(&mut line, &csv_text(&column.title));
+    }
+    line.push('\n');
+    out.write_all(line.as_bytes())?;
+    drop(first);
+    let chunk = chunk_rows(columns.len());
+    for start in (0..rows).step_by(chunk) {
+        let table = read_at(tables, version)?;
+        let (all, _) = view.flat_rows(&table).expect("a flat view");
+        let slots: Vec<usize> = all[start..(start + chunk).min(rows)]
+            .iter()
+            .map(|&s| s as usize)
+            .collect();
+        let arrays: Vec<ArrayRef> = columns
+            .iter()
+            .map(|c| table.column(c.column).to_arrow(&slots))
+            .collect();
+        drop(table);
+        // A line at a time, as a writer that hands on chunks of a size expects.
+        for i in 0..slots.len() {
+            line.clear();
+            for (c, (values, column)) in arrays.iter().zip(&columns).enumerate() {
+                if c > 0 {
+                    line.push(',');
+                }
+                push_flat_cell(&mut line, values, i, column.formatter);
+            }
+            line.push('\n');
+            out.write_all(line.as_bytes())?;
+        }
+    }
+    out.flush()?;
+    Ok(())
+}
+
 /// Writes the layout's view of a table as CSV, with every digit. A pivot writes
 /// a `level` column (0 for the grand total) and one column per group level, then
 /// the values. The file starts with a UTF-8 byte-order mark, which tells Excel
@@ -976,14 +1223,68 @@ pub fn write_csv<T: ReadTable + ?Sized, W: Write>(
     tables: &T,
     layout: &Layout,
     source: &ExportSource,
+    out: W,
+) -> Result<ExportSummary, ExportError> {
+    write_csv_with(tables, layout, source, out, (None, true))
+}
+
+/// Writes the CSV as [`write_csv`] does, reading `view` rather than building a
+/// view of the layout: one that [`matching_view`] found for it. The view shows
+/// every group while the export reads it, and as before after.
+///
+/// # Errors
+///
+/// As [`write_csv`].
+pub fn write_csv_with_view<T: ReadTable + ?Sized, W: Write>(
+    tables: &T,
+    layout: &Layout,
+    source: &ExportSource,
+    view: &mut View,
+    out: W,
+) -> Result<ExportSummary, ExportError> {
+    write_csv_with(tables, layout, source, out, (Some(view), true))
+}
+
+/// Writes the CSV as [`write_csv`] does, but a flat view's through frames too,
+/// as every view's was written before flat views were read from the table: for
+/// tests that the two write the same bytes.
+///
+/// # Errors
+///
+/// As [`write_csv`].
+#[doc(hidden)]
+pub fn write_csv_through_frames<T: ReadTable + ?Sized, W: Write>(
+    tables: &T,
+    layout: &Layout,
+    source: &ExportSource,
+    out: W,
+) -> Result<ExportSummary, ExportError> {
+    write_csv_with(tables, layout, source, out, (None, false))
+}
+
+fn write_csv_with<T: ReadTable + ?Sized, W: Write>(
+    tables: &T,
+    layout: &Layout,
+    source: &ExportSource,
     mut out: W,
+    (open, flat_from_table): (Option<&mut View>, bool),
 ) -> Result<ExportSummary, ExportError> {
     let first = tables.read().map_err(ExportError::Read)?;
     let version = check_load(&first, source)?;
-    let mut view = view_of(&first, layout)?;
+    let mut built = None;
+    let mut view = ShowingAll::new(open, &mut built, &first, layout)?;
     let rows = view.num_rows(&first);
     let columns = view.num_columns(&first);
     let grouped = view.is_grouped();
+    if flat_from_table && !grouped {
+        drop(first);
+        write_flat_csv(tables, version, &view, &mut out)?;
+        return Ok(ExportSummary {
+            rows,
+            columns,
+            notes: Vec::new(),
+        });
+    }
     let key_formatters: Vec<Formatter> = layout
         .group_by
         .iter()
@@ -1109,6 +1410,77 @@ mod tests {
         assert_eq!(csv_text("-5 bps"), "'-5 bps");
         assert_eq!(csv_text("@SUM(A1)"), "'@SUM(A1)");
         assert_eq!(csv_text("Atlas"), "Atlas");
+    }
+
+    #[test]
+    fn group_ends_are_the_next_row_no_deeper() {
+        let mut seed = 0x2545_f491_4f6c_dd1d_u64;
+        for case in 0..2_000 {
+            let len = case % 40;
+            let shape: Vec<usize> = (0..len)
+                .map(|_| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 7;
+                    seed ^= seed << 17;
+                    (seed % 9) as usize
+                })
+                .collect();
+            let searched: Vec<usize> = (0..len)
+                .map(|i| {
+                    shape[i + 1..]
+                        .iter()
+                        .position(|&d| d <= shape[i])
+                        .map_or(len, |p| i + 1 + p)
+                })
+                .collect();
+            assert_eq!(group_ends(&shape), searched, "{shape:?}");
+        }
+    }
+
+    #[test]
+    fn decimals_count_and_convert_as_their_text_does() {
+        let mut seed = 0x9e37_79b9_7f4a_7c15_u64;
+        let mut next = || {
+            seed ^= seed << 13;
+            seed ^= seed >> 7;
+            seed ^= seed << 17;
+            seed
+        };
+        let edges = [
+            0,
+            1,
+            -1,
+            9,
+            10,
+            (1 << 53) - 1,
+            1 << 53,
+            (1 << 53) + 1,
+            999_999_999_999_999,
+            1_000_000_000_000_000,
+            i128::MAX,
+            i128::MIN,
+            -(10i128.pow(38) - 1),
+        ];
+        let randoms = (0..2_000).map(|i| {
+            let wide = (i128::from(next()) << 64 | i128::from(next())) >> (i % 120);
+            if i % 2 == 0 { wide } else { -wide }
+        });
+        for unscaled in edges.into_iter().chain(randoms) {
+            for scale in [0, 1, 2, 4, 9, 18, 30, 38, -2] {
+                let exact = exact_decimal(unscaled, scale);
+                assert_eq!(
+                    decimal_digits(unscaled, scale),
+                    significant_digits(&exact),
+                    "{exact}"
+                );
+                let parsed: f64 = exact.parse().unwrap();
+                assert_eq!(
+                    decimal_to_f64(unscaled, scale).to_bits(),
+                    parsed.to_bits(),
+                    "{exact}"
+                );
+            }
+        }
     }
 
     #[test]

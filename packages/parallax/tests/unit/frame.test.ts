@@ -250,4 +250,37 @@ describe("decodeFrame, for a detail view", () => {
     ];
     expect(() => decodeFrame(frameMessage(detail, 3, frameOf(wide, 1)))).toThrow(FrameError);
   });
+
+  /** A frame of the detail view at `version` of its layout: one that carries its totals, or says they are the same. */
+  function framed(version: bigint, same: boolean): ReturnType<typeof frameMessage> {
+    const message = frameMessage(detail, 3, same ? undefined : frameOf(totalsRow, 1));
+    return { ...message, configVersion: version, loadVersion: 4n, sameTotals: same };
+  }
+
+  test("keeps the totals of the frame before when a frame says they are the same", () => {
+    const first = decodeFrame(framed(2n, false));
+    const scrolled = decodeFrame({ ...framed(2n, true), firstRow: 40n }, first);
+    expect(scrolled.totals).toBe(first.totals);
+    expect(scrolled.totals?.[0]?.text(0)).toBe("3.75");
+    expect(scrolled.firstRow).toBe(40);
+    // Then the next, from it.
+    expect(decodeFrame(framed(2n, true), scrolled).totals).toBe(first.totals);
+    // A frame that carries them again decodes them.
+    const carried = decodeFrame(framed(2n, false), scrolled);
+    expect(carried.totals).not.toBe(first.totals);
+    expect(carried.totals?.[0]?.text(0)).toBe("3.75");
+    // Domains are kept the same way: here, there are none.
+    expect(decodeFrame({ ...framed(2n, true), sameDomains: true }, first).domains).toBeNull();
+  });
+
+  test("refuses to keep the totals of no frame, or of another load, layout or columns", () => {
+    const first = decodeFrame(framed(2n, false));
+    expect(() => decodeFrame(framed(2n, true))).toThrow(FrameError);
+    expect(() => decodeFrame(framed(3n, true), first)).toThrow(FrameError);
+    expect(() => decodeFrame({ ...framed(2n, true), loadVersion: 5n }, first)).toThrow(FrameError);
+    expect(() => decodeFrame({ ...framed(2n, true), firstColumn: 1 }, first)).toThrow(FrameError);
+    expect(() =>
+      decodeFrame({ ...framed(2n, true), sameDomains: true, sameTotals: false }),
+    ).toThrow(FrameError);
+  });
 });

@@ -8,7 +8,7 @@
 
 use std::cmp::Ordering;
 
-use crate::bignum::BigUint;
+use crate::bignum::{BigUint, words_to_f64};
 
 /// Bit 0 of the accumulator is worth 2^-1074, the smallest subnormal double. The
 /// largest finite double needs bit 2097. Two spare words leave room for more than
@@ -191,7 +191,7 @@ impl ExactSum {
         if self.negative_infinities > 0 {
             return f64::NEG_INFINITY;
         }
-        BigUint(self.magnitude().to_vec()).to_f64(-1074, false, self.is_negative())
+        words_to_f64(&self.magnitude(), -1074, false, self.is_negative())
     }
 
     /// Returns the sum divided by `n`, correctly rounded once, or NaN if `n` is zero.

@@ -112,16 +112,28 @@ fn text_columns(
     (0..schema.fields().len())
         .filter(|&i| role(i) == "value")
         .map(|i| {
+            // Text shown as it is, without flags, has no display text but its
+            // values, a null shown as nothing.
             let text = (0..schema.fields().len())
                 .find(|&j| role(j) == "text" && index(j) == index(i))
-                .expect("every value has display text");
+                .unwrap_or_else(|| {
+                    assert_eq!(batch.column(i).data_type(), &arrow_schema::DataType::Utf8);
+                    assert!(
+                        !(0..schema.fields().len())
+                            .any(|j| role(j) == "flag" && index(j) == index(i)),
+                        "flagged text has text of its own"
+                    );
+                    i
+                });
             let text = arrow_array::cast::AsArray::as_string::<i32>(batch.column(text).as_ref());
             assert_eq!(text.len(), batch.column(i).len());
             let title = schema.field(i).metadata()["parallax.title"].clone();
             (
                 title,
                 batch.column(i).clone(),
-                text.iter().map(|t| t.unwrap().to_owned()).collect(),
+                text.iter()
+                    .map(|t| t.unwrap_or_default().to_owned())
+                    .collect(),
             )
         })
         .collect()
@@ -306,7 +318,7 @@ fn chart_frames_carry_reduced_data_and_exact_text() {
 
 /// The WebAssembly test suite checks the same value, so both builds must answer
 /// byte for byte the same.
-pub const TRANSCRIPT_FINGERPRINT: u64 = 304_102_198_831_162_544;
+pub const TRANSCRIPT_FINGERPRINT: u64 = 16_105_081_192_208_731_304;
 
 #[test]
 fn transcript_fingerprint_is_stable() {
@@ -426,6 +438,97 @@ mod races {
                 .to_vec()
         };
         assert_eq!(ids(&got), ids(&expected));
+    }
+
+    #[test]
+    fn a_scroll_down_the_rows_sends_the_totals_and_domains_once() {
+        let (shared, mut session) = setup(1_000);
+        let layout = |search: &str| {
+            format!(
+                r#"{{"version":1,"columns":["position_id","fund","market_value_usd","beta"],
+                    "totals":[{{"column":"market_value_usd","aggregate":"sum"}}],
+                    "cells":{{"beta":{{"kind":"bar"}}}},"search":{search:?}}}"#
+            )
+        };
+        let answer = ask(
+            &mut session,
+            client_message::Body::OpenView(OpenView {
+                view_id: 1,
+                dataset: "positions".into(),
+                parameters: Default::default(),
+                layout_json: layout(""),
+            }),
+        );
+        assert!(matches!(answer[0], Body::ViewOpened(_)), "{answer:?}");
+        let at = |session: &mut Session, first_row: u64, first_column: u32| {
+            let replies = ask(
+                session,
+                client_message::Body::SetViewport(SetViewport {
+                    view_id: 1,
+                    first_row,
+                    row_count: 40,
+                    first_column,
+                    column_count: 4,
+                }),
+            );
+            match replies.into_iter().next() {
+                Some(Body::Frame(frame)) => frame,
+                other => panic!("a frame, got {other:?}"),
+            }
+        };
+        let carried = |frame: &parallax_protocol::v1::Frame| {
+            assert!(!frame.same_totals && !frame.same_domains);
+            assert!(!frame.totals.is_empty() && !frame.domains.is_empty());
+            (frame.totals.clone(), frame.domains.clone())
+        };
+        let kept = |frame: &parallax_protocol::v1::Frame| {
+            assert!(frame.same_totals && frame.same_domains);
+            assert!(frame.totals.is_empty() && frame.domains.is_empty());
+        };
+        let first = at(&mut session, 0, 0);
+        let parts = carried(&first);
+        // Down the rows: the same totals and domains, not sent again.
+        for row in [40, 400, 960] {
+            let frame = at(&mut session, row, 0);
+            kept(&frame);
+            assert_ne!(frame.batch, first.batch);
+        }
+        // Across the columns, they are sent for the new ones; and back again.
+        assert_ne!(carried(&at(&mut session, 0, 1)), parts);
+        assert_eq!(carried(&at(&mut session, 0, 0)), parts);
+        kept(&at(&mut session, 80, 0));
+        // A new layout sends them, and a scroll after it does not.
+        let replies = ask(
+            &mut session,
+            client_message::Body::UpdateView(parallax_protocol::v1::UpdateView {
+                view_id: 1,
+                layout_json: layout("Atlas"),
+                config_version: 1,
+                viewport: None,
+            }),
+        );
+        let Some(Body::Frame(searched)) = replies.into_iter().next() else {
+            panic!("a frame")
+        };
+        assert_ne!(carried(&searched), parts);
+        kept(&at(&mut session, 40, 0));
+        // So does a load.
+        shared
+            .write()
+            .unwrap()
+            .reload(&[positions(900, 23)], 2, 2)
+            .unwrap();
+        let pushed = session.refresh();
+        let frame = pushed
+            .iter()
+            .find_map(|m| match &m.body {
+                Some(Body::Frame(f)) => Some(f.clone()),
+                _ => None,
+            })
+            .expect("a pushed frame");
+        assert_eq!(frame.load_version, 2);
+        carried(&frame);
+        kept(&at(&mut session, 0, 0));
     }
 
     #[test]
@@ -870,8 +973,14 @@ mod requests {
         }
     }
 
+    /// A text column's strings, a null as nothing. A display text column that
+    /// is not there is of text shown as it is: its values are read.
     fn strings(batch: &arrow_array::RecordBatch, name: &str) -> Vec<String> {
-        arrow_array::cast::AsArray::as_string::<i32>(batch.column_by_name(name).unwrap().as_ref())
+        let column = batch
+            .column_by_name(name)
+            .or_else(|| batch.column_by_name(name.strip_suffix("#text")?))
+            .unwrap();
+        arrow_array::cast::AsArray::as_string::<i32>(column.as_ref())
             .iter()
             .map(|v| v.unwrap_or_default().to_owned())
             .collect()

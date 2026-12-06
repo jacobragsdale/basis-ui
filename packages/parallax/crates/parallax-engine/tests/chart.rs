@@ -175,6 +175,49 @@ proptest! {
 }
 
 #[test]
+fn a_histogram_of_a_range_without_a_finite_span_has_no_bins() {
+    let values: Vec<f64> = (0..200).map(|i| f64::from(i) - 50.0).collect();
+    let t = table(&values, &vec![None; values.len()]);
+    let config = ChartConfig {
+        kind: ChartKind::Histogram,
+        y: Vec::new(),
+        ..line(XAxis::Value)
+    };
+    let view = ChartView::new(&t, config).unwrap();
+    for x in [
+        (f64::NEG_INFINITY, 10.0),
+        (-10.0, f64::INFINITY),
+        (f64::NEG_INFINITY, f64::INFINITY),
+        (-f64::MAX, f64::MAX),
+        (f64::NAN, 10.0),
+    ] {
+        let request = ChartRequest {
+            x: Some(x),
+            y: None,
+            width: 400,
+            height: 100,
+        };
+        let ChartData::Histogram { edges, counts } = view.reduce(&t, &request).data else {
+            panic!("not a histogram")
+        };
+        assert!(edges.is_empty(), "{x:?}: {edges:?}");
+        assert_eq!(counts.len(), 1, "{x:?}");
+        assert!(counts[0].1.is_empty(), "{x:?}: {:?}", counts[0].1);
+    }
+    // A finite range still counts its values.
+    let request = ChartRequest {
+        x: Some((-50.0, 149.0)),
+        y: None,
+        width: 400,
+        height: 100,
+    };
+    let ChartData::Histogram { counts, .. } = view.reduce(&t, &request).data else {
+        panic!("not a histogram")
+    };
+    assert_eq!(counts[0].1.iter().sum::<u64>(), 200);
+}
+
+#[test]
 fn a_spike_survives_any_width() {
     let mut y: Vec<Option<f64>> = (0..10_000).map(|i| Some(f64::from(i % 7))).collect();
     y[6_543] = Some(1e6);

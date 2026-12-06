@@ -13,6 +13,14 @@ interface Running {
   stopped: string | null;
 }
 
+/** What a protocol message moves to the worker rather than copies: its buffer, when the message is the whole of it,
+ * as an encoded message is. */
+function movable(bytes: Uint8Array): Transferable[] {
+  const { buffer } = bytes;
+  const whole = bytes.byteOffset === 0 && bytes.byteLength === buffer.byteLength;
+  return whole && buffer instanceof ArrayBuffer ? [buffer] : [];
+}
+
 /** Starts a worker and the connection to its engine; `listener` hears the worker while `current` says it is the
  * page's. */
 function spawn(
@@ -26,7 +34,7 @@ function spawn(
       worker.terminate();
     },
     send: (bytes): void => {
-      worker.postMessage({ bytes, kind: "message" }, { transfer: [] });
+      worker.postMessage({ bytes, kind: "message" }, { transfer: movable(bytes) });
     },
   });
   listen(worker, () => current(worker), listener);
@@ -70,5 +78,5 @@ async function checkArrival(
   throw refusal;
 }
 
-export { cancelled, checkArrival, spawn, unloadedFirst };
+export { cancelled, checkArrival, movable, spawn, unloadedFirst };
 export type { Running };

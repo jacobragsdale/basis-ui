@@ -124,7 +124,8 @@ memory, fails every waiting request and open view with the reason, and starts
 an empty one. Memory that tables leave behind goes back the same way: since
 basis-ui's step 6.3.7 a dataset no component shows is unloaded, and its memory
 is reused by later loads; a worker whose memory has grown past 1 GiB, more
-than twice what its tables take, is replaced once idle, and the app loads what
+than twice what its tables and the views open on them take, a pivot's tree
+included, is replaced once idle, and the app loads what
 it still shows again. Without it, a page that changes datasets grows until it
 traps. The release build drops the module's name section, a quarter of
 its bytes, which only stack traces use.
@@ -853,9 +854,16 @@ every view's tagged by its ID.
   newer one replaces any waiting, as viewports do.
 - Each data column in a frame travels with its display text, its cell flags
   (overflow, mixed units, undefined) and, for timestamps, full-precision text
-  for copying. Every Arrow field names its role and column index in its
+  for copying. Text without flags is shown as it is, so it travels as its
+  values alone, which the client reads as its text, a null as nothing. Every Arrow field names its role and column index in its
   metadata, so the client pairs them by index, never by name. Column-pivot names
   can display alike: 1.001 and 1.004 both read 1.00 at two decimals.
+- A flat or detail view's frame carries its totals row and its columns'
+  domains, which change only with the load, the layout and the columns. A
+  frame of the same load, layout version and columns as the last that carried
+  them says they are the same rather than sending them again, so a scroll down
+  the rows neither encodes nor decodes them, and the client keeps the last
+  ones, refusing a frame that keeps parts of a frame it does not hold.
 - Names can repeat within a frame: a detail view grouped by a column it also
   shows has that column's group key and its values under one name. Arrow JS
   merges the metadata of same-named fields when it builds a batch, so the client
@@ -1089,7 +1097,10 @@ JavaScript's clock. An Excel export there is capped at 1,000,000 cells, about
 190 MB beside a table at the row limit, and a larger view is refused with a
 reason that says to export CSV. CSV reaches the page in chunks of about 1 MB as
 it is written, and the page joins them into one file, so the export is never
-held whole in WebAssembly memory as well as in the page.
+held whole in WebAssembly memory as well as in the page. An export whose layout
+a view open on the screen already shows, at the same load, reads that view,
+every group shown while it does, rather than building another: a pivot of
+1,000,000 positions is not aggregated twice, nor held twice.
 
 - Cells hold real numbers, with Excel number formats that show the digits the
   screen shows. A negative value that rounds to zero gets a format without a

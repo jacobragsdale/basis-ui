@@ -9,6 +9,7 @@ import { Table, tableFromIPC } from "apache-arrow";
 import type { ChartFrame } from "#proto/parallax_pb.ts";
 
 import { ChartColumns, runs } from "./chart-columns.ts";
+import { decodePoints } from "./chart-points.ts";
 import type {
   CandleData,
   ChartContent,
@@ -16,7 +17,6 @@ import type {
   FitLineData,
   HistogramSeries,
   IndicatorLineData,
-  PointSeries,
   SeriesData,
 } from "./chart-data.ts";
 import { FrameError } from "./readers.ts";
@@ -34,77 +34,73 @@ function decodeSeries(frame: ChartFrame, columns: ChartColumns): readonly Series
   const spans = runs(columns.counts32("series"), frame.series.length);
   const x = columns.floats("x");
   const y = columns.floats("y");
-  const xText = columns.texts("x_text");
-  const yText = columns.texts("y_text");
-  const xJson = columns.texts("x_json");
+  const [xText, yText] = [columns.lazyTexts("x_text"), columns.lazyTexts("y_text")];
+  const xJson = columns.lazyTexts("x_json");
   return frame.series.map((series, index) => {
     const [from, to] = spans[index] ?? [0, 0];
+    const texts = { xJson: xJson(from, to), xText: xText(from, to), yText: yText(from, to) };
     return {
       column: series.column,
       key: series.key,
       label: series.label,
       right: series.right,
       x: x.subarray(from, to),
-      xJson: xJson.slice(from, to),
-      xText: xText.slice(from, to),
+      get xJson() {
+        return texts.xJson();
+      },
+      get xText() {
+        return texts.xText();
+      },
       y: y.subarray(from, to),
-      yText: yText.slice(from, to),
-    };
-  });
-}
-
-/** The tooltip columns a scatter's dots carry, `tooltip_0` and on, in order. */
-function tooltipTexts(columns: ChartColumns): readonly (readonly (string | null)[])[] {
-  const texts: (readonly (string | null)[])[] = [];
-  for (let i = 0; columns.has(`tooltip_${String(i)}`); i += 1) {
-    texts.push(columns.texts(`tooltip_${String(i)}`));
-  }
-  return texts;
-}
-
-function decodePoints(frame: ChartFrame, columns: ChartColumns): readonly PointSeries[] {
-  const spans = runs(columns.counts32("series"), frame.series.length);
-  const [x, y, size] = [columns.floats("x"), columns.floats("y"), columns.floats("size")];
-  const [xText, yText] = [columns.texts("x_text"), columns.texts("y_text")];
-  const [sizeText, fitText] = [columns.texts("size_text"), columns.texts("fit_text")];
-  const [idText, idJson] = [columns.texts("id_text"), columns.texts("id_json")];
-  const tooltip = tooltipTexts(columns);
-  return frame.series.map((series, index) => {
-    const [from, to] = spans[index] ?? [0, 0];
-    return {
-      fitText: fitText.slice(from, to),
-      idJson: idJson.slice(from, to),
-      idText: idText.slice(from, to),
-      label: series.label,
-      size: size.subarray(from, to),
-      sizeText: sizeText.slice(from, to),
-      tooltip: tooltip.map((texts) => texts.slice(from, to)),
-      x: x.subarray(from, to),
-      xText: xText.slice(from, to),
-      y: y.subarray(from, to),
-      yText: yText.slice(from, to),
+      get yText() {
+        return texts.yText();
+      },
     };
   });
 }
 
 function decodeCandles(frame: ChartFrame, columns: ChartColumns): CandleData {
+  const [closeText, highText] = [columns.texts("close_text"), columns.texts("high_text")];
+  const [lowText, openText] = [columns.texts("low_text"), columns.texts("open_text")];
+  const [endJson, xJson, xText] = [
+    columns.texts("end_json"),
+    columns.texts("x_json"),
+    columns.texts("x_text"),
+  ];
+  const volumeText = columns.has("volume_text") ? columns.texts("volume_text") : null;
   return {
     close: columns.floats("close"),
-    closeText: columns.texts("close_text"),
-    endJson: columns.texts("end_json"),
+    get closeText() {
+      return closeText();
+    },
+    get endJson() {
+      return endJson();
+    },
     from: columns.floats("from"),
     high: columns.floats("high"),
-    highText: columns.texts("high_text"),
+    get highText() {
+      return highText();
+    },
     interval: frame.interval,
     low: columns.floats("low"),
-    lowText: columns.texts("low_text"),
+    get lowText() {
+      return lowText();
+    },
     open: columns.floats("open"),
-    openText: columns.texts("open_text"),
+    get openText() {
+      return openText();
+    },
     to: columns.floats("to"),
     volume: columns.has("volume") ? columns.floats("volume") : null,
-    volumeText: columns.has("volume_text") ? columns.texts("volume_text") : null,
-    xJson: columns.texts("x_json"),
-    xText: columns.texts("x_text"),
+    get volumeText() {
+      return volumeText?.() ?? null;
+    },
+    get xJson() {
+      return xJson();
+    },
+    get xText() {
+      return xText();
+    },
   };
 }
 
@@ -113,17 +109,21 @@ function decodeHistogram(frame: ChartFrame, columns: ChartColumns): readonly His
   const from = columns.floats("from");
   const to = columns.floats("to");
   const counts = columns.counts64("count");
-  const fromText = columns.texts("from_text");
-  const toText = columns.texts("to_text");
+  const [fromText, toText] = [columns.lazyTexts("from_text"), columns.lazyTexts("to_text")];
   return frame.series.map((series, index) => {
     const [first, end] = spans[index] ?? [0, 0];
+    const texts = { from: fromText(first, end), to: toText(first, end) };
     return {
       counts: counts.slice(first, end),
       from: from.subarray(first, end),
-      fromText: fromText.slice(first, end),
+      get fromText() {
+        return texts.from();
+      },
       label: series.label,
       to: to.subarray(first, end),
-      toText: toText.slice(first, end),
+      get toText() {
+        return texts.to();
+      },
     };
   });
 }
@@ -173,18 +173,22 @@ function decodeIndicators(frame: ChartFrame): readonly IndicatorLineData[] {
   const spans = runs(columns.counts32("line"), frame.indicatorLines.length);
   const x = columns.floats("x");
   const y = columns.floats("y");
-  const xText = columns.texts("x_text");
-  const yText = columns.texts("y_text");
+  const [xText, yText] = [columns.lazyTexts("x_text"), columns.lazyTexts("y_text")];
   return frame.indicatorLines.map((line, index) => {
     const [from, to] = spans[index] ?? [0, 0];
+    const texts = { x: xText(from, to), y: yText(from, to) };
     return {
       indicator: line.indicator,
       line: line.line,
       series: line.series,
       x: x.subarray(from, to),
-      xText: xText.slice(from, to),
+      get xText() {
+        return texts.x();
+      },
       y: y.subarray(from, to),
-      yText: yText.slice(from, to),
+      get yText() {
+        return texts.y();
+      },
     };
   });
 }
@@ -197,15 +201,20 @@ function decodeFits(frame: ChartFrame): readonly FitLineData[] {
   const columns = columnsOf(frame.fitBatch, "fit batch");
   const spans = runs(columns.counts32("series"), frame.fits.length);
   const [x, y] = [columns.floats("x"), columns.floats("y")];
-  const [xText, yText] = [columns.texts("x_text"), columns.texts("y_text")];
+  const [xText, yText] = [columns.lazyTexts("x_text"), columns.lazyTexts("y_text")];
   return frame.fits.map((fit, index) => {
     const [from, to] = spans[index] ?? [0, 0];
+    const texts = { x: xText(from, to), y: yText(from, to) };
     return {
       label: fit.label,
       x: x.subarray(from, to),
-      xText: xText.slice(from, to),
+      get xText() {
+        return texts.x();
+      },
       y: y.subarray(from, to),
-      yText: yText.slice(from, to),
+      get yText() {
+        return texts.y();
+      },
     };
   });
 }

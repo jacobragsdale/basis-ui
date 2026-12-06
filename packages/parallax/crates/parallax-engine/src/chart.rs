@@ -977,6 +977,35 @@ impl ChartView {
         &self.config
     }
 
+    /// About how many bytes of the heap the chart holds besides its table: each
+    /// series' rows in x order, and its indicators' inputs and lines.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        let floats = |v: &Vec<f64>| v.capacity() * 8;
+        let words = |v: &Vec<usize>| v.capacity() * size_of::<usize>();
+        let rows: usize = self
+            .rows
+            .iter()
+            .map(|(_, o)| floats(&o.x) + words(&o.slots))
+            .sum();
+        let gathered: usize = self
+            .gathered
+            .iter()
+            .flatten()
+            .map(|g| {
+                words(&g.rows) + words(&g.sessions) + g.columns.iter().map(floats).sum::<usize>()
+            })
+            .sum();
+        let computed: usize = self
+            .computed
+            .iter()
+            .flatten()
+            .flat_map(|c| &c.lines)
+            .map(floats)
+            .sum();
+        rows + gathered + computed
+    }
+
     /// The table load this chart reflects.
     #[must_use]
     pub fn load_version(&self) -> u64 {
@@ -996,8 +1025,16 @@ impl ChartView {
         type Placed = (f64, i128, u64, usize);
         let mut by_key: rustc_hash::FxHashMap<Option<Key>, Vec<Placed>> =
             rustc_hash::FxHashMap::default();
+        // The filters' words, from the table's cache where a view tested them.
+        let mask = crate::view::mask(table, &self.filters);
+        if self.series.is_none() {
+            let rows = mask
+                .as_ref()
+                .map_or_else(|| table.num_rows(), crate::bitmap::Bitmap::count_ones);
+            by_key.insert(None, Vec::with_capacity(rows));
+        }
         for slot in table.live_slots() {
-            if !self.filters.iter().all(|f| f.passes_table(table, slot)) {
+            if mask.as_ref().is_some_and(|m| !m.get(slot)) {
                 continue;
             }
             let x_key = x.key(slot);
@@ -1012,11 +1049,17 @@ impl ChartView {
         }
         let mut rows: Vec<(Option<Key>, Ordered)> = by_key
             .into_iter()
+            .filter(|(_, points)| !points.is_empty())
             .map(|(key, mut points)| {
-                // By position, then by the value itself, then by insertion.
-                points.sort_unstable_by(|a, b| {
+                // By position, then by the value itself, then by insertion,
+                // which each row has its own of: rows loaded in x order, as
+                // prices and trades mostly are, are left as they are.
+                let order = |a: &Placed, b: &Placed| {
                     a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2))
-                });
+                };
+                if !points.is_sorted_by(|a, b| order(a, b).is_le()) {
+                    points.sort_unstable_by(order);
+                }
                 let ordered = Ordered {
                     x: points.iter().map(|p| p.0).collect(),
                     slots: points.iter().map(|p| p.3).collect(),
@@ -1073,6 +1116,12 @@ impl ChartView {
                 gathered: index,
                 lines: indicator.compute(&gathered[index].series()),
             });
+        }
+        // Reducing reads only which rows each line has values for, so the
+        // inputs, a double a row and column, go once the lines are computed.
+        for g in &mut gathered {
+            g.columns = Vec::new();
+            g.sessions = Vec::new();
         }
         (gathered, computed)
     }
@@ -1265,7 +1314,7 @@ impl ChartView {
             .iter()
             .flat_map(|(key, o)| {
                 o.within(from, to)
-                    .filter(|&r| column.scalar(o.slots[r]) != Scalar::Null)
+                    .filter(|&r| column.is_valid(o.slots[r]))
                     .map(move |r| (key, o.x[r], o.slots[r]))
             })
             .map(|(key, x, slot)| EventPoint {
@@ -1327,29 +1376,15 @@ impl ChartView {
             })
             .or_else(|| self.rows.first())
             .map(|(_, o)| o)?;
-        // The rows with a price, by place in the series.
-        let priced: Vec<usize> = (0..ordered.slots.len())
-            .filter(|&r| y_value(column, ordered.slots[r]).is_some())
-            .collect();
-        let nearest = |at: f64| {
-            let i = priced.partition_point(|&r| ordered.x[r] < at);
-            [i.checked_sub(1), (i < priced.len()).then_some(i)]
-                .into_iter()
-                .flatten()
-                .min_by(|&a, &b| {
-                    (ordered.x[priced[a]] - at)
-                        .abs()
-                        .total_cmp(&(ordered.x[priced[b]] - at).abs())
-                })
-        };
-        let (a, b) = (nearest(from.min(to))?, nearest(from.max(to))?);
+        let priced = |r: usize| y_value(column, ordered.slots[r]).is_some();
+        let (a, b, rows) = measured_rows(&ordered.x, priced, from, to)?;
         Some(Measured {
-            from: ordered.slots[priced[a]],
-            to: ordered.slots[priced[b]],
-            from_x: ordered.x[priced[a]],
-            to_x: ordered.x[priced[b]],
+            from: ordered.slots[a],
+            to: ordered.slots[b],
+            from_x: ordered.x[a],
+            to_x: ordered.x[b],
             price,
-            rows: b - a,
+            rows,
         })
     }
 
@@ -1532,6 +1567,19 @@ impl ChartView {
     }
 
     fn histogram(&self, table: &Table, from: f64, to: f64, request: &ChartRequest) -> ChartData {
+        // A range whose span is not a finite double has no edges to place
+        // values between, as it has no ticks: it has no bins.
+        if !(to - from).is_finite() {
+            let counts = self
+                .rows
+                .iter()
+                .map(|(key, _)| (self.scalar(table, *key), Vec::new()))
+                .collect();
+            return ChartData::Histogram {
+                edges: Vec::new(),
+                counts,
+            };
+        }
         let bins = (request.width / BIN_WIDTH).max(1);
         // Edges are computed once and every value is placed by comparing with
         // them, so a value on an edge lands in the bin the edge's label opens.
@@ -1545,12 +1593,11 @@ impl ChartView {
             .rows
             .iter()
             .map(|(key, o)| {
-                let mut counts = vec![0u64; bins as usize];
-                for r in o.within(from, to) {
-                    let bin = edges.partition_point(|&e| e <= o.x[r]).saturating_sub(1);
-                    counts[bin.min(bins as usize - 1)] += 1;
-                }
-                (self.scalar(table, *key), counts)
+                let x = &o.x[o.within(from, to)];
+                (
+                    self.scalar(table, *key),
+                    bin_counts(x, &edges, bins as usize),
+                )
             })
             .collect();
         ChartData::Histogram { edges, counts }
@@ -1573,6 +1620,7 @@ impl ChartView {
         let x = table.column(self.x);
         let cut = Cut::of(&self.placement);
         let bucket_of = |r: usize| bucket_start(x.key(rows.slots[r]), interval, &cut);
+        let mut buckets = Buckets::new(interval, &cut);
         // Buckets crossing either edge of the range keep all their rows, so an
         // edge candle shows its whole bucket however the chart is panned.
         let within = rows.within(from, to);
@@ -1605,7 +1653,9 @@ impl ChartView {
         let mut current: Option<(i64, Bucket, Candle, f64, f64)> = None;
         for r in start..end {
             let slot = rows.slots[r];
-            let Some(bucket) = bucket_of(r) else { continue };
+            let Some(bucket) = buckets.of(x.key(slot)) else {
+                continue;
+            };
             if current.as_ref().is_none_or(|(key, ..)| *key != bucket) {
                 if let Some((_, span, candle, _, _)) = current.take() {
                     candles.push((span, candle));
@@ -1966,6 +2016,96 @@ impl Cut {
     }
 }
 
+/// The places in a series, whose positions are `x`, of the rows with a price
+/// nearest `from` and `to`, the earlier first, and how many rows with a price
+/// lie after the earlier up to the later. The nearest to a position is the last
+/// row with a price before it or the first at or after it, the earlier on a
+/// tie: found by a search of the positions, then a step outward past the rows
+/// without a price, rather than by listing every row that has one.
+fn measured_rows(
+    x: &[f64],
+    priced: impl Fn(usize) -> bool,
+    from: f64,
+    to: f64,
+) -> Option<(usize, usize, usize)> {
+    let nearest = |at: f64| {
+        let i = x.partition_point(|&x| x < at);
+        let before = (0..i).rev().find(|&r| priced(r));
+        let after = (i..x.len()).find(|&r| priced(r));
+        [before, after]
+            .into_iter()
+            .flatten()
+            .min_by(|&a, &b| (x[a] - at).abs().total_cmp(&(x[b] - at).abs()))
+    };
+    let (a, b) = (nearest(from.min(to))?, nearest(from.max(to))?);
+    Some((a, b, (a + 1..=b).filter(|&r| priced(r)).count()))
+}
+
+/// The counts of a histogram's bins of the sorted values `x`: a value's bin is
+/// the last whose lower edge is at or below it, the first and last bins taking
+/// those beyond them. Each inner edge is searched for once among the values,
+/// rather than each value among the edges.
+fn bin_counts(x: &[f64], edges: &[f64], bins: usize) -> Vec<u64> {
+    let mut counts = Vec::with_capacity(bins);
+    let mut below = 0;
+    for &edge in &edges[1..bins] {
+        let at = x.partition_point(|&x| x < edge);
+        counts.push((at - below) as u64);
+        below = at;
+    }
+    counts.push((x.len() - below) as u64);
+    counts
+}
+
+/// The buckets of rows met in x order, each worked out once: a row at or after
+/// the one that found its bucket, and before both the bucket's end and the time
+/// zone's next change of offset, lies in that bucket, so it needs no time zone.
+/// Without a change of offset a row's local time, and so its bucket's start,
+/// only rises with its instant; the bucket's end is where the next starts.
+struct Buckets<'a> {
+    interval: Interval,
+    cut: &'a Cut,
+    /// The x values, as microseconds or days, from the row that found the
+    /// bucket up to where it may be reused, and the bucket's start.
+    current: Option<(Range<i64>, i64)>,
+}
+
+impl<'a> Buckets<'a> {
+    fn new(interval: Interval, cut: &'a Cut) -> Self {
+        Self {
+            interval,
+            cut,
+            current: None,
+        }
+    }
+
+    /// The start of the bucket holding `key`, as [`bucket_start`] gives it.
+    fn of(&mut self, key: Key) -> Option<i64> {
+        let at = match key {
+            Key::Ts(t) => t,
+            Key::Date(d) => i64::from(d),
+            _ => return None,
+        };
+        if let Some((span, start)) = &self.current
+            && span.contains(&at)
+        {
+            return Some(*start);
+        }
+        let start = bucket_start(key, self.interval, self.cut)?;
+        let instants = matches!(key, Key::Ts(_));
+        let mut end = advance(start, self.interval, instants, self.cut);
+        if let Key::Ts(t) = key {
+            let next_change = jiff::Timestamp::from_microsecond(t)
+                .ok()
+                .and_then(|t| self.cut.zone.following(t).next())
+                .map(|change| change.timestamp().as_microsecond());
+            end = end.min(next_change.unwrap_or(i64::MAX));
+        }
+        self.current = (at < end).then_some((at..end, start));
+        Some(start)
+    }
+}
+
 /// The start of the bucket holding an x key: microseconds for instants, days for
 /// dates, cut as `cut` says.
 fn bucket_start(key: Key, interval: Interval, cut: &Cut) -> Option<i64> {
@@ -2288,4 +2428,187 @@ fn time_ticks(placement: &Placement, from: f64, to: f64, wanted: f64) -> Vec<Tic
         at = next;
     }
     ticks
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const INTERVALS: [Interval; 13] = [
+        Interval::Minutes(1),
+        Interval::Minutes(5),
+        Interval::Minutes(15),
+        Interval::Minutes(30),
+        Interval::Minutes(60),
+        Interval::Minutes(240),
+        Interval::Day,
+        Interval::Week,
+        Interval::Month,
+        Interval::Quarter,
+        Interval::Year,
+        Interval::Years(5),
+        Interval::Years(0),
+    ];
+
+    /// Every `step` microseconds from `from` for `count` steps.
+    fn walk(from: &str, step: i64, count: i64) -> impl Iterator<Item = i64> {
+        let from: jiff::Timestamp = from.parse().unwrap();
+        let from = from.as_microsecond();
+        (0..count).map(move |i| from + i * step)
+    }
+
+    #[test]
+    fn cached_buckets_are_each_rows_own_across_offset_changes_and_sessions() {
+        const MINUTE: i64 = 60_000_000;
+        let zones = [
+            "America/New_York",
+            "Europe/London",
+            "Australia/Sydney",
+            "UTC",
+        ];
+        // Across both of New York's changes of offset in 2024, London's and
+        // Sydney's, and a year's end, a minute at a time and less; then two
+        // years a few hours and a second at a time.
+        let mut instants: Vec<i64> = [
+            "2024-03-09T12:00:00Z",
+            "2024-03-30T12:00:00Z",
+            "2024-04-06T00:00:00Z",
+            "2024-10-05T00:00:00Z",
+            "2024-10-26T12:00:00Z",
+            "2024-11-02T12:00:00Z",
+            "2024-12-31T12:00:00Z",
+        ]
+        .into_iter()
+        .flat_map(|from| walk(from, 7 * MINUTE + 13_000_000, 400))
+        .chain(walk(
+            "2023-06-01T00:00:00Z",
+            3 * 3_600 * 1_000_000 + 1_000_000,
+            6_000,
+        ))
+        .collect();
+        instants.sort_unstable();
+        // The same instants seen as a chart sees them after a pan: from inside.
+        let starts = [0, 950, instants.len() - 1];
+        for zone in zones {
+            let zone = TimeZone::get(zone).unwrap();
+            // Midnight, a session that opens at 6 p.m. and one at 7:15 p.m.
+            for evening in [0, 6 * 60 * MINUTE, (4 * 60 + 45) * MINUTE] {
+                let cut = Cut {
+                    zone: zone.clone(),
+                    evening,
+                };
+                for interval in INTERVALS {
+                    for &first in &starts {
+                        let mut buckets = Buckets::new(interval, &cut);
+                        for &t in &instants[first..] {
+                            assert_eq!(
+                                buckets.of(Key::Ts(t)),
+                                bucket_start(Key::Ts(t), interval, &cut),
+                                "{interval:?} at {t} cut {evening} in {zone:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// A small generator of pseudo-random numbers, for tests that need many cases.
+    struct Xorshift(u64);
+
+    impl Xorshift {
+        fn next(&mut self, below: u64) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0 % below
+        }
+    }
+
+    /// Sorted values on a grid of quarters, so that many equal one another and
+    /// the edges.
+    fn values(random: &mut Xorshift, len: usize) -> Vec<f64> {
+        let mut x: Vec<f64> = (0..len)
+            .map(|_| random.next(97) as f64 / 4.0 - 2.0)
+            .collect();
+        x.sort_by(f64::total_cmp);
+        x
+    }
+
+    #[test]
+    fn bins_count_as_searching_the_edges_for_each_value_does() {
+        let mut random = Xorshift(0x9e37_79b9_7f4a_7c15);
+        for case in 0..2_000 {
+            let len = random.next(60) as usize;
+            let x = values(&mut random, len);
+            let bins = 1 + random.next(12) as usize;
+            // Edges on the same grid, some beyond every value.
+            let first = random.next(40) as f64 / 4.0 - 4.0;
+            let width = (1 + random.next(12)) as f64 / 4.0;
+            let edges: Vec<f64> = (0..=bins).map(|i| first + i as f64 * width).collect();
+            let mut each = vec![0u64; bins];
+            for &v in &x {
+                let bin = edges.partition_point(|&e| e <= v).saturating_sub(1);
+                each[bin.min(bins - 1)] += 1;
+            }
+            assert_eq!(bin_counts(&x, &edges, bins), each, "case {case}");
+        }
+    }
+
+    #[test]
+    fn a_measure_finds_the_rows_a_list_of_those_with_a_price_finds() {
+        let mut random = Xorshift(0x2545_f491_4f6c_dd1d);
+        for case in 0..3_000 {
+            let len = random.next(40) as usize;
+            let x = values(&mut random, len);
+            let priced: Vec<bool> = x.iter().map(|_| random.next(3) != 0).collect();
+            let from = random.next(120) as f64 / 4.0 - 4.0;
+            let to = random.next(120) as f64 / 4.0 - 4.0;
+            // As measure_y found them before: a list of the rows with a price.
+            let listed: Vec<usize> = (0..x.len()).filter(|&r| priced[r]).collect();
+            let nearest = |at: f64| {
+                let i = listed.partition_point(|&r| x[r] < at);
+                [i.checked_sub(1), (i < listed.len()).then_some(i)]
+                    .into_iter()
+                    .flatten()
+                    .min_by(|&a, &b| {
+                        (x[listed[a]] - at)
+                            .abs()
+                            .total_cmp(&(x[listed[b]] - at).abs())
+                    })
+            };
+            let expected = nearest(from.min(to))
+                .zip(nearest(from.max(to)))
+                .map(|(a, b)| (listed[a], listed[b], b - a));
+            assert_eq!(
+                measured_rows(&x, |r| priced[r], from, to),
+                expected,
+                "case {case}"
+            );
+        }
+    }
+
+    #[test]
+    fn cached_buckets_of_dates_are_each_dates_own() {
+        let cut = Cut::midnight(TimeZone::UTC);
+        // Every day of 40 years, then every 37th of 4,000 years either side of
+        // the epoch.
+        let days: Vec<i32> = (9_000..9_000 + 40 * 366)
+            .chain((-730_000..730_000).step_by(37))
+            .collect();
+        let mut sorted = days.clone();
+        sorted.sort_unstable();
+        for interval in INTERVALS {
+            let mut buckets = Buckets::new(interval, &cut);
+            for &d in &sorted {
+                assert_eq!(
+                    buckets.of(Key::Date(d)),
+                    bucket_start(Key::Date(d), interval, &cut),
+                    "{interval:?} on {d}"
+                );
+            }
+        }
+        // Other keys have no bucket.
+        assert_eq!(Buckets::new(Interval::Day, &cut).of(Key::Int(3)), None);
+    }
 }
