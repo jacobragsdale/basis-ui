@@ -1,7 +1,7 @@
 /* Painting a chart's marks on a Canvas 2D context: lines with their area washes, bands, columns, bars, slices, cells,
  * candles and dots. Every decision about what goes where is in the model; this only draws it. */
 
-import { paintCandle } from "./paint-candles.ts";
+import { paintCandle, paintCandles, runsOf } from "./paint-candles.ts";
 import { dim, style } from "./paint-canvas.ts";
 import { paintDots } from "./paint-dots.ts";
 import type { Painting } from "./paint-canvas.ts";
@@ -108,8 +108,12 @@ function paintStroke({ ctx }: Painting, segment: Float64Array, line: LineMark): 
   ctx.stroke();
 }
 
+/** A line, dashed or not. Every dash set is cleared after it, so a solid line sets none. Its joins stay round however
+ * dense it is: bevelled ones stroke a fifth faster on a software canvas but change thousands of a dense line's pixels. */
 function paintLine(painting: Painting, mark: LineMark): void {
-  painting.ctx.setLineDash(mark.dashed ? dashes : []);
+  if (mark.dashed) {
+    painting.ctx.setLineDash(dashes);
+  }
   for (const segment of mark.segments) {
     if (mark.baseline !== null && segment.length >= quad) {
       paintArea(painting, segment, mark);
@@ -118,7 +122,9 @@ function paintLine(painting: Painting, mark: LineMark): void {
       paintStroke(painting, segment, mark);
     }
   }
-  painting.ctx.setLineDash([]);
+  if (mark.dashed) {
+    painting.ctx.setLineDash([]);
+  }
 }
 
 /** The wash between two lines: along the upper one and back along the lower one. */
@@ -251,8 +257,12 @@ function paintClipped(painting: Painting, rect: Rect, marks: readonly Mark[]): v
   ctx.beginPath();
   ctx.rect(rect.x, rect.y - 1, rect.width, rect.height + 2);
   ctx.clip();
-  for (const mark of marks) {
-    paintMark(painting, mark);
+  for (const run of runsOf(marks)) {
+    if ("candles" in run) {
+      paintCandles(painting, run.candles);
+    } else {
+      paintMark(painting, run.mark);
+    }
   }
   ctx.restore();
 }

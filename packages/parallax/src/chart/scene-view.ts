@@ -36,6 +36,8 @@ class SceneView {
   public hover: Point | null = null;
   /** Whether a drag is panning, which hides the tooltip. */
   public panning = false;
+  /** The measurement's card, which React renders while a measurement shows. */
+  public card: HTMLElement | null = null;
   readonly #model: SceneModel;
   #elements: SceneElements | null = null;
   #overlay: ChartOverlay | null = null;
@@ -66,6 +68,7 @@ class SceneView {
 
   public detach(): void {
     this.#device?.dispose();
+    this.#preview.dispose();
     [this.#elements, this.#overlay, this.#painted, this.#device] = [null, null, null, null];
   }
 
@@ -99,9 +102,16 @@ class SceneView {
     this.#paint(elements.canvas, model, parts.editor);
     this.#over(model, parts);
     this.#cursor(elements.plot, model);
-    if (model !== null && this.#undescribed(model, parts.zoom.zoomed())) {
-      this.#words(parts, model);
-      this.#noteLegend(model);
+    this.#describe(parts);
+  }
+
+  /** Writes the words and notes the legend, of the model at rest: a pie's slice moved out under the pointer changes
+   * neither, so a hover writes nothing. */
+  #describe(parts: RenderParts): void {
+    const resting = this.#model.resting();
+    if (resting !== null && this.#undescribed(resting, parts.zoom.zoomed())) {
+      this.#words(parts, resting);
+      this.#noteLegend(resting);
     }
   }
 
@@ -147,8 +157,7 @@ class SceneView {
       reading === null || model === null ? null : placeReading(reading, model, this.hover),
     );
     overlay.band(bandOf(parts.brush, model));
-    const card = this.#elements?.plot.querySelector<HTMLElement>("[data-slot=chart-measure]");
-    overlay.measure(measuredOf(parts.editor, model, scene.frame), card ?? null);
+    overlay.measure(measuredOf(parts.editor, model, scene.frame), this.card);
   }
 
   /** The x another chart of this one's group points at, or null. */

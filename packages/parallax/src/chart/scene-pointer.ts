@@ -6,6 +6,7 @@
 import type { DrawingEditor } from "./drawing-editor.ts";
 import type { ChartModel, Point, Scale } from "./model-types.ts";
 import { act, browsers, keys, wheelZoom } from "./pointer-keys.ts";
+import { PlotBox } from "./plot-box.ts";
 import { panRange } from "./range.ts";
 import type { Range } from "./range.ts";
 import type { ChartZoom } from "./zoom.ts";
@@ -15,6 +16,7 @@ const clickSlack = 3;
 
 /** The events the plot listens to. */
 const listened = [
+  "pointerenter",
   "pointerdown",
   "pointermove",
   "pointerup",
@@ -63,6 +65,7 @@ class ChartPointer implements EventListenerObject {
   #editorPressed = false;
   /** Whether the last press moved far enough to pan or brush, so that the click it ends in selects nothing. */
   #dragged = false;
+  readonly #box: PlotBox;
   /** What each pointer event does. */
   readonly #pointerHandlers: Readonly<Partial<Record<string, (event: PointerEvent) => void>>> = {
     // Capture lost mid-drag, as to a remote desktop's change of focus, ends the drag as a cancel does.
@@ -75,7 +78,11 @@ class ChartPointer implements EventListenerObject {
       this.#cancel(event);
     },
     pointerdown: (event) => {
+      this.#box.forget();
       this.#down(event);
+    },
+    pointerenter: () => {
+      this.#box.forget();
     },
     pointerleave: () => {
       this.#scene.hoverAt(null);
@@ -91,14 +98,17 @@ class ChartPointer implements EventListenerObject {
   public constructor(scene: PointerScene, plot: HTMLElement) {
     this.#scene = scene;
     this.#plot = plot;
+    this.#box = new PlotBox(plot);
   }
 
   /** Listens to the plot, until the returned function is called. */
   public attach(): () => void {
     const controller = new AbortController();
+    const { signal } = controller;
     for (const type of listened) {
-      this.#plot.addEventListener(type, this, { passive: false, signal: controller.signal });
+      this.#plot.addEventListener(type, this, { passive: false, signal });
     }
+    this.#box.watch(signal);
     return (): void => {
       controller.abort();
     };
@@ -145,8 +155,7 @@ class ChartPointer implements EventListenerObject {
   }
 
   #local(event: MouseEvent): Point {
-    const rect = this.#plot.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    return this.#box.local(event);
   }
 
   /** The model and range a press on the plot drags over, or null where it cannot drag. */
