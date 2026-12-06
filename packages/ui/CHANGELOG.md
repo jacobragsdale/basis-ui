@@ -9,6 +9,14 @@ anything of an app.
 
 ## Unreleased
 
+- Grids, charts and the pivot's field list do less work for each frame, move and render, for desktops that draw
+  without a GPU. A grid sets a canvas font only where it changes, reads its box only when it resizes, and keeps its
+  tooltip's place unless it moves; a chart finds the mark under the pointer by an index, reads its plot's box once a
+  hover, writes its tooltip in place, and strokes a run of candles in one path a colour, drawing the same pixels. A
+  view checks its layout once a layout; `<Chart rows={...}>` reads its rows again only when they or its columns
+  change, and its table's bytes move to the engine's worker rather than being copied. A chart's reversed axis, gain
+  colour, donut, labels and drawing tools no longer ask the engine for anything when they change. A status bar's
+  clock ticks only while it shows how old its data is. What to do: nothing.
 - Charts draw and say what they show more exactly. A bar chart or waterfall leaves room for its labels once, so a
   waterfall's bars are taller than before, and a short bar chart's bars keep their length. A scatter's dot at or
   below zero on a log axis is left out rather than drawn at the axis's foot. A chart's model takes the theme's line
