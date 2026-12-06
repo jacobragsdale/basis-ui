@@ -1538,6 +1538,19 @@ impl ChartView {
     }
 
     fn histogram(&self, table: &Table, from: f64, to: f64, request: &ChartRequest) -> ChartData {
+        // A range whose span is not a finite double has no edges to place
+        // values between, as it has no ticks: it has no bins.
+        if !(to - from).is_finite() {
+            let counts = self
+                .rows
+                .iter()
+                .map(|(key, _)| (self.scalar(table, *key), Vec::new()))
+                .collect();
+            return ChartData::Histogram {
+                edges: Vec::new(),
+                counts,
+            };
+        }
         let bins = (request.width / BIN_WIDTH).max(1);
         // Edges are computed once and every value is placed by comparing with
         // them, so a value on an edge lands in the bin the edge's label opens.
