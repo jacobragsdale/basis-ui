@@ -75,8 +75,8 @@ export class Worker {
      */
     handle(message: Uint8Array | number[]): Array<any>;
     /**
-     * About how many bytes the tables held take, as
-     * [`MemoryCatalog::held_bytes`] counts them.
+     * About how many bytes the tables held and the views open on them take,
+     * as [`Worker::held_bytes`] counts them.
      */
     heldBytes(): number;
     /**
