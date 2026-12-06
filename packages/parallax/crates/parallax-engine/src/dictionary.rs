@@ -28,12 +28,31 @@ pub struct Dictionary {
     /// Where each string's lower case ends in `folded`: where the one before
     /// ends, for a string that is its own lower case.
     folded_ends: Vec<usize>,
-    /// The codes, by their strings' hashes.
-    lookup: HashTable<u32>,
+    /// The codes, by their strings' hashes, each with where its string lies,
+    /// so that a probe compares bytes without reading `ends`.
+    lookup: HashTable<Entry>,
     /// The codes ranked so far, in text order.
     sorted: Vec<u32>,
     ranks: Vec<u32>,
     ranks_stale: bool,
+}
+
+/// A string's code in the lookup, and where the string lies in the text.
+#[derive(Clone, Copy, Debug)]
+struct Entry {
+    start: usize,
+    len: u32,
+    code: u32,
+}
+
+impl Entry {
+    fn end(&self) -> usize {
+        self.start + self.len as usize
+    }
+
+    fn of<'t>(&self, text: &'t str) -> &'t str {
+        &text[self.start..self.end()]
+    }
 }
 
 /// Compares two strings in the engine's text order.
@@ -65,11 +84,11 @@ impl Dictionary {
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
         use std::mem::size_of;
-        // An entry of the lookup is a code and a control byte.
+        // An entry of the lookup is an entry and a control byte.
         let text = self.text.capacity() + self.folded.capacity();
         let ends = size_of::<usize>() * (self.ends.capacity() + self.folded_ends.capacity());
         text + ends
-            + (4 + 1) * self.lookup.capacity()
+            + (size_of::<Entry>() + 1) * self.lookup.capacity()
             + 4 * (self.sorted.capacity() + self.ranks.capacity())
     }
 
@@ -79,10 +98,8 @@ impl Dictionary {
         self.ends.shrink_to_fit();
         self.folded.shrink_to_fit();
         self.folded_ends.shrink_to_fit();
-        let Self {
-            text, ends, lookup, ..
-        } = self;
-        lookup.shrink_to_fit(|&code| hash(slice(text, ends, code)));
+        let Self { text, lookup, .. } = self;
+        lookup.shrink_to_fit(|entry| hash(entry.of(text)));
     }
 
     /// Returns the number of distinct strings.
@@ -101,13 +118,15 @@ impl Dictionary {
     ///
     /// # Panics
     ///
-    /// Panics if more than `u32::MAX` distinct strings are interned.
+    /// Panics if more than `u32::MAX` distinct strings are interned, or one
+    /// string is 4 GiB or longer.
     pub fn intern(&mut self, value: &str) -> u32 {
         let hashed = hash(value);
-        if let Some(&code) = self.find(hashed, value) {
-            return code;
+        if let Some(entry) = self.find(hashed, value) {
+            return entry.code;
         }
         let code = u32::try_from(self.ends.len()).expect("fewer than 2^32 distinct strings");
+        let start = self.text.len();
         self.text.push_str(value);
         self.ends.push(self.text.len());
         // A string with no upper case letters is its own lower case.
@@ -116,23 +135,31 @@ impl Dictionary {
             self.folded.push_str(&lower);
         }
         self.folded_ends.push(self.folded.len());
-        let Self {
-            text, ends, lookup, ..
-        } = self;
-        lookup.insert_unique(hashed, code, |&c| hash(slice(text, ends, c)));
+        let entry = Entry {
+            start,
+            len: u32::try_from(value.len()).expect("a string shorter than 4 GiB"),
+            code,
+        };
+        let Self { text, lookup, .. } = self;
+        lookup.insert_unique(hashed, entry, |entry| hash(entry.of(text)));
         self.ranks_stale = true;
         code
     }
 
-    fn find(&self, hashed: u64, value: &str) -> Option<&u32> {
-        self.lookup
-            .find(hashed, |&code| slice(&self.text, &self.ends, code) == value)
+    /// The entry of `value`, whose hash is `hashed`, compared byte for byte: a
+    /// string's bytes need no check that it starts and ends on characters.
+    fn find(&self, hashed: u64, value: &str) -> Option<&Entry> {
+        let text = self.text.as_bytes();
+        let value = value.as_bytes();
+        self.lookup.find(hashed, |entry| {
+            entry.len as usize == value.len() && text.get(entry.start..entry.end()) == Some(value)
+        })
     }
 
     /// Returns the code for `value` without interning it.
     #[must_use]
     pub fn code(&self, value: &str) -> Option<u32> {
-        self.find(hash(value), value).copied()
+        self.find(hash(value), value).map(|entry| entry.code)
     }
 
     /// Returns the string for `code`.
