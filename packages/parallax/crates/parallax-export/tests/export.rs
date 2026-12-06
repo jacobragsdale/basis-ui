@@ -124,7 +124,11 @@ fn values_of(batch: &RecordBatch) -> Vec<(String, ArrayRef, Option<ArrayRef>, Ar
                 schema.field(i).metadata()[meta::TITLE].clone(),
                 Arc::clone(batch.column(i)),
                 part(role::FLAG, i),
-                part(role::TEXT, i).expect("display text"),
+                // Text shown as it is has no display text but its values.
+                part(role::TEXT, i).unwrap_or_else(|| {
+                    assert_eq!(batch.column(i).data_type(), &DataType::Utf8);
+                    Arc::clone(batch.column(i))
+                }),
             )
         })
         .collect()

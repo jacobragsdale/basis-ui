@@ -294,7 +294,11 @@ impl<'a> Frame<'a> {
                     values: batch.column(i),
                     totals: part(role::TOTAL, index).map(|t| batch.column(t)),
                     flags: part(role::FLAG, index).map(|f| batch.column(f).as_primitive()),
-                    text: batch.column(part(role::TEXT, index)?).as_string(),
+                    // Text shown as it is comes as its values alone.
+                    text: match part(role::TEXT, index) {
+                        Some(t) => batch.column(t).as_string(),
+                        None => batch.column(i).as_string_opt()?,
+                    },
                     copy: part(role::COPY, index).map(|c| batch.column(c).as_string()),
                     measure: index_of(batch, i, meta::MEASURE),
                     name: field.name().clone(),

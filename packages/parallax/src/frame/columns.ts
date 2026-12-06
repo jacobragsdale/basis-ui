@@ -1,12 +1,13 @@
 /* A frame's data columns: each one's values, flags, display text and the text a copy takes, matched by index. */
 
+import { DataType } from "apache-arrow";
 import type { Field, Vector } from "apache-arrow";
 
 import { exactDecimal } from "#format.ts";
 
 import type { CellFlag, CellValue } from "./cell.ts";
-import { FrameError, flagReader, isNumericType, reader, textReader } from "./readers.ts";
-import type { Reader } from "./readers.ts";
+import { FrameError, asIsText, flagReader, isNumericType, reader, textReader } from "./readers.ts";
+import type { Reader, ValueAndText } from "./readers.ts";
 
 /** One data column of a frame. */
 interface FrameColumn {
@@ -47,6 +48,11 @@ interface FrameColumn {
 interface FieldVector {
   readonly field: Field;
   readonly vector: Vector;
+}
+
+/** A data column's field, with readers of its values and display text. */
+interface Read extends ValueAndText {
+  readonly field: Field;
 }
 
 /** The fields one data column is made of, found by their role and index. */
@@ -144,16 +150,31 @@ function exactValue(read: Reader, total: Reader | null): Reader {
   };
 }
 
-/** Builds data column `index` from its parts, refusing one without values or display text. */
-function dataColumn(index: number, parts: DataParts, rowCount: number): FrameColumn {
-  const { value, text, copy } = parts;
-  if (value === undefined || text === undefined) {
+/** A data column's field, values and display text: its text column's, or for text shown as it is, without flags,
+ * which comes without one, its values'. One without values, or other than such text without display text, is
+ * refused. */
+function valueAndText(index: number, parts: DataParts, rowCount: number): Read {
+  const { value, text } = parts;
+  const asIs = value !== undefined && DataType.isUtf8(value.field.type) && parts.flag === undefined;
+  if (value === undefined || (text === undefined && !asIs)) {
     throw new FrameError(`Data column ${String(index)} needs values and display text.`);
   }
   const { field, vector } = value;
-  const read = reader(field, vector);
+  if (text === undefined) {
+    return { field, ...asIsText(vector, rowCount) };
+  }
+  return {
+    field,
+    read: reader(field, vector),
+    shown: textReader(`${field.name}#text`, text, rowCount),
+  };
+}
+
+/** Builds data column `index` from its parts, refusing one without values or display text. */
+function dataColumn(index: number, parts: DataParts, rowCount: number): FrameColumn {
+  const { field, read, shown } = valueAndText(index, parts, rowCount);
+  const { copy } = parts;
   const flag = flagReader(parts.flag ?? null, rowCount);
-  const shown = textReader(`${field.name}#text`, text, rowCount);
   const copied = copy === undefined ? null : textReader(`${field.name}#copy`, copy, rowCount);
   const total = parts.total === undefined ? null : reader(parts.total.field, parts.total.vector);
   return {

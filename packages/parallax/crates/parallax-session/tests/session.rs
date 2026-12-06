@@ -112,16 +112,28 @@ fn text_columns(
     (0..schema.fields().len())
         .filter(|&i| role(i) == "value")
         .map(|i| {
+            // Text shown as it is, without flags, has no display text but its
+            // values, a null shown as nothing.
             let text = (0..schema.fields().len())
                 .find(|&j| role(j) == "text" && index(j) == index(i))
-                .expect("every value has display text");
+                .unwrap_or_else(|| {
+                    assert_eq!(batch.column(i).data_type(), &arrow_schema::DataType::Utf8);
+                    assert!(
+                        !(0..schema.fields().len())
+                            .any(|j| role(j) == "flag" && index(j) == index(i)),
+                        "flagged text has text of its own"
+                    );
+                    i
+                });
             let text = arrow_array::cast::AsArray::as_string::<i32>(batch.column(text).as_ref());
             assert_eq!(text.len(), batch.column(i).len());
             let title = schema.field(i).metadata()["parallax.title"].clone();
             (
                 title,
                 batch.column(i).clone(),
-                text.iter().map(|t| t.unwrap().to_owned()).collect(),
+                text.iter()
+                    .map(|t| t.unwrap_or_default().to_owned())
+                    .collect(),
             )
         })
         .collect()
@@ -306,7 +318,7 @@ fn chart_frames_carry_reduced_data_and_exact_text() {
 
 /// The WebAssembly test suite checks the same value, so both builds must answer
 /// byte for byte the same.
-pub const TRANSCRIPT_FINGERPRINT: u64 = 304_102_198_831_162_544;
+pub const TRANSCRIPT_FINGERPRINT: u64 = 16_105_081_192_208_731_304;
 
 #[test]
 fn transcript_fingerprint_is_stable() {
@@ -961,8 +973,14 @@ mod requests {
         }
     }
 
+    /// A text column's strings, a null as nothing. A display text column that
+    /// is not there is of text shown as it is: its values are read.
     fn strings(batch: &arrow_array::RecordBatch, name: &str) -> Vec<String> {
-        arrow_array::cast::AsArray::as_string::<i32>(batch.column_by_name(name).unwrap().as_ref())
+        let column = batch
+            .column_by_name(name)
+            .or_else(|| batch.column_by_name(name.strip_suffix("#text")?))
+            .unwrap();
+        arrow_array::cast::AsArray::as_string::<i32>(column.as_ref())
             .iter()
             .map(|v| v.unwrap_or_default().to_owned())
             .collect()

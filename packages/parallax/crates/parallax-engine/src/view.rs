@@ -258,7 +258,8 @@ pub mod role {
     pub const VALUE: &str = "value";
     /// A data column's cell flags.
     pub const FLAG: &str = "flag";
-    /// A data column's display text.
+    /// A data column's display text. A text column without flags has none:
+    /// its values, a null shown as nothing, are its text.
     pub const TEXT: &str = "text";
     /// A data column's text for copying, with every digit, for timestamps.
     pub const COPY: &str = "copy";
@@ -2056,9 +2057,11 @@ impl FrameBuilder {
     }
 
     /// Adds a data column: its values, its flags if it has any, its display text,
-    /// and for timestamps its full-precision text. `source` is the table field of a
-    /// flat view's column, whose nullability and metadata the values keep, or a new
-    /// field for a measure, whose position `measure` is.
+    /// and for timestamps its full-precision text. Text without flags is shown as
+    /// it is, a null as nothing, so a text column without flags carries no
+    /// display text of its own: its values are its text. `source` is the table
+    /// field of a flat view's column, whose nullability and metadata the values
+    /// keep, or a new field for a measure, whose position `measure` is.
     #[allow(clippy::too_many_arguments)]
     fn data_column(
         &mut self,
@@ -2076,9 +2079,10 @@ impl FrameBuilder {
         let zoned = matches!(data_type, DataType::Timestamp(_, Some(_)));
         let title = frame_title(title, zoned, formatter);
         let at = [(meta::INDEX, index.to_string())];
-        let mut text = formatter.texts(&values);
-        if let Some(flags) = &flags {
-            for (t, &f) in text.iter_mut().zip(flags) {
+        let shown_as_is = flags.is_none() && data_type == DataType::Utf8;
+        let text = (!shown_as_is).then(|| {
+            let mut text = formatter.texts(&values);
+            for (t, &f) in text.iter_mut().zip(flags.iter().flatten()) {
                 match f {
                     flag::OVERFLOW => format::OVERFLOW_TEXT.clone_into(t),
                     flag::MIXED => format::MIXED_TEXT.clone_into(t),
@@ -2086,7 +2090,8 @@ impl FrameBuilder {
                     _ => {}
                 }
             }
-        }
+            text
+        });
         let copy = matches!(data_type, DataType::Timestamp(..))
             .then(|| formatter.timestamps_full(&values));
         let mut metadata = source.metadata().clone();
@@ -2115,16 +2120,18 @@ impl FrameBuilder {
                 Arc::new(UInt8Array::from(flags)),
             );
         }
-        self.push(
-            role_field(
-                &format!("{name}#text"),
-                DataType::Utf8,
-                false,
-                role::TEXT,
-                &at,
-            ),
-            Arc::new(StringArray::from(text)),
-        );
+        if let Some(text) = text {
+            self.push(
+                role_field(
+                    &format!("{name}#text"),
+                    DataType::Utf8,
+                    false,
+                    role::TEXT,
+                    &at,
+                ),
+                Arc::new(StringArray::from(text)),
+            );
+        }
         if let Some(copy) = copy {
             self.push(
                 role_field(

@@ -854,7 +854,8 @@ every view's tagged by its ID.
   newer one replaces any waiting, as viewports do.
 - Each data column in a frame travels with its display text, its cell flags
   (overflow, mixed units, undefined) and, for timestamps, full-precision text
-  for copying. Every Arrow field names its role and column index in its
+  for copying. Text without flags is shown as it is, so it travels as its
+  values alone, which the client reads as its text, a null as nothing. Every Arrow field names its role and column index in its
   metadata, so the client pairs them by index, never by name. Column-pivot names
   can display alike: 1.001 and 1.004 both read 1.00 at two decimals.
 - A flat or detail view's frame carries its totals row and its columns'
