@@ -57,15 +57,17 @@ function linesOf(layout: Layout, fields: readonly SourceField[], search: string)
     });
 }
 
+/** What a field's line changes: the layout, and the filters. Each line takes these rather than the list's props, so a
+ * render of the list for anything else, such as a drag, renders no line again. */
+type LineActions = Pick<FieldListProps, "layout" | "onChange" | "onFilter">;
+
 /** A field's menu, which adds it to any area. */
 function AddMenu({
-  props,
   field,
-}: {
-  readonly props: FieldListProps;
-  readonly field: SourceField;
-}): ReactNode {
-  const { layout, onChange, onFilter } = props;
+  layout,
+  onChange,
+  onFilter,
+}: LineActions & { readonly field: SourceField }): ReactNode {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -98,15 +100,11 @@ function AddMenu({
 
 /** One field: its box, its name and where it is used, and its menu. */
 function FieldLine({
-  props,
   line,
   index,
-}: {
-  readonly props: FieldListProps;
-  readonly line: Line;
-  readonly index: number;
-}): ReactNode {
-  const { layout, onChange } = props;
+  ...actions
+}: LineActions & { readonly line: Line; readonly index: number }): ReactNode {
+  const { layout, onChange } = actions;
   const { field } = line;
   return (
     <li
@@ -124,14 +122,13 @@ function FieldLine({
         <span className="truncate">{field.name}</span>
       </label>
       <span className="text-xs text-muted-foreground">{line.areas}</span>
-      <AddMenu props={props} field={field} />
+      <AddMenu field={field} {...actions} />
     </li>
   );
 }
 
 /** The field list. */
-function FieldList(props: FieldListProps): ReactNode {
-  const { layout, fields, onDrag } = props;
+function FieldList({ layout, fields, onChange, onDrag, onFilter }: FieldListProps): ReactNode {
   const [search, setSearch] = useState("");
   const lines = linesOf(layout, fields, search);
   return (
@@ -162,7 +159,14 @@ function FieldList(props: FieldListProps): ReactNode {
             <li className="px-1.5 py-1 text-xs text-muted-foreground">No field matches</li>
           ) : (
             lines.map((line, index) => (
-              <FieldLine key={line.field.name} props={props} line={line} index={index} />
+              <FieldLine
+                key={line.field.name}
+                line={line}
+                index={index}
+                layout={layout}
+                onChange={onChange}
+                onFilter={onFilter}
+              />
             ))
           )
         }

@@ -8,7 +8,6 @@
 
 import { Badge, Button, InfoIcon, Popover, PopoverContent, PopoverTrigger } from "@basis/ui";
 import { cn } from "cn";
-import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { LoadProgress } from "#engine/limits.ts";
@@ -26,10 +25,8 @@ import {
   rowsText,
 } from "./status.ts";
 import type { AsOf } from "./status.ts";
+import { useNow } from "./clock.ts";
 import type { Figure } from "./summary.ts";
-
-/** How often the age is told again. */
-const tickMs = 15_000;
 
 interface StatusBarProps {
   /** The dataset: its name, and where its load stands while one is under way. */
@@ -48,20 +45,6 @@ interface StatusBarProps {
   readonly selectedRows: number | null;
   /** The reading of the numbers selected; empty for none. */
   readonly reading: readonly Figure[];
-}
-
-/** The time now, told again every few seconds, so an age stays current. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(Date.now());
-    }, tickMs);
-    return (): void => {
-      clearInterval(timer);
-    };
-  }, []);
-  return now;
 }
 
 /** What the status bar's About this data says. */
@@ -139,13 +122,13 @@ function Chosen({ count }: { readonly count: number | null }): ReactNode {
 function DataTime({
   date,
   read,
-  now,
 }: {
   readonly date: string | undefined;
   readonly read: AsOf | null;
-  readonly now: number;
 }): ReactNode {
   const checked = asOfDate(date);
+  // The clock ticks only for an age: a page's date, or no time at all, never changes.
+  const now = useNow(checked.ok && checked.date === null && read !== null);
   if (!checked.ok) {
     return (
       <output
@@ -199,7 +182,6 @@ function StatusBar({
   selectedRows,
   reading,
 }: StatusBarProps): ReactNode {
-  const now = useNow();
   const rows = rowsText(viewRows);
   const asOf = asOfOf(sourceAsOf);
   const nans = nansOf(status);
@@ -212,7 +194,7 @@ function StatusBar({
       <span data-slot="grid-status-dataset">{dataset}</span>
       <Rows rows={rows} progress={progress} />
       <Chosen count={selectedRows} />
-      <DataTime date={date} read={asOf} now={now} />
+      <DataTime date={date} read={asOf} />
       {nans === null ? null : (
         <Badge variant="warning" title={nans.title}>
           {nans.text}

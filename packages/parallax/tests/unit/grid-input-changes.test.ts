@@ -5,8 +5,11 @@
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
 import type { SourceField } from "#grid/fields.ts";
-import { InputChanges } from "#grid/input-changes.ts";
+import { InputChanges, sameInputs } from "#grid/input-changes.ts";
+import { rowSelectionOf } from "#grid/types.ts";
+import type { GridInputs } from "#grid/types.ts";
 import { parseLayout } from "#layout/layout.ts";
+import type { Layout } from "#layout/layout.ts";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -51,5 +54,33 @@ describe(InputChanges, () => {
     const stringify = vi.spyOn(JSON, "stringify");
     expect(changes.take(layout, fields)).toStrictEqual({ changed: false, moved: false });
     expect(stringify).not.toHaveBeenCalled();
+  });
+});
+
+describe(sameInputs, () => {
+  test("holds for the very same inputs, and not for one changed or new", () => {
+    const layout = parseLayout({ dataset: "trades" });
+    const inputs: GridInputs = {
+      change: vi.fn<(next: Layout) => void>(),
+      drill: null,
+      fields,
+      layout,
+      maxHeight: null,
+      measureMenus: false,
+      rowKey: "id",
+      rowSelection: rowSelectionOf({
+        onRowsChange: undefined,
+        onSelectionChange: undefined,
+        rowKey: "id",
+        selectable: true,
+        selected: undefined,
+      }),
+    };
+    expect(sameInputs(inputs, null)).toBe(false);
+    expect(sameInputs({ ...inputs }, inputs)).toBe(true);
+    expect(sameInputs({ ...inputs, maxHeight: 400 }, inputs)).toBe(false);
+    expect(sameInputs({ ...inputs, layout: parseLayout({ dataset: "trades" }) }, inputs)).toBe(
+      false,
+    );
   });
 });

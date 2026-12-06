@@ -14,7 +14,7 @@ import type { GridTheme } from "#theme/read.ts";
 import type { GridParts } from "./dom.ts";
 import { drillAt, toggleAt } from "./groups.ts";
 import { hitAt } from "./hit.ts";
-import { InputChanges } from "./input-changes.ts";
+import { InputChanges, sameInputs } from "./input-changes.ts";
 import type { Hit } from "./hit.ts";
 import type { GridHost } from "./host.ts";
 import { GridModel } from "./model.ts";
@@ -96,10 +96,12 @@ class GridController {
     };
   }
 
-  /** Takes React's newest inputs. */
+  /** Takes React's newest inputs; the very inputs it holds change nothing. A layout is the same when its JSON is. */
   public setInputs(inputs: GridInputs): void {
+    if (sameInputs(inputs, this.#inputs)) {
+      return;
+    }
     const { layout, fields, measureMenus } = inputs;
-    // A layout is checked again on every render, so it is the same layout when its JSON is.
     const { changed, moved } = this.#changes.take(layout, fields);
     this.#inputs = inputs;
     Object.assign(this.#model, changed ? { fields, layout, measureMenus } : { measureMenus });

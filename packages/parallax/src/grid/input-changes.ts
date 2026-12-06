@@ -5,6 +5,7 @@
 import type { Layout } from "#layout/layout.ts";
 
 import type { SourceField } from "./fields.ts";
+import type { GridInputs } from "./types.ts";
 
 /** What a layout's change changed: anything, and the rows a view shows or their order. */
 interface Changed {
@@ -43,5 +44,22 @@ class InputChanges {
   }
 }
 
-export { InputChanges };
+/** Every input the grid takes. */
+const inputKeys = [
+  "change",
+  "drill",
+  "fields",
+  "layout",
+  "maxHeight",
+  "measureMenus",
+  "rowKey",
+  "rowSelection",
+] as const satisfies readonly (keyof GridInputs)[];
+
+/** Whether two renders gave the grid the very same inputs, each one the same value or object. */
+function sameInputs(one: GridInputs, other: GridInputs | null): boolean {
+  return other !== null && inputKeys.every((key) => Object.is(one[key], other[key]));
+}
+
+export { InputChanges, sameInputs };
 export type { Changed };
