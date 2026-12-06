@@ -720,6 +720,23 @@ impl Session {
             .sum()
     }
 
+    /// The grids and pivots open on `table`, for an export to read one that
+    /// shows what it would build rather than build another. A view behind its
+    /// table is among them; an export checks the load it shows.
+    pub fn grids_on<'s>(
+        &'s mut self,
+        table: &SharedTable,
+    ) -> impl Iterator<Item = &'s mut View> + use<'s> {
+        let table = Arc::clone(table);
+        self.views
+            .values_mut()
+            .filter(move |open| Arc::ptr_eq(&open.table, &table))
+            .filter_map(|open| match &mut open.view {
+                Computed::Grid(view) => Some(view.as_mut()),
+                Computed::Chart(_) => None,
+            })
+    }
+
     /// The number of open views.
     #[must_use]
     pub fn open_views(&self) -> usize {

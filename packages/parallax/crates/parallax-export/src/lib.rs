@@ -309,15 +309,85 @@ impl<'a> Frame<'a> {
     }
 }
 
-/// Builds the export's view: the layout's, showing every group.
+/// Builds the export's view: the layout's.
 fn view_of(table: &Table, layout: &Layout) -> Result<View, ExportError> {
     let resolved = layout.resolve(table)?;
     let mut view = View::new(table, resolved.config)?;
     for (path, expanded) in resolved.expanded {
         view.set_expanded(path, expanded);
     }
-    view.show_all(true);
     Ok(view)
+}
+
+/// The view an export reads, showing every group while it does: one open
+/// already, such as a session's, which shows as before once the export ends,
+/// or one built for the export.
+struct ShowingAll<'v>(&'v mut View);
+
+impl<'v> ShowingAll<'v> {
+    /// Shows every group of `open`, or of a view of `layout` built into
+    /// `built` when there is none.
+    fn new(
+        open: Option<&'v mut View>,
+        built: &'v mut Option<View>,
+        table: &Table,
+        layout: &Layout,
+    ) -> Result<Self, ExportError> {
+        let view = match open {
+            Some(view) => view,
+            None => built.insert(view_of(table, layout)?),
+        };
+        view.show_all(true);
+        Ok(Self(view))
+    }
+}
+
+impl std::ops::Deref for ShowingAll<'_> {
+    type Target = View;
+
+    fn deref(&self) -> &View {
+        self.0
+    }
+}
+
+impl std::ops::DerefMut for ShowingAll<'_> {
+    fn deref_mut(&mut self) -> &mut View {
+        self.0
+    }
+}
+
+impl Drop for ShowingAll<'_> {
+    fn drop(&mut self) {
+        self.0.show_all(false);
+    }
+}
+
+/// The first of `views` that shows what an export of `layout` builds over
+/// `table`: the layout's configuration and groups opened by hand, at the
+/// table's load. An export handed it reads it rather than building another,
+/// which for a pivot of a million rows takes a fifth of a second and tens of
+/// megabytes; a view a session keeps caught up with its table equals one
+/// built on it.
+pub fn matching_view<'v>(
+    views: impl IntoIterator<Item = &'v mut View>,
+    table: &Table,
+    layout: &Layout,
+) -> Option<&'v mut View> {
+    let resolved = layout.resolve(table).ok()?;
+    if resolved.chart.is_some() {
+        return None;
+    }
+    // Groups opened by hand, as setting each in turn on a new view keeps them.
+    let mut expanded: Vec<(Vec<Scalar>, bool)> = Vec::new();
+    for (path, open) in resolved.expanded {
+        expanded.retain(|(p, _)| *p != path);
+        expanded.push((path, open));
+    }
+    views.into_iter().find(|view| {
+        view.load_version() == table.load_version()
+            && view.config() == &resolved.config
+            && view.expanded() == expanded.as_slice()
+    })
 }
 
 /// The formatter a data column uses on screen.
@@ -620,7 +690,32 @@ pub fn write_xlsx<T: ReadTable + ?Sized, W: Write + Seek + Send>(
         source,
         max_cells,
         out,
-        cfg!(target_arch = "wasm32"),
+        (None, cfg!(target_arch = "wasm32")),
+    )
+}
+
+/// Writes the workbook as [`write_xlsx`] does, reading `view` rather than
+/// building a view of the layout: one that [`matching_view`] found for it. The
+/// view shows every group while the export reads it, and as before after.
+///
+/// # Errors
+///
+/// Returns the errors [`write_xlsx`] does.
+pub fn write_xlsx_with_view<T: ReadTable + ?Sized, W: Write + Seek + Send>(
+    tables: &T,
+    layout: &Layout,
+    source: &ExportSource,
+    max_cells: Option<usize>,
+    view: &mut View,
+    out: W,
+) -> Result<ExportSummary, ExportError> {
+    write_sheet(
+        tables,
+        layout,
+        source,
+        max_cells,
+        out,
+        (Some(view), cfg!(target_arch = "wasm32")),
     )
 }
 
@@ -638,7 +733,7 @@ pub fn write_xlsx_in_memory<T: ReadTable + ?Sized, W: Write + Seek + Send>(
     max_cells: Option<usize>,
     out: W,
 ) -> Result<ExportSummary, ExportError> {
-    write_sheet(tables, layout, source, max_cells, out, true)
+    write_sheet(tables, layout, source, max_cells, out, (None, true))
 }
 
 fn write_sheet<T: ReadTable + ?Sized, W: Write + Seek + Send>(
@@ -647,11 +742,12 @@ fn write_sheet<T: ReadTable + ?Sized, W: Write + Seek + Send>(
     source: &ExportSource,
     max_cells: Option<usize>,
     out: W,
-    in_memory: bool,
+    (open, in_memory): (Option<&mut View>, bool),
 ) -> Result<ExportSummary, ExportError> {
     let first = tables.read().map_err(ExportError::Read)?;
     let version = check_load(&first, source)?;
-    let mut view = view_of(&first, layout)?;
+    let mut built = None;
+    let mut view = ShowingAll::new(open, &mut built, &first, layout)?;
     let rows = view.num_rows(&first);
     let columns = view.num_columns(&first);
     // The totals row sits below the rows, outside the filter range.
@@ -1125,7 +1221,24 @@ pub fn write_csv<T: ReadTable + ?Sized, W: Write>(
     source: &ExportSource,
     out: W,
 ) -> Result<ExportSummary, ExportError> {
-    write_csv_with(tables, layout, source, out, true)
+    write_csv_with(tables, layout, source, out, (None, true))
+}
+
+/// Writes the CSV as [`write_csv`] does, reading `view` rather than building a
+/// view of the layout: one that [`matching_view`] found for it. The view shows
+/// every group while the export reads it, and as before after.
+///
+/// # Errors
+///
+/// As [`write_csv`].
+pub fn write_csv_with_view<T: ReadTable + ?Sized, W: Write>(
+    tables: &T,
+    layout: &Layout,
+    source: &ExportSource,
+    view: &mut View,
+    out: W,
+) -> Result<ExportSummary, ExportError> {
+    write_csv_with(tables, layout, source, out, (Some(view), true))
 }
 
 /// Writes the CSV as [`write_csv`] does, but a flat view's through frames too,
@@ -1142,7 +1255,7 @@ pub fn write_csv_through_frames<T: ReadTable + ?Sized, W: Write>(
     source: &ExportSource,
     out: W,
 ) -> Result<ExportSummary, ExportError> {
-    write_csv_with(tables, layout, source, out, false)
+    write_csv_with(tables, layout, source, out, (None, false))
 }
 
 fn write_csv_with<T: ReadTable + ?Sized, W: Write>(
@@ -1150,11 +1263,12 @@ fn write_csv_with<T: ReadTable + ?Sized, W: Write>(
     layout: &Layout,
     source: &ExportSource,
     mut out: W,
-    flat_from_table: bool,
+    (open, flat_from_table): (Option<&mut View>, bool),
 ) -> Result<ExportSummary, ExportError> {
     let first = tables.read().map_err(ExportError::Read)?;
     let version = check_load(&first, source)?;
-    let mut view = view_of(&first, layout)?;
+    let mut built = None;
+    let mut view = ShowingAll::new(open, &mut built, &first, layout)?;
     let rows = view.num_rows(&first);
     let columns = view.num_columns(&first);
     let grouped = view.is_grouped();

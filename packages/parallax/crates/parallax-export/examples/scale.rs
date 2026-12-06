@@ -18,7 +18,7 @@
 //!
 //! What a stream has decides what runs: the pivot and the exports need the
 //! positions' columns, the charts the trades'. `--step pivot`, `flat`, `csv`,
-//! `xlsx`, `charts` or `reload`, repeated, runs only those. Without `--features
+//! `pivot-csv`, `xlsx`, `charts` or `reload`, repeated, runs only those. Without `--features
 //! parallax-engine/profile` it prints the totals alone. Memory is this
 //! process's resident set from Linux's `/proc`: a step's peak is measured from
 //! the resident set as it starts, so it is what the step added; memory freed
@@ -36,7 +36,7 @@ use parallax_engine::view::Sort;
 use parallax_engine::{
     Aggregate, Filter, FilterOp, Measure, Table, TableOptions, View, ViewConfig,
 };
-use parallax_export::{ExportSource, write_csv, write_xlsx};
+use parallax_export::{ExportSource, matching_view, write_csv, write_csv_with_view, write_xlsx};
 use parallax_protocol::layout::{FilterOpName, Layout, LayoutFilter};
 
 /// A stream to load: its name, for the report, and its bytes.
@@ -271,6 +271,45 @@ fn flat(table: &Table) {
     report("flat grid: five sorts, each reordered", seconds, None);
 }
 
+/// The reference pivot's CSV, its view built for the export as every export's
+/// was, and read from a view open on the screen.
+fn pivot_csv(table: &Table) {
+    let layout = Layout::from_json(
+        r#"{"group_by":["fund","strategy","sector","ticker"],"split_by":["asset_class"],
+            "measures":[{"aggregate":"sum","column":"market_value_usd"},
+                        {"aggregate":"sum","column":"daily_pnl_usd"},{"aggregate":"count_all"}],
+            "expand_depth":3}"#,
+    )
+    .expect("a layout");
+    let source = ExportSource::default();
+    let (bytes, seconds, peak) = timed(|| {
+        let mut counted = Counted(&mut std::io::sink(), 0);
+        write_csv(table, &layout, &source, &mut counted).expect("a CSV");
+        counted.1
+    });
+    report(
+        &format!(
+            "CSV export of the reference pivot ({:.0} MB), its view built",
+            bytes as f64 / 1e6
+        ),
+        seconds,
+        peak,
+    );
+    let config = layout.resolve(table).expect("a layout").config;
+    let mut open = View::new(table, config).expect("a view");
+    parallax_engine::profile::take();
+    let (_, seconds, peak) = timed(|| {
+        let view = matching_view([&mut open], table, &layout).expect("the open view");
+        let mut counted = Counted(&mut std::io::sink(), 0);
+        write_csv_with_view(table, &layout, &source, view, &mut counted).expect("a CSV");
+    });
+    report(
+        "CSV export of the reference pivot, its open view read",
+        seconds,
+        peak,
+    );
+}
+
 fn chart(kind: ChartKind, x: &str) -> ChartConfig {
     ChartConfig {
         kind,
@@ -464,6 +503,9 @@ fn main() {
             }
             if runs("csv") {
                 csv(&table);
+            }
+            if runs("pivot-csv") {
+                pivot_csv(&table);
             }
             if runs("xlsx") {
                 xlsx(&table);

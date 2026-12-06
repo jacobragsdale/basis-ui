@@ -1090,7 +1090,10 @@ JavaScript's clock. An Excel export there is capped at 1,000,000 cells, about
 190 MB beside a table at the row limit, and a larger view is refused with a
 reason that says to export CSV. CSV reaches the page in chunks of about 1 MB as
 it is written, and the page joins them into one file, so the export is never
-held whole in WebAssembly memory as well as in the page.
+held whole in WebAssembly memory as well as in the page. An export whose layout
+a view open on the screen already shows, at the same load, reads that view,
+every group shown while it does, rather than building another: a pivot of
+1,000,000 positions is not aggregated twice, nor held twice.
 
 - Cells hold real numbers, with Excel number formats that show the digits the
   screen shows. A negative value that rounds to zero gets a format without a

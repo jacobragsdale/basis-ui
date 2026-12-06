@@ -1733,6 +1733,16 @@ impl View {
         }
     }
 
+    /// The groups opened or closed by hand, by path, in the order they were
+    /// last set: empty for a flat view.
+    #[must_use]
+    pub fn expanded(&self) -> &[(Vec<Scalar>, bool)] {
+        match &self.kind {
+            Kind::Grouped(g) => &g.expanded,
+            Kind::Flat(_) => &[],
+        }
+    }
+
     /// The number of visible rows.
     pub fn num_rows(&mut self, table: &Table) -> usize {
         match &mut self.kind {

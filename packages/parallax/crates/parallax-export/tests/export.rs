@@ -1099,3 +1099,133 @@ fn a_flat_csv_read_from_the_table_is_the_one_frames_wrote() {
         }
     }
 }
+
+/// A view as a session keeps one: opened on a keyed table, its groups opened
+/// and closed by hand, then caught up with a load by applying its change.
+fn kept_view(table: &mut Table, layout: &str) -> View {
+    let resolved = Layout::from_json(layout).unwrap().resolve(table).unwrap();
+    let mut view = View::new(table, resolved.config).unwrap();
+    for (path, expanded) in resolved.expanded {
+        view.set_expanded(path, expanded);
+    }
+    let batch = Positions::new(PositionsOptions {
+        rows: 600,
+        seed: 12,
+        securities: 150,
+        hostile: true,
+        ..PositionsOptions::default()
+    })
+    .unwrap()
+    .batch(0..600);
+    let (_, change) = table.upsert(&[batch]).unwrap();
+    view.apply(table, &change);
+    view
+}
+
+fn keyed_positions(rows: u64) -> Table {
+    let batch = Positions::new(PositionsOptions {
+        rows,
+        seed: 11,
+        securities: 150,
+        hostile: true,
+        ..PositionsOptions::default()
+    })
+    .unwrap()
+    .batch(0..rows);
+    let mut table = Table::new(
+        &batch.schema(),
+        TableOptions {
+            primary_key: Some("position_id".into()),
+            ..TableOptions::default()
+        },
+    )
+    .unwrap();
+    table.load(&[batch]).unwrap();
+    table
+}
+
+#[test]
+fn an_export_reads_an_open_view_of_its_layout_and_writes_what_it_would_build() {
+    let pivot = r#"{"group_by":["fund","strategy"],"split_by":["long_short"],
+        "measures":[{"column":"market_value_usd","aggregate":"sum"},{"aggregate":"count_all"}],
+        "expand_depth":0,"expanded":[{"path":["Atlas Global Macro"],"expanded":true}]}"#;
+    let detail = r#"{"group_by":["fund"],"detail":true,"expand_depth":0,
+        "columns":["position_id","ticker","market_value_usd"],"sort":[{"column":"ticker"}],
+        "totals":[{"column":"market_value_usd","aggregate":"sum"}]}"#;
+    let flat = r#"{"columns":["position_id","ticker","beta"],"sort":[{"column":"beta","descending":true}],
+        "filters":[{"column":"beta","op":"is_not_null"}]}"#;
+    for layout in [pivot, detail, flat] {
+        let mut table = keyed_positions(2_000);
+        let mut open = kept_view(&mut table, layout);
+        let parsed = Layout::from_json(layout).unwrap();
+        let rows = open.num_rows(&table);
+        let columns = open.num_columns(&table);
+        let shown = open.window(&table, 0..rows, 0..columns).batch;
+        let found = parallax_export::matching_view([&mut open], &table, &parsed);
+        let view = found.expect("the open view shows the layout");
+        let mut reused = Vec::new();
+        parallax_export::write_csv_with_view(
+            &table,
+            &parsed,
+            &ExportSource::default(),
+            view,
+            &mut reused,
+        )
+        .unwrap();
+        let mut built = Vec::new();
+        write_csv(&table, &parsed, &ExportSource::default(), &mut built).unwrap();
+        assert!(reused == built, "{layout}");
+        let mut reused = Cursor::new(Vec::new());
+        parallax_export::write_xlsx_with_view(
+            &table,
+            &parsed,
+            &ExportSource::default(),
+            None,
+            &mut open,
+            &mut reused,
+        )
+        .unwrap();
+        let reused = reused.into_inner();
+        let built = xlsx(&table, layout);
+        assert!(sheet(&reused) == sheet(&built), "{layout}");
+        let xml = "xl/worksheets/sheet1.xml";
+        assert_eq!(zipped(&reused, xml), zipped(&built, xml), "{layout}");
+        // The view shows what it showed before, its groups as they were opened.
+        assert_eq!(open.num_rows(&table), rows, "{layout}");
+        assert_eq!(open.window(&table, 0..rows, 0..columns).batch, shown);
+    }
+}
+
+#[test]
+fn an_open_view_of_another_layout_or_load_is_not_read() {
+    let layout = r#"{"group_by":["fund"],"measures":[{"aggregate":"count_all"}],
+        "expanded":[{"path":["Atlas Global Macro"],"expanded":true}]}"#;
+    let mut table = keyed_positions(500);
+    let mut open = kept_view(&mut table, layout);
+    let parsed = Layout::from_json(layout).unwrap();
+    assert!(parallax_export::matching_view([&mut open], &table, &parsed).is_some());
+    for other in [
+        r#"{"group_by":["fund"],"measures":[{"aggregate":"count_all"}]}"#,
+        r#"{"group_by":["fund"],"measures":[{"aggregate":"count_all"}],"expand_depth":1,
+            "expanded":[{"path":["Atlas Global Macro"],"expanded":true}]}"#,
+        r#"{"group_by":["strategy"],"measures":[{"aggregate":"count_all"}],
+            "expanded":[{"path":["Atlas Global Macro"],"expanded":true}]}"#,
+    ] {
+        let other = Layout::from_json(other).unwrap();
+        assert!(parallax_export::matching_view([&mut open], &table, &other).is_none());
+    }
+    // A load the view has not caught up with.
+    table.load(&[positions_batch(50)]).unwrap();
+    assert!(parallax_export::matching_view([&mut open], &table, &parsed).is_none());
+}
+
+fn positions_batch(rows: u64) -> RecordBatch {
+    Positions::new(PositionsOptions {
+        rows,
+        seed: 13,
+        securities: 150,
+        ..PositionsOptions::default()
+    })
+    .unwrap()
+    .batch(0..rows)
+}
