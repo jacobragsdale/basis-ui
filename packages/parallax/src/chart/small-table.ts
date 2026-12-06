@@ -16,10 +16,11 @@ type ChartRow = object;
 /** What kind of values a column holds, which gives it its type in the table. */
 type ColumnKind = "number" | "boolean" | "date" | "text";
 
-/** The rows made into a table: its Arrow bytes, each column's kind, and the first column's values in the rows' order;
- * or, for rows a chart cannot draw, why, and no bytes. */
+/** The rows made into a table: what makes its Arrow bytes, each column's kind, and the first column's values in the
+ * rows' order; or, for rows a chart cannot draw, why, and no bytes. The bytes are made when the dataset loads them, and
+ * move to the engine's worker as they are, rather than kept by the page and copied for each load. */
 interface SmallTable {
-  readonly bytes: ArrayBuffer | null;
+  readonly bytes: (() => ArrayBuffer) | null;
   readonly problem: string | null;
   readonly kinds: Readonly<Record<string, ColumnKind>>;
   readonly xValues: readonly ChartValue[];
@@ -141,10 +142,23 @@ function tableContent(rows: readonly ChartRow[], columns: readonly string[]): st
   return JSON.stringify([columns, columns.map((name) => rows.map((row) => valueIn(row, name)))]);
 }
 
-/** Whether `text` is a real day of the calendar written `YYYY-MM-DD`: not `2026-02-30` or `2026-13-01`. */
-function isDay(text: string): boolean {
-  const date = new Date(`${text}T00:00:00Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, dateLength) === text;
+/** The places of a `YYYY-MM-DD` date's month and day. */
+const monthAt = 5;
+const dayAt = 8;
+
+/** Midnight UTC of `text` written `YYYY-MM-DD`, in milliseconds, read from its digits; NaN for a day the calendar
+ * lacks, such as `2026-02-30` or `2026-13-01`, which the calendar carries into the next month; undefined for text not
+ * written so. */
+function utcDay(text: string): number | undefined {
+  if (!isoDate.test(text)) {
+    return undefined;
+  }
+  const month = Number(text.slice(monthAt, dayAt - 1)) - 1;
+  const day = Number(text.slice(dayAt, dateLength));
+  // Set from the year's own digits, which `Date.UTC` would take as 1900's for a year below 100.
+  const date = new Date(0);
+  const time = date.setUTCFullYear(Number(text.slice(0, monthAt - 1)), month, day);
+  return date.getUTCMonth() === month && date.getUTCDate() === day ? time : Number.NaN;
 }
 
 /** The kind of a value a column can hold, before text is told from dates, or null for any other. */
@@ -162,20 +176,22 @@ function isChartValue(value: unknown): value is ChartValue {
   return value === null || kindOfValue(value) !== null;
 }
 
-/** A column of text: dates when every value is written `YYYY-MM-DD`, each of which must then be a real day. */
+/** A column of text: dates when every value is written `YYYY-MM-DD`, each of which must then be a real day. Each
+ * value is read once, its day from its digits. */
 function textColumn(name: string, values: readonly unknown[]): Made {
   const texts = values.map((value) => (typeof value === "string" ? value : null));
-  if (!texts.every((text) => text === null || isoDate.test(text))) {
+  const days = texts.map((text) => (text === null ? null : utcDay(text)));
+  if (days.includes(undefined)) {
     return { kind: "text", vector: vectorFromArray(texts, new Utf8()) };
   }
-  const bad = texts.findIndex((text) => text !== null && !isDay(text));
+  const bad = days.findIndex((day) => Number.isNaN(day));
   if (bad !== -1) {
     return {
       problem: `Column ${name} holds ${JSON.stringify(texts[bad])} in row ${String(bad + 1)}, which is not a day: give its dates as YYYY-MM-DD`,
     };
   }
-  const days = texts.map((text) => (text === null ? null : new Date(`${text}T00:00:00Z`)));
-  return { kind: "date", vector: vectorFromArray(days, new DateDay()) };
+  const dates = days.map((day) => (day === null || day === undefined ? null : new Date(day)));
+  return { kind: "date", vector: vectorFromArray(dates, new DateDay()) };
 }
 
 /** A column of numbers, booleans or text, as the one kind its values share. */
@@ -248,9 +264,8 @@ function smallTable(content: string): SmallTable {
   const kinds = Object.fromEntries(
     made.flatMap(([name, column]) => ("kind" in column ? [[name, column.kind]] : [])),
   );
-  const bytes = new Uint8Array(tableToIPC(new Table(vectors), "stream")).buffer;
   return {
-    bytes,
+    bytes: () => new Uint8Array(tableToIPC(new Table(vectors), "stream")).buffer,
     kinds,
     problem: null,
     xValues: (values[0] ?? []).filter((value) => isChartValue(value)),

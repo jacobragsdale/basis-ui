@@ -2,6 +2,8 @@
 
 import { mapValues } from "@basis/ui/utils";
 
+import { sameValue } from "#react/same-value.ts";
+
 import { chartColors } from "./charts.ts";
 import { pixels } from "./lengths.ts";
 import type { ChartColors } from "./charts.ts";
@@ -97,9 +99,9 @@ function schemeOf(element: Element): ResolvedScheme {
     : "light";
 }
 
-/** Reads the tokens in effect for `element`, a host or an element inside one. */
-function readTheme(element: Element): Theme {
-  const style = getComputedStyle(element);
+/** Reads the tokens in effect for `element`, a host or an element inside one, from its computed style, which a reader
+ * of its colours too reads once for both. */
+function readTheme(element: Element, style = getComputedStyle(element)): Theme {
   const scheme = schemeOf(element);
   const { documentElement, fonts } = element.ownerDocument;
   return themeOf(
@@ -114,8 +116,7 @@ function readTheme(element: Element): Theme {
 }
 
 /** Reads the chart colours in effect for `element`, falling back to its scheme's defaults. */
-function readChartColors(element: Element): ChartColors {
-  const style = getComputedStyle(element);
+function readChartColors(element: Element, style = getComputedStyle(element)): ChartColors {
   const fallback = chartColors[schemeOf(element)];
   const read = (property: string, otherwise: string): string => {
     const value = style.getPropertyValue(`--_px-${property}`).trim();
@@ -144,7 +145,7 @@ function sameTheme(first: Theme, second: Theme): boolean {
 
 /** Whether two sets of chart colours are the same. */
 function sameChartColors(first: ChartColors, second: ChartColors): boolean {
-  return JSON.stringify(first) === JSON.stringify(second);
+  return sameValue(first, second);
 }
 
 /** A grid's theme: the tokens, and the charts' colours, whose scales a heat cell draws with. */

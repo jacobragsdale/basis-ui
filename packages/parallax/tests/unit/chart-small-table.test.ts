@@ -1,3 +1,4 @@
+import { tableFromIPC } from "apache-arrow";
 import { describe, expect, test } from "vite-plus/test";
 
 import { columnsOf } from "#chart/small-data.ts";
@@ -42,12 +43,31 @@ describe("a small chart's table", () => {
   });
 
   test("refuses a date that is no day, rather than read it as another", () => {
-    for (const day of ["0000-00-00", "2026-13-01", "2026-02-30"]) {
+    for (const day of [
+      "0000-00-00",
+      "2026-13-01",
+      "2026-02-30",
+      "2025-02-29",
+      "1900-02-29",
+      "2026-04-31",
+    ]) {
       expect(tableOf(["2026-11-12", day]).problem).toBe(
         `Column value holds "${day}" in row 2, which is not a day: give its dates as YYYY-MM-DD`,
       );
     }
     expect(tableOf(["2024-02-29"]).kinds).toStrictEqual({ value: "date" });
+  });
+
+  test("makes each date its day, a year below 100 and a leap day included, in bytes made when asked for", () => {
+    const days = ["2024-02-29", null, "0050-03-01", "2000-02-29", "1969-12-31"];
+    const { bytes } = tableOf(days);
+    const made = bytes?.();
+    const column = made === undefined ? null : tableFromIPC(new Uint8Array(made)).getChild("value");
+    const read: unknown[] = column === null || column === undefined ? [] : [...column];
+    expect(
+      read.map((day) => (typeof day === "number" ? new Date(day).toISOString().slice(0, 10) : day)),
+    ).toStrictEqual(days);
+    expect(bytes?.()).not.toBe(made);
   });
 
   test("refuses values of several kinds, or of none a chart draws, rather than throw", () => {

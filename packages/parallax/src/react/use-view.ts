@@ -140,14 +140,25 @@ function useWindows(
   }, [handle, height, width, xFrom, xTo, yFrom, yTo]);
 }
 
+/** A layout checked for `dataset`, and its JSON when it is valid. */
+interface Checked {
+  readonly checked: ReturnType<typeof checkLayout>;
+  readonly layoutJson: string | null;
+}
+
+function checkedFor(layout: LayoutInput, dataset: string): Checked {
+  const checked = checkLayout({ ...layout, dataset });
+  return { checked, layoutJson: checked.ok ? JSON.stringify(checked.layout) : null };
+}
+
 /** What a valid layout's view opens with, or null for a layout that is not valid. */
-function openingOf(checked: ReturnType<typeof checkLayout>, options: ViewOptions): Opening | null {
-  if (!checked.ok) {
+function openingOf({ layoutJson }: Checked, options: ViewOptions): Opening | null {
+  if (layoutJson === null) {
     return null;
   }
   return {
     chartWindow: options.chartWindow ?? null,
-    layoutJson: JSON.stringify(checked.layout),
+    layoutJson,
     viewport: options.viewport === undefined ? defaultViewport : options.viewport,
     whole: options.whole ?? false,
   };
@@ -239,8 +250,10 @@ function useView<TRow extends AnyRow = AnyRow>(
 ): View;
 function useView(dataset: Dataset, layout: LayoutInput, options: ViewOptions = {}): View {
   const client = useParallaxClient();
-  const checked = checkLayout({ ...layout, dataset: dataset.name });
-  const opening = openingOf(checked, options);
+  // Checked and written as JSON once a layout: a render with the same layout, as a scroll's or a hover's, does neither.
+  const valid = useMemo(() => checkedFor(layout, dataset.name), [layout, dataset.name]);
+  const { checked } = valid;
+  const opening = openingOf(valid, options);
   const key = `${String(dataset.engine)}:${dataset.name}`;
   const ready = opening !== null && canOpen(dataset);
   const current = useOpenView({ client, key, name: dataset.name, ready }, opening, options);

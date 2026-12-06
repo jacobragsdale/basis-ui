@@ -39,15 +39,21 @@ function readPage(document: Document, changes: number): PageState {
   };
 }
 
+/** The `dark` class in a class attribute's text, found in place: an app changes classes all the time, and each change
+ * is read here, so none is split into a list. */
+const darkClass = /(?:^|\s)dark(?:\s|$)/u;
+
 /** Whether a change of an attribute below the root may change a canvas's tokens: any change of a theme or a density,
  * and a class that gains or loses `dark`. */
 function themed(record: MutationRecord): boolean {
   if (record.attributeName !== "class") {
     return true;
   }
-  const was = (record.oldValue ?? "").split(/\s+/u).includes("dark");
   const { target } = record;
-  return target instanceof Element && was !== target.classList.contains("dark");
+  return (
+    target instanceof Element &&
+    darkClass.test(record.oldValue ?? "") !== target.classList.contains("dark")
+  );
 }
 
 /** Calls `changed` when a theme, a density or a mode is shown on an element below the body. An app changes classes

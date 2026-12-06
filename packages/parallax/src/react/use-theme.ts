@@ -50,14 +50,18 @@ function useParallaxTheme(): ParallaxThemeInfo {
       "data-px-scheme": scheme,
       "data-px-theme": themeName,
     },
-    read: (element) => ({
-      changes,
-      colors: readChartColors(element),
-      density,
-      scheme,
-      theme: readTheme(element),
-      themeName,
-    }),
+    read: (element) => {
+      // One computed style for the tokens and the colours.
+      const style = getComputedStyle(element);
+      return {
+        changes,
+        colors: readChartColors(element, style),
+        density,
+        scheme,
+        theme: readTheme(element, style),
+        themeName,
+      };
+    },
   };
 }
 
