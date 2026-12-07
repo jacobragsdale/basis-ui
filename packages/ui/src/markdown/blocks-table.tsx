@@ -1,6 +1,7 @@
 /* GFM table and GitHub Alert rendering helpers for Markdown, built on @basis/ui Table and Alert. */
 
 import { cn } from "cn";
+import { Lexer } from "marked";
 import type { Token, Tokens } from "marked";
 import type { ReactElement, ReactNode } from "react";
 
@@ -132,7 +133,17 @@ function matchGithubAlert(
   }
   const remainder = first.text.slice(match[0].length).trimStart();
   const body: readonly Token[] =
-    remainder === "" ? rest : [{ raw: remainder, text: remainder, type: "paragraph" }, ...rest];
+    remainder === ""
+      ? rest
+      : [
+          {
+            raw: remainder,
+            text: remainder,
+            tokens: Lexer.lexInline(remainder),
+            type: "paragraph",
+          },
+          ...rest,
+        ];
   return { body, meta };
 }
 

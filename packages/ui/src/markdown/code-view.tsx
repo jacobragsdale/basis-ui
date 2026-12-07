@@ -65,7 +65,7 @@ function CodeViewCorner({
   readonly resolved: string | undefined;
 }): ReactElement {
   return (
-    <div className="pointer-events-none absolute top-1.5 right-2 z-10 flex items-center gap-1.5">
+    <div className="pointer-events-none absolute top-1.5 right-2 z-10 flex items-center gap-1.5 rounded-sm bg-muted px-1.5 py-0.5">
       {resolved !== undefined && (
         <span className="font-mono text-2xs text-muted-foreground select-none">{resolved}</span>
       )}
