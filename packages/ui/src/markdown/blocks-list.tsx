@@ -19,7 +19,8 @@ function renderListItem(options: {
   readonly recurse: BlockRenderer;
 }): ReactNode {
   const { ctx, item, key, recurse } = options;
-  const childBlocks = recurse(item.tokens, ctx, `${key}-li`);
+  const tokens = item.task ? item.tokens.filter((tok) => tok.type !== "checkbox") : item.tokens;
+  const childBlocks = recurse(tokens, ctx, `${key}-li`);
   if (!item.task) {
     return (
       <li key={key} className="space-y-1">
