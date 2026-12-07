@@ -55,13 +55,19 @@ function gitFindings(root: string): readonly Finding[] {
  * that folder holding Vite+'s dispatcher, which `vp config` writes and git does not keep, so a fresh clone or worktree
  * lacks it until `vp install` runs. */
 function hooksFinding(root: string): Finding {
+  const top = git(root, ["rev-parse", "--show-toplevel"]);
   const configured = git(root, ["config", "core.hooksPath"]);
+  if (top !== undefined && path.resolve(top) !== path.resolve(root) && configured !== hooksPath) {
+    return passed(
+      `nested app under ${top}: git hooks are owned by the parent repo (${configured ?? "default"})`,
+    );
+  }
   if (configured !== hooksPath) {
     return failed(
       `git runs its hooks from ${configured ?? "its own folder"}, not Vite+'s ${hooksPath}, so the commit and push hooks never run: run vp config.`,
     );
   }
-  const folder = path.join(git(root, ["rev-parse", "--show-toplevel"]) ?? root, hooksPath);
+  const folder = path.join(top ?? root, hooksPath);
   if (!existsSync(path.join(folder, "h"))) {
     return failed(
       `git runs its hooks from ${hooksPath}, but ${folder} holds no Vite+ hooks, as in a clone or worktree vp install has not run in: run vp install, which runs vp config.`,

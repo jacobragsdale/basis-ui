@@ -40,6 +40,10 @@
       "types": "./dist/fixtures/index.d.mts",
       "default": "./dist/fixtures/index.mjs"
     },
+    "./markdown": {
+      "types": "./dist/markdown/index.d.mts",
+      "default": "./dist/markdown/index.mjs"
+    },
     "./fixture-record.schema.json": "./schema/fixture-record.schema.json",
     "./numbers": {
       "types": "./dist/numbers/index.d.mts",
@@ -89,6 +93,10 @@
       "./fixtures": {
         "types": "./dist/fixtures/index.d.mts",
         "default": "./dist/fixtures/index.mjs"
+      },
+      "./markdown": {
+        "types": "./dist/markdown/index.d.mts",
+        "default": "./dist/markdown/index.mjs"
       },
       "./fixture-record.schema.json": "./schema/fixture-record.schema.json",
       "./numbers": {
@@ -143,7 +151,11 @@
     "axe-core": "catalog:",
     "babel-plugin-react-compiler": "catalog:",
     "cn": "catalog:",
+    "dompurify": "catalog:",
     "happy-dom": "catalog:",
+    "highlight.js": "catalog:",
+    "lowlight": "catalog:",
+    "marked": "catalog:",
     "msw": "catalog:",
     "orval": "catalog:",
     "playwright": "catalog:",

@@ -45,6 +45,15 @@ function showFailure(error: unknown): void {
   });
 }
 
+/** Writes `value` to the clipboard, or fails with a plain message where the page has no clipboard API. */
+async function writeClipboard(value: string): Promise<void> {
+  const clipboard = globalThis.navigator?.clipboard;
+  if (clipboard === undefined) {
+    throw new Error("Clipboard access requires a secure (HTTPS or localhost) page.");
+  }
+  await clipboard.writeText(value);
+}
+
 /** Whether a copy was made in the last second, and the copy itself, which puts `value` on the clipboard. */
 function useCopied(
   value: string,
@@ -59,7 +68,7 @@ function useCopied(
     [],
   );
   const write = async (): Promise<void> => {
-    await navigator.clipboard.writeText(value);
+    await writeClipboard(value);
     clearTimeout(timer.current);
     setCopied(true);
     timer.current = setTimeout(() => {

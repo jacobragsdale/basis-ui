@@ -57,6 +57,11 @@ The firm's own components cover what shadcn does not:
   its staleness, as the time its data was current.
 - **Small charts.** `Sparkline` and an in-cell bar, drawn as SVG, for KPI cards and table cells, which are too small to
   load parallax for.
+- **Documents (`@basis/ui/markdown`).** Read-only `Markdown` (GitHub-Flavored Markdown, frontmatter strip, GitHub
+  Alerts, footnotes, `<details>`, safe link/image URL policies, authenticated archive images via `loadImage`, and lazy
+  opt-in Mermaid diagrams via `diagrams={() => import("mermaid")}`) and `CodeView` (lazy `lowlight` syntax highlighting
+  over 15 curated grammars with a copy button and optional line numbers). Shipped on a subpath export so apps that do
+  not import it pay zero bytes of bundle weight.
 
 The components for numbers, dates and forms are in [Numbers, dates and forms](numbers.md), the shell's parts in [The app
 shell](shell.md#the-shells-parts), and the gallery that shows them all in [Seeing the UI and

@@ -40,6 +40,14 @@ const publicModules: readonly PublicModule[] = [
     uiSubpath(name),
   ),
   {
+    componentFolders: ["src/markdown/"],
+    entry: "markdown/index.ts",
+    name: "@basis/ui/markdown",
+    pkg: uiPackage,
+    purpose:
+      "Read-only GitHub-Flavored Markdown and syntax-highlighted code views, with alerts, safe images and optional lazy Mermaid diagrams.",
+  },
+  {
     componentFolders: [],
     entry: "preset/index.ts",
     name: "@basis/ui/preset",

@@ -6,6 +6,10 @@ of the design it concerns, which says what is true now.
 
 ## Decided
 
+- 2026-12-07, [Components](design/components.md#components): Read-only Markdown and CodeView on `@basis/ui/markdown`,
+  with 7 OKLCH syntax tokens derived from the existing ramps and `Accept`-driven binary `Blob` support in `apiFetch` and
+  Orval. Putting Markdown on its own subpath adds 0 bytes to apps that do not import it; `mermaid` stays an app-side
+  opt-in passed via `diagrams={() => import("mermaid")}` ([the Mermaid spike](spikes/mermaid.md)).
 - 2026-12-04, [The problem](design/scope.md#the-problem): basis-ui is for the firm's desktop apps and nothing else. The
   decision reverses those of 2026-11-28, that basis-ui serve picture-led apps as well, and of 2026-11-29, that an app
   open on phones take a phone's layout: step 9.1 removed the picture components, the phone's layout, the swipes, and the

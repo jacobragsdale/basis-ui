@@ -50,6 +50,11 @@ catalog:
   babel-plugin-react-compiler: 1.0.0
   cn: 0.5.2
   culori: 4.0.2
+  dompurify: 3.5.1
+  "highlight.js": 11.12.0
+  lowlight: 3.3.0
+  marked: 18.4.0
+  mermaid: 12.4.1
   msw: 3.0.4
   orval: 8.46.0
   playwright: 1.65.0

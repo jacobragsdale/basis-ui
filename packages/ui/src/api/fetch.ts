@@ -144,9 +144,19 @@ async function readJson(response: Response): Promise<unknown> {
   }
 }
 
+/** Whether a requested `Accept` header asks for binary bytes (neither JSON nor text). */
+function wantsBinary(accept: string | null): boolean {
+  if (accept === null) {
+    return false;
+  }
+  const media = accept.split(",", 1)[0]?.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  return media !== "" && media !== "*/*" && !media.includes("json") && !media.startsWith("text/");
+}
+
 /** A response's body: none for a 204, a 205 or an empty body, whatever its content type; JSON first, since a failed
- * Arrow request still answers with problem details; Arrow as bytes; otherwise text. */
-async function readBody(response: Response, wantsArrow: boolean): Promise<unknown> {
+ * binary download still answers with problem details; Blob when the request asked for a binary media type or the
+ * response is an Arrow stream; otherwise text. */
+async function readBody(response: Response, expectBinary: boolean): Promise<unknown> {
   if (noContent.has(response.status)) {
     return undefined;
   }
@@ -154,7 +164,7 @@ async function readBody(response: Response, wantsArrow: boolean): Promise<unknow
   if (contentType.includes("json")) {
     return readJson(response);
   }
-  if (wantsArrow || contentType.startsWith(arrowStream)) {
+  if (expectBinary || contentType.startsWith(arrowStream)) {
     return response.blob();
   }
   const text = await response.text();
@@ -192,7 +202,7 @@ function failure(response: Response, body: unknown): ApiError {
 async function apiFetch<TResponse>(url: string, init: ApiRequestInit = {}): Promise<TResponse> {
   const { schema, ...request } = init;
   const response = await sendSigned(url, request);
-  const body = await readBody(response, new Headers(request.headers).get("accept") === arrowStream);
+  const body = await readBody(response, wantsBinary(new Headers(request.headers).get("accept")));
   if (!response.ok) {
     throw failure(response, body);
   }

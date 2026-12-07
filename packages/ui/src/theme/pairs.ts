@@ -19,8 +19,26 @@ const grounds = [
 
 const statuses = ["destructive", "success", "warning", "info"] as const;
 
-/** Text that can sit on any ground: body text, a label, a link, a status's message and a signed number. */
-const texts = ["foreground", "muted-foreground", "primary", ...statuses, "gain", "loss"] as const;
+const syntaxTexts = [
+  "syntax-comment",
+  "syntax-keyword",
+  "syntax-string",
+  "syntax-number",
+  "syntax-type",
+  "syntax-added",
+  "syntax-removed",
+] as const;
+
+/** Text that can sit on any ground: body text, a label, a link, a status's message, syntax tokens and a signed number. */
+const texts = [
+  "foreground",
+  "muted-foreground",
+  "primary",
+  ...statuses,
+  ...syntaxTexts,
+  "gain",
+  "loss",
+] as const;
 
 /** Text on a fill of its own: a surface's, a solid's in each state, a status's tint, a banner's. */
 const ownPairs: readonly (readonly [text: string, fill: string])[] = [

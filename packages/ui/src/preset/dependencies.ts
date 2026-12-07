@@ -14,6 +14,7 @@ const allowed: ReadonlySet<string> = new Set([
   "@types/react",
   "@types/react-dom",
   "apache-arrow",
+  "mermaid",
   "msw",
   "react",
   "react-dom",

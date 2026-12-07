@@ -9,6 +9,17 @@ anything of an app.
 
 ## Unreleased
 
+- Read-only `Markdown` and `CodeView` ship on a new subpath export, `@basis/ui/markdown`, backed by 7 OKLCH syntax
+  tokens derived from the existing theme ramps (`syntax-comment`, `syntax-keyword`, `syntax-string`, `syntax-number`,
+  `syntax-type`, `syntax-added`, `syntax-removed`). `Markdown` supports GFM tables, task lists, GitHub Alerts,
+  footnotes, `<details>`, safe link/image URL policies, authenticated archive image loading (`loadImage`), and opt-in
+  viewport-gated Mermaid diagrams via `diagrams={() => import("mermaid")}` (`mermaid` is allowed in an app's
+  `package.json`). `CopyButton` now guards missing `navigator.clipboard` on plain-HTTP hosts. What to do: nothing
+  unless your app renders Markdown or code files, in which case import from `@basis/ui/markdown`.
+- `apiFetch` and the Orval generator now return `Blob` for any non-JSON, non-`text/*` 200 response (generalizing the
+  Arrow dataset path to archives, images, and binary file downloads) when `Accept` requests a binary media type.
+  `vp run doctor` now accepts nested apps whose parent repo owns `core.hooksPath`. What to do: nothing; re-run
+  `vp run client-pull` if your API exposes binary endpoints.
 - A test waits longer before it fails: `findBy...` and `waitFor` from `@basis/ui/testing` wait up to 3 seconds, where
   Testing Library's default is one, and a test in the Node DOM has 15 seconds, as one in Chromium has. A page's first
   render on a loaded build agent took over a second and failed a scaffolded test that was right. What to do: nothing;

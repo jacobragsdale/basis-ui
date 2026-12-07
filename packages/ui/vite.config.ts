@@ -21,6 +21,7 @@ export default defineConfig({
       // Oxlint loads the preset's lint plugin by its path, so it is a module of its own.
       "src/preset/lint-plugin.ts",
       "src/fixtures/index.ts",
+      "src/markdown/index.ts",
       "src/numbers/index.ts",
       "src/utils/index.ts",
       "src/dates/index.ts",

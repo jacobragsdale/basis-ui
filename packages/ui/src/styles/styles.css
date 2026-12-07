@@ -8,6 +8,7 @@
 @import "./theme.css";
 
 @source "../../dist/components/**/*.mjs";
+@source "../../dist/markdown/**/*.mjs";
 @source "../../dist/shell/**/*.mjs";
 
 /* shadcn's base styles, which its components assume: lines and outlines take the theme's colours rather than the

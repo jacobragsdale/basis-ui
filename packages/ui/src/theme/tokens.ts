@@ -183,6 +183,18 @@ const selection: readonly Entry[] = [
   ["highlight", both({ hue: "amber", step: 4 })],
 ];
 
+// Syntax highlighting in read-only code and Markdown blocks: colour only, mapped onto ramp steps checkTheme already
+// holds to 5.5:1 on every ground, with no new theme inputs.
+const syntax: readonly Entry[] = [
+  ["syntax-comment", both({ hue: "neutral", step: 11 })],
+  ["syntax-keyword", both({ hue: "brand", step: 9 })],
+  ["syntax-string", both({ hue: "green", step: 11 })],
+  ["syntax-number", both({ hue: "blue", step: 11 })],
+  ["syntax-type", both({ hue: "amber", step: 11 })],
+  ["syntax-added", both({ hue: "green", step: 11 })],
+  ["syntax-removed", both({ hue: "red", step: 11 })],
+];
+
 /** A token on a hue whose dark lightness mirrors its light one: the two add up to `mirror`. */
 function mirrored(hue: HueName, lightness: number, mirror: number): Token {
   return { dark: { hue, lightness: mirror - lightness }, light: { hue, lightness } };
@@ -258,6 +270,7 @@ function tokensOf(theme: ThemeInputs): Readonly<Record<string, Token>> {
     ["gain", shade(theme.signed.gain)],
     ["loss", shade(theme.signed.loss)],
     ...selection,
+    ...syntax,
     // The environment banner.
     ...banner(theme, "env-dev", "green"),
     ...banner(theme, "env-qa", "amber"),

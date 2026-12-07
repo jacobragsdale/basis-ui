@@ -32,24 +32,46 @@ interface DatasetOverride {
   readonly requestOptions: { readonly headers: Readonly<Record<string, string>> };
 }
 
-/** basis's contract: a dataset route returns Arrow when the request asks for it. orval would type its 200 as
- * `Exposure[] | Blob` and send no Accept header, so each dataset operation is generated as Arrow only, with the header.
- * A dataset route is one whose 200 lists Arrow, so no route is named by hand. */
-function datasetOperations(document: unknown): Record<string, DatasetOverride> {
-  const ids = operationEntries(document).flatMap(({ id, operation }) =>
-    responsesOf(operation).some(([status, content]) => status === "200" && arrowStream in content)
-      ? [id]
-      : [],
-  );
-  return Object.fromEntries(
-    ids.map((id) => [
-      id,
-      {
-        contentType: { include: [arrowStream, problemJson] },
-        requestOptions: { headers: { Accept: arrowStream } },
-      },
-    ]),
-  );
+/** Whether a media type is binary (neither JSON nor text), such as Arrow, zip, PDF, image or octet-stream. */
+function isBinaryMediaType(mediaType: string): boolean {
+  const lower = mediaType.toLowerCase();
+  return lower !== "*/*" && !lower.includes("json") && !lower.startsWith("text/");
+}
+
+/** Finds the preferred binary media type on an operation's 200 response: Arrow first, else the first binary type. */
+function binaryMediaTypeOf(operation: Readonly<Record<string, unknown>>): string | undefined {
+  for (const [status, content] of responsesOf(operation)) {
+    if (status === "200") {
+      if (arrowStream in content) {
+        return arrowStream;
+      }
+      const binary = Object.keys(content).find((mediaType) => isBinaryMediaType(mediaType));
+      if (binary !== undefined) {
+        return binary;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** Binary and dataset routes: any operation whose 200 lists a binary media type (Arrow, zip, octet-stream, image) is
+ * generated to request that media type via `Accept` and return a `Blob`, keeping `application/problem+json` for errors. */
+function binaryOperations(document: unknown): Record<string, DatasetOverride> {
+  const entries = operationEntries(document).flatMap(({ id, operation }) => {
+    const mediaType = binaryMediaTypeOf(operation);
+    return mediaType === undefined
+      ? []
+      : [
+          [
+            id,
+            {
+              contentType: { include: [mediaType, problemJson] },
+              requestOptions: { headers: { Accept: mediaType } },
+            },
+          ] as const,
+        ];
+  });
+  return Object.fromEntries(entries);
 }
 
 /** The app's `openapi.json` as text, or a failure with the command that copies it. */
@@ -99,7 +121,7 @@ function orvalOptions(root: string, output: string): Options {
         mock: { format: formatMocks },
         includeZodSchemaInArguments: true,
         mutator: { name: "apiFetch", path: "@basis/ui/mutator" },
-        operations: datasetOperations(readDocument(input)),
+        operations: binaryOperations(readDocument(input)),
         query: { signal: true, version: 5 },
         zod: {
           exactOptional: true,

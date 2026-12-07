@@ -18,6 +18,7 @@ import { runTask, TaskError } from "#preset/task-error.ts";
 
 import { tabularFace, themeCss, themeNamesModule } from "#theme/css.ts";
 import { defineTheme } from "#theme/inputs.ts";
+import { mermaidPalettesModule } from "#theme/mermaid-palettes.ts";
 import { parallaxChartsModule } from "#theme/parallax-charts.ts";
 import { startTheme } from "#theme/start-theme.ts";
 import { defaultTheme, themes } from "#theme/themes/index.ts";
@@ -89,6 +90,13 @@ function copyTabularFace(): void {
   }
 }
 
+/** Writes Mermaid's hex palettes for every shipped theme in both modes. */
+function writeMermaidPalettes(): void {
+  const target = new URL("../src/markdown/mermaid-palettes.ts", import.meta.url);
+  writeFileSync(target, mermaidPalettesModule(themes));
+  process.stdout.write(`Wrote ${target.pathname}\n`);
+}
+
 /** Writes the stylesheet, the themes' names and parallax's chart colours, and copies the tabular face. */
 function writeThemes(): void {
   const target = new URL("../src/styles/theme.css", import.meta.url);
@@ -97,6 +105,7 @@ function writeThemes(): void {
     `Wrote ${target.pathname} with ${themes.map((theme) => theme.name).join(", ")}\n`,
   );
   writeNames();
+  writeMermaidPalettes();
   writeParallaxCharts();
   copyTabularFace();
 }

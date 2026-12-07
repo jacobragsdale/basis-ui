@@ -18589,6 +18589,148 @@
     },
     {
       "extends": [],
+      "family": "code-view",
+      "module": "@basis/ui/markdown",
+      "name": "CodeView",
+      "props": [
+        {
+          "description": "The source code to display and copy verbatim.",
+          "name": "code",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Explicit language name or alias, such as `\"typescript\"` or `\"bash\"`. Overrides `filename`.",
+          "name": "language",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "File path or name used to infer the language when `language` is not given.",
+          "name": "filename",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Whether to show the line-number gutter beside the code. Defaults to `true`.",
+          "name": "lineNumbers",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Accessible name for the horizontally scrollable code region.",
+          "name": "label",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Classes that place it: margin, width, and flex or grid placement.",
+          "name": "className",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "Read-only, syntax-highlighted source code viewer with line numbers and one-click copy.",
+      "use": "For displaying read-only source files, configuration previews, CLI commands, or raw Markdown source. For rendered Markdown prose, use Markdown.",
+      "with": [
+        "Markdown",
+        "CopyButton",
+        "languageOf"
+      ],
+      "variants": {},
+      "example": "import { CodeView } from \"@basis/ui/markdown\";\n\n<CodeView code={'const port = 8080;\\nconsole.log(port);'} language=\"typescript\" />;\n"
+    },
+    {
+      "extends": [],
+      "family": "markdown",
+      "module": "@basis/ui/markdown",
+      "name": "Markdown",
+      "props": [
+        {
+          "description": "The Markdown source to render (read-only).",
+          "name": "content",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "This document's path inside its archive, such as `\"skills/pdf/SKILL.md\"`, for resolving relative links and images.",
+          "name": "basePath",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Called when the user clicks a relative link to another file in the archive.",
+          "name": "onOpenPath",
+          "optional": true,
+          "type": "((path: string, fragment: string | undefined) => void) | undefined"
+        },
+        {
+          "description": "Fetches bytes for a relative archive image by resolved path. Without it, relative images show their alt text.",
+          "name": "loadImage",
+          "optional": true,
+          "type": "LoadImageFn | undefined"
+        },
+        {
+          "description": "Link URL schemes allowed besides relative paths. Defaults to `[\"http:\", \"https:\", \"mailto:\"]`.",
+          "name": "linkProtocols",
+          "optional": true,
+          "type": "readonly string[] | undefined"
+        },
+        {
+          "description": "Policy for images hosted on external origins. Defaults to `\"block\"` (rendered as a safe link).",
+          "name": "externalImages",
+          "optional": true,
+          "type": "\"allow\" | \"block\" | undefined"
+        },
+        {
+          "description": "Semantic HTML heading level for Markdown `#`. Defaults to `\"h2\"`, nesting cleanly under a page's `<h1>`.",
+          "name": "headingStart",
+          "optional": true,
+          "type": "HeadingStart | undefined"
+        },
+        {
+          "description": "Whether headings display hoverable/focusable `#` section anchor links. Defaults to `false`.",
+          "name": "anchors",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "How to treat leading YAML frontmatter (`--- ... ---`): `\"strip\"` (default) or `\"show\"` as highlighted YAML.",
+          "name": "frontmatter",
+          "optional": true,
+          "type": "\"show\" | \"strip\" | undefined"
+        },
+        {
+          "description": "Reading width: `\"prose\"` (default, capped at a calm reading measure) or `\"full\"`.",
+          "name": "width",
+          "optional": true,
+          "type": "\"full\" | \"prose\" | undefined"
+        },
+        {
+          "description": "Optional dynamic loader for Mermaid diagrams, such as `() => import(\"mermaid\")`.",
+          "name": "diagrams",
+          "optional": true,
+          "type": "MermaidLoader | undefined"
+        },
+        {
+          "description": "Classes that place it: margin, width, and flex or grid placement.",
+          "name": "className",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "Read-only GitHub-Flavored Markdown body with syntax-highlighted code blocks, alerts, tables, safe images and optional lazy Mermaid diagrams.",
+      "use": "For rendering read-only documentation, READMEs, skill guides and help topics. Compose whole-document copy or a Rendered/Raw view beside it using CopyButton, Tabs and CodeView. Never for editing.",
+      "with": [
+        "CodeView",
+        "CopyButton",
+        "splitFrontmatter"
+      ],
+      "variants": {},
+      "example": "import { Markdown } from \"@basis/ui/markdown\";\n\n<Markdown content={\"# Overview\\n\\n> [!NOTE]\\n> Uses **GFM** tables and `code`.\"} />;\n"
+    },
+    {
+      "extends": [],
       "family": "provider",
       "module": "@basis/parallax",
       "name": "ParallaxProvider",
@@ -20532,6 +20674,28 @@
     },
     {
       "kind": "function",
+      "module": "@basis/ui/markdown",
+      "name": "splitFrontmatter",
+      "purpose": "Splits leading YAML frontmatter from a Markdown string without parsing YAML.",
+      "signature": "splitFrontmatter(content: string): FrontmatterSplit",
+      "use": "When a document such as `SKILL.md` carries YAML frontmatter that the page displays in a DescriptionList above Markdown.",
+      "with": [
+        "Markdown"
+      ]
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/markdown",
+      "name": "languageOf",
+      "purpose": "Returns the supported highlight grammar name for a file path or name, or `undefined` for plain text.",
+      "signature": "languageOf(filename: string): string | undefined",
+      "use": "When passing a file path to CodeView or checking whether a file extension is syntax-highlighted.",
+      "with": [
+        "CodeView"
+      ]
+    },
+    {
+      "kind": "function",
       "module": "@basis/ui/preset",
       "name": "basisPlugins",
       "purpose": "React with the React Compiler, which fails the build on any component it cannot optimize, Tailwind, the head script that applies the stored mode, density, motion and theme before the first paint, written into the app's index.html, and, in `vp dev` and `vp test` only, MSW's service worker at `/mockServiceWorker.js`, so tests serve the generated client's handlers; in `vp dev`, a port of the app's own and fixture mode (fixture-mode.ts), and in `vp build --mode fixtures` a static build in fixture mode (fixture-build.ts); in `vp test`, every dependency of the app's modules is pre-bundled before the tests start, again whenever a module first imports one (test-dependencies.ts). They load only when a command needs them, so `vp lint` and `vp fmt` stay fast.",
@@ -21397,6 +21561,10 @@
     {
       "name": "@basis/ui/fixtures",
       "purpose": "`@basis/ui/fixtures`: fixture mode in the browser, and the fixture record format. `vp dev` starts it through the preset with no code in the app; a test builds its handlers with `fixtureHandlers` and `loadFixtureFiles`. It is an entry of its own so that MSW never reaches an app's build."
+    },
+    {
+      "name": "@basis/ui/markdown",
+      "purpose": "Read-only GitHub-Flavored Markdown and syntax-highlighted code views, with alerts, safe images and optional lazy Mermaid diagrams."
     },
     {
       "name": "@basis/ui/preset",
@@ -29831,6 +29999,13 @@
       "purpose": "One option: the value the field holds when it is chosen, and the words it shows."
     },
     {
+      "definition": "\"h1\" | \"h2\" | \"h3\"",
+      "exported": false,
+      "module": "@basis/ui",
+      "name": "HeadingStart",
+      "purpose": ""
+    },
+    {
       "fields": [
         {
           "description": "The scale: sequential, from near zero to the largest, or diverging, either side of a midpoint.",
@@ -32323,6 +32498,40 @@
       "module": "@basis/ui/fixtures",
       "name": "LoadedFixtures",
       "purpose": ""
+    },
+    {
+      "fields": [
+        {
+          "description": "Raw YAML text between the opening and closing `---` fences, or `undefined` when absent.",
+          "name": "frontmatter",
+          "optional": false,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The document with any leading frontmatter removed.",
+          "name": "body",
+          "optional": false,
+          "type": "string"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/markdown",
+      "name": "FrontmatterSplit",
+      "purpose": "The frontmatter text (without fence lines) and remaining Markdown body."
+    },
+    {
+      "definition": "(path: string, signal: AbortSignal) => Promise<Blob>",
+      "exported": true,
+      "module": "@basis/ui/markdown",
+      "name": "LoadImageFn",
+      "purpose": "Async image loader for authenticated relative archive paths (e.g. via TanStack Query's fetchQuery)."
+    },
+    {
+      "definition": "() => Promise<unknown>",
+      "exported": true,
+      "module": "@basis/ui/markdown",
+      "name": "MermaidLoader",
+      "purpose": "Dynamic loader returning Mermaid's module (e.g. `() => import(\"mermaid\")`)."
     },
     {
       "definition": "| { readonly defined: true; readonly value: TValue } | { readonly defined: false; readonly reason: TReason }",
