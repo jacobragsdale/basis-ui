@@ -41,8 +41,8 @@ function standInToken(now = Date.now()): string {
   return `${jwtPart({ alg: "none", typ: "JWT" })}.${jwtPart(claims)}.`;
 }
 
-/** Answers each request to another origin than `origin`: a fetch, as the sign-in's, with the stand-in's token, which
- * the page's origin may read with credentials; any other is refused. */
+/** Answers each sign-in token fetch — cross-origin (firm central issuer) or same-origin `requestToken` under `/api/`
+ * (`Accept: application/json, text/plain`) — with the stand-in's token; any other cross-origin request is refused. */
 async function answerSignIn(context: BrowserContext, origin: string): Promise<void> {
   const token = standInToken();
   const headers = {
@@ -52,9 +52,14 @@ async function answerSignIn(context: BrowserContext, origin: string): Promise<vo
     "access-control-allow-origin": origin,
   };
   await context.route(
-    (url) => url.origin !== origin,
+    (url) => url.origin !== origin || url.pathname.startsWith("/api/"),
     async (route) => {
       const request = route.request();
+      const sameOrigin = new URL(request.url()).origin === origin;
+      if (sameOrigin && request.headers()["accept"] !== "application/json, text/plain") {
+        await route.fallback();
+        return;
+      }
       if (!["fetch", "xhr"].includes(request.resourceType())) {
         await route.abort();
         return;
