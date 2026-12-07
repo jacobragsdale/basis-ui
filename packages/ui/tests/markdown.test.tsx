@@ -116,7 +116,7 @@ describe("markdown helpers", () => {
 describe("CodeView", () => {
   test("renders single-column line numbers, language pill, and skips highlighting past cap", () => {
     render(<CodeView code={"const a = 1;\nconst b = 2;"} filename="demo.ts" />);
-    expect(screen.getByRole("region", { name: "Source code of demo.ts" })).toBeTruthy();
+    expect(screen.getByRole("figure", { name: "Source code of demo.ts" })).toBeTruthy();
     expect(screen.getByText("typescript")).toBeTruthy();
 
     const huge = Array.from({ length: 2005 }, (_item, index) => `line ${String(index)}`).join("\n");
@@ -185,6 +185,6 @@ describe("Markdown", () => {
         diagrams={async () => Promise.resolve({})}
       />,
     );
-    expect(screen.getByRole("region", { name: "Mermaid diagram source" })).toBeTruthy();
+    expect(screen.getByRole("figure", { name: "Mermaid diagram source" })).toBeTruthy();
   });
 });

@@ -199,14 +199,14 @@ function MermaidExpandDialog({
         <DialogHeader>
           <DialogTitle>Diagram</DialogTitle>
         </DialogHeader>
-        <section
+        <figure
           aria-label="Expanded diagram"
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable diagram region.
           tabIndex={0}
-          className="max-h-screen overflow-auto p-2 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+          className="m-0 max-h-screen overflow-auto p-2 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
         >
           <SvgMount template={template} mountPrefix={`mmd-${dialogId}`} label="Diagram" />
-        </section>
+        </figure>
       </DialogContent>
     </Dialog>
   );

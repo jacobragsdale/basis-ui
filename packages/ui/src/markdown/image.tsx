@@ -53,14 +53,14 @@ function ImagePreviewDialog({
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>
         </DialogHeader>
-        <section
+        <figure
           aria-label={label}
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable image preview region.
           tabIndex={0}
-          className="max-h-screen overflow-auto focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+          className="m-0 max-h-screen overflow-auto focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
         >
           <img src={src} alt={alt} className="h-auto max-w-none" />
-        </section>
+        </figure>
       </DialogContent>
     </Dialog>
   );

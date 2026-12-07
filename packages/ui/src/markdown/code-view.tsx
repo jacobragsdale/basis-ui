@@ -108,11 +108,11 @@ function CodeView({
       className={cn("relative rounded-md border border-edge bg-muted", className)}
     >
       <CodeViewCorner code={code} regionLabel={regionLabel} resolved={resolved} />
-      <section
+      <figure
         aria-label={regionLabel}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region must be keyboard focusable (axe scrollable-region-focusable).
         tabIndex={0}
-        className="overflow-x-auto py-3 pr-20 font-mono text-xs leading-5 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+        className="m-0 overflow-x-auto py-3 pr-20 font-mono text-xs leading-5 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
       >
         <div className="flex min-w-max">
           {lineNumbers && (
@@ -127,7 +127,7 @@ function CodeView({
             <code>{renderHighlighted(code, resolved, ready)}</code>
           </pre>
         </div>
-      </section>
+      </figure>
       {capped && (
         <p className="border-t border-edge px-3 py-1 text-xs text-muted-foreground">
           Syntax highlighting skipped for a large file ({String(lines)} lines).
