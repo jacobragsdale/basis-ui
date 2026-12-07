@@ -106,16 +106,16 @@ function renderCodeBlock(options: {
         )}
         <CopyButton value={token.text} label={`Copy ${label}`} className="pointer-events-auto" />
       </div>
-      <section
+      <figure
         aria-label={label}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable code block must be keyboard focusable.
         tabIndex={0}
-        className="overflow-x-auto py-3 pr-20 pl-3 font-mono text-xs leading-5 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+        className="m-0 overflow-x-auto py-3 pr-20 pl-3 font-mono text-xs leading-5 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
       >
         <pre className="m-0">
           <code>{renderHighlighted(token.text, resolved, highlightReady)}</code>
         </pre>
-      </section>
+      </figure>
     </div>
   );
 }

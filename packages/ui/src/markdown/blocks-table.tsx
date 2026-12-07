@@ -38,12 +38,12 @@ function alignedCell(
 /** Renders a GFM table inside a keyboard-focusable horizontal scroll section using @basis/ui Table. */
 function renderTable(token: Tokens.Table, ctx: InlineContext, key: string): ReactNode {
   return (
-    <section
+    <figure
       key={key}
       aria-label="Table"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable table must be keyboard focusable.
       tabIndex={0}
-      className="overflow-x-auto rounded-md border border-edge focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+      className="m-0 overflow-x-auto rounded-md border border-edge focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
     >
       <Table>
         <TableHeader>
@@ -77,7 +77,7 @@ function renderTable(token: Tokens.Table, ctx: InlineContext, key: string): Reac
           ))}
         </TableBody>
       </Table>
-    </section>
+    </figure>
   );
 }
 
