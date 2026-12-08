@@ -84,7 +84,7 @@ function useCopied(
   return [copied, copy];
 }
 
-/** Visible button words stacked in one grid cell so the button keeps its width when swapping to "Copied". */
+/** Visible button words beside the icon, swapping cleanly to "Copied". */
 function CopyButtonText({
   copied,
   text,
@@ -92,12 +92,7 @@ function CopyButtonText({
   readonly copied: boolean;
   readonly text: string;
 }): ReactElement {
-  return (
-    <span aria-hidden="true" className="grid">
-      <span className={cn("col-start-1 row-start-1", copied && "invisible")}>{text}</span>
-      <span className={cn("col-start-1 row-start-1", !copied && "invisible")}>Copied</span>
-    </span>
-  );
+  return <span>{copied ? "Copied" : text}</span>;
 }
 
 /** An icon or labelled button that copies `value` to the clipboard, its icon a check for a second after.
@@ -136,7 +131,7 @@ function CopyButton({
       <ButtonPrimitive
         data-slot="copy-button"
         data-copied={copied ? "" : undefined}
-        aria-label={label}
+        aria-label={copied && text !== undefined ? "Copied" : label}
         className={cn(
           copyButtonVariants({ size: resolvedSize, variant }),
           "data-copied:[&_svg]:text-success",

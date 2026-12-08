@@ -69,7 +69,11 @@ function hasHighlightableCode(tokens: readonly Token[]): boolean {
 function buildContext(
   props: MarkdownProps,
   parsed: ParsedMarkdown,
-  runtime: { readonly docId: string; readonly highlightReady: boolean },
+  runtime: {
+    readonly docId: string;
+    readonly headingStart: HeadingStart;
+    readonly highlightReady: boolean;
+  },
 ): BlockContext {
   return {
     anchors: props.anchors ?? false,
@@ -78,7 +82,7 @@ function buildContext(
     docId: runtime.docId,
     externalImages: props.externalImages ?? "block",
     footnoteIds: new Set(parsed.footnotes.map((fn) => fn.id)),
-    headingStart: props.headingStart ?? "h2",
+    headingStart: runtime.headingStart,
     highlightReady: runtime.highlightReady,
     insideLink: false,
     linkProtocols: props.linkProtocols,
@@ -93,16 +97,19 @@ function buildContext(
 function trimLeadingTitle(
   tokens: readonly Token[],
   leadingTitle: "hide" | "show",
-): readonly Token[] {
+): { readonly stripped: boolean; readonly tokens: readonly Token[] } {
   if (leadingTitle !== "hide") {
-    return tokens;
+    return { stripped: false, tokens };
   }
   const firstIdx = tokens.findIndex((tok) => tok.type !== "space");
   const first = firstIdx === -1 ? undefined : tokens[firstIdx];
   if (first !== undefined && isHeadingToken(first) && first.depth === 1) {
-    return [...tokens.slice(0, firstIdx), ...tokens.slice(firstIdx + 1)];
+    return {
+      stripped: true,
+      tokens: [...tokens.slice(0, firstIdx), ...tokens.slice(firstIdx + 1)],
+    };
   }
-  return tokens;
+  return { stripped: false, tokens };
 }
 
 /** Read-only GitHub-Flavored Markdown body with syntax-highlighted code blocks, alerts, tables, safe images and
@@ -124,18 +131,25 @@ function Markdown(props: MarkdownProps): ReactElement {
     className,
     content,
     frontmatter = "strip",
+    headingStart = "h2",
     leadingTitle = "show",
     width = "prose",
   } = props;
   const docId = useId().replaceAll(":", "");
   const split = splitFrontmatter(content);
   const parsed = parseMarkdown(split.body);
-  const visibleTokens = trimLeadingTitle(parsed.tokens, leadingTitle);
+  const { stripped, tokens: visibleTokens } = trimLeadingTitle(parsed.tokens, leadingTitle);
+  const effectiveHeadingStart: HeadingStart =
+    stripped && headingStart === "h2" ? "h1" : headingStart;
   const needsHighlight =
     (frontmatter === "show" && split.frontmatter !== undefined) ||
     hasHighlightableCode(visibleTokens);
   const highlightReady = useHighlightReady(needsHighlight);
-  const ctx = buildContext(props, parsed, { docId, highlightReady });
+  const ctx = buildContext(props, parsed, {
+    docId,
+    headingStart: effectiveHeadingStart,
+    highlightReady,
+  });
 
   return (
     <div
