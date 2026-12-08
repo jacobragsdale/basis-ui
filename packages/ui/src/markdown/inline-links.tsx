@@ -45,7 +45,7 @@ function renderTextWithFootnotes(text: string, ctx: InlineContext, keyPrefix: st
       <sup key={`${keyPrefix}-fn-${String(idx)}`} id={`${ctx.docId}-fnref-${entry.id}`}>
         <a
           href={`#${ctx.docId}-fn-${entry.id}`}
-          className="px-0.5 text-primary underline underline-offset-2"
+          className="px-px text-primary underline underline-offset-2"
         >
           [{entry.id}]
         </a>

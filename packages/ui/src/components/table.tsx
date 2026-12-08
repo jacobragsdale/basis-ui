@@ -49,11 +49,17 @@ import {
 function Table({
   className,
   density = "default",
+  scroll = true,
   striped = false,
   ...props
-}: ComponentProps<"table"> & VariantProps<typeof tableVariants>): ReactElement {
+}: ComponentProps<"table"> &
+  VariantProps<typeof tableVariants> & {
+    /** Whether Table wraps the table in a horizontally scrolling container; true by default. Pass false when a parent
+     * figure already owns keyboard scrolling. */
+    readonly scroll?: boolean | undefined;
+  }): ReactElement {
   return (
-    <div data-slot="table-container" className="relative w-full overflow-x-auto">
+    <div data-slot="table-container" className={cn("relative w-full", scroll && "overflow-x-auto")}>
       <table
         data-slot="table"
         data-density={density ?? "default"}

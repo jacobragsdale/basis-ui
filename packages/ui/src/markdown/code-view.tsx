@@ -24,6 +24,9 @@ interface CodeViewProps {
   readonly filename?: string | undefined;
   /** Whether to show the line-number gutter beside the code. Defaults to `true`. */
   readonly lineNumbers?: boolean | undefined;
+  /** Whether to show the header bar (`"bar"`, default), omit only the bar (`"none"`), or render flush without border
+   * or radius (`"flush"`) inside an existing bordered frame. */
+  readonly chrome?: "bar" | "flush" | "none" | undefined;
   /** Accessible name for the horizontally scrollable code region. */
   readonly label?: string | undefined;
   /** Classes that place it: margin, width, and flex or grid placement. */
@@ -54,23 +57,64 @@ function labelFor(
   return resolved === undefined ? "Source code" : `${resolved} code`;
 }
 
-/** Top-right language label and always-visible copy button. */
-function CodeViewCorner({
+/** Shared header strip for CodeView and fenced Markdown code blocks: language, line count and labelled Copy. */
+function CodeFrameBar({
   code,
+  label,
+  lines,
+  resolved,
+}: {
+  readonly code: string;
+  readonly label: string;
+  readonly lines: number;
+  readonly resolved: string | undefined;
+}): ReactElement {
+  const meta = `${resolved ?? "text"}${lines > 1 ? ` · ${String(lines)} lines` : ""}`;
+  return (
+    <div className="flex h-(--control-sm-height) items-center justify-between gap-2 border-b border-edge px-3">
+      <span className="font-mono text-2xs text-muted-foreground select-none">{meta}</span>
+      <CopyButton value={code} label={`Copy ${label}`} text="Copy" variant="ghost" size="xs" />
+    </div>
+  );
+}
+
+/** Scrollable code figure with optional sticky line-number gutter. */
+function CodeViewFigure({
+  code,
+  lineNumbers,
+  lines,
+  ready,
   regionLabel,
   resolved,
 }: {
   readonly code: string;
+  readonly lineNumbers: boolean;
+  readonly lines: number;
+  readonly ready: boolean;
   readonly regionLabel: string;
   readonly resolved: string | undefined;
 }): ReactElement {
   return (
-    <div className="pointer-events-none absolute top-1.5 right-2 z-10 flex items-center gap-1.5 rounded-sm bg-muted px-1.5 py-0.5">
-      {resolved !== undefined && (
-        <span className="font-mono text-2xs text-muted-foreground select-none">{resolved}</span>
-      )}
-      <CopyButton value={code} label={`Copy ${regionLabel}`} className="pointer-events-auto" />
-    </div>
+    <figure
+      aria-label={regionLabel}
+      // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region must be keyboard focusable (axe scrollable-region-focusable).
+      tabIndex={0}
+      className="m-0 overflow-x-auto rounded-md py-2 font-mono text-xs leading-5 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+    >
+      <div className="flex min-w-max">
+        {lineNumbers && (
+          <pre
+            aria-hidden="true"
+            className="sticky left-0 z-raised m-0 min-w-10 shrink-0 border-r border-edge bg-muted px-3 text-right text-muted-foreground select-none"
+          >
+            {gutterText(lines)}
+          </pre>
+        )}
+        <pre className="m-0 flex-1 pr-4 pl-3">
+          <code>{renderHighlighted(code, resolved, ready)}</code>
+        </pre>
+      </div>
+    </figure>
   );
 }
 
@@ -92,6 +136,7 @@ function CodeView({
   language,
   filename,
   lineNumbers = true,
+  chrome = "bar",
   label,
   className,
 }: CodeViewProps): ReactElement {
@@ -105,29 +150,23 @@ function CodeView({
   return (
     <div
       data-slot="code-view"
-      className={cn("relative rounded-md border border-edge bg-muted", className)}
+      className={cn(
+        "overflow-hidden bg-muted",
+        chrome !== "flush" && "rounded-md border border-edge",
+        className,
+      )}
     >
-      <CodeViewCorner code={code} regionLabel={regionLabel} resolved={resolved} />
-      <figure
-        aria-label={regionLabel}
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable region must be keyboard focusable (axe scrollable-region-focusable).
-        tabIndex={0}
-        className="m-0 overflow-x-auto py-3 pr-20 font-mono text-xs leading-5 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
-      >
-        <div className="flex min-w-max">
-          {lineNumbers && (
-            <pre
-              aria-hidden="true"
-              className="m-0 min-w-10 shrink-0 px-3 text-right text-muted-foreground select-none"
-            >
-              {gutterText(lines)}
-            </pre>
-          )}
-          <pre className={cn("m-0 flex-1 pr-4", lineNumbers ? "pl-1" : "pl-3")}>
-            <code>{renderHighlighted(code, resolved, ready)}</code>
-          </pre>
-        </div>
-      </figure>
+      {chrome === "bar" && (
+        <CodeFrameBar code={code} label={regionLabel} lines={lines} resolved={resolved} />
+      )}
+      <CodeViewFigure
+        code={code}
+        lineNumbers={lineNumbers}
+        lines={lines}
+        ready={ready}
+        regionLabel={regionLabel}
+        resolved={resolved}
+      />
       {capped && (
         <p className="border-t border-edge px-3 py-1 text-xs text-muted-foreground">
           Syntax highlighting skipped for a large file ({String(lines)} lines).
@@ -137,5 +176,5 @@ function CodeView({
   );
 }
 
-export { CodeView };
+export { CodeFrameBar, CodeView };
 export type { CodeViewProps };

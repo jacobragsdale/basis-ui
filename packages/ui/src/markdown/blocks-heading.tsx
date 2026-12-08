@@ -4,10 +4,10 @@ import type { Tokens } from "marked";
 import { createElement } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
-import { CopyButton } from "#components/copy-button.tsx";
 import { TypographyH1, TypographyH2, TypographyH3, TypographyH4 } from "#components/typography.ts";
 
-import { renderHighlighted } from "./highlight.tsx";
+import { CodeFrameBar } from "./code-view.tsx";
+import { lineCountOf, renderHighlighted } from "./highlight.tsx";
 import { renderInlineTokens } from "./inline.tsx";
 import type { InlineContext } from "./inline.tsx";
 import { normalizeLanguage } from "./languages.ts";
@@ -75,7 +75,7 @@ function renderHeading(options: HeadingOptions): ReactNode {
         <a
           href={`#${fullId}`}
           aria-label={`Link to section ${token.text}`}
-          className="ml-1.5 text-muted-foreground opacity-0 transition-none group-hover/heading:opacity-100 focus-visible:opacity-100"
+          className="ml-2 text-muted-foreground no-underline opacity-0 transition-none group-hover/heading:opacity-100 hover:text-primary focus-visible:opacity-100"
         >
           #
         </a>
@@ -84,7 +84,7 @@ function renderHeading(options: HeadingOptions): ReactNode {
   );
 }
 
-/** Renders a fenced code block (quiet top-right language + CopyButton gutter, or MermaidBlock for `mermaid`). */
+/** Renders a fenced code block (header bar with language, line count and CopyButton, or MermaidBlock for `mermaid`). */
 function renderCodeBlock(options: {
   readonly token: Tokens.Code;
   readonly highlightReady: boolean;
@@ -99,18 +99,18 @@ function renderCodeBlock(options: {
   const resolved = normalizeLanguage(rawLang);
   const label = resolved === undefined ? "Code block" : `${resolved} code block`;
   return (
-    <div key={key} className="relative rounded-md border border-edge bg-muted">
-      <div className="pointer-events-none absolute top-1.5 right-2 z-10 flex items-center gap-1.5 rounded-sm bg-muted px-1.5 py-0.5">
-        {resolved !== undefined && (
-          <span className="font-mono text-2xs text-muted-foreground select-none">{resolved}</span>
-        )}
-        <CopyButton value={token.text} label={`Copy ${label}`} className="pointer-events-auto" />
-      </div>
+    <div key={key} className="overflow-hidden rounded-md border border-edge bg-muted">
+      <CodeFrameBar
+        code={token.text}
+        label={label}
+        lines={lineCountOf(token.text)}
+        resolved={resolved}
+      />
       <figure
         aria-label={label}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable code block must be keyboard focusable.
         tabIndex={0}
-        className="m-0 overflow-x-auto py-3 pr-20 pl-3 font-mono text-xs leading-5 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+        className="m-0 overflow-x-auto rounded-md px-3 py-2 font-mono text-xs leading-5 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
       >
         <pre className="m-0">
           <code>{renderHighlighted(token.text, resolved, highlightReady)}</code>

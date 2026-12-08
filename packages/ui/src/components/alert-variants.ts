@@ -13,7 +13,7 @@ import { cva } from "#vendor/cva/cva.ts";
  * and only its icon, its title and a 2 px rule along its start take the status's colours, so several on a page read
  * as notices rather than slabs. Show the status with an icon as well as the colour. */
 const alertVariants = cva(
-  "group/alert relative grid w-full justify-start gap-0.5 rounded-lg border px-2.5 py-2 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-(--control-md-icon)",
+  "group/alert relative grid w-full justify-start gap-1 rounded-lg border px-3 py-2 text-left text-sm has-data-[slot=alert-action]:relative has-data-[slot=alert-action]:pr-18 has-[>svg]:gap-x-2 *:[svg]:row-span-2 *:[svg]:translate-y-0.5 *:[svg]:text-current *:[svg:not([class*='size-'])]:size-(--control-md-icon)",
   {
     variants: {
       variant: {
@@ -29,30 +29,30 @@ const alertVariants = cva(
       appearance: {
         tinted: "",
         quiet:
-          "border-border border-s-2 bg-card text-card-foreground *:data-[slot=alert-description]:text-muted-foreground",
+          "rounded-none border-0 border-s-2 border-s-primary-rule bg-transparent py-1 ps-3 pe-0 text-foreground *:data-[slot=alert-description]:text-muted-foreground",
       },
     },
     compoundVariants: [
       {
         appearance: "quiet",
         variant: "success",
-        class: "border-s-success-edge *:[svg]:text-success *:data-[slot=alert-title]:text-success",
+        class: "border-s-success *:[svg]:text-success *:data-[slot=alert-title]:text-success",
       },
       {
         appearance: "quiet",
         variant: "warning",
-        class: "border-s-warning-edge *:[svg]:text-warning *:data-[slot=alert-title]:text-warning",
+        class: "border-s-warning *:[svg]:text-warning *:data-[slot=alert-title]:text-warning",
       },
       {
         appearance: "quiet",
         variant: "info",
-        class: "border-s-info-edge *:[svg]:text-info *:data-[slot=alert-title]:text-info",
+        class: "border-s-info *:[svg]:text-info *:data-[slot=alert-title]:text-info",
       },
       {
         appearance: "quiet",
         variant: "destructive",
         class:
-          "border-s-destructive-edge *:[svg]:text-destructive *:data-[slot=alert-title]:text-destructive",
+          "border-s-destructive *:[svg]:text-destructive *:data-[slot=alert-title]:text-destructive",
       },
     ],
     defaultVariants: {

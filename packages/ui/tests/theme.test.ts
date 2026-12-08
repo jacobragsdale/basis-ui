@@ -247,12 +247,14 @@ describe("the theme under Tailwind", () => {
     }
   });
 
-  test("a heading's letter spacing is the theme's, -0.025em in every shipped theme as tracking-tight was", async () => {
+  test("a heading's letter spacing is the theme's, defaulting to -0.025em as tracking-tight was", async () => {
     const css = await build(["tracking-heading"]);
     expect(css).toContain("letter-spacing: var(--tracking-heading);");
+    expect(themes[0].fonts.headingTracking).toBe("-0.025em");
+    expect(themes[0].fonts.capsTracking).toBe("0.1em");
     for (const theme of themes) {
-      expect(theme.fonts.headingTracking, theme.name).toBe("-0.025em");
-      expect(theme.fonts.capsTracking, theme.name).toBe("0.1em");
+      expect(theme.fonts.headingTracking, theme.name).toMatch(/^-?\d+(?:\.\d+)?em$/u);
+      expect(theme.fonts.capsTracking, theme.name).toMatch(/^\d+(?:\.\d+)?em$/u);
     }
   });
 

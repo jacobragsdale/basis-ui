@@ -117,7 +117,7 @@ describe("CodeView", () => {
   test("renders single-column line numbers, language pill, and skips highlighting past cap", () => {
     render(<CodeView code={"const a = 1;\nconst b = 2;"} filename="demo.ts" />);
     expect(screen.getByRole("figure", { name: "Source code of demo.ts" })).toBeTruthy();
-    expect(screen.getByText("typescript")).toBeTruthy();
+    expect(screen.getByText("typescript · 2 lines")).toBeTruthy();
 
     const huge = Array.from({ length: 2005 }, (_item, index) => `line ${String(index)}`).join("\n");
     render(<CodeView code={huge} language="typescript" />);

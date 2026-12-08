@@ -196,7 +196,7 @@ function TypographyInlineCode({
     props: mergeProps<"code">(
       {
         className: cn(
-          "relative rounded-sm bg-muted px-1 py-0.5 font-mono text-xs font-semibold",
+          "relative rounded-sm bg-muted px-1 py-px font-mono text-xs font-medium",
           className,
         ),
       },

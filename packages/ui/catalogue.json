@@ -5617,6 +5617,12 @@
           "name": "showCloseButton",
           "optional": true,
           "type": "boolean"
+        },
+        {
+          "description": "`fill` lets a dialog that shows a large diagram or image size up to the viewport without scrolling twice.",
+          "name": "size",
+          "optional": true,
+          "type": "\"default\" | \"fill\" | undefined"
         }
       ],
       "purpose": "The dialog's window, in a portal over the veil, with a close button in its corner unless `showCloseButton` is false. `className` may set its width, such as `sm:max-w-lg`.",
@@ -10334,7 +10340,8 @@
           "default": "default",
           "options": [
             "default",
-            "band"
+            "band",
+            "rule"
           ]
         }
       }
@@ -13040,7 +13047,14 @@
       "family": "table",
       "module": "@basis/ui",
       "name": "Table",
-      "props": [],
+      "props": [
+        {
+          "description": "Whether Table wraps the table in a horizontally scrolling container; true by default. Pass false when a parent figure already owns keyboard scrolling.",
+          "name": "scroll",
+          "optional": true,
+          "type": "boolean | undefined"
+        }
+      ],
       "purpose": "A table in a container that scrolls sideways when the table is wider than its place. `density` sets its rows' height, and `striped` sets every other row on the page's background.",
       "use": "For a table drawn by hand, of a few rows with no sorting or selection. For sorting, selection and export, use DataTable; for thousands of rows or a pivot, parallax's Grid.",
       "with": [
@@ -13105,7 +13119,8 @@
           "default": "default",
           "options": [
             "default",
-            "numeric"
+            "numeric",
+            "prose"
           ]
         }
       }
@@ -13135,7 +13150,8 @@
           "default": "default",
           "options": [
             "default",
-            "numeric"
+            "numeric",
+            "prose"
           ]
         }
       }
@@ -13784,6 +13800,18 @@
           "name": "render",
           "optional": true,
           "type": "React.ReactElement | ComponentRenderFn<HTMLProps, {}> | undefined"
+        },
+        {
+          "description": "`default` is primary and underlined; `quiet` is foreground ink that underlines in `primary-rule` on hover.",
+          "name": "variant",
+          "optional": true,
+          "type": "\"default\" | \"quiet\" | undefined"
+        },
+        {
+          "description": "Stretches the link's hit area across its nearest positioned ancestor, such as a Card.",
+          "name": "cover",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "purpose": "A link in text, in the theme's look for one: an `<a>`, or the element `render` names, such as the router's Link.",
@@ -18158,10 +18186,16 @@
           "type": "string"
         },
         {
-          "description": "Its name, which a screen reader reads, such as \"Copy CUSIP\".",
+          "description": "Its name, which a screen reader reads, such as \"Copy CUSIP\". When `text` is set, the label must contain it.",
           "name": "label",
           "optional": false,
           "type": "string"
+        },
+        {
+          "description": "Words shown beside the icon, such as \"Copy Markdown\"; icon-only otherwise.",
+          "name": "text",
+          "optional": true,
+          "type": "string | undefined"
         },
         {
           "description": "Called with the value once it is on the clipboard.",
@@ -18170,7 +18204,7 @@
           "type": "((value: string) => void) | undefined"
         }
       ],
-      "purpose": "An icon button that copies `value` to the clipboard, its icon a check for a second after.",
+      "purpose": "An icon or labelled button that copies `value` to the clipboard, its icon a check for a second after.",
       "use": "For an identifier the user pastes elsewhere, such as a CUSIP, an ISIN or a trade's id, beside it in a table, a DescriptionList or a detail's header. For a table's selected rows, DataTable's own copy; for an action with a word, Button.",
       "with": [
         "Button",
@@ -18618,6 +18652,12 @@
           "type": "boolean | undefined"
         },
         {
+          "description": "Whether to show the header bar (`\"bar\"`, default), omit only the bar (`\"none\"`), or render flush without border or radius (`\"flush\"`) inside an existing bordered frame.",
+          "name": "chrome",
+          "optional": true,
+          "type": "\"bar\" | \"flush\" | \"none\" | undefined"
+        },
+        {
           "description": "Accessible name for the horizontally scrollable code region.",
           "name": "label",
           "optional": true,
@@ -18687,6 +18727,12 @@
           "name": "headingStart",
           "optional": true,
           "type": "HeadingStart | undefined"
+        },
+        {
+          "description": "Whether to show (`\"show\"`, default) or omit (`\"hide\"`) a leading `#` H1 heading when the host page already renders the document's title. The raw Markdown source keeps it.",
+          "name": "leadingTitle",
+          "optional": true,
+          "type": "\"hide\" | \"show\" | undefined"
         },
         {
           "description": "Whether headings display hoverable/focusable `#` section anchor links. Defaults to `false`.",
@@ -19560,7 +19606,7 @@
       "module": "@basis/ui",
       "name": "themeNames",
       "purpose": "Every shipped theme's name, the default first.",
-      "signature": "const themeNames = [\"default\", \"desk\", \"high-contrast\"] as const"
+      "signature": "const themeNames = [\"default\", \"desk\", \"high-contrast\", \"editorial\"] as const"
     },
     {
       "kind": "constant",

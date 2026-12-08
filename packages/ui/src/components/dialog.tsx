@@ -94,10 +94,13 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  size = "default",
   ...props
 }: DialogPrimitive.Popup.Props & {
   /** Whether the window has a close button in its corner; true by default. */
   readonly showCloseButton?: boolean;
+  /** `fill` lets a dialog that shows a large diagram or image size up to the viewport without scrolling twice. */
+  readonly size?: "default" | "fill" | undefined;
 }): ReactElement {
   const layer = useId();
   return (
@@ -111,7 +114,8 @@ function DialogContent({
           data-slot="dialog-content"
           data-shortcut-layer={layer}
           className={cn(
-            "relative m-auto grid w-full gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-md ring-1 ring-edge transition duration-popup outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0 sm:max-w-sm",
+            "relative m-auto w-full gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground shadow-md ring-1 ring-edge transition duration-popup outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
+            size === "fill" ? "flex max-h-full flex-col sm:max-w-5xl" : "grid sm:max-w-sm",
             className,
           )}
           {...props}

@@ -1,6 +1,7 @@
 /* Block-level Markdown renderer built on existing @basis/ui components (Typography, Table, Alert, Separator,
  * CopyButton) and CodeView/MermaidBlock so Markdown looks native to every theme and keeps CSS overhead tiny. */
 
+import { cn } from "cn";
 import type { Token, Tokens } from "marked";
 import { Fragment } from "react";
 import type { ReactNode } from "react";
@@ -30,6 +31,7 @@ interface BlockContext extends InlineContext {
   readonly headingStart: HeadingStart;
   readonly anchors: boolean;
   readonly highlightReady: boolean;
+  readonly proseCap: boolean;
   readonly diagrams?: MermaidLoader | undefined;
   readonly slugCounts: Map<string, number>;
 }
@@ -216,6 +218,45 @@ function renderBlockTokens(tokens: readonly Token[], ctx: BlockContext, prefix: 
   return out;
 }
 
+const headingLead: Readonly<Record<number, string>> = {
+  1: "pt-6",
+  2: "pt-4",
+  3: "pt-2",
+};
+
+/** Whether a top-level block is running prose capped at `max-w-prose` (code, tables, alerts and details break out). */
+function isProseBlock(token: Token | undefined, consumedMultiple: boolean): boolean {
+  if (token === undefined || consumedMultiple) {
+    return false;
+  }
+  if (isCodeToken(token) || isTableToken(token) || token.type === "hr") {
+    return false;
+  }
+  if (isBlockquoteToken(token) && matchGithubAlert(token.tokens) !== undefined) {
+    return false;
+  }
+  return true;
+}
+
+/** Computes the wrapper classes (prose cap + heading top lead) for a top-level Markdown block. */
+function topLevelBlockClass(options: {
+  readonly token: Token | undefined;
+  readonly hasPreceding: boolean;
+  readonly consumedMultiple: boolean;
+  readonly proseCap: boolean;
+}): string {
+  const { consumedMultiple, hasPreceding, proseCap, token } = options;
+  const lead =
+    token !== undefined && isHeadingToken(token) && hasPreceding
+      ? headingLead[token.depth]
+      : undefined;
+  return cn(
+    "content-auto",
+    proseCap && isProseBlock(token, consumedMultiple) && "max-w-prose",
+    lead,
+  );
+}
+
 /** Renders top-level document blocks wrapped in `content-auto` for long-document Citrix scrolling performance. */
 function renderTopLevelBlocks(
   tokens: readonly Token[],
@@ -228,7 +269,15 @@ function renderTopLevelBlocks(
     const result = stepBlock({ ctx, index: idx, key, recurse: renderBlockTokens, tokens });
     if (result.node !== null) {
       out.push(
-        <div key={key} className="content-auto">
+        <div
+          key={key}
+          className={topLevelBlockClass({
+            consumedMultiple: result.nextIndex > idx,
+            hasPreceding: out.length > 0,
+            proseCap: ctx.proseCap,
+            token: tokens[idx],
+          })}
+        >
           {result.node}
         </div>,
       );

@@ -10,6 +10,13 @@ import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import type { ReactElement } from "react";
 
+type TextLinkProps = useRender.ComponentProps<"a"> & {
+  /** `default` is primary and underlined; `quiet` is foreground ink that underlines in `primary-rule` on hover. */
+  readonly variant?: "default" | "quiet" | undefined;
+  /** Stretches the link's hit area across its nearest positioned ancestor, such as a Card. */
+  readonly cover?: boolean | undefined;
+};
+
 /** A link in text, in the theme's look for one: an `<a>`, or the element `render` names, such as the router's Link.
  *
  * @use For a link within text or in a table's cell: to a page of the app as `<TextLink render={<Link
@@ -27,13 +34,23 @@ import type { ReactElement } from "react";
  * </TextLink>;
  * ```
  */
-function TextLink({ className, render, ...props }: useRender.ComponentProps<"a">): ReactElement {
+function TextLink({
+  className,
+  cover = false,
+  render,
+  variant = "default",
+  ...props
+}: TextLinkProps): ReactElement {
   return useRender({
     defaultTagName: "a",
     props: mergeProps<"a">(
       {
         className: cn(
-          "rounded-sm font-medium text-primary underline underline-offset-4 outline-none focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring",
+          "rounded-sm font-medium underline-offset-4 outline-none focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring",
+          variant === "quiet"
+            ? "text-foreground no-underline decoration-primary-rule hover:underline"
+            : "text-primary underline",
+          cover && "after:absolute after:inset-0",
           className,
         ),
       },
@@ -45,3 +62,4 @@ function TextLink({ className, render, ...props }: useRender.ComponentProps<"a">
 }
 
 export { TextLink };
+export type { TextLinkProps };

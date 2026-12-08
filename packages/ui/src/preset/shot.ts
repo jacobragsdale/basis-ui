@@ -22,8 +22,11 @@
  *
  * Every failure is one line that starts with ERROR and ends with the fix. */
 
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+
+import { parsePreferences } from "#theme/preferences.ts";
+import type { ThemeName } from "#theme/preferences.ts";
 
 import { devServer } from "./dev-server.ts";
 import { devPort } from "./fixture-mode.ts";
@@ -136,11 +139,27 @@ function msysRoot(args: readonly string[]): string | undefined {
   )?.groups?.["root"];
 }
 
+/** The default theme declared on `index.html`'s `data-default-preferences` attribute, if any. */
+function defaultThemeFromHtml(root: string): ThemeName | undefined {
+  const indexHtml = path.join(root, "index.html");
+  if (!existsSync(indexHtml)) {
+    return undefined;
+  }
+  const html = readFileSync(indexHtml, "utf8");
+  const match = /\bdata-default-preferences\s*=\s*["'](?<prefs>[^"']+)["']/iu.exec(html);
+  const prefs = match?.groups?.["prefs"];
+  return prefs === undefined ? undefined : parsePreferences(prefs).theme;
+}
+
 const args = process.argv.slice(2);
 await runTask("vp run shot", async () => {
   // Through a promise, so that options that cannot be read fail as the report says, as any other failure does.
   const report = await Promise.resolve()
-    .then(async () => shoot(process.cwd(), optionsOf(args, msysRoot(args))))
+    .then(async () => {
+      const cwd = process.cwd();
+      const options = optionsOf(args, msysRoot(args), defaultThemeFromHtml(cwd));
+      return shoot(cwd, options);
+    })
     .catch(failedReport);
   if (args.includes("--json")) {
     return { failed: !report.ok, text: JSON.stringify(report) };

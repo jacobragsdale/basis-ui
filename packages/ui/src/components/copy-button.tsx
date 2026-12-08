@@ -27,8 +27,10 @@ interface CopyButtonProps
     VariantProps<typeof copyButtonVariants> {
   /** The text it copies, such as a CUSIP. */
   readonly value: string;
-  /** Its name, which a screen reader reads, such as "Copy CUSIP". */
+  /** Its name, which a screen reader reads, such as "Copy CUSIP". When `text` is set, the label must contain it. */
   readonly label: string;
+  /** Words shown beside the icon, such as "Copy Markdown"; icon-only otherwise. */
+  readonly text?: string | undefined;
   /** Called with the value once it is on the clipboard. */
   readonly onCopied?: ((value: string) => void) | undefined;
 }
@@ -82,7 +84,23 @@ function useCopied(
   return [copied, copy];
 }
 
-/** An icon button that copies `value` to the clipboard, its icon a check for a second after.
+/** Visible button words stacked in one grid cell so the button keeps its width when swapping to "Copied". */
+function CopyButtonText({
+  copied,
+  text,
+}: {
+  readonly copied: boolean;
+  readonly text: string;
+}): ReactElement {
+  return (
+    <span aria-hidden="true" className="grid">
+      <span className={cn("col-start-1 row-start-1", copied && "invisible")}>{text}</span>
+      <span className={cn("col-start-1 row-start-1", !copied && "invisible")}>Copied</span>
+    </span>
+  );
+}
+
+/** An icon or labelled button that copies `value` to the clipboard, its icon a check for a second after.
  *
  * @use For an identifier the user pastes elsewhere, such as a CUSIP, an ISIN or a trade's id, beside it in a table, a
  * DescriptionList or a detail's header. For a table's selected rows, DataTable's own copy; for an action with a word,
@@ -102,14 +120,17 @@ function useCopied(
 function CopyButton({
   value,
   label,
+  text,
   onCopied,
   variant = "ghost",
-  size = "icon-xs",
+  size,
   className,
   onClick,
   ...props
 }: CopyButtonProps): ReactElement {
   const [copied, copy] = useCopied(value, onCopied);
+  const resolvedSize = size ?? (text === undefined ? "icon-xs" : "sm");
+  const iconAttr = text === undefined ? undefined : "inline-start";
   return (
     <>
       <ButtonPrimitive
@@ -117,7 +138,7 @@ function CopyButton({
         data-copied={copied ? "" : undefined}
         aria-label={label}
         className={cn(
-          copyButtonVariants({ size, variant }),
+          copyButtonVariants({ size: resolvedSize, variant }),
           "data-copied:[&_svg]:text-success",
           className,
         )}
@@ -129,7 +150,12 @@ function CopyButton({
         }}
         {...props}
       >
-        {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+        {copied ? (
+          <CheckIcon aria-hidden="true" data-icon={iconAttr} />
+        ) : (
+          <CopyIcon aria-hidden="true" data-icon={iconAttr} />
+        )}
+        {text === undefined ? null : <CopyButtonText copied={copied} text={text} />}
       </ButtonPrimitive>
       <output aria-live="polite" className="sr-only">
         {copied ? "Copied" : ""}

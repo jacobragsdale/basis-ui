@@ -88,6 +88,7 @@ interface Read {
   readonly routes: string[];
   readonly steps: Step[];
   readonly msysRoot?: string | undefined;
+  readonly defaultTheme?: ThemeName | undefined;
 }
 
 /** A Windows path, as `C:/Program Files/Git/positions`, which no route is. */
@@ -153,7 +154,7 @@ function setValue(read: Read, name: string, value: string): void {
 }
 
 /** The options `read` holds, with the defaults for the rest. */
-function optionsFrom({ settings, routes, steps }: Read): ShotOptions {
+function optionsFrom({ defaultTheme, settings, routes, steps }: Read): ShotOptions {
   const all = settings.get("all") === "true";
   if (routes.length === 0 && !all) {
     throw new TaskError(
@@ -176,7 +177,8 @@ function optionsFrom({ settings, routes, steps }: Read): ShotOptions {
     routes,
     selector: settings.get("selector"),
     steps,
-    theme: themeNames.find((name) => name === settings.get("theme")) ?? themeNames[0],
+    theme:
+      themeNames.find((name) => name === settings.get("theme")) ?? defaultTheme ?? themeNames[0],
     wait: number("wait", settleMs),
     width: number("width", defaultWidth),
   };
@@ -209,8 +211,12 @@ function readRoute(read: Read, arg: string): void {
 
 /** The task's arguments, read, or a failure that says how to give them. An option's value follows it, or follows `=`
  * in the same word, as `--mode=dark`. A route Git Bash rewrote under `msysRoot` is taken back. */
-function optionsOf(args: readonly string[], msysRoot?: string): ShotOptions {
-  const read: Read = { msysRoot, routes: [], settings: new Map(), steps: [] };
+function optionsOf(
+  args: readonly string[],
+  msysRoot?: string,
+  defaultTheme?: ThemeName,
+): ShotOptions {
+  const read: Read = { defaultTheme, msysRoot, routes: [], settings: new Map(), steps: [] };
   const given = readArgs(args, spec);
   for (const { flag, value } of given.flags) {
     const setting = flags[`--${flag}`];

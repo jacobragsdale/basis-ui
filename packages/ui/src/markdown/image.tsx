@@ -26,7 +26,7 @@ interface MarkdownImageProps {
 /** Broken or unavailable image fallback showing the image's alt text cleanly. */
 function ImageFallback({ alt }: { readonly alt: string }): ReactElement {
   return (
-    <span className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-muted px-2.5 py-1.5 text-xs text-muted-foreground">
+    <span className="inline-flex items-center gap-1.5 rounded-md border border-edge bg-muted px-2 py-1 text-xs text-muted-foreground">
       <ImageIcon aria-hidden="true" className="size-3.5 shrink-0" />
       <span>{alt === "" ? "Image unavailable" : alt}</span>
     </span>
@@ -49,7 +49,7 @@ function ImagePreviewDialog({
 }): ReactElement {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl">
+      <DialogContent size="fill">
         <DialogHeader>
           <DialogTitle>{label}</DialogTitle>
         </DialogHeader>
@@ -57,7 +57,7 @@ function ImagePreviewDialog({
           aria-label={label}
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable image preview region.
           tabIndex={0}
-          className="m-0 max-h-screen overflow-auto focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+          className="m-0 min-h-0 flex-1 overflow-auto focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
         >
           <img src={src} alt={alt} className="h-auto max-w-none" />
         </figure>

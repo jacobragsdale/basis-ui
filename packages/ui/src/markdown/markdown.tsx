@@ -18,7 +18,7 @@ import { normalizeLanguage } from "./languages.ts";
 import type { MermaidLoader } from "./mermaid-block.tsx";
 import { parseMarkdown } from "./parse.ts";
 import type { ParsedMarkdown } from "./parse.ts";
-import { childTokensOf, isCodeToken, isListToken } from "./tokens.ts";
+import { childTokensOf, isCodeToken, isHeadingToken, isListToken } from "./tokens.ts";
 
 interface MarkdownProps {
   /** The Markdown source to render (read-only). */
@@ -35,6 +35,9 @@ interface MarkdownProps {
   readonly externalImages?: "allow" | "block" | undefined;
   /** Semantic HTML heading level for Markdown `#`. Defaults to `"h2"`, nesting cleanly under a page's `<h1>`. */
   readonly headingStart?: HeadingStart | undefined;
+  /** Whether to show (`"show"`, default) or omit (`"hide"`) a leading `#` H1 heading when the host page already
+   * renders the document's title. The raw Markdown source keeps it. */
+  readonly leadingTitle?: "hide" | "show" | undefined;
   /** Whether headings display hoverable/focusable `#` section anchor links. Defaults to `false`. */
   readonly anchors?: boolean | undefined;
   /** How to treat leading YAML frontmatter (`--- ... ---`): `"strip"` (default) or `"show"` as highlighted YAML. */
@@ -81,8 +84,25 @@ function buildContext(
     linkProtocols: props.linkProtocols,
     loadImage: props.loadImage,
     onOpenPath: props.onOpenPath,
+    proseCap: (props.width ?? "prose") === "prose",
     slugCounts: new Map(),
   };
+}
+
+/** Drops the first visible depth-1 heading token when `leadingTitle="hide"` is requested. */
+function trimLeadingTitle(
+  tokens: readonly Token[],
+  leadingTitle: "hide" | "show",
+): readonly Token[] {
+  if (leadingTitle !== "hide") {
+    return tokens;
+  }
+  const firstIdx = tokens.findIndex((tok) => tok.type !== "space");
+  const first = firstIdx === -1 ? undefined : tokens[firstIdx];
+  if (first !== undefined && isHeadingToken(first) && first.depth === 1) {
+    return [...tokens.slice(0, firstIdx), ...tokens.slice(firstIdx + 1)];
+  }
+  return tokens;
 }
 
 /** Read-only GitHub-Flavored Markdown body with syntax-highlighted code blocks, alerts, tables, safe images and
@@ -100,13 +120,20 @@ function buildContext(
  * ```
  */
 function Markdown(props: MarkdownProps): ReactElement {
-  const { className, content, frontmatter = "strip", width = "prose" } = props;
+  const {
+    className,
+    content,
+    frontmatter = "strip",
+    leadingTitle = "show",
+    width = "prose",
+  } = props;
   const docId = useId().replaceAll(":", "");
   const split = splitFrontmatter(content);
   const parsed = parseMarkdown(split.body);
+  const visibleTokens = trimLeadingTitle(parsed.tokens, leadingTitle);
   const needsHighlight =
     (frontmatter === "show" && split.frontmatter !== undefined) ||
-    hasHighlightableCode(parsed.tokens);
+    hasHighlightableCode(visibleTokens);
   const highlightReady = useHighlightReady(needsHighlight);
   const ctx = buildContext(props, parsed, { docId, highlightReady });
 
@@ -128,8 +155,8 @@ function Markdown(props: MarkdownProps): ReactElement {
           label="Frontmatter"
         />
       )}
-      {renderTopLevelBlocks(parsed.tokens, ctx, "b")}
-      {renderFootnotes(parsed.footnotes, ctx)}
+      {renderTopLevelBlocks(visibleTokens, ctx, "b")}
+      {renderFootnotes(parsed.footnotes, ctx, ctx.proseCap)}
     </div>
   );
 }

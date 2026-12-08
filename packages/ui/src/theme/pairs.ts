@@ -72,11 +72,12 @@ const ownPairs: readonly (readonly [text: string, fill: string])[] = [
 const fills = ["muted", "secondary", "accent"] as const;
 const surfaces = ["background", "card", "popover"] as const;
 
-/* A control's outline, and a switch that is off: its track on the page, and its thumb, in `background`, on the track. */
+/* A control's outline, a switch that is off, and a brand rule mark on any ground it can sit on. */
 const outlinePairs: readonly (readonly [outline: string, surface: string])[] = [
   ...surfaces.map((surface) => ["input", surface] as const),
   ...surfaces.map((surface) => ["control-off", surface] as const),
   ["background", "control-off"],
+  ...[...surfaces, "muted", "sidebar"].map((surface) => ["primary-rule", surface] as const),
 ];
 
 /* The focus ring as drawn: an outline, whole, outside the control, so on what the control sits on and beside it in a

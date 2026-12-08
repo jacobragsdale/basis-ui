@@ -1,5 +1,6 @@
 /* Presentation subcomponents for MermaidBlock: SVG DOM mount, toolbar, body area, fallback, and expand dialog. */
 
+import { cn } from "cn";
 import { useEffect, useRef } from "react";
 import type { ReactElement } from "react";
 
@@ -7,6 +8,7 @@ import { Button } from "#components/button.tsx";
 import { CopyButton } from "#components/copy-button.tsx";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "#components/dialog.tsx";
 import { Skeleton } from "#components/skeleton.tsx";
+import { ToggleGroup, ToggleGroupItem } from "#components/toggle-group.tsx";
 import { Maximize2Icon } from "#vendor/lucide/maximize-2.tsx";
 
 import { CodeView } from "./code-view.tsx";
@@ -32,10 +34,12 @@ function applySvgAccessibility(fragment: DocumentFragment, label: string): void 
 
 /** Mounts a sanitized, uniquely ID-prefixed SVG template into a container without innerHTML. */
 function SvgMount({
+  expanded = false,
   template,
   mountPrefix,
   label,
 }: {
+  readonly expanded?: boolean | undefined;
   readonly template: CachedTemplate;
   readonly mountPrefix: string;
   readonly label: string;
@@ -55,7 +59,10 @@ function SvgMount({
   return (
     <div
       ref={hostRef}
-      className="flex justify-center overflow-hidden contain-paint [&_svg]:h-auto [&_svg]:max-w-full"
+      className={cn(
+        "flex justify-center overflow-hidden contain-paint [&_svg]:h-auto",
+        expanded ? "[&_svg]:w-full [&_svg]:max-w-none" : "[&_svg]:max-w-full",
+      )}
     />
   );
 }
@@ -71,32 +78,26 @@ interface MermaidToolbarProps {
 /** Header toolbar for a rendered Mermaid block: Diagram/Source toggle, Expand button, CopyButton. */
 function MermaidToolbar(props: MermaidToolbarProps): ReactElement {
   const { canExpand, code, onExpand, onView, view } = props;
-  const showDiagram = (): void => {
-    onView("diagram");
-  };
-  const showSource = (): void => {
-    onView("source");
-  };
   return (
-    <div className="flex items-center justify-between gap-2 border-b border-edge px-3 py-1.5">
-      <span className="font-mono text-2xs text-muted-foreground">mermaid</span>
+    <div className="flex min-h-(--control-sm-height) flex-wrap items-center justify-between gap-2 border-b border-edge px-3 py-1">
+      <span className="font-mono text-2xs text-muted-foreground select-none">mermaid</span>
       <div className="flex items-center gap-1">
-        <Button
-          type="button"
-          variant={view === "diagram" ? "secondary" : "ghost"}
-          size="xs"
-          onClick={showDiagram}
+        <ToggleGroup
+          variant="outline"
+          size="sm"
+          spacing={0}
+          value={[view]}
+          onValueChange={(next) => {
+            const [first] = next;
+            if (first === "diagram" || first === "source") {
+              onView(first);
+            }
+          }}
+          aria-label="Diagram view"
         >
-          Diagram
-        </Button>
-        <Button
-          type="button"
-          variant={view === "source" ? "secondary" : "ghost"}
-          size="xs"
-          onClick={showSource}
-        >
-          Source
-        </Button>
+          <ToggleGroupItem value="diagram">Diagram</ToggleGroupItem>
+          <ToggleGroupItem value="source">Source</ToggleGroupItem>
+        </ToggleGroup>
         {canExpand && (
           <Button
             type="button"
@@ -108,22 +109,19 @@ function MermaidToolbar(props: MermaidToolbarProps): ReactElement {
             <Maximize2Icon aria-hidden="true" />
           </Button>
         )}
-        <CopyButton value={code} label="Copy Mermaid source" />
+        <CopyButton
+          value={code}
+          label="Copy Mermaid source"
+          text="Copy"
+          variant="ghost"
+          size="xs"
+        />
       </div>
     </div>
   );
 }
 
-/** Renders the body area of a Mermaid block (source view, size gate, diagram SVG, or loading skeleton). */
-function MermaidBody({
-  view,
-  code,
-  cleanedLength,
-  approved,
-  onApprove,
-  state,
-  inlineId,
-}: {
+interface MermaidBodyProps {
   readonly view: "diagram" | "source";
   readonly code: string;
   readonly cleanedLength: number;
@@ -131,12 +129,14 @@ function MermaidBody({
   readonly onApprove: () => void;
   readonly state: MermaidRenderState;
   readonly inlineId: string;
-}): ReactElement {
+}
+
+/** Renders the body area of a Mermaid block (source view, size gate, diagram SVG, or loading skeleton). */
+function MermaidBody(props: MermaidBodyProps): ReactElement {
+  const { approved, cleanedLength, code, inlineId, onApprove, state, view } = props;
   if (view === "source") {
     return (
-      <div className="p-2">
-        <CodeView code={code} lineNumbers={false} label="Mermaid diagram source" />
-      </div>
+      <CodeView code={code} lineNumbers={false} chrome="flush" label="Mermaid diagram source" />
     );
   }
   if (!approved) {
@@ -195,7 +195,7 @@ function MermaidExpandDialog({
 }): ReactElement {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-5xl">
+      <DialogContent size="fill">
         <DialogHeader>
           <DialogTitle>Diagram</DialogTitle>
         </DialogHeader>
@@ -203,9 +203,9 @@ function MermaidExpandDialog({
           aria-label="Expanded diagram"
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- scrollable diagram region.
           tabIndex={0}
-          className="m-0 max-h-screen overflow-auto p-2 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+          className="m-0 min-h-0 flex-1 overflow-auto p-2 focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
         >
-          <SvgMount template={template} mountPrefix={`mmd-${dialogId}`} label="Diagram" />
+          <SvgMount expanded template={template} mountPrefix={`mmd-${dialogId}`} label="Diagram" />
         </figure>
       </DialogContent>
     </Dialog>

@@ -218,7 +218,7 @@ describe("vp run docs --search", { timeout: 30_000 }, () => {
     ["percent input yield", /^ {2}AmountInput +component /u],
     ["route filters lazy", /^ {2}ui\/showing-and-taking-data\/filterbar +page +.*lazy chunk/u],
     ["fixture body match", /^ {2}ui\/running-the-app-in-fixture-mode +page /u],
-    ["link", /^ {2}(?:ButtonLink|BreadcrumbLink|PaginationLink) +component /u],
+    ["link", /^ {2}(?:TextLink|ButtonLink|BreadcrumbLink|PaginationLink) +component /u],
   ])("--search %s finds what answers it first", (words, first) => {
     const found = run("docs", "--search", ...words.split(" "));
     expect(found.stdout.split("\n", 1)[0]).toMatch(first);

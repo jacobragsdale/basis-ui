@@ -61,7 +61,7 @@ function PageHeader({
           <h1
             id={titleId}
             tabIndex={-1}
-            className="font-display text-2xl font-(--font-weight-heading) outline-none focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+            className="font-display text-2xl font-(--font-weight-heading) tracking-heading outline-none focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
           >
             {title}
           </h1>

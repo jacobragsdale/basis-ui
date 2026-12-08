@@ -46,11 +46,11 @@ function renderTable(token: Tokens.Table, ctx: InlineContext, key: string): Reac
       tabIndex={0}
       className="m-0 overflow-x-auto rounded-md border border-edge focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
     >
-      <Table>
+      <Table scroll={false}>
         <TableHeader>
           <TableRow>
             {token.header.map((cell, colIdx) => (
-              <TableHead key={`${key}-h-${String(colIdx)}`}>
+              <TableHead key={`${key}-h-${String(colIdx)}`} variant="prose">
                 {alignedCell(
                   token.align[colIdx],
                   renderInlineTokens(cell.tokens, ctx, `${key}-th-${String(colIdx)}`),
@@ -63,7 +63,7 @@ function renderTable(token: Tokens.Table, ctx: InlineContext, key: string): Reac
           {token.rows.map((row, rowIdx) => (
             <TableRow key={`${key}-r-${String(rowIdx)}`}>
               {row.map((cell, colIdx) => (
-                <TableCell key={`${key}-c-${String(rowIdx)}-${String(colIdx)}`}>
+                <TableCell key={`${key}-c-${String(rowIdx)}-${String(colIdx)}`} variant="prose">
                   {alignedCell(
                     token.align[colIdx],
                     renderInlineTokens(

@@ -138,6 +138,7 @@
     "@base-ui/react": "catalog:",
     "@fontsource-variable/inter": "catalog:",
     "@fontsource-variable/jetbrains-mono": "catalog:",
+    "@fontsource/barlow": "catalog:",
     "@rolldown/plugin-babel": "catalog:",
     "@shadcn/lint": "catalog:",
     "@tailwindcss/vite": "catalog:",

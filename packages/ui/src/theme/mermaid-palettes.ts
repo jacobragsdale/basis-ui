@@ -19,6 +19,7 @@ const paletteTokens = {
   mutedForeground: "muted-foreground",
   primary: "primary",
   primaryForeground: "primary-foreground",
+  primaryRule: "primary-rule",
 } as const;
 
 /** Resolves one token in `theme` and `mode` to an sRGB `#rrggbb` hex string. */
@@ -28,9 +29,13 @@ function hexOf(theme: ThemeInputs, token: string, inMode: Mode): string {
 
 /** Builds one mode's palette object lines. */
 function modeEntries(theme: ThemeInputs, inMode: Mode): string {
-  return Object.entries(paletteTokens)
-    .map(([key, token]) => `      ${key}: ${JSON.stringify(hexOf(theme, token, inMode))},`)
-    .join("\n");
+  const entries = [
+    ...Object.entries(paletteTokens).map(
+      ([key, token]) => [key, hexOf(theme, token, inMode)] as const,
+    ),
+    ["fontFamily", theme.fonts.sans] as const,
+  ].toSorted(([left], [right]) => left.localeCompare(right));
+  return entries.map(([key, value]) => `      ${key}: ${JSON.stringify(value)},`).join("\n");
 }
 
 /** Formats an object property key the same way Oxfmt does. */
@@ -66,11 +71,13 @@ interface MermaidPalette {
   readonly chart2: string;
   readonly chart3: string;
   readonly chart4: string;
+  readonly fontFamily: string;
   readonly foreground: string;
   readonly muted: string;
   readonly mutedForeground: string;
   readonly primary: string;
   readonly primaryForeground: string;
+  readonly primaryRule: string;
 }
 
 const mermaidPalettes: Readonly<Record<string, Readonly<Record<Mode, MermaidPalette>>>> = {

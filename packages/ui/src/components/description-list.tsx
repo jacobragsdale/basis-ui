@@ -24,22 +24,22 @@ type Layout = "beside" | "above" | "grid";
 
 /** Each layout's row: the term beside its value at the row's ends, above it, or in the grid's two columns. */
 const itemClasses: Readonly<Record<Layout, string>> = {
-  above: "flex min-w-0 flex-col gap-x-4 gap-y-0.5 border-b border-edge py-1.5",
+  above: "flex min-w-0 flex-col gap-x-4 gap-y-1 border-b border-edge py-2 last:border-b-0",
   beside:
-    "flex min-w-0 items-baseline justify-between gap-x-4 gap-y-0.5 border-b border-edge py-1.5",
-  grid: "grid min-w-0 grid-cols-5 items-baseline gap-x-3 border-b border-edge py-1",
+    "flex min-w-0 items-baseline justify-between gap-x-4 gap-y-1 border-b border-edge py-2 last:border-b-0",
+  grid: "grid min-w-0 grid-cols-3 items-baseline gap-x-3 border-b border-edge py-1 last:border-b-0",
 };
 
 const termClasses: Readonly<Record<Layout, string>> = {
   above: "shrink-0 text-muted-foreground",
   beside: "shrink-0 text-muted-foreground",
-  grid: "col-span-2 truncate text-xs text-muted-foreground",
+  grid: "col-span-1 truncate text-xs text-muted-foreground",
 };
 
 const descriptionClasses: Readonly<Record<Layout, string>> = {
   above: "min-w-0 font-medium",
   beside: "min-w-0 text-right font-medium",
-  grid: "col-span-3 min-w-0 font-medium break-words tabular-nums",
+  grid: "col-span-2 min-w-0 font-medium break-words tabular-nums",
 };
 
 interface DescriptionListProps extends Omit<ComponentProps<"dl">, "children"> {

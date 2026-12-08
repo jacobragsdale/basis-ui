@@ -45,6 +45,7 @@ const tableHeadVariants = cva(
       variant: {
         default: "text-left",
         numeric: "text-right",
+        prose: "text-left whitespace-normal",
       },
     },
     defaultVariants: {
@@ -53,7 +54,8 @@ const tableHeadVariants = cva(
   },
 );
 
-/** A cell. `numeric` aligns it right in tabular figures, so the digits of a column line up by place. */
+/** A cell. `numeric` aligns it right in tabular figures, so the digits of a column line up by place; `prose` wraps
+ * multi-word documentation cells and aligns them to the top. */
 const tableCellVariants = cva(
   `${rowHeight} ${cellPadding} align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0`,
   {
@@ -61,6 +63,7 @@ const tableCellVariants = cva(
       variant: {
         default: "",
         numeric: "text-right tabular-nums",
+        prose: "align-top whitespace-normal",
       },
     },
     defaultVariants: {

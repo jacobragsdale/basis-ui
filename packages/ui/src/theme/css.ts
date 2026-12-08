@@ -19,6 +19,7 @@ const tabularFace = {
 
 const fontsAndVariant = `@import "@fontsource-variable/inter/opsz.css";
 @import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource/barlow/latin-600.css";
 
 /* Inter's Latin file again, under the name \`--font-num\` gives it, with tabular figures on, so that a canvas, which
    cannot ask for them, draws digits of one width. Chrome honours the descriptor from version 139, and parallax's

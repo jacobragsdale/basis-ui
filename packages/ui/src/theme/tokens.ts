@@ -96,6 +96,8 @@ function actions(theme: ThemeInputs): readonly Entry[] {
     ["primary-hover", both({ hue: "brand", step: 10 })],
     ["primary-active", shade(theme.pressed)],
     ["primary-foreground", inkOn(theme, "brand")],
+    // A brand mark that is not text: an accent bar, an active tab's underline, a section rule.
+    ["primary-rule", both({ hue: "brand", step: 8 })],
     ["border", both({ hue: "neutral", step: 6 })],
     // The outline of a card or a popup, a step lighter than a border, as quiet as the page's own lines.
     ["edge", both({ hue: "neutral", step: 5 })],

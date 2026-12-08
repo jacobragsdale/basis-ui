@@ -1,5 +1,6 @@
 /* List, `<details>` disclosure, and footnote block helpers for Markdown. */
 
+import { cn } from "cn";
 import type { Token, Tokens } from "marked";
 import type { ReactNode } from "react";
 
@@ -14,16 +15,17 @@ import type { FootnoteDef } from "./parse.ts";
 /** Renders a single list item, replacing GFM task checkboxes with accessible icon + sr-only label. */
 function renderListItem(options: {
   readonly item: Tokens.ListItem;
+  readonly hasTasks: boolean;
   readonly ctx: BlockContext;
   readonly key: string;
   readonly recurse: BlockRenderer;
 }): ReactNode {
-  const { ctx, item, key, recurse } = options;
+  const { ctx, hasTasks, item, key, recurse } = options;
   const tokens = item.task ? item.tokens.filter((tok) => tok.type !== "checkbox") : item.tokens;
   const childBlocks = recurse(tokens, ctx, `${key}-li`);
   if (!item.task) {
     return (
-      <li key={key} className="space-y-1">
+      <li key={key} className={cn("space-y-1", hasTasks && "ms-6 list-item list-disc")}>
         {childBlocks}
       </li>
     );
@@ -32,7 +34,11 @@ function renderListItem(options: {
   return (
     <li key={key} className="flex list-none items-start gap-2">
       <span
-        className={checked ? "mt-1 shrink-0 text-success" : "mt-1 shrink-0 text-muted-foreground"}
+        className={
+          checked
+            ? "flex h-6 shrink-0 items-center text-success"
+            : "flex h-6 shrink-0 items-center text-muted-foreground"
+        }
       >
         {checked ? (
           <CircleCheckIcon aria-hidden="true" className="size-4" />
@@ -56,12 +62,16 @@ function renderList(options: {
   const { ctx, key, recurse, token } = options;
   const hasTasks = token.items.some((item) => item.task);
   const items = token.items.map((item, idx): ReactNode =>
-    renderListItem({ ctx, item, key: `${key}-${String(idx)}`, recurse }),
+    renderListItem({ ctx, hasTasks, item, key: `${key}-${String(idx)}`, recurse }),
   );
   if (token.ordered) {
     const start = typeof token.start === "number" ? token.start : undefined;
     return (
-      <ol key={key} start={start} className="ml-6 list-decimal space-y-1 text-sm leading-6">
+      <ol
+        key={key}
+        start={start}
+        className="ml-6 list-decimal space-y-1 text-sm leading-6 marker:text-muted-foreground marker:tabular-nums"
+      >
         {items}
       </ol>
     );
@@ -70,7 +80,9 @@ function renderList(options: {
     <ul
       key={key}
       className={
-        hasTasks ? "space-y-1.5 text-sm leading-6" : "ml-6 list-disc space-y-1 text-sm leading-6"
+        hasTasks
+          ? "space-y-1 text-sm leading-6 marker:text-muted-foreground"
+          : "ml-6 list-disc space-y-1 text-sm leading-6 marker:text-muted-foreground [&_ul]:marker:text-border"
       }
     >
       {items}
@@ -156,13 +168,20 @@ function renderDetails(options: {
 }
 
 /** Renders extracted GFM footnote definitions at the foot of the document with back-references. */
-function renderFootnotes(footnotes: readonly FootnoteDef[], ctx: InlineContext): ReactNode {
+function renderFootnotes(
+  footnotes: readonly FootnoteDef[],
+  ctx: InlineContext,
+  proseCap = false,
+): ReactNode {
   if (footnotes.length === 0) {
     return null;
   }
   return (
-    <section aria-label="Footnotes" className="space-y-2 border-t border-edge pt-4">
-      <ol className="ml-6 list-decimal space-y-1 text-xs text-muted-foreground">
+    <section
+      aria-label="Footnotes"
+      className={cn("space-y-2 border-t border-edge pt-4", proseCap && "max-w-prose")}
+    >
+      <ol className="ml-6 list-decimal space-y-1 text-xs text-muted-foreground marker:tabular-nums">
         {footnotes.map((fn) => (
           <li key={fn.id} id={`${ctx.docId}-fn-${fn.id}`}>
             {renderInlineTokens(fn.tokens, ctx, `fn-${fn.id}`)}{" "}
@@ -171,7 +190,7 @@ function renderFootnotes(footnotes: readonly FootnoteDef[], ctx: InlineContext):
               aria-label={`Back to footnote ${fn.id}`}
               className="text-primary underline underline-offset-2"
             >
-              ↩
+              {"↩\uFE0E"}
             </a>
           </li>
         ))}
