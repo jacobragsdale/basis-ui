@@ -25,7 +25,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { parsePreferences } from "#theme/preferences.ts";
+import { declaredDefaults } from "#theme/preferences.ts";
 import type { ThemeName } from "#theme/preferences.ts";
 
 import { devServer } from "./dev-server.ts";
@@ -148,7 +148,7 @@ function defaultThemeFromHtml(root: string): ThemeName | undefined {
   const html = readFileSync(indexHtml, "utf8");
   const match = /\bdata-default-preferences\s*=\s*["'](?<prefs>[^"']+)["']/iu.exec(html);
   const prefs = match?.groups?.["prefs"];
-  return prefs === undefined ? undefined : parsePreferences(prefs).theme;
+  return prefs === undefined ? undefined : declaredDefaults(prefs).theme;
 }
 
 const args = process.argv.slice(2);
