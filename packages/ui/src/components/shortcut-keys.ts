@@ -149,5 +149,62 @@ function isPlain({ mod, alt }: Combo): boolean {
   return !mod && !alt;
 }
 
-export { comboText, isPlain, matchesCombo, parseKeys };
-export type { Combo, KeysReading };
+type SequenceReading =
+  | { readonly ok: true; readonly sequence: readonly Combo[] }
+  | { readonly ok: false; readonly reason: string };
+
+/** Browser-reserved shortcuts on desktop Chrome/Edge Windows that apps should avoid binding. */
+const reservedCombos = new Set(["mod+w", "mod+t", "mod+n", "mod+r", "f5"]);
+
+/** Maximum keys in a keyboard chord sequence (e.g. `"g b"`). */
+const maxChordLength = 2;
+
+/** Reads a single shortcut or two-key chord sequence such as `"g b"`, or says why it cannot. */
+function parseSequence(keys: string): SequenceReading {
+  const parts = keys
+    .trim()
+    .split(/\s+/u)
+    .filter((part) => part !== "");
+  if (parts.length === 0 || parts.length > maxChordLength) {
+    return {
+      ok: false,
+      reason: `"${keys}" must be a single shortcut or a two-key chord such as "g b": ${fix}.`,
+    };
+  }
+  const sequence: Combo[] = [];
+  for (const part of parts) {
+    const reading = parseKeys(part);
+    if (!reading.ok) {
+      return reading;
+    }
+    sequence.push(reading.combo);
+  }
+  return { ok: true, sequence };
+}
+
+/** A sequence written canonically, such as `"mod+k"` or `"g b"`. */
+function sequenceText(sequence: readonly Combo[]): string {
+  return sequence.map((combo) => comboText(combo)).join(" ");
+}
+
+/** Returns a warning if a single shortcut collides with a browser-reserved combo on Windows Chrome/Edge. */
+function reservedBrowserWarning(sequence: readonly Combo[]): string | undefined {
+  if (sequence.length !== 1) {
+    return undefined;
+  }
+  const text = sequenceText(sequence);
+  return reservedCombos.has(text)
+    ? `WARNING shortcut "${text}" collides with a browser-reserved key in Chrome/Edge on Windows. Prefer an app-safe key or two-key chord.`
+    : undefined;
+}
+
+export {
+  comboText,
+  isPlain,
+  matchesCombo,
+  parseKeys,
+  parseSequence,
+  reservedBrowserWarning,
+  sequenceText,
+};
+export type { Combo, KeysReading, SequenceReading };

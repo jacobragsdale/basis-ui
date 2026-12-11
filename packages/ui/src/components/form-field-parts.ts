@@ -21,9 +21,14 @@ type FieldErrors = NonNullable<ComponentProps<typeof FieldError>["errors"]>;
  * `handleChange` must take, the field's value unless set: a form field types it by what its control writes. */
 interface FormFieldApi<TValue, TWritten = TValue> {
   readonly name: string;
+  readonly form?: { readonly state: { readonly submissionAttempts: number } } | undefined;
   readonly state: {
     readonly value: TValue;
-    readonly meta: { readonly errors: FieldErrors; readonly isTouched: boolean };
+    readonly meta: {
+      readonly errors: FieldErrors;
+      readonly isTouched: boolean;
+      readonly isBlurred?: boolean | undefined;
+    };
   };
   readonly handleChange: (value: TWritten) => void;
   readonly handleBlur: () => void;
@@ -110,8 +115,10 @@ function useFieldParts(
 } {
   const own = useId();
   const controlId = id ?? `${own}-${field.name}`;
-  const { errors, isTouched } = field.state.meta;
-  const invalid = isTouched && errors.length > 0;
+  const { errors, isBlurred, isTouched } = field.state.meta;
+  const submitted = (field.form?.state.submissionAttempts ?? 0) > 0;
+  const revealed = isBlurred === undefined ? isTouched : isBlurred || submitted;
+  const invalid = revealed && errors.length > 0;
   return {
     describedBy: `${controlId}-description ${controlId}-error`,
     errors: invalid ? errors : undefined,

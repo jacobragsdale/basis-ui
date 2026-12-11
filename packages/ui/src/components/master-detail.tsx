@@ -1,13 +1,4 @@
-/* MasterDetail: a list or grid of records beside the one selected, split by a Resizable handle, as a blotter sits beside
- * a trade's ticket. Which record is selected is the page's to hold, in its address through
- * useMasterDetailSelection (master-detail-selection.ts), so a selection is a link and Back steps through it; the
- * component lays out the two panes, names each as a region, and shows `empty` in the detail while nothing is selected.
- *
- * MasterDetailList and MasterDetailItem are a plain list to select from, for a list that is not a DataTable or a Grid:
- * each item a button marked `aria-current` when its record is shown, the up and down arrows moving the focus between
- * them. The list is one stop for Tab, a roving tabindex: the current item takes it, or the first while none is current,
- * so Tab passes a list of hundreds in one press and comes back to the record shown. Hover changes an item's colour at
- * once, as a table's rows do, since the pointer crosses many. */
+/* MasterDetail: a resizable list beside its selected record, with roving-tabindex navigation on MasterDetailList. */
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
@@ -176,16 +167,14 @@ function MasterDetail({
   );
 }
 
-/** The items of a list that take the focus. */
-function itemsOf(list: Element): readonly HTMLButtonElement[] {
-  return [
-    ...list.querySelectorAll<HTMLButtonElement>("[data-slot=master-detail-item]:not(:disabled)"),
-  ];
+/** The items of a list that take the focus (buttons or links). */
+function itemsOf(list: Element): readonly HTMLElement[] {
+  return [...list.querySelectorAll<HTMLElement>("[data-slot=master-detail-item]:not(:disabled)")];
 }
 
 /** Moves the focus from the focused item to the one before or after it on the up and down arrows, and to the first or
  * last on Home and End, among the items of its list. */
-function moveFocus(event: KeyboardEvent<HTMLButtonElement>): void {
+function moveFocus(event: KeyboardEvent<HTMLElement>): void {
   const list = event.currentTarget.closest("[data-slot=master-detail-list-items]");
   if (list === null) {
     return;
@@ -253,34 +242,55 @@ function MasterDetailList({ className, ...props }: MasterDetailListProps): React
 interface MasterDetailItemProps extends Omit<ComponentProps<"button">, "type"> {
   /** Marks it as the record the detail shows, with `aria-current` and the selection's colour. */
   readonly selected?: boolean | undefined;
+  /** When set, renders a real `<a href>` so middle-click, Ctrl+click and "Open in new tab" work natively. */
+  readonly href?: string | undefined;
 }
 
-/** One record of a MasterDetailList: a button that selects it, with its lines as children, such as its name above
- * its figures. */
+const itemClasses =
+  "flex min-h-target w-full flex-col items-stretch gap-1 border-b border-edge px-3 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:outline-solid focus-visible:outline focus-visible:-outline-offset-(--focus-width) focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-disabled aria-[current=true]:bg-selection";
+
+function handleItemKeyDown(event: KeyboardEvent<HTMLElement>): void {
+  if (!event.defaultPrevented) {
+    moveFocus(event);
+  }
+}
+
+/** One record of a MasterDetailList: a button (or link when `href` is set) that selects it, with its lines as children. */
 function MasterDetailItem({
   selected = false,
+  href,
   className,
   onKeyDown,
+  children,
   ...props
 }: MasterDetailItemProps): ReactElement {
   return (
     <li className="flex">
-      <button
-        type="button"
-        data-slot="master-detail-item"
-        aria-current={selected ? "true" : undefined}
-        className={cn(
-          "flex min-h-target w-full flex-col items-stretch gap-1 border-b border-edge px-3 py-2 text-left text-sm outline-none hover:bg-muted focus-visible:outline-solid focus-visible:outline focus-visible:-outline-offset-(--focus-width) focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-disabled aria-[current=true]:bg-selection",
-          className,
-        )}
-        onKeyDown={(event) => {
-          onKeyDown?.(event);
-          if (!event.defaultPrevented) {
-            moveFocus(event);
-          }
-        }}
-        {...props}
-      />
+      {href === undefined ? (
+        <button
+          type="button"
+          data-slot="master-detail-item"
+          aria-current={selected ? "true" : undefined}
+          className={cn(itemClasses, className)}
+          onKeyDown={(event) => {
+            onKeyDown?.(event);
+            handleItemKeyDown(event);
+          }}
+          {...props}
+        >
+          {children}
+        </button>
+      ) : (
+        <a
+          href={href}
+          data-slot="master-detail-item"
+          aria-current={selected ? "true" : undefined}
+          className={cn(itemClasses, className)}
+          onKeyDown={handleItemKeyDown}
+        >
+          {children}
+        </a>
+      )}
     </li>
   );
 }

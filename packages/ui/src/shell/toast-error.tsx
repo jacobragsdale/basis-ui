@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 import { toast } from "#components/toast-manager.ts";
 
 import { describeError, fieldLine } from "./describe-error.ts";
+import type { DescribeErrorOptions } from "./describe-error.ts";
 
 /** How long after an error the same one counts on its toast, in milliseconds, if the toast is still open. */
 const repeatWindowMs = 10_000;
@@ -54,8 +55,8 @@ function describe(lines: readonly string[], count: number): ReactElement {
 }
 
 /** Raises the toast `toastError` describes. */
-function raiseToast(error: unknown): string {
-  const { title, detail, fields, reference } = describeError(error);
+function raiseToast(error: unknown, options?: DescribeErrorOptions): string {
+  const { title, detail, fields, reference } = describeError(error, options);
   const said = [
     ...(detail === undefined ? [] : [detail]),
     ...new Set(fields.map((field) => fieldLine(field))),
@@ -91,11 +92,11 @@ function raiseToast(error: unknown): string {
  * The same error, its title, detail and fields alike, raised again within 10 seconds of the last while its toast is
  * open, raises no new toast: that one shows the latest reference and how many times it happened, and its id is
  * returned. Once the toast is closed, the error raises a new one. */
-function toastError(error: unknown): string {
+function toastError(error: unknown, options?: DescribeErrorOptions): string {
   for (const listener of errorToastListeners) {
     listener(error);
   }
-  return raiseToast(error);
+  return raiseToast(error, options);
 }
 
 export { onErrorToast, toastError };

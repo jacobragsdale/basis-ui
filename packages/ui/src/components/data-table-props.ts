@@ -49,6 +49,11 @@ interface DataTableProps<
   /** Hears a click on a row, but not on a link, button or checkbox in it: a pointer's shortcut, so keep a link or an
    * action in the row for the keyboard. */
   readonly onRowClick?: ((row: TRow) => void) | undefined;
+  /** Hears Enter on a focused row (or falls back to `onRowClick` / `rowHref`). */
+  readonly onRowActivate?: ((row: TRow) => void) | undefined;
+  /** Returns a URL for the row, rendering a native `<a href>` in its first text column so Ctrl+click, middle-click and
+   * right-click "Open in new tab" work as real links. */
+  readonly rowHref?: ((row: TRow) => string | undefined) | undefined;
   /** Adds a checkbox to each row and the heading, and the button that copies the selection; no unless set. */
   readonly selectable?: boolean | undefined;
   /** What can be done to every selected row at once, such as approving them, as buttons in the toolbar beside the

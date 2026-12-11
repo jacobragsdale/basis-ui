@@ -1,14 +1,6 @@
-/* What FileImport does with a file's records before anyone sees them: refuse a file with no rows, too many, or without
- * a column the schema needs (file-import-columns.ts), and check every row against the app's Zod schema, cell by cell,
- * keeping each problem's reason on the cell it belongs to. The records are a CSV's lines or a worksheet's rows
- * (file-import-read.ts reads both); a worksheet's rows may stop before their last empty cells, and its cells may hold
- * a problem of their own, such as an Excel error, which refuses the row whatever the schema says.
- *
- * The header is the first record, or the first of the first ten that holds every column the schema needs, so the rows
- * of a report's title above it are left out.
- *
- * An empty cell is a missing value: the schema sees no key for it, which an optional field takes and a required one
- * refuses. */
+/* Validates FileImport CSV/worksheet records against a Zod schema, keeping cell-level problems, row problems, and
+ * formula-injection warnings. The header is the first of the first ten records holding every required column, and empty
+ * cells are omitted so optional fields pass and required ones fail. */
 
 import type { z } from "zod";
 
@@ -165,6 +157,30 @@ function schemaCheck<TSchema extends ImportSchema>(
   };
 }
 
+const formulaPattern = /^(?:[=@]|\+(?![.\d]))/u;
+
+/** Flags inbound CSV/TSV cells starting with formula characters (`=`, `@`, or non-numeric `+`). */
+function formulaProblems(
+  cells: Readonly<Record<string, string>>,
+  isSheet: boolean,
+): Record<string, string> {
+  if (isSheet) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(cells).flatMap(([key, value]) =>
+      formulaPattern.test(value)
+        ? [
+            [
+              key,
+              "Starts with a spreadsheet formula character (=, +, @). Export plain values.",
+            ] as const,
+          ]
+        : [],
+    ),
+  );
+}
+
 /** One record checked against the schema, with each empty cell read as a missing value. A cell's own problem, such
  * as an Excel error, stands in for what the schema says of it. */
 function checkRecord<TSchema extends ImportSchema>(
@@ -177,10 +193,11 @@ function checkRecord<TSchema extends ImportSchema>(
   if (rowProblem !== undefined) {
     return { cells, line: record.line, problems: {}, rowProblem, value: undefined };
   }
+  const own = { ...formulaProblems(cells, layout.sheet), ...sourceProblems(record, layout) };
   return {
     cells,
     line: record.line,
-    ...schemaCheck(cells, schema, sourceProblems(record, layout)),
+    ...schemaCheck(cells, schema, own),
   };
 }
 

@@ -53,6 +53,8 @@ interface PivotProps<TRow extends AnyRow = AnyRow> {
   /** The date the data is for, as `YYYY-MM-DD`, which the table's status bar, and that of the rows behind a value,
    * show as `as of 2026-11-06`; as `<Grid>` takes it. */
   readonly asOf?: string | undefined;
+  /** Age in milliseconds after which the status bar highlights the source timestamp as stale. */
+  readonly staleAfter?: number | undefined;
   /** The table's grid: its drawing counters, export, and a column's values. */
   readonly ref?: Ref<GridHandle> | undefined;
 }
@@ -197,6 +199,7 @@ function PivotFrame(props: PivotFrameProps): ReactNode {
             toolbar={toolbar}
             label={label}
             asOf={props.asOf}
+            staleAfter={props.staleAfter}
             onDrill={onDrill}
             onFieldsChange={setFields}
             measureMenu={HeaderMeasureMenu}

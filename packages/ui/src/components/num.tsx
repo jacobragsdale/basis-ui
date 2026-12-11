@@ -23,10 +23,12 @@ import type { NumberFormat, NumericValue, PriceFormat, Shown } from "./num-text.
 /** What every number component takes. */
 interface NumberProps
   extends Omit<ComponentProps<"span">, "children">, VariantProps<typeof numVariants> {
-  /** The number as the API sends it, a double; `null` shows the formatter's null text, which is empty, and NaN `—`. */
+  /** The number as the API sends it, a double; `null` shows `emptyText` (empty by default), and NaN `—`. */
   readonly value: NumericValue;
   /** Colour a gain `gain` and a loss `loss`, and write a plus sign before a gain. */
   readonly signed?: boolean | undefined;
+  /** Text shown when `value` is `null` or `undefined`, such as `"—"` in a StatCard or DescriptionList. */
+  readonly emptyText?: string | undefined;
 }
 
 /** The span every number component renders: its text, its sign when signed, and the colour of its direction.
@@ -35,18 +37,25 @@ function NumberText({
   shown,
   dataSlot,
   signed = false,
+  emptyText,
+  fullTitle,
+  title,
   className,
   ...props
 }: Omit<ComponentProps<"span">, "children"> & {
   readonly shown: Shown;
   readonly dataSlot: string;
   readonly signed?: boolean | undefined;
+  readonly emptyText?: string | undefined;
+  readonly fullTitle?: string | undefined;
 }): ReactElement {
   const direction = signed ? shown.direction : undefined;
+  const text = shown.text === "" && emptyText !== undefined ? emptyText : textOf(shown, signed);
   return (
     <span
       data-slot={dataSlot}
       data-direction={direction}
+      title={title ?? fullTitle}
       className={cn(
         direction === "gain" && "text-gain",
         direction === "loss" && "text-loss",
@@ -54,7 +63,7 @@ function NumberText({
       )}
       {...props}
     >
-      {textOf(shown, signed)}
+      {text}
     </span>
   );
 }
@@ -93,10 +102,16 @@ function Num({
   className,
   ...props
 }: NumProps): ReactElement {
+  const shown = numShown(value, { abbreviate, decimals, negative, suffixes, thousands });
+  const fullTitle =
+    abbreviate !== undefined && typeof value === "number" && Number.isFinite(value)
+      ? textOf(numShown(value, { negative, thousands }), props.signed === true)
+      : undefined;
   return (
     <NumberText
       dataSlot="num"
-      shown={numShown(value, { abbreviate, decimals, negative, suffixes, thousands })}
+      shown={shown}
+      fullTitle={fullTitle}
       className={cn(numVariants({ align }), className)}
       {...props}
     />
@@ -122,10 +137,16 @@ function Money({
   className,
   ...props
 }: MoneyProps): ReactElement {
+  const shown = moneyText(value, currency, { abbreviate, decimals, negative, suffixes, thousands });
+  const fullTitle =
+    abbreviate !== undefined && typeof value === "number" && Number.isFinite(value)
+      ? textOf(moneyText(value, currency, { negative, thousands }), props.signed === true)
+      : undefined;
   return (
     <NumberText
       dataSlot="money"
-      shown={moneyText(value, currency, { abbreviate, decimals, negative, suffixes, thousands })}
+      shown={shown}
+      fullTitle={fullTitle}
       className={cn(moneyVariants({ align }), className)}
       {...props}
     />

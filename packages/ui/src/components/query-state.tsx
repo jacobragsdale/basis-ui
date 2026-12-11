@@ -8,9 +8,12 @@ import { cn } from "cn";
 import { useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { isApiError } from "#api/api-error.ts";
+import { httpStatus } from "#api/http-status.ts";
 import { isStale, relativeTime } from "#dates/staleness.ts";
+import { defaultZone } from "#format/settings.ts";
 
-import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "./empty.tsx";
+import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./empty.tsx";
 import { ErrorAlert } from "./error-alert.tsx";
 import { Skeleton } from "./skeleton.tsx";
 
@@ -22,6 +25,8 @@ interface QueryLike<TData> {
   /** Whether the query is fetching: TanStack Query's `fetchStatus`. A pending query that is `idle` is disabled, waiting
    * for what it needs, rather than loading. */
   readonly fetchStatus?: "fetching" | "paused" | "idle" | undefined;
+  /** Whether the query is fetching in the background while keeping previous data on screen. */
+  readonly isFetching?: boolean | undefined;
   /** When the data was fetched, in milliseconds since the epoch; 0 before it ever was. */
   readonly dataUpdatedAt: number;
   readonly refetch: () => unknown;
@@ -38,6 +43,10 @@ interface QueryStateProps<TData> {
   readonly emptyTitle?: string | undefined;
   /** The empty state's line under its title, such as what may change that. */
   readonly emptyDescription?: string | undefined;
+  /** An action shown inside the empty state, such as a button to create the first record. */
+  readonly emptyAction?: ReactNode;
+  /** Who grants access when the query fails with HTTP 403 Forbidden, shown in place of a futile retry button. */
+  readonly accessContact?: string | undefined;
   /** What the idle state says, while a disabled query waits for what it needs, such as "Choose a book", and what will
    * show once it has it. */
   readonly idleTitle?: string | undefined;
@@ -75,13 +84,23 @@ function emptyOf<TData>(data: TData, isEmpty: ((data: TData) => boolean) | undef
   return isEmpty === undefined ? Array.isArray(data) && data.length === 0 : isEmpty(data);
 }
 
-/** When the data was current, as "As of 4 min. ago", in the warning colour once it is stale. */
+/** Short clock time in New York for the "As of" line, such as `14:32 ET`. */
+function clockLabel(instant: Temporal.Instant): string {
+  const zoned = instant.toZonedDateTimeISO(defaultZone);
+  const hour = String(zoned.hour).padStart(2, "0");
+  const minute = String(zoned.minute).padStart(2, "0");
+  return `${hour}:${minute} ET`;
+}
+
+/** When the data was current, as "As of 4 min. ago · 14:32 ET", in the warning colour once it is stale. */
 function Age({
   updatedAt,
   staleAfter,
+  refreshing,
 }: {
   readonly updatedAt: number;
   readonly staleAfter: Temporal.DurationLike;
+  readonly refreshing: boolean;
 }): ReactElement {
   const now = useNow();
   const then = Temporal.Instant.fromEpochMilliseconds(updatedAt);
@@ -92,8 +111,11 @@ function Age({
       data-stale={stale ? "" : undefined}
       className={cn("text-xs text-muted-foreground", stale && "text-warning")}
     >
-      <time dateTime={then.toString()}>As of {relativeTime(then, { now })}</time>
+      <time dateTime={then.toString()} title={then.toZonedDateTimeISO(defaultZone).toString()}>
+        As of {relativeTime(then, { now })} · {clockLabel(then)}
+      </time>
       {stale ? " (stale)" : null}
+      {refreshing ? " · Refreshing…" : null}
     </p>
   );
 }
@@ -106,13 +128,15 @@ function unloadedState(query: QueryLike<unknown>): "loading" | "idle" | "failed"
   return query.fetchStatus === "idle" ? "idle" : "loading";
 }
 
-/** An Empty that says what is, or is not, there. */
+/** An Empty that says what is, or is not, there, with an optional action. */
 function Nothing({
   title,
   description,
+  action,
 }: {
   readonly title: string;
   readonly description: string | undefined;
+  readonly action?: ReactNode;
 }): ReactElement {
   return (
     <Empty>
@@ -120,7 +144,33 @@ function Nothing({
         <EmptyTitle>{title}</EmptyTitle>
         {description === undefined ? null : <EmptyDescription>{description}</EmptyDescription>}
       </EmptyHeader>
+      {action === undefined ? null : <EmptyContent>{action}</EmptyContent>}
     </Empty>
+  );
+}
+
+function forbiddenDetail(error: unknown, accessContact: string | undefined): string {
+  if (isApiError(error) && typeof error.problem.detail === "string") {
+    return error.problem.detail;
+  }
+  return accessContact === undefined
+    ? "Ask your desk head or support if you need permission to view this data."
+    : `Contact ${accessContact} to request access.`;
+}
+
+/** Non-retryable access-denied state for HTTP 403 Forbidden. */
+function ForbiddenState({
+  error,
+  accessContact,
+}: {
+  readonly error: unknown;
+  readonly accessContact: string | undefined;
+}): ReactElement {
+  return (
+    <Nothing
+      title="You do not have access to this"
+      description={forbiddenDetail(error, accessContact)}
+    />
   );
 }
 
@@ -130,17 +180,20 @@ function Unloaded({
   loading,
   idleTitle,
   idleDescription,
+  accessContact,
   className,
 }: {
   readonly query: QueryLike<unknown>;
   readonly loading: ReactNode;
   readonly idleTitle: string;
   readonly idleDescription: string | undefined;
+  readonly accessContact: string | undefined;
   readonly className: string | undefined;
 }): ReactElement {
   const state = unloadedState(query);
+  const forbidden = state === "failed" && isApiError(query.error, httpStatus.forbidden);
   return (
-    <div data-slot="query-state" data-state={state} className={className}>
+    <div data-slot="query-state" data-state={forbidden ? "forbidden" : state} className={className}>
       {state === "loading"
         ? (loading ?? (
             <output aria-busy="true" aria-label="Loading" className="flex flex-col gap-2">
@@ -151,7 +204,8 @@ function Unloaded({
           ))
         : null}
       {state === "idle" ? <Nothing title={idleTitle} description={idleDescription} /> : null}
-      {state === "failed" ? (
+      {forbidden ? <ForbiddenState error={query.error} accessContact={accessContact} /> : null}
+      {state === "failed" && !forbidden ? (
         <ErrorAlert
           error={query.error ?? new Error("The data could not be loaded.")}
           onRetry={() => {
@@ -194,26 +248,17 @@ function Unloaded({
  * ```
  */
 function QueryState<TData>(props: QueryStateProps<TData>): ReactElement {
-  const {
-    query,
-    children,
-    isEmpty,
-    emptyTitle = "Nothing to show",
-    emptyDescription,
-    idleTitle = "Nothing chosen yet",
-    idleDescription,
-    staleAfter,
-    className,
-  } = props;
+  const { query, children, isEmpty, emptyTitle = "Nothing to show" } = props;
   const { data } = query;
   if (data === undefined) {
     return (
       <Unloaded
         query={query}
         loading={props.loading}
-        idleTitle={idleTitle}
-        idleDescription={idleDescription}
-        className={className}
+        idleTitle={props.idleTitle ?? "Nothing chosen yet"}
+        idleDescription={props.idleDescription}
+        accessContact={props.accessContact}
+        className={props.className}
       />
     );
   }
@@ -222,7 +267,7 @@ function QueryState<TData>(props: QueryStateProps<TData>): ReactElement {
     <div
       data-slot="query-state"
       data-state={empty ? "empty" : "ready"}
-      className={cn("flex flex-col gap-2", className)}
+      className={cn("flex flex-col gap-2", props.className)}
     >
       <ErrorAlert
         error={query.error}
@@ -230,9 +275,21 @@ function QueryState<TData>(props: QueryStateProps<TData>): ReactElement {
           query.refetch();
         }}
       />
-      {empty ? <Nothing title={emptyTitle} description={emptyDescription} /> : children(data)}
-      {staleAfter === undefined || query.dataUpdatedAt === 0 ? null : (
-        <Age updatedAt={query.dataUpdatedAt} staleAfter={staleAfter} />
+      {empty ? (
+        <Nothing
+          title={emptyTitle}
+          description={props.emptyDescription}
+          action={props.emptyAction}
+        />
+      ) : (
+        children(data)
+      )}
+      {props.staleAfter === undefined || query.dataUpdatedAt === 0 ? null : (
+        <Age
+          updatedAt={query.dataUpdatedAt}
+          staleAfter={props.staleAfter}
+          refreshing={query.isFetching === true}
+        />
       )}
     </div>
   );

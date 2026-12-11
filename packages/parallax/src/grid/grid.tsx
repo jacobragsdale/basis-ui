@@ -1,15 +1,7 @@
 /* `<Grid>`: a data grid and pivot table drawn on a Canvas 2D surface, for desktops without a GPU.
- *
- * The grid opens a view of a dataset with `useView`, takes the view's frames outside React, and draws only the visible
- * rows and columns; when a frame arrives for rows already on screen, only the cells whose text changed are redrawn,
- * which keeps both the CPU and a remote-display protocol such as Citrix's as idle as possible. A scroll asks the view's
- * handle for rows and renders nothing in React.
- *
- * Every change the user makes, a sort, a width, a filter, an expanded group, is a new layout, which the grid hands to
- * `onLayoutChange`. The text in each cell is the engine's, made by the formatter the Excel export uses. Numbers too
- * wide for their cell show `###`, as Excel does, rather than losing digits; the full text shows on hover. Copying puts
- * tab-separated text with every digit on the clipboard, which pastes into Excel as cells. Rows can be chosen, by
- * checkbox or by focus, and the app hears their keys (row-selection.ts). */
+ * Opens a view with `useView`, takes frames outside React, and redraws only changed visible cells so CPU and Citrix
+ * stay idle. User edits (sort, width, filter, groups) pass a new layout to `onLayoutChange`. Overflow shows `###` with
+ * hover tooltips; copying puts full-precision TSV on the clipboard; rows select by checkbox or focus. */
 
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode, Ref, RefObject } from "react";
@@ -24,17 +16,14 @@ import { useErrorReport, useView } from "#react/use-view.ts";
 import type { View } from "#react/use-view.ts";
 
 import { GridController } from "./controller.ts";
-import { isPivotLayout } from "./edit.ts";
 import { readFields } from "./fields.ts";
 import type { SourceField } from "./fields.ts";
 import { GridBody } from "./grid-body.tsx";
+import { GridChrome } from "./grid-chrome.tsx";
 import type { MeasureMenuProps } from "./grid-menu.tsx";
-import { GroupPanel } from "./group-panel.tsx";
 import type { GridSnapshot } from "./snapshot.ts";
 import { StatusBar } from "./status-bar.tsx";
-import { allParts } from "./parts.ts";
 import type { ToolbarParts } from "./parts.ts";
-import { GridToolbar } from "./toolbar.tsx";
 import { rowKeyOf, rowSelectionOf } from "./types.ts";
 import type {
   AnyRow,
@@ -80,6 +69,10 @@ interface GridBaseProps<TRow extends AnyRow = AnyRow> {
    * otherwise: never the time the browser loaded the table. A string that is not a calendar date shows an `ERROR` line
    * there, with the fix, in place of the date. */
   readonly asOf?: string | undefined;
+  /** Age in milliseconds after which the status bar highlights the source timestamp as stale. */
+  readonly staleAfter?: number | undefined;
+  /** Contextual actions shown in the toolbar while one or more rows are selected. */
+  readonly batchActions?: ((selectedCount: number) => ReactNode) | undefined;
   /** A pivot measure header's menu, which the pivot gives the grid. Without it, a measure's header has no menu. */
   readonly measureMenu?: ((props: MeasureMenuProps) => ReactNode) | undefined;
   /** Takes the dataset's columns when the view opens, and again whenever they change, as the pivot's field list
@@ -99,15 +92,6 @@ const mostAutoHeight = 8192;
 
 /** The layout of a grid given none: every column, in the table's order. One value, so it never reads as a change. */
 const defaultLayout: LayoutInput = {};
-
-/** The toolbar's parts for a layout: a pivot's columns are its measures, and its grand total is a row of its own. */
-function partsOf(toolbar: GridProps["toolbar"], layout: Layout | null): ToolbarParts | null {
-  if (toolbar === false || layout === null) {
-    return null;
-  }
-  const parts = toolbar === true || toolbar === undefined ? allParts : { ...allParts, ...toolbar };
-  return isPivotLayout(layout) ? { ...parts, columns: false, totals: false } : parts;
-}
 
 /** A dataset the view does not open on yet: the grid opens its view once it knows the rows it shows first. */
 function held(dataset: Dataset): Dataset {
@@ -168,49 +152,6 @@ function useGrid(props: GridProps): GridState {
   return { change, controller, fields, snapshot, view };
 }
 
-/** The toolbar and the group panel above the grid, as its toolbar setting and its layout allow. */
-function Chrome({
-  state,
-  toolbar,
-  onExport,
-  refs,
-}: {
-  readonly state: GridState;
-  readonly toolbar: GridProps["toolbar"];
-  readonly onExport: (format: ExportFormat) => void;
-  readonly refs: {
-    readonly search: RefObject<HTMLInputElement | null>;
-    readonly groupPanel: RefObject<HTMLElement | null>;
-  };
-}): ReactNode {
-  const { view, fields, change, snapshot } = state;
-  const { layout } = view;
-  const parts = partsOf(toolbar, layout);
-  if (parts === null || layout === null) {
-    return null;
-  }
-  return (
-    <>
-      <GridToolbar
-        layout={layout}
-        fields={fields}
-        parts={parts}
-        onChange={change}
-        onExport={onExport}
-        searchRef={refs.search}
-      />
-      {parts.group && !isPivotLayout(layout) ? (
-        <GroupPanel
-          layout={layout}
-          dropping={snapshot.overPanel}
-          onChange={change}
-          panelRef={refs.groupPanel}
-        />
-      ) : null}
-    </>
-  );
-}
-
 /** The error the grid shows in place of its rows, which `onError` hears of. */
 function useShownError(
   snapshot: GridSnapshot,
@@ -226,17 +167,48 @@ function useShownError(
 /** The grid inside its maximizing frame: `root` is its element, which `maximizing` makes fill the window. */
 type GridFrameProps = GridProps & MaximizeFrame;
 
+function GridFrameBody({
+  props,
+  state,
+  groupPanel,
+  onExport,
+}: {
+  readonly props: GridFrameProps;
+  readonly state: GridState;
+  readonly groupPanel: RefObject<HTMLElement | null>;
+  readonly onExport: (format: ExportFormat) => void;
+}): ReactNode {
+  const { controller, snapshot, view, fields, change } = state;
+  const id = useId();
+  const error = useShownError(snapshot, view, props.onError);
+  return (
+    <GridBody
+      id={id}
+      controller={controller}
+      snapshot={snapshot}
+      label={props.label ?? props.dataset.name}
+      error={error}
+      layout={view.layout}
+      fields={fields}
+      handle={view.handle}
+      onChange={change}
+      measureMenu={props.measureMenu}
+      groupPanel={groupPanel}
+      events={props}
+      onExport={onExport}
+    />
+  );
+}
+
 /** The grid's element, its chrome, its canvas and its status bar. */
 function GridFrame(props: GridFrameProps): ReactNode {
-  const { dataset, ref, toolbar, height = "fill", label, measureMenu, root, maximizing } = props;
+  const { dataset, ref, toolbar, height = "fill", root, maximizing } = props;
   const state = useGrid(props);
-  const { controller, snapshot, view, fields, change } = state;
+  const { snapshot, view } = state;
   const search = useRef<HTMLInputElement>(null);
   const groupPanel = useRef<HTMLElement>(null);
   const onExport = useHandles(state, { ref, searchBox: search });
   const { attributes } = useParallaxTheme();
-  const id = useId();
-  const error = useShownError(snapshot, view, props.onError);
   return (
     <div
       {...attributes}
@@ -246,22 +218,17 @@ function GridFrame(props: GridFrameProps): ReactNode {
       data-height={height}
       className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card text-sm text-card-foreground data-maximized:fixed data-maximized:inset-4 data-maximized:z-50 data-maximized:h-auto data-maximized:shadow-md data-[height=auto]:h-auto"
     >
-      <Chrome state={state} toolbar={toolbar} onExport={onExport} refs={{ groupPanel, search }} />
-      <GridBody
-        id={id}
-        controller={controller}
-        snapshot={snapshot}
-        label={label ?? dataset.name}
-        error={error}
+      <GridChrome
         layout={view.layout}
-        fields={fields}
-        handle={view.handle}
-        onChange={change}
-        measureMenu={measureMenu}
-        groupPanel={groupPanel}
-        events={props}
+        fields={state.fields}
+        snapshot={snapshot}
+        change={state.change}
+        toolbar={toolbar}
+        batchActions={props.batchActions}
         onExport={onExport}
+        refs={{ groupPanel, search }}
       />
+      <GridFrameBody props={props} state={state} groupPanel={groupPanel} onExport={onExport} />
       <StatusBar
         dataset={dataset}
         viewRows={snapshot.totalRows}
@@ -271,6 +238,7 @@ function GridFrame(props: GridFrameProps): ReactNode {
         message={snapshot.message}
         selectedRows={snapshot.selectedRows}
         reading={snapshot.reading}
+        staleAfter={props.staleAfter}
       />
     </div>
   );

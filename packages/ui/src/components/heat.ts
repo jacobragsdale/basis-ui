@@ -23,6 +23,10 @@ interface HeatDomain {
   readonly max: number;
   /** The diverging scale's midpoint; 0 unless set. */
   readonly mid?: number | undefined;
+  /** Reverses the diverging arms so values above `mid` take the red arm (`div-7`–`div-11`) and values below take the
+   * blue arm (`div-5`–`div-1`), for yields or spreads where a rise is a loss.
+   * @default false */
+  readonly invert?: boolean | undefined;
 }
 
 const sequentialSteps = 9;
@@ -30,8 +34,13 @@ const sequentialSteps = 9;
 const divergingArm = 5;
 const divergingMidpoint = 6;
 
-/** The step `value` falls on in `domain`; a value outside it takes the nearest end. */
-function heatToken(value: number, { scale, min, max, mid = 0 }: HeatDomain): HeatToken {
+/** The step `value` falls on in `domain`; a value outside it takes the nearest end. On the diverging scale, values
+ * below `mid` take the red arm (`div-7`–`div-11`) and values above take the blue arm (`div-5`–`div-1`), matching
+ * parallax's heat cells unless `invert` is true. */
+function heatToken(
+  value: number,
+  { scale, min, max, mid = 0, invert = false }: HeatDomain,
+): HeatToken {
   if (scale === "sequential") {
     const share = max === min ? 1 : (value - min) / (max - min);
     const step = Math.min(sequentialSteps, Math.max(1, Math.ceil(share * sequentialSteps)));
@@ -40,7 +49,8 @@ function heatToken(value: number, { scale, min, max, mid = 0 }: HeatDomain): Hea
   const reach = Math.max(Math.abs(max - mid), Math.abs(min - mid));
   const share = reach === 0 ? 0 : Math.min(1, Math.abs(value - mid) / reach);
   const away = Math.ceil(share * divergingArm);
-  const step = value < mid ? divergingMidpoint - away : divergingMidpoint + away;
+  const highArm = invert ? value > mid : value < mid;
+  const step = highArm ? divergingMidpoint + away : divergingMidpoint - away;
   return `div-${step}`;
 }
 

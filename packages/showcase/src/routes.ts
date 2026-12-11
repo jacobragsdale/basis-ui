@@ -15,6 +15,7 @@ import {
   filterSearchSchema,
 } from "@basis/ui";
 import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
+import { z } from "zod";
 
 import { tradeFilters } from "#data/trade-filters.ts";
 import { Shell } from "#shell/shell.tsx";
@@ -95,11 +96,16 @@ const bondRoute = createRoute({
   staticData: { title: "Bond" },
 });
 
+const bookSearchSchema = z.object({
+  cusip: z.string().optional(),
+});
+
 const bookRoute = createRoute({
   component: lazyRouteComponent(async () => import("./pages/book-trade.tsx"), "BookTradePage"),
   getParentRoute: () => rootRoute,
   path: "/book",
   staticData: { group: "Trading", icon: PenSquareIcon, title: "Book a trade" },
+  validateSearch: bookSearchSchema,
 });
 
 const importRoute = createRoute({

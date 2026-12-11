@@ -8,6 +8,15 @@ import type { ReactElement } from "react";
 import type { VariantProps } from "#vendor/cva/cva.ts";
 
 import { buttonVariants } from "./button-variants.ts";
+import { Spinner } from "./spinner.tsx";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip.tsx";
+
+interface ButtonProps extends ButtonPrimitive.Props, VariantProps<typeof buttonVariants> {
+  /** Shows a leading spinner, marks the button `aria-busy` and disables clicks while an async action runs. */
+  readonly pending?: boolean | undefined;
+  /** Explains why a disabled button is unavailable, keeping it keyboard-focusable with a tooltip. */
+  readonly disabledReason?: string | undefined;
+}
 
 /** A button. `render` swaps its element but keeps a button's role, so a link that should look like a button is a
  * `ButtonLink` instead.
@@ -29,15 +38,38 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  pending = false,
+  disabledReason,
+  disabled,
+  focusableWhenDisabled,
+  children,
   ...props
-}: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>): ReactElement {
-  return (
+}: ButtonProps): ReactElement {
+  const isDisabled = disabled === true || pending;
+  const explain = isDisabled && disabledReason !== undefined && disabledReason !== "";
+  const button = (
     <ButtonPrimitive
       data-slot="button"
+      disabled={isDisabled}
+      focusableWhenDisabled={explain ? true : focusableWhenDisabled}
+      aria-busy={pending || undefined}
       className={cn(buttonVariants({ size, variant }), className)}
       {...props}
-    />
+    >
+      {pending ? <Spinner data-icon="inline-start" /> : null}
+      {children}
+    </ButtonPrimitive>
+  );
+  if (!explain) {
+    return button;
+  }
+  return (
+    <Tooltip>
+      <TooltipTrigger render={button} />
+      <TooltipContent>{disabledReason}</TooltipContent>
+    </Tooltip>
   );
 }
 
 export { Button };
+export type { ButtonProps };

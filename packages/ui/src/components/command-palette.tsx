@@ -1,43 +1,23 @@
-/* The command palette, Ctrl+K (Cmd+K on a Mac): every page of the app, from its route tree, and any commands the app
- * adds, under their groups, found by typing their label or keywords. A command with a shortcut shows its keys, and
- * its keys run it while the palette is mounted, closed or open, so the command is declared once. */
+/* The command palette, Ctrl+K (Cmd+K on a Mac): every page of the app, from its route tree, any commands the app or
+ * active page adds, optional async entity search, and recent commands. */
 
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import type { ComponentType, ReactElement, SVGProps } from "react";
+import type { ReactElement } from "react";
 
 import { useTelemetry } from "#shell/telemetry.ts";
 
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandList } from "./command.tsx";
 import { CommandDialog } from "./command-dialog.tsx";
 import { CommandItem, CommandShortcut } from "./command-item.tsx";
+import { maxPaletteItems, useEntityResults } from "./command-palette-context.ts";
+import type { PaletteCommand } from "./command-palette-context.ts";
 import { useRouteEntries } from "./route-entries.ts";
 import { keyLabels, useShortcut } from "./shortcuts-context.ts";
 
-/** A command the palette offers beside the app's pages. */
-interface PaletteCommand {
-  /** What tells it from the others; unique among the commands. */
-  readonly id: string;
-  /** What the palette shows and the search matches, such as "Refresh prices". */
-  readonly label: string;
-  /** What choosing it, or pressing its shortcut, does. */
-  readonly run: () => void;
-  /** More words the search matches, such as `["reload", "update"]`. */
-  readonly keywords?: readonly string[] | undefined;
-  /** The heading it is listed under, such as "View"; "Commands" unless set. The groups come in the order of their
-   * first commands. */
-  readonly group?: string | undefined;
-  /** The icon before its label, one of `@basis/ui`'s. */
-  readonly icon?: ComponentType<SVGProps<SVGSVGElement>> | undefined;
-  /** Its keys, such as `mod+shift+r`: shown beside it, listed by `?`, and bound to `run` while the palette is
-   * mounted. */
-  readonly shortcut?: string | undefined;
-}
-
 const noCommands: readonly PaletteCommand[] = [];
-
-/** The group a command is listed under unless it names one. */
 const defaultGroup = "Commands";
+const maxRecentItems = 5;
 
 /** Binds a command's shortcut to its `run`. */
 function CommandKeys({
@@ -59,7 +39,11 @@ function shortcutText(keys: string): string {
 }
 
 /** The app's pages, each with its icon, found by its title or its group. */
-function PageItems({ onRun }: { readonly onRun: (action: () => void) => void }): ReactElement {
+function PageItems({
+  onRun,
+}: {
+  readonly onRun: (id: string, action: () => void) => void;
+}): ReactElement {
   const entries = useRouteEntries();
   const navigate = useNavigate();
   const telemetry = useTelemetry();
@@ -68,13 +52,13 @@ function PageItems({ onRun }: { readonly onRun: (action: () => void) => void }):
   };
   return (
     <CommandGroup heading="Go to">
-      {entries.map(({ id, title, to, icon: Icon, group }) => (
+      {entries.slice(0, maxPaletteItems).map(({ id, title, to, icon: Icon, group }) => (
         <CommandItem
           key={id}
           value={title}
           keywords={group === undefined ? [] : [group]}
           onSelect={() => {
-            onRun(() => {
+            onRun(`route:${id}`, () => {
               navigate({ to }).catch(report);
             });
           }}
@@ -87,36 +71,73 @@ function PageItems({ onRun }: { readonly onRun: (action: () => void) => void }):
   );
 }
 
-/** The palette's list: the app's pages, then its commands in their groups. */
+function CommandEntry({
+  command,
+  onRun,
+}: {
+  readonly command: PaletteCommand;
+  readonly onRun: (id: string, action: () => void) => void;
+}): ReactElement {
+  const { id, label, run, keywords = [], icon: Icon, shortcut } = command;
+  return (
+    <CommandItem
+      value={label}
+      keywords={keywords}
+      onSelect={() => {
+        onRun(id, run);
+      }}
+    >
+      {Icon === undefined ? null : <Icon />}
+      {label}
+      {shortcut === undefined ? null : <CommandShortcut>{shortcutText(shortcut)}</CommandShortcut>}
+    </CommandItem>
+  );
+}
+
+/** The palette's list: optional recent commands, entity matches, pages, then grouped commands (capped at 100). */
 function PaletteList({
   commands,
+  entities,
+  recentIds,
+  showRecent,
   onRun,
 }: {
   readonly commands: readonly PaletteCommand[];
-  readonly onRun: (action: () => void) => void;
+  readonly entities: readonly PaletteCommand[];
+  readonly recentIds: readonly string[];
+  readonly showRecent: boolean;
+  readonly onRun: (id: string, action: () => void) => void;
 }): ReactElement {
-  const groups = Map.groupBy(commands, ({ group }) => group ?? defaultGroup);
+  const capped = commands.slice(0, maxPaletteItems);
+  const recent = showRecent
+    ? recentIds.flatMap((id) => {
+        const found = capped.find((command) => command.id === id);
+        return found === undefined ? [] : [found];
+      })
+    : noCommands;
+  const groups = Map.groupBy(capped, ({ group }) => group ?? defaultGroup);
   return (
     <CommandList>
       <CommandEmpty>Nothing matches.</CommandEmpty>
+      {recent.length > 0 ? (
+        <CommandGroup heading="Recent">
+          {recent.map((command) => (
+            <CommandEntry key={`recent:${command.id}`} command={command} onRun={onRun} />
+          ))}
+        </CommandGroup>
+      ) : null}
+      {entities.length > 0 ? (
+        <CommandGroup heading="Matches">
+          {entities.map((command) => (
+            <CommandEntry key={`entity:${command.id}`} command={command} onRun={onRun} />
+          ))}
+        </CommandGroup>
+      ) : null}
       <PageItems onRun={onRun} />
       {[...groups.entries()].map(([heading, grouped]) => (
         <CommandGroup key={heading} heading={heading}>
-          {grouped.map(({ id, label, run, keywords = [], icon: Icon, shortcut }) => (
-            <CommandItem
-              key={id}
-              value={label}
-              keywords={keywords}
-              onSelect={() => {
-                onRun(run);
-              }}
-            >
-              {Icon === undefined ? null : <Icon />}
-              {label}
-              {shortcut === undefined ? null : (
-                <CommandShortcut>{shortcutText(shortcut)}</CommandShortcut>
-              )}
-            </CommandItem>
+          {grouped.map((command) => (
+            <CommandEntry key={command.id} command={command} onRun={onRun} />
           ))}
         </CommandGroup>
       ))}
@@ -124,12 +145,37 @@ function PaletteList({
   );
 }
 
-/** Opens with Ctrl+K and goes to any page of the app, or runs one of `commands`, each under its group, with its icon
- * and shortcut. `AppShell` holds one.
+function PaletteBindings({
+  commands,
+}: {
+  readonly commands: readonly PaletteCommand[];
+}): ReactElement {
+  return (
+    <>
+      {commands.map(({ id, label, run, shortcut }) =>
+        shortcut === undefined ? null : (
+          <CommandKeys key={id} keys={shortcut} label={label} run={run} />
+        ),
+      )}
+    </>
+  );
+}
+
+interface CommandPaletteProps {
+  /** The app's own commands, each with its label and what it runs, and its keywords, group, icon and shortcut if it
+   * has them, listed after the app's pages. */
+  readonly commands?: readonly PaletteCommand[] | undefined;
+  /** Optional async entity search (e.g. CUSIPs, accounts, counterparties) run as the user types. */
+  readonly searchEntities?:
+    | ((query: string, signal: AbortSignal) => Promise<readonly PaletteCommand[]>)
+    | undefined;
+}
+
+/** Opens with Ctrl+K and goes to any page of the app, runs commands, or searches entities. `AppShell` holds one.
  *
- * @use AppShell holds one, and takes its `commands`; use it alone only in a layout of the app's own. For a searchable
- * list inside a page, use Command.
- * @see AppShell, Command, CommandDialog, useShortcut
+ * @use AppShell holds one, and takes its `commands` and `searchEntities`; use it alone only in a layout of the app's
+ * own. For a searchable list inside a page, use Command.
+ * @see AppShell, Command, CommandDialog, useShortcut, usePageCommands
  *
  * @example
  * ```tsx
@@ -154,30 +200,48 @@ function PaletteList({
  */
 function CommandPalette({
   commands = noCommands,
-}: {
-  /** The app's own commands, each with its label and what it runs, and its keywords, group, icon and shortcut if it
-   * has them, listed after the app's pages. */
-  readonly commands?: readonly PaletteCommand[] | undefined;
-}): ReactElement {
+  searchEntities,
+}: CommandPaletteProps): ReactElement {
   const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [recentIds, setRecentIds] = useState<readonly string[]>([]);
+  const entities = useEntityResults(query, open, searchEntities);
   useShortcut("mod+k", "Open the command palette", () => {
     setOpen(true);
   });
-  const run = (action: () => void): void => {
+  const run = (id: string, action: () => void): void => {
     setOpen(false);
+    setQuery("");
+    setRecentIds((prev) => [id, ...prev.filter((item) => item !== id)].slice(0, maxRecentItems));
     action();
   };
   return (
     <>
-      {commands.map(({ id, label, run: runCommand, shortcut }) =>
-        shortcut === undefined ? null : (
-          <CommandKeys key={id} keys={shortcut} label={label} run={runCommand} />
-        ),
-      )}
-      <CommandDialog open={open} onOpenChange={setOpen} title="Go to or run">
+      <PaletteBindings commands={commands} />
+      <CommandDialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) {
+            setQuery("");
+          }
+        }}
+        title="Go to or run"
+      >
         <Command label="Go to or run">
-          <CommandInput placeholder="Type a page or a command" />
-          <PaletteList commands={commands} onRun={run} />
+          <CommandInput
+            placeholder="Type a page or a command"
+            onChange={(event) => {
+              setQuery(event.currentTarget.value);
+            }}
+          />
+          <PaletteList
+            commands={commands}
+            entities={entities}
+            recentIds={recentIds}
+            showRecent={query.trim() === ""}
+            onRun={run}
+          />
         </Command>
       </CommandDialog>
     </>
@@ -185,4 +249,4 @@ function CommandPalette({
 }
 
 export { CommandPalette };
-export type { PaletteCommand };
+export type { PaletteCommand } from "./command-palette-context.ts";

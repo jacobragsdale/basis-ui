@@ -83,7 +83,10 @@ function PerformanceOverlay(): ReactNode {
   const [note, setNote] = useState("");
   const lines = figures === null ? [] : figureLines(figures, memory);
   return (
-    <section aria-label="Performance" className="fixed right-3 bottom-3 z-20 w-100">
+    <section
+      aria-label="Performance"
+      className="fixed right-3 bottom-3 left-3 z-20 max-w-full sm:left-auto sm:w-100"
+    >
       <Card size="sm">
         <CardHeader>
           <CardTitle>Performance</CardTitle>

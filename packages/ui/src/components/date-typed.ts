@@ -34,7 +34,7 @@ function takeText(
   if (text.trim() === "") {
     return { date: null, reason: undefined };
   }
-  const reading = readDate(text);
+  const reading = readDate(text, { calendar: rules.calendar });
   if (!reading.ok) {
     return { date: null, reason: reading.reason };
   }

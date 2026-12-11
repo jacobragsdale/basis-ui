@@ -32,8 +32,8 @@ function typedRange(
   to: string,
   rules: PickRules,
 ): { readonly range: DateRange } | { readonly reason: string } {
-  const readings = [readDate(from), readDate(to)] as const;
-  const [start, end] = readings;
+  const start = readDate(from, { calendar: rules.calendar });
+  const end = readDate(to, { calendar: rules.calendar });
   if (!start.ok) {
     return { reason: start.reason };
   }
@@ -41,10 +41,7 @@ function typedRange(
     return { reason: end.reason };
   }
   const reason = whyNotPickable(start.value, rules) ?? whyNotPickable(end.value, rules);
-  if (reason !== undefined) {
-    return { reason };
-  }
-  return { range: rangeOf(start.value, end.value) };
+  return reason === undefined ? { range: rangeOf(start.value, end.value) } : { reason };
 }
 
 export { rangeOf, rangeText, sameRange, typedRange };

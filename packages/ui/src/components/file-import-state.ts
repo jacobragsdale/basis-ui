@@ -6,7 +6,7 @@ import { useState } from "react";
 import type { z } from "zod";
 
 import { bytesPerMegabyte } from "./file-import-file.ts";
-import { readImport } from "./file-import-read.ts";
+import { readImport, readPastedImport } from "./file-import-read.ts";
 import type { ImportCheck, ImportHeaders, ImportSchema } from "./file-import-rows.ts";
 
 /** Where the import is. */
@@ -39,6 +39,8 @@ interface FileImportState<TRow> {
   readonly stage: ImportStage<TRow>;
   /** Reads and checks a file, then previews it, or says why it was refused. */
   readonly read: (file: File) => Promise<void>;
+  /** Reads and checks pasted TSV/CSV text from Excel, then previews it, or says why it was refused. */
+  readonly readText: (text: string) => void;
   /** Hands the previewed file's valid rows to the app. */
   readonly confirm: () => Promise<void>;
   /** Goes back to waiting for a file, saying why the last was refused, if it was. */
@@ -122,6 +124,20 @@ function useFileImport<TSchema extends ImportSchema>({
     read: async (file) => {
       setStage({ fileName: file.name, stage: "reading" });
       setStage(await stageAfterReading(file, options));
+    },
+    readText: (text) => {
+      const reading = readPastedImport(text, options);
+      setStage(
+        reading.ok
+          ? {
+              check: reading.check,
+              checkOf: reading.checkOf,
+              error: undefined,
+              importing: false,
+              stage: "previewing",
+            }
+          : { refused: reading.reason, stage: "choosing" },
+      );
     },
     stage,
   };

@@ -54,25 +54,39 @@ function Reading({ fileName }: { readonly fileName: string }): ReactElement {
 /** The preview's buttons: import the valid rows, or go back for another file. */
 function PreviewActions({
   valid,
+  refused,
+  allowPartial,
   importing,
   onImport,
   onCancel,
 }: {
   readonly valid: number;
+  readonly refused: number;
+  readonly allowPartial: boolean;
   readonly importing: boolean;
   readonly onImport: () => void;
   readonly onCancel: () => void;
 }): ReactElement {
+  const blocked = !allowPartial && refused > 0;
   return (
     <div className="flex flex-wrap items-center gap-2">
       {/* Focusable while it waits, so the focus stays on it as it disables itself. */}
-      <Button disabled={valid === 0 || importing} focusableWhenDisabled onClick={onImport}>
+      <Button
+        disabled={valid === 0 || importing || blocked}
+        focusableWhenDisabled
+        onClick={onImport}
+      >
         {importing ? <Spinner data-icon="inline-start" aria-label="Importing" /> : null}
         {`Import ${rowsText(valid)}`}
       </Button>
       <Button variant="outline" disabled={importing} onClick={onCancel}>
         Choose another file
       </Button>
+      {blocked ? (
+        <span className="text-xs text-destructive">
+          Fix all {rowsText(refused)} with problems before importing.
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -82,6 +96,7 @@ function Previewing<TRow>({
   stage,
   headerOf,
   rowCap,
+  allowPartial,
   onImport,
   onCancel,
   onSheet,
@@ -89,10 +104,12 @@ function Previewing<TRow>({
   readonly stage: Extract<ImportStage<TRow>, { readonly stage: "previewing" }>;
   readonly headerOf: (key: string) => string;
   readonly rowCap: number;
+  readonly allowPartial: boolean;
   readonly onImport: () => void;
   readonly onCancel: () => void;
   readonly onSheet: (sheet: string) => void;
 }): ReactElement {
+  const refused = stage.check.rows.length - stage.check.valid.length;
   return (
     <>
       <FileImportPreview
@@ -105,6 +122,8 @@ function Previewing<TRow>({
       <ErrorAlert error={stage.error} />
       <PreviewActions
         valid={stage.check.valid.length}
+        refused={refused}
+        allowPartial={allowPartial}
         importing={stage.importing}
         onImport={onImport}
         onCancel={onCancel}
@@ -120,43 +139,46 @@ function Choosing({
   limits,
   onFile,
   onFiles,
+  onPasteText,
 }: {
   readonly stage: Extract<ImportStage<unknown>, { readonly stage: "choosing" }>;
   readonly title: string;
   readonly limits: string;
   readonly onFile: (file: File) => void;
   readonly onFiles: (count: number) => void;
+  readonly onPasteText: (text: string) => void;
 }): ReactElement {
   return (
     <>
       <Notice refused={stage.refused} imported={stage.imported} />
-      <FileImportDrop title={title} limits={limits} onFile={onFile} onFiles={onFiles} />
+      <FileImportDrop
+        title={title}
+        limits={limits}
+        onFile={onFile}
+        onFiles={onFiles}
+        onPasteText={onPasteText}
+      />
     </>
   );
 }
 
-/** The stage the import is in. */
-function Stage<TRow>({
-  stage,
-  headerOf,
-  rowCap,
-  title,
-  limits,
-  onRead,
-  onConfirm,
-  onChoose,
-  onSheet,
-}: {
+interface StageProps<TRow> {
   readonly stage: ImportStage<TRow>;
   readonly headerOf: (key: string) => string;
   readonly rowCap: number;
+  readonly allowPartial: boolean;
   readonly title: string;
   readonly limits: string;
   readonly onRead: (file: File) => void;
+  readonly onReadText: (text: string) => void;
   readonly onConfirm: () => void;
   readonly onChoose: (refused?: string) => void;
   readonly onSheet: (sheet: string) => void;
-}): ReactElement {
+}
+
+/** The stage the import is in. */
+function Stage<TRow>(props: StageProps<TRow>): ReactElement {
+  const { stage, onChoose } = props;
   if (stage.stage === "reading") {
     return <Reading fileName={stage.fileName} />;
   }
@@ -164,25 +186,27 @@ function Stage<TRow>({
     return (
       <Previewing
         stage={stage}
-        headerOf={headerOf}
-        rowCap={rowCap}
-        onImport={onConfirm}
+        headerOf={props.headerOf}
+        rowCap={props.rowCap}
+        allowPartial={props.allowPartial}
+        onImport={props.onConfirm}
         onCancel={() => {
           onChoose();
         }}
-        onSheet={onSheet}
+        onSheet={props.onSheet}
       />
     );
   }
   return (
     <Choosing
       stage={stage}
-      title={title}
-      limits={limits}
-      onFile={onRead}
+      title={props.title}
+      limits={props.limits}
+      onFile={props.onRead}
       onFiles={(count) => {
         onChoose(`${String(count)} files were dropped. Drop one file at a time.`);
       }}
+      onPasteText={props.onReadText}
     />
   );
 }

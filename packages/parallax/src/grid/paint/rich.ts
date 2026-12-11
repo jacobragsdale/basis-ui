@@ -135,6 +135,20 @@ function barSpan(
   return { from: at(fromMin ? low : 0), signed: low < 0 && high > 0, to: at(value) };
 }
 
+/** Draws the 1 px zero-axis line across a signed data bar cell. */
+function zeroAxis(pass: Pass, at: RowAt, x: number): void {
+  const { metrics, theme } = pass;
+  fillRect(pass, theme.borderColor, [Math.round(x), at.y + inset, 1, metrics.rowPx - 2 * inset]);
+}
+
+/** Tint for a data bar cell: signed columns use gain/loss tints, unsigned use info. */
+function barTint(theme: GridTheme, signed: boolean, value: number): string {
+  if (!signed) {
+    return theme.infoSubtle;
+  }
+  return value < 0 ? theme.negativeSubtle : theme.positiveSubtle;
+}
+
 /** Draws a data bar behind the text over the column's domain: in the gain and loss tints when the column holds both
  * signs, else in the note's. */
 function bar(
@@ -148,17 +162,17 @@ function bar(
   if (span === null || room <= 0) {
     return;
   }
-  const [left, right] = [Math.min(span.from, span.to), Math.max(span.from, span.to)].map(
-    (share) => cell.x + metrics.padding + share * room,
-  );
-  const signedTint = value < 0 ? theme.negativeSubtle : theme.positiveSubtle;
-  const tint = span.signed ? signedTint : theme.infoSubtle;
-  fillRect(pass, tint, [
-    left ?? 0,
+  const left = cell.x + metrics.padding + Math.min(span.from, span.to) * room;
+  const right = cell.x + metrics.padding + Math.max(span.from, span.to) * room;
+  fillRect(pass, barTint(theme, span.signed, value), [
+    left,
     at.y + inset,
-    (right ?? 0) - (left ?? 0),
+    right - left,
     metrics.rowPx - 2 * inset,
   ]);
+  if (span.signed) {
+    zeroAxis(pass, at, cell.x + metrics.padding + span.from * room);
+  }
 }
 
 /** Fills a heat cell; returns the ink that reads on its fill. */

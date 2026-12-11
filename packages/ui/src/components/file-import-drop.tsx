@@ -4,7 +4,7 @@
 
 import { cn } from "cn";
 import { useRef, useState } from "react";
-import type { DragEvent, ReactElement } from "react";
+import type { ClipboardEvent, DragEvent, ReactElement } from "react";
 
 import { UploadIcon } from "#vendor/lucide/upload.tsx";
 
@@ -21,6 +21,8 @@ interface FileImportDropProps {
   readonly onFile: (file: File) => void;
   /** Called when more than one file is dropped at once. */
   readonly onFiles: (count: number) => void;
+  /** Called when tabular text is pasted from Excel or the clipboard. */
+  readonly onPasteText: (text: string) => void;
 }
 
 /** The first file a drop or a choice holds, or the count when there are several. */
@@ -67,7 +69,74 @@ function FileChooser({
   );
 }
 
-function FileImportDrop({ title, limits, onFile, onFiles }: FileImportDropProps): ReactElement {
+async function readClipboard(onPasteText: (text: string) => void): Promise<void> {
+  if (typeof navigator === "undefined" || navigator.clipboard?.readText === undefined) {
+    onPasteText("");
+    return;
+  }
+  try {
+    onPasteText(await navigator.clipboard.readText());
+  } catch {
+    onPasteText("");
+  }
+}
+
+function DropContent({
+  title,
+  limits,
+  onChoose,
+  onPasteText,
+}: {
+  readonly title: string;
+  readonly limits: string;
+  readonly onChoose: (list: FileList | null) => void;
+  readonly onPasteText: (text: string) => void;
+}): ReactElement {
+  return (
+    <>
+      <EmptyHeader>
+        <EmptyMedia variant="icon">
+          <UploadIcon />
+        </EmptyMedia>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{limits}</EmptyDescription>
+      </EmptyHeader>
+      <EmptyContent>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          <FileChooser onChoose={onChoose} />
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              readClipboard(onPasteText).catch(reportError);
+            }}
+          >
+            Paste from Excel
+          </Button>
+        </div>
+      </EmptyContent>
+    </>
+  );
+}
+
+function pasteTextFrom(
+  event: ClipboardEvent<HTMLDivElement>,
+  onPasteText: (text: string) => void,
+): void {
+  const text = event.clipboardData.getData("text/plain");
+  if (text.trim() !== "") {
+    event.preventDefault();
+    onPasteText(text);
+  }
+}
+
+function FileImportDrop({
+  title,
+  limits,
+  onFile,
+  onFiles,
+  onPasteText,
+}: FileImportDropProps): ReactElement {
   const [dragging, setDragging] = useState(false);
   const take = (list: FileList | null): void => {
     const files = filesOf(list);
@@ -101,17 +170,11 @@ function FileImportDrop({ title, limits, onFile, onFiles }: FileImportDropProps)
         setDragging(false);
         take(event.dataTransfer.files);
       }}
+      onPaste={(event) => {
+        pasteTextFrom(event, onPasteText);
+      }}
     >
-      <EmptyHeader>
-        <EmptyMedia variant="icon">
-          <UploadIcon />
-        </EmptyMedia>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{limits}</EmptyDescription>
-      </EmptyHeader>
-      <EmptyContent>
-        <FileChooser onChoose={take} />
-      </EmptyContent>
+      <DropContent title={title} limits={limits} onChoose={take} onPasteText={onPasteText} />
     </div>
   );
 }

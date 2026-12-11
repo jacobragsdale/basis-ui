@@ -217,6 +217,26 @@ const reducedMotion = `@media (prefers-reduced-motion: reduce) {
   transition: none !important;
 }`;
 
+/* Under Windows High Contrast (`forced-colors: active`), box-shadows (including Tailwind `ring-*`) and background
+ * swatches disappear. Explicit borders in `CanvasText` keep cards, popups, menus, tables, skip links and status
+ * indicators legible without changing normal-mode layout by a single pixel. */
+const forcedColors = `@media (forced-colors: active) {
+  [data-slot="card"],
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="data-table"],
+  [data-slot="app-shell-skip-link"] {
+    border: 1px solid CanvasText;
+  }
+
+  [data-slot="status-dot"] {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+}`;
+
 /** The themes' own rules, plain CSS: the first theme is the default, at `:root`, and each other sits under
  * `[data-theme="name"]`, after it, each with its dark mode and its comfortable density. */
 function themeBlocks(themes: readonly [ThemeInputs, ...ThemeInputs[]]): string {
@@ -240,7 +260,7 @@ function themeBlocks(themes: readonly [ThemeInputs, ...ThemeInputs[]]): string {
 /** The stylesheet for a set of themes, the default first: the themes' rules, and Tailwind's theme from the default. */
 function themeCss(themes: readonly [ThemeInputs, ...ThemeInputs[]]): string {
   const [first] = themes;
-  return `${[header, fontsAndVariant, themeBlocks(themes), scales(first), reducedMotion].join("\n\n")}\n`;
+  return `${[header, fontsAndVariant, themeBlocks(themes), scales(first), reducedMotion, forcedColors].join("\n\n")}\n`;
 }
 
 /** The module of the themes' names, `src/theme/theme-names.ts`, in their order, the default first: what the

@@ -140,8 +140,10 @@ function useDataTableView<
   const shared: RowsShared<TRow> = {
     columns: all.filter((column) => !hidden.includes(column.id)),
     onOpenMenu: rowActions === undefined ? undefined : rowMenu.onOpenMenu,
+    onRowActivate: props.onRowActivate,
     onRowClick: props.onRowClick,
     onToggle: useRowToggle(table),
+    rowHref: props.rowHref,
     rowLabel: rowLabelFor(props.rowLabel, all[0]),
     selectable,
   };

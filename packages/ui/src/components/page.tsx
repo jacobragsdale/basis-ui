@@ -153,7 +153,7 @@ function Page({
         className={cn(
           "flex min-h-0 flex-1 flex-col gap-4 p-5",
           scrolls
-            ? "overflow-y-auto outline-none *:shrink-0 focus-visible:outline-solid focus-visible:outline focus-visible:-outline-offset-(--focus-width) focus-visible:outline-ring"
+            ? "scrollbar-stable overflow-y-auto outline-none *:shrink-0 focus-visible:outline-solid focus-visible:outline focus-visible:-outline-offset-(--focus-width) focus-visible:outline-ring"
             : "overflow-hidden",
         )}
       >

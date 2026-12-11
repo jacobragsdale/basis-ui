@@ -31,3 +31,8 @@
   content-visibility: auto;
   contain-intrinsic-size: auto 4rem;
 }
+
+/* Reserves scrollbar width so expanding filters, accordions or tables never shift columns horizontally. */
+@utility scrollbar-stable {
+  scrollbar-gutter: stable;
+}

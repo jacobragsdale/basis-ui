@@ -11,6 +11,7 @@ describe(optionsOf, () => {
       all: false,
       compare: undefined,
       density: "compact",
+      forcedColors: false,
       height: 800,
       json: false,
       mode: "light",
@@ -20,6 +21,7 @@ describe(optionsOf, () => {
       theme: "default",
       wait: 500,
       width: 1280,
+      zoom: 100,
     });
     expect(
       optionsOf([
@@ -106,7 +108,7 @@ describe(optionsOf, () => {
       ],
       [
         ["positions"],
-        'ERROR "positions" is no route or option: a route starts with /, such as /positions, and the options are --all, --mode, --density, --theme, --width, --height, --wait, --selector, --step, --compare and --json.',
+        'ERROR "positions" is no route or option: a route starts with /, such as /positions, and the options are --all, --mode, --density, --theme, --width, --height, --wait, --selector, --step, --compare, --forced-colors, --zoom and --json.',
       ],
       [
         ["/", "--width", "0"],

@@ -20,6 +20,7 @@ const libraryLimits: Rules = {
   "basis/no-hand-rounding": "off",
   "basis/no-obsolete-react": "off",
   "basis/no-suppressions": "off",
+  "basis/no-vague-dialog-action": "off",
   "basis/theme-classes": "off",
   "react/hook-use-state": "error",
   "typescript/ban-ts-comment": "error",
@@ -67,6 +68,7 @@ const appLimits: Rules = {
   "basis/no-hand-rounding": "error",
   "basis/no-obsolete-react": "error",
   "basis/no-suppressions": "error",
+  "basis/no-vague-dialog-action": "error",
   "basis/theme-classes": "error",
   // `basis/no-suppressions` refuses every `@ts-` directive; these two would send an app from one to another.
   "typescript/ban-ts-comment": "off",

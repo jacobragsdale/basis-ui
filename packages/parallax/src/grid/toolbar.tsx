@@ -26,6 +26,8 @@ interface GridToolbarProps {
   readonly onExport: (format: ExportFormat) => void;
   /** The search box's input, which Ctrl+F in the grid focuses. */
   readonly searchRef: Ref<HTMLInputElement>;
+  /** Optional contextual batch actions shown when one or more rows are checked. */
+  readonly batchActions?: ReactNode;
 }
 
 /** What the search looks in, said on hover. */
@@ -75,6 +77,7 @@ function GridToolbar({
   onChange,
   onExport,
   searchRef,
+  batchActions,
 }: GridToolbarProps): ReactNode {
   const searched = searchColumns(layout, fields);
   // The search shows where there is text to search, and whenever a search is set, so that it can be cleared.
@@ -98,6 +101,11 @@ function GridToolbar({
         />
       ) : null}
       {parts.chips ? <FilterChips layout={layout} onChange={onChange} /> : null}
+      {batchActions !== null && batchActions !== undefined ? (
+        <div data-slot="grid-batch-actions" className="flex items-center gap-1.5">
+          {batchActions}
+        </div>
+      ) : null}
       <span className="flex-1" />
       {expandable ? <ExpandButtons layout={layout} onChange={onChange} /> : null}
       <ColumnTools

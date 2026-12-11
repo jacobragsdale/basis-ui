@@ -172,6 +172,10 @@ In both modes it holds:
   validator finds no order of its eight colours that keeps every pair apart, so the default's are re-stepped: each
   moved by the least that passes, which takes light yellow to a dark gold;
 - `gain` and `loss` 0.1 apart in lightness, and 8 apart under each simulation;
+- sequential heat ramps (`seq-1` to `seq-9`) monotonic in OKLCH lightness, and diverging ramps (`div-1` vs `div-11`) at
+  least 8 apart in OKLab times 100 under normal vision and each colour-vision simulation (`check-heat.ts`);
+- Windows High Contrast (`@media (forced-colors: active)`) outlines on cards, dialogs, menus, tables, skip links and
+  status dots so surfaces and focus stay visible when backgrounds are stripped;
 - and in both densities, every row's height, the `md` control's and each of a table's, a multiple of 4 pixels, ending
   with the nearest multiple that passes, never under the 24-pixel target (step 9.8, 2026-12-04).
 
@@ -182,5 +186,5 @@ Tests hold the rest:
   paddings, gaps and icons are whole pixels, with icons no shorter than the capitals beside them;
 - the gallery's screenshots, in every theme, light and dark, comfortable and compact, match their baselines.
 
-Apps' routes are screenshotted in light and dark, at the compact density, with `vp run shot`, and compared with
-baselines in WSL with its `--compare`.
+Apps' routes are screenshotted in light and dark, at the compact density, with `vp run shot` (including `--zoom` and
+`--forced-colors` for desktop reflow and High Contrast checks), and compared with baselines in WSL with its `--compare`.

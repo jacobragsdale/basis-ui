@@ -23,7 +23,8 @@ import type { ReactElement, ReactNode, RefObject } from "react";
 
 import { AppSidebar } from "./app-sidebar.tsx";
 import { CommandPalette } from "./command-palette.tsx";
-import type { PaletteCommand } from "./command-palette.tsx";
+import { PageCommandsContext, usePageCommandList } from "./command-palette-context.ts";
+import type { PaletteCommand } from "./command-palette-context.ts";
 import { useDocumentTitle } from "./document-title.ts";
 import { EnvironmentBanner } from "./environment-banner.tsx";
 import { PageCrumbContext } from "./page-crumb.ts";
@@ -32,6 +33,7 @@ import { RouteBreadcrumbs } from "./route-breadcrumbs.tsx";
 import { useRouteFocus } from "./route-focus.ts";
 import { ShortcutProvider, ShortcutScope } from "./shortcuts.tsx";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "./sidebar.tsx";
+import { useSidebar } from "./sidebar-context.ts";
 import { TooltipProvider } from "./tooltip.tsx";
 
 /** How long the pointer rests on a trigger before the first tooltip opens, in milliseconds. */
@@ -48,6 +50,10 @@ interface AppShellProps {
   readonly environment?: "dev" | "qa" | "prod" | undefined;
   /** Commands the palette offers beside the app's pages, each with its label, keywords, group, icon and shortcut. */
   readonly commands?: readonly PaletteCommand[] | undefined;
+  /** Optional async entity search (e.g. CUSIPs, accounts, counterparties) surfaced in the command palette. */
+  readonly searchEntities?:
+    | ((query: string, signal: AbortSignal) => Promise<readonly PaletteCommand[]>)
+    | undefined;
   /** What the header holds at its end, after the breadcrumbs, such as the data's as-of date or a search. */
   readonly header?: ReactNode;
   /** What the sidebar's header holds under the app's name, such as a choice of desk. */
@@ -109,21 +115,27 @@ function SkipLink({
 /** The page beside the sidebar: the header with the sidebar's trigger, the breadcrumbs and the header's slot, and the
  * page, in its shortcuts' scope, in the main region that the skip link and a change of page move the focus to. */
 function ShellPage({
+  environment,
   header,
   children,
   mainId,
   main,
-}: Pick<AppShellProps, "header" | "children"> & {
+}: Pick<AppShellProps, "environment" | "header" | "children"> & {
   readonly mainId: string;
   readonly main: RefObject<HTMLElement | null>;
 }): ReactElement {
   const pageCrumb = use(PageCrumbContext);
+  const { isMobile, open } = useSidebar();
   const live = useRef<HTMLOutputElement>(null);
   useRouteFocus(main, live);
+  const showHeaderEnv = (environment === "dev" || environment === "qa") && (!open || isMobile);
   return (
     <SidebarInset render={<div />} className="min-h-0 min-w-0 overflow-hidden">
       <header className="flex h-12 shrink-0 items-center gap-2 border-b px-4">
         <SidebarTrigger />
+        {showHeaderEnv ? (
+          <EnvironmentBanner environment={environment} variant="badge" aria-hidden="true" />
+        ) : null}
         <RouteBreadcrumbs />
         {header === undefined ? null : (
           <div data-slot="app-shell-header" className="ml-auto flex min-w-0 items-center gap-2">
@@ -197,48 +209,42 @@ function EnvironmentTop({
  * });
  * ```
  */
-function AppShell({
-  appName,
-  logo,
-  environment,
-  commands,
-  header,
-  sidebarHeader,
-  sidebarFooter,
-  collapsible = "offcanvas",
-  badges,
-  sidebarSections,
-  children,
-}: AppShellProps): ReactElement {
+function AppShell(props: AppShellProps): ReactElement {
+  const { appName, logo, environment, commands, searchEntities, header, children } = props;
   const pageCrumb = usePageCrumbState();
+  const pageCommands = usePageCommandList();
   const mainId = useId();
   const main = useRef<HTMLElement>(null);
-  useDocumentTitle(appName);
+  useDocumentTitle(appName, pageCrumb.crumb, environment);
+  const allCommands =
+    commands === undefined ? pageCommands.commands : [...commands, ...pageCommands.commands];
   return (
     <TooltipProvider delay={tooltipDelay}>
       <ShortcutProvider>
-        <PageCrumbContext value={pageCrumb}>
-          <div data-slot="app-shell" className="flex h-svh flex-col">
-            <SkipLink mainId={mainId} main={main} />
-            {environment === undefined ? null : <EnvironmentTop environment={environment} />}
-            <SidebarProvider className="min-h-0 flex-1 contain-layout">
-              <AppSidebar
-                appName={appName}
-                logo={logo}
-                environment={environment === "prod" ? undefined : environment}
-                header={sidebarHeader}
-                footer={sidebarFooter}
-                collapsible={collapsible}
-                badges={badges}
-                sections={sidebarSections}
-              />
-              <ShellPage header={header} mainId={mainId} main={main}>
-                {children}
-              </ShellPage>
-            </SidebarProvider>
-          </div>
-          <CommandPalette commands={commands} />
-        </PageCrumbContext>
+        <PageCommandsContext value={pageCommands.registry}>
+          <PageCrumbContext value={pageCrumb}>
+            <div data-slot="app-shell" className="flex h-svh flex-col">
+              <SkipLink mainId={mainId} main={main} />
+              {environment === undefined ? null : <EnvironmentTop environment={environment} />}
+              <SidebarProvider className="min-h-0 flex-1 contain-layout">
+                <AppSidebar
+                  appName={appName}
+                  logo={logo}
+                  environment={environment === "prod" ? undefined : environment}
+                  header={props.sidebarHeader}
+                  footer={props.sidebarFooter}
+                  collapsible={props.collapsible ?? "offcanvas"}
+                  badges={props.badges}
+                  sections={props.sidebarSections}
+                />
+                <ShellPage environment={environment} header={header} mainId={mainId} main={main}>
+                  {children}
+                </ShellPage>
+              </SidebarProvider>
+            </div>
+            <CommandPalette commands={allCommands} searchEntities={searchEntities} />
+          </PageCrumbContext>
+        </PageCommandsContext>
       </ShortcutProvider>
     </TooltipProvider>
   );

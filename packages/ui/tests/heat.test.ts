@@ -22,16 +22,21 @@ describe(heatToken, () => {
 
   test.each([
     [0, "div-6"],
-    [0.05, "div-11"],
-    [-0.05, "div-1"],
-    [0.01, "div-7"],
-    [-0.01, "div-5"],
+    [0.05, "div-1"],
+    [-0.05, "div-11"],
+    [0.01, "div-5"],
+    [-0.01, "div-7"],
   ] as const)(
-    "puts %s on %s of the diverging scale, as far either way as the larger end",
+    "puts %s on %s of the diverging scale, negative on the red arm and positive on the blue arm",
     (value, token) => {
       expect(heatToken(value, diverging)).toBe(token);
     },
   );
+
+  test("reverses the diverging arms when invert is true", () => {
+    expect(heatToken(0.05, { ...diverging, invert: true })).toBe("div-11");
+    expect(heatToken(-0.05, { ...diverging, invert: true })).toBe("div-1");
+  });
 
   test("puts every value at the top of a domain with no width", () => {
     expect(heatToken(3, { max: 3, min: 3, scale: "sequential" })).toBe("seq-9");

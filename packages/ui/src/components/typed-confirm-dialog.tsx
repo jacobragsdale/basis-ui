@@ -14,8 +14,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "./alert-dialog.tsx";
+import { ErrorAlert } from "./error-alert.tsx";
 import { Input } from "./input.tsx";
 import { Label } from "./label.tsx";
+import { Spinner } from "./spinner.tsx";
 
 interface TypedConfirmDialogProps {
   /** Whether the dialog is open; the page holds it, as the action's button opens it. */
@@ -26,13 +28,22 @@ interface TypedConfirmDialogProps {
   readonly title: string;
   /** What the action does and what it cannot undo. */
   readonly description: ReactNode;
+  /** Optional structured review summary shown above the typed input, such as a DescriptionList of trade terms. */
+  readonly summary?: ReactNode;
   /** The text to type, such as the book's name; it must match exactly, case and all, its runs of spaces read as one,
    * as the label shows them. An empty text never matches, so the action stays off until there is a subject. */
   readonly confirmText: string;
   /** The button's words, such as "Delete book". */
   readonly actionLabel: string;
-  /** Runs once the text matches and the button is pressed; the dialog closes. */
-  readonly onConfirm: () => void;
+  /** The cancel button's words; "Cancel" unless set. */
+  readonly cancelLabel?: string | undefined;
+  /** The confirm button's look: `destructive` by default, or `default` for non-destructive high-stakes actions such as
+   * booking a trade.
+   * @default "destructive" */
+  readonly variant?: "destructive" | "default" | undefined;
+  /** Runs once the text matches and the button is pressed; async promises keep the dialog open with a spinner until
+   * resolved, and show an ErrorAlert if rejected. */
+  readonly onConfirm: () => void | Promise<void>;
 }
 
 /** Text with its runs of white space as one space and none at its ends, as the label shows it. */
@@ -47,50 +58,114 @@ function confirmTextMatches(typed: string, confirmText: string): boolean {
   return wanted !== "" && shownText(typed) === wanted;
 }
 
+interface ConfirmRun {
+  readonly onConfirm: () => void | Promise<void>;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly setPending: (value: boolean) => void;
+  readonly setError: (value: unknown) => void;
+}
+
+/** Runs an async or sync `onConfirm`, tracking pending and error state cleanly. */
+async function runConfirm({
+  onConfirm,
+  onOpenChange,
+  setPending,
+  setError,
+}: ConfirmRun): Promise<void> {
+  setPending(true);
+  setError(null);
+  try {
+    await onConfirm();
+    onOpenChange(false);
+  } catch (error) {
+    setError(error);
+  } finally {
+    setPending(false);
+  }
+}
+
+function ConfirmInput({
+  id,
+  confirmText,
+  typed,
+  pending,
+  onTyped,
+}: {
+  readonly id: string;
+  readonly confirmText: string;
+  readonly typed: string;
+  readonly pending: boolean;
+  readonly onTyped: (value: string) => void;
+}): ReactElement {
+  return (
+    <div className="flex flex-col gap-2">
+      <Label htmlFor={id}>
+        Type <span className="font-semibold">{confirmText}</span> to confirm
+      </Label>
+      <Input
+        id={id}
+        value={typed}
+        disabled={pending}
+        autoComplete="off"
+        spellCheck={false}
+        onChange={(event) => {
+          onTyped(event.currentTarget.value);
+        }}
+      />
+    </div>
+  );
+}
+
+type ConfirmBodyProps = Pick<
+  TypedConfirmDialogProps,
+  | "confirmText"
+  | "actionLabel"
+  | "cancelLabel"
+  | "variant"
+  | "summary"
+  | "onConfirm"
+  | "onOpenChange"
+>;
+
 /** The field that asks for the text, and the buttons, which start again each time the dialog opens. */
 function ConfirmBody({
   confirmText,
   actionLabel,
+  cancelLabel = "Cancel",
+  variant = "destructive",
+  summary,
   onConfirm,
   onOpenChange,
-}: Pick<
-  TypedConfirmDialogProps,
-  "confirmText" | "actionLabel" | "onConfirm" | "onOpenChange"
->): ReactElement {
+}: ConfirmBodyProps): ReactElement {
   const [typed, setTyped] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<unknown>(null);
   const id = useId();
   const matches = confirmTextMatches(typed, confirmText);
   return (
     <form
       className="flex flex-col gap-4"
       onSubmit={(event) => {
-        // The dialog is portaled, but React bubbles its submit to a form it is rendered in, such as the edit form of
-        // the record it deletes, which it must not send.
         event.preventDefault();
         event.stopPropagation();
-        if (matches) {
-          onConfirm();
-          onOpenChange(false);
+        if (matches && !pending) {
+          runConfirm({ onConfirm, onOpenChange, setError, setPending }).catch(reportError);
         }
       }}
     >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor={id}>
-          Type <span className="font-semibold">{confirmText}</span> to confirm
-        </Label>
-        <Input
-          id={id}
-          value={typed}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(event) => {
-            setTyped(event.currentTarget.value);
-          }}
-        />
-      </div>
+      {summary}
+      <ConfirmInput
+        id={id}
+        confirmText={confirmText}
+        typed={typed}
+        pending={pending}
+        onTyped={setTyped}
+      />
+      <ErrorAlert error={error} />
       <AlertDialogFooter>
-        <AlertDialogCancel>Cancel</AlertDialogCancel>
-        <AlertDialogAction type="submit" variant="destructive" disabled={!matches}>
+        <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
+        <AlertDialogAction type="submit" variant={variant} disabled={!matches || pending}>
+          {pending ? <Spinner data-icon="inline-start" /> : null}
           {actionLabel}
         </AlertDialogAction>
       </AlertDialogFooter>
@@ -131,8 +206,11 @@ function TypedConfirmDialog({
   onOpenChange,
   title,
   description,
+  summary,
   confirmText,
   actionLabel,
+  cancelLabel,
+  variant,
   onConfirm,
 }: TypedConfirmDialogProps): ReactElement {
   return (
@@ -146,6 +224,9 @@ function TypedConfirmDialog({
           <ConfirmBody
             confirmText={confirmText}
             actionLabel={actionLabel}
+            cancelLabel={cancelLabel}
+            variant={variant}
+            summary={summary}
             onConfirm={onConfirm}
             onOpenChange={onOpenChange}
           />

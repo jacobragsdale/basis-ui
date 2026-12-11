@@ -226,4 +226,30 @@ describe(describeError, () => {
   ])("names a failure the API did not answer: %s", (failure, title) => {
     expect(describeError(failure).title).toBe(title);
   });
+
+  test("names common HTTP statuses and warns on uncertain mutation network errors", () => {
+    expect(describeError(apiError(409))).toStrictEqual({
+      detail: "Load the latest version before saving your changes.",
+      fields: [],
+      title: "This record was changed by someone else",
+    });
+    expect(describeError(apiError(502)).title).toBe("The service is temporarily unavailable");
+    expect(describeError(new NetworkError(), { context: "mutation" })).toStrictEqual({
+      detail: "Your change may have been sent. Check the latest data before trying again.",
+      fields: [],
+      title: "The connection dropped before a reply arrived",
+    });
+  });
+
+  test("maps 422 field names through fieldLabels when supplied", () => {
+    const error = apiError(422, {
+      errors: [{ detail: "Must be a business day", pointer: "#/settle_date" }],
+      status: 422,
+      title: "The request is not valid",
+      type: "invalid-request",
+    });
+    expect(
+      describeError(error, { fieldLabels: { settle_date: "Settlement date" } }).fields,
+    ).toStrictEqual([{ detail: "Must be a business day", field: "Settlement date" }]);
+  });
 });

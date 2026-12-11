@@ -13,7 +13,7 @@ import type { NumericValue } from "./num-text.ts";
 
 interface FormattedProps extends Pick<
   ComponentProps<typeof Num>,
-  "align" | "signed" | "className" | "id" | "title"
+  "align" | "signed" | "className" | "id" | "title" | "emptyText"
 > {
   /** The number, a double as the API sends it. */
   readonly value: NumericValue;

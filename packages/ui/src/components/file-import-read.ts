@@ -141,5 +141,41 @@ async function readImport<TSchema extends ImportSchema>(
     : readCsvFile(file, options);
 }
 
-export { readImport };
+/** Parses tab-separated clipboard text from Excel into import records. */
+function parseTsvRecords(
+  text: string,
+): readonly { readonly line: number; readonly fields: readonly string[] }[] {
+  const lines = text.replaceAll("\r\n", "\n").replaceAll("\r", "\n").split("\n");
+  const records: { readonly line: number; readonly fields: readonly string[] }[] = [];
+  for (const [index, line] of lines.entries()) {
+    if (line.trim() !== "") {
+      records.push({ fields: line.split("\t"), line: index + 1 });
+    }
+  }
+  return records;
+}
+
+function wrapSingleCheck<TRow>(checked: ImportReading<TRow>): FileReading<TRow> {
+  return checked.ok ? { ...checked, checkOf: () => checked.check } : checked;
+}
+
+/** Reads pasted spreadsheet (TSV) or CSV text and checks its rows against `options.schema`. */
+function readPastedImport<TSchema extends ImportSchema>(
+  text: string,
+  options: ImportOptions<TSchema>,
+): FileReading<z.output<TSchema>> {
+  const trimmed = text.trim();
+  if (trimmed === "") {
+    return { ok: false, reason: "Clipboard has no tabular data to import." };
+  }
+  if (trimmed.includes("\t")) {
+    return wrapSingleCheck(checkRecords("pasted-data.tsv", parseTsvRecords(trimmed), options));
+  }
+  const reading = parseCsv(trimmed);
+  return reading.ok
+    ? wrapSingleCheck(checkRecords("pasted-data.csv", reading.records, options))
+    : { ok: false, reason: `Pasted text is not valid CSV or TSV. ${reading.reason}` };
+}
+
+export { readImport, readPastedImport };
 export type { FileReading };

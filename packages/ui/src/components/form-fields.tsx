@@ -164,6 +164,9 @@ type FormAmountFieldProps = FormFieldProps &
     readonly suffixes?: Suffixes | undefined;
     /** An example of what to enter, such as "5M". */
     readonly placeholder?: string | undefined;
+    /** Optional non-blocking soft-limit check (fat-finger protection): returns a warning shown in the warning colour
+     * when the parsed number crosses a desk threshold. */
+    readonly warn?: ((value: number) => string | undefined) | undefined;
   };
 
 /** An amount, read by AmountInput, so `1mm` is 1,000,000; its value is AmountInput's, which `amountSchema()` checks.
@@ -179,9 +182,13 @@ function FormAmountField({
   size,
   suffixes,
   placeholder,
+  warn,
   ...binding
 }: FormAmountFieldProps): ReactElement {
   const parts = useFieldParts(binding.field, id);
+  const held = binding.field.state.value ?? null;
+  const warning =
+    !parts.invalid && typeof held === "number" && Number.isFinite(held) ? warn?.(held) : undefined;
   return (
     <Field data-invalid={parts.invalid}>
       <FieldLabel htmlFor={parts.id}>{label}</FieldLabel>
@@ -189,7 +196,7 @@ function FormAmountField({
         id={parts.id}
         size={size}
         name={binding.field.name}
-        value={binding.field.state.value ?? null}
+        value={held}
         suffixes={suffixes}
         placeholder={placeholder}
         onValueChange={(value) => {
@@ -204,11 +211,15 @@ function FormAmountField({
         aria-describedby={`${parts.id}-description`}
         errors={parts.errors}
       />
+      {warning === undefined ? null : (
+        <output data-slot="field-warning" className="text-xs text-warning">
+          {warning}
+        </output>
+      )}
       <DescriptionLine id={parts.id} description={description} />
     </Field>
   );
 }
-
 /** The ISO 8601 text a generated schema holds a date as, from a picker's date, and back. */
 function dateOf(text: string): Temporal.PlainDate | null {
   try {
@@ -217,9 +228,7 @@ function dateOf(text: string): Temporal.PlainDate | null {
     return null;
   }
 }
-
-/** FormDateField's props: a field that holds ISO 8601 text, `""` while empty unless it says `optional` or
- * `nullable`. */
+/** FormDateField's props: a field that holds ISO 8601 text, `""` while empty unless it says `optional` or `nullable`. */
 type FormDateFieldProps = FormFieldProps &
   FieldBinding<string> & {
     /** Takes business days only, as AsOfDatePicker does, up to today unless `max` says otherwise. */

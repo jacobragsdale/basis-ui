@@ -59,17 +59,46 @@ interface PromptState {
   ending: boolean;
 }
 
-/** Raises the sign-in toast for `problem`, whose "Sign in", or "Sign in again" for an ended session, calls `signIn`. */
-function raisePrompt(problem: SignInProblem, state: PromptState, signIn: () => void): void {
+/** Runs `signIn` from a toast action: closes the toast on success, or calls `onFailure` on rejection. */
+async function attemptSignIn(signIn: () => Promise<void>, onFailure: () => void): Promise<void> {
+  try {
+    await signIn();
+    toast.close(promptId);
+  } catch {
+    onFailure();
+  }
+}
+
+/** Raises the sign-in toast for `problem`, whose "Sign in", or "Sign in again" for an ended session, calls `signIn`.
+ * Keeps the toast open with a retry prompt if `signIn` rejects, so a failed re-authentication is never swallowed. */
+function raisePrompt(
+  problem: SignInProblem,
+  state: PromptState,
+  signIn: () => Promise<void>,
+): void {
   state.shown = problem;
+  const retry = (): void => {
+    attemptSignIn(signIn, () => {
+      state.shown = problem;
+      toast.add({
+        actionProps: { children: "Try again", onClick: retry },
+        description: "Check the network connection or Windows sign-in, then try again.",
+        id: promptId,
+        onRemove: () => {
+          state.shown = null;
+        },
+        priority: "high",
+        timeout: 0,
+        title: "Could not sign in",
+        type: "error",
+      });
+    }).catch(reportError);
+  };
   toast.add({
     ...prompts[problem],
     actionProps: {
       children: problem === "invalid-token" ? "Sign in again" : "Sign in",
-      onClick: () => {
-        toast.close(promptId);
-        signIn();
-      },
+      onClick: retry,
     },
     id: promptId,
     onRemove: () => {
@@ -120,8 +149,17 @@ function signInAnswers(
   const report = (error: unknown): void => {
     telemetry.error(error, { source: "sign-in" });
   };
-  const signIn = (): void => {
-    session()?.signIn().catch(report);
+  const signIn = async (): Promise<void> => {
+    const current = session();
+    if (current === null) {
+      return;
+    }
+    try {
+      await current.signIn();
+    } catch (error) {
+      report(error);
+      throw error;
+    }
   };
   return (failure) => {
     const problem = signInProblem(failure);

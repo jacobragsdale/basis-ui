@@ -1,7 +1,4 @@
-// `checkTheme`: what every theme must hold, measured on its inputs, and for each failure the nearest value of one input
-// that passes (levers.ts, and check-lengths.ts for the rows' heights). A pure function with no Node API, so the
-// gallery's studio can run it in the page as the inputs change. The repo's `vp check` runs it on every shipped theme,
-// through the lint rule in scripts/check-themes-plugin.ts.
+// `checkTheme`: checks a theme's contrast, fill states, charts, heat scales, gain/loss and row heights.
 
 import {
   blend,
@@ -14,6 +11,7 @@ import {
 } from "culori";
 import type { Color } from "culori";
 
+import { checkSequential, divergingMinimum } from "./check-heat.ts";
 import { checkLengths } from "./check-lengths.ts";
 import type { LengthProblem } from "./check-lengths.ts";
 import { colourOf } from "./colours.ts";
@@ -71,6 +69,7 @@ const neighbours: Floor = { minimum: 15, need: "neighbouring series need" };
 const simulatedNeighbours: Floor = { minimum: 8, need: "neighbouring series need" };
 const anyPair: Floor = { minimum: 6, need: "any two series need" };
 const signedApart: Floor = { minimum: 8, need: "signed values need" };
+const divergingApart: Floor = { minimum: divergingMinimum, need: "diverging heat ends need" };
 
 /** `gain` and `loss` differ in lightness by this much, so a reader who cannot tell red from green still can. */
 const signedLightness = 0.1;
@@ -262,8 +261,16 @@ function checkSigned(check: ModeCheck): void {
   }
 }
 
-/** Everything `theme` fails, in both modes: text on what it sits on, outlines and focus rings, fills and their states,
- * the chart series, and gain and loss; then, in both densities, each row's height. An empty list is a pass. */
+/** Sequential steps progress monotonically in lightness and diverging endpoints stay distinguishable under CVD. */
+function checkHeatScales(check: ModeCheck): void {
+  checkSequential(check);
+  check.apart("div-11", "div-1", { ...divergingApart, pair: true });
+  for (const vision of visions) {
+    check.apart("div-11", "div-1", { ...divergingApart, pair: true, vision });
+  }
+}
+
+/** Everything `theme` fails in both modes and both densities. An empty list is a pass. */
 function checkTheme(theme: ThemeInputs): readonly ThemeProblem[] {
   const colours = modes.flatMap((mode) => {
     const check = new ModeCheck(theme, mode);
@@ -271,6 +278,7 @@ function checkTheme(theme: ThemeInputs): readonly ThemeProblem[] {
     checkFills(check);
     checkCharts(check, theme.charts.categorical.length);
     checkSigned(check);
+    checkHeatScales(check);
     return check.problems;
   });
   return [...colours, ...checkLengths(theme)];

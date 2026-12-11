@@ -1,6 +1,4 @@
-/* A grid's canvas and the elements around it, once React has rendered them: the listeners for scrolling, the wheel,
- * the pointer, the keyboard and the clipboard, the scroll's extent and the body's height, what the canvas draws, and
- * the focused cell as screen readers read it. */
+/* A grid's canvas and elements: listeners for scrolling, wheel, pointer, keyboard and clipboard, plus painting. */
 
 import { DevicePixels } from "#canvas/device-pixels.ts";
 import type { FrameData } from "#frame/frame.ts";
@@ -8,6 +6,7 @@ import type { FrameData } from "#frame/frame.ts";
 import { Copier } from "./copy.ts";
 import { GridDom } from "./dom.ts";
 import type { GridParts } from "./dom.ts";
+import { pinSelectionToKey, syncFocusTooltip } from "./focus-helpers.ts";
 import { rowGeometry, screenX } from "./geometry.ts";
 import type { GridHost } from "./host.ts";
 import { KeyInput } from "./keys.ts";
@@ -39,16 +38,12 @@ function on<TType extends keyof HTMLElementEventMap>(
   };
 }
 
-/** Listens for the wheel on `target` with a listener that may cancel it, which a notch's rows need to replace the
- * browser's own scroll; returns a function that stops. */
 function onWheel(target: HTMLElement, listener: (event: WheelEvent) => void): () => void {
   target.addEventListener("wheel", listener, { passive: false });
   return () => {
     target.removeEventListener("wheel", listener);
   };
 }
-
-/** A grid's canvas and the elements around it. */
 
 class GridSurface {
   public readonly dom: GridDom;
@@ -62,6 +57,8 @@ class GridSurface {
   #device: DevicePixels | null = null;
   /** The search of each layout version, read once. */
   #search: { readonly version: bigint; readonly search: string } | null = null;
+  /** The focused row's key, kept so live reloads pin focus to the same record. */
+  #focusKey: string | null = null;
 
   public constructor(
     parts: GridParts,
@@ -122,11 +119,11 @@ class GridSurface {
     };
   }
 
-  /** When the rows shrink past the first row in view, as after a search, shows them from the top, where the engine's
-   * answer starts, and keeps the selection to the cells the view now has. */
+  /** Keeps the selection pinned to its row key when possible, clamped to the view's rows, and resets scroll if past the end. */
   public rowsChanged(before: number): void {
     const { model } = this.#host;
-    model.interaction.selection = clampSelection(model.interaction.selection, model.extent);
+    const pinned = pinSelectionToKey(model, model.interaction.selection, this.#focusKey);
+    model.interaction.selection = clampSelection(pinned, model.extent);
     const { metrics, area, totalRows: rows } = model;
     if (metrics === null || rows >= before) {
       return;
@@ -145,11 +142,8 @@ class GridSurface {
     this.dom.pinnedEdge(geometry.pinned > 0 && area.scrollLeft > 0 ? geometry.frozenPx : null);
     this.dom.bodyHeight(maxHeight === null ? null : this.#autoHeight(metrics, maxHeight));
   }
-
-  /** An auto-height grid's body height: the header, every row and the totals, up to `maxHeight`. */
   #autoHeight(metrics: Metrics, maxHeight: number): number {
     const { model } = this.#host;
-    // Room for a horizontal scrollbar, so it never covers the last row.
     const scrollbar =
       model.geometry.contentWidth > model.area.width ? this.#scrollbarPx : scrollbarSlack;
     const content = (model.totalRows + (model.footer ? 1 : 0)) * metrics.rowPx + metrics.headerPx;
@@ -233,11 +227,15 @@ class GridSurface {
     }
   };
 
-  /** Replaces the selection, drawing it and saying it to screen readers. */
+  /** Replaces the selection, drawing it, pinning its row key, and syncing keyboard tooltips. */
   public select(selection: Selection | null): void {
-    this.#host.model.interaction.selection = selection;
+    const { model } = this.#host;
+    model.interaction.selection = selection;
+    this.#focusKey =
+      selection === null ? null : model.choice.keyAt(model.frame, selection.focus.row);
     this.#host.publish();
     this.#host.redraw();
+    syncFocusTooltip(this.#host, selection?.focus ?? null);
   }
 
   /** Opens data column `column`'s menu below its header: a column's, or a pivot measure's. */

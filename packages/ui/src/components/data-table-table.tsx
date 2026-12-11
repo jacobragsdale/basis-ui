@@ -139,6 +139,8 @@ interface RowsShared<TRow extends RowData> {
   readonly onOpenMenu: OpenRowMenu | undefined;
   readonly onToggle: (id: string, checked: boolean, shift: boolean) => void;
   readonly onRowClick: ((row: TRow) => void) | undefined;
+  readonly onRowActivate: ((row: TRow) => void) | undefined;
+  readonly rowHref: ((row: TRow) => string | undefined) | undefined;
 }
 
 /** The page's rows, each told whether its menu is open. */
@@ -153,11 +155,12 @@ function PageRows<TRow extends RowData>({
 }): ReactElement {
   return (
     <>
-      {rows.map((row) => (
+      {rows.map((row, index) => (
         <DataTableRow
           key={row.id}
           row={row.original}
           id={row.id}
+          index={index}
           selected={row.getIsSelected()}
           menuOpen={row.id === menuOpenFor}
           {...shared}

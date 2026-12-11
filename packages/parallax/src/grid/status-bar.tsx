@@ -21,6 +21,7 @@ import {
   asOfText,
   detailsOf,
   failedOf,
+  isStale,
   loadingText,
   nansOf,
   rowsText,
@@ -30,6 +31,8 @@ import type { Figure } from "./summary.ts";
 
 /** How often the age is told again. */
 const tickMs = 15_000;
+/** How long "Copied" stays shown on a clicked reading figure. */
+const copiedFeedbackMs = 1500;
 
 interface StatusBarProps {
   /** The dataset: its name, and where its load stands while one is under way. */
@@ -48,6 +51,8 @@ interface StatusBarProps {
   readonly selectedRows: number | null;
   /** The reading of the numbers selected; empty for none. */
   readonly reading: readonly Figure[];
+  /** Age in milliseconds after which the source timestamp is highlighted as stale. */
+  readonly staleAfter?: number | undefined;
 }
 
 /** The time now, told again every few seconds, so an age stays current. */
@@ -91,10 +96,44 @@ function About({
   );
 }
 
-/** The reading of the numbers selected, each figure's value in the text colour beside its muted name. A narrower
- * status bar drops the extremes, then the count, then the mean, and keeps the sum; the whole reading is its title,
- * and what a screen reader reads. */
+/** Copies one status-bar summary value to the clipboard when clicked. */
+async function writeFigure(
+  value: string,
+  onCopied: (label: string) => void,
+  label: string,
+): Promise<void> {
+  if (typeof navigator === "undefined" || navigator.clipboard === undefined) {
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(value);
+    onCopied(label);
+  } catch {
+    // Clipboard may be blocked outside a secure context.
+  }
+}
+
+function clearCopiedSoon(clear: () => void): () => void {
+  const timer = setTimeout(clear, copiedFeedbackMs);
+  return (): void => {
+    clearTimeout(timer);
+  };
+}
+
+/** The reading of the numbers selected, each figure's value in the text colour beside its muted name. Clicking a
+ * figure copies its value. A narrower status bar drops the extremes, then the count, then the mean, and keeps the sum;
+ * the whole reading is its title, and what a screen reader reads. */
 function Reading({ figures }: { readonly figures: readonly Figure[] }): ReactNode {
+  const [copied, setCopied] = useState<string | null>(null);
+  useEffect(
+    () =>
+      copied === null
+        ? undefined
+        : clearCopiedSoon(() => {
+            setCopied(null);
+          }),
+    [copied],
+  );
   if (figures.length === 0) {
     return null;
   }
@@ -108,18 +147,26 @@ function Reading({ figures }: { readonly figures: readonly Figure[] }): ReactNod
     >
       <span className="sr-only">{spoken}</span>
       {figures.map((figure) => (
-        <span
+        <button
           key={figure.label}
-          aria-hidden="true"
+          type="button"
+          title={`Copy ${figure.label}: ${figure.value}`}
+          aria-label={`Copy ${figure.label} ${figure.value}`}
+          onClick={() => {
+            writeFigure(figure.value, setCopied, figure.label).catch(reportError);
+          }}
           className={cn(
-            "shrink-0",
+            "shrink-0 cursor-pointer rounded-sm px-0.5 text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
             figure.from === "small" && "@max-2xl:hidden",
             figure.from === "medium" && "@max-3xl:hidden",
             figure.from === "wide" && "@max-4xl:hidden",
           )}
         >
-          {figure.label} <span className="text-foreground">{figure.value}</span>
-        </span>
+          {figure.label}{" "}
+          <span className="text-foreground">
+            {copied === figure.label ? "Copied" : figure.value}
+          </span>
+        </button>
       ))}
     </output>
   );
@@ -140,10 +187,12 @@ function DataTime({
   date,
   read,
   now,
+  staleAfter,
 }: {
   readonly date: string | undefined;
   readonly read: AsOf | null;
   readonly now: number;
+  readonly staleAfter?: number | undefined;
 }): ReactNode {
   const checked = asOfDate(date);
   if (!checked.ok) {
@@ -158,9 +207,18 @@ function DataTime({
     );
   }
   const dated = asOfText(checked.date, read, now);
-  return dated === null ? null : (
-    <span data-slot="grid-status-age" title={dated.title}>
-      {dated.text}
+  if (dated === null) {
+    return null;
+  }
+  const stale = checked.date === null && isStale(read, now, staleAfter);
+  return (
+    <span
+      data-slot="grid-status-age"
+      data-stale={stale || undefined}
+      title={dated.title}
+      className={stale ? "font-medium text-warning" : undefined}
+    >
+      {stale ? `${dated.text} (stale)` : dated.text}
     </span>
   );
 }
@@ -198,6 +256,7 @@ function StatusBar({
   message,
   selectedRows,
   reading,
+  staleAfter,
 }: StatusBarProps): ReactNode {
   const now = useNow();
   const rows = rowsText(viewRows);
@@ -212,7 +271,7 @@ function StatusBar({
       <span data-slot="grid-status-dataset">{dataset}</span>
       <Rows rows={rows} progress={progress} />
       <Chosen count={selectedRows} />
-      <DataTime date={date} read={asOf} now={now} />
+      <DataTime date={date} read={asOf} now={now} staleAfter={staleAfter} />
       {nans === null ? null : (
         <Badge variant="warning" title={nans.title}>
           {nans.text}

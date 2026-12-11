@@ -36,6 +36,9 @@ interface DateTimeFormat {
   readonly precision?: TimePrecision | undefined;
   /** The part shown: the date and time, the date in the display zone, or the time; both unless set. */
   readonly show?: DateTimePart | undefined;
+  /** Appends the short time-zone label (such as `ET` or `UTC`) after the shown time for instants.
+   * @default false */
+  readonly showZone?: boolean | undefined;
 }
 
 /** What `DateTime` renders: its text, the machine-readable value for `<time dateTime>`, and the full instant for its
@@ -153,14 +156,37 @@ function wallClockShown(
   };
 }
 
-function instantShown(
-  instant: Temporal.Instant,
-  formatter: Formatter,
-  show: DateTimePart,
-): ShownTime {
+/** Concise time-zone label for display beside an instant: `ET` for New York, `UTC` for UTC, else the short zone. */
+function shortZone(instant: Temporal.Instant, zone: string): string {
+  if (zone === defaultZone) {
+    return "ET";
+  }
+  if (zone === "UTC" || zone === "Etc/UTC") {
+    return "UTC";
+  }
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: zone,
+    timeZoneName: "short",
+  }).formatToParts(new Date(instant.epochMilliseconds));
+  return parts.find((part) => part.type === "timeZoneName")?.value ?? zone;
+}
+
+interface ShowTimeOptions {
+  readonly formatter: Formatter;
+  readonly show: DateTimePart;
+  readonly showZone: boolean;
+}
+
+function instantShown(instant: Temporal.Instant, options: ShowTimeOptions): ShownTime {
+  const { formatter, show, showZone } = options;
+  const base = partOf(formatter.timestamp(microsOf(instant.epochNanoseconds), true), show);
+  const text =
+    showZone && show !== "date" && base !== outOfRangeText
+      ? `${base} ${shortZone(instant, formatter.zone)}`
+      : base;
   return {
     dateTime: instant.toString(),
-    text: partOf(formatter.timestamp(microsOf(instant.epochNanoseconds), true), show),
+    text,
     title: instant.toZonedDateTimeISO(formatter.zone).toString(),
   };
 }
@@ -168,20 +194,15 @@ function instantShown(
 /** A Temporal value through the formatter, by its kind. */
 function timeShown(
   time: Temporal.Instant | Temporal.PlainDate | Temporal.PlainDateTime | Temporal.ZonedDateTime,
-  formatter: Formatter,
-  show: DateTimePart,
+  options: ShowTimeOptions,
 ): ShownTime {
   if (time instanceof Temporal.PlainDate) {
-    return dateShown(time, formatter);
+    return dateShown(time, options.formatter);
   }
   if (time instanceof Temporal.PlainDateTime) {
-    return wallClockShown(time, formatter, show);
+    return wallClockShown(time, options.formatter, options.show);
   }
-  return instantShown(
-    time instanceof Temporal.ZonedDateTime ? time.toInstant() : time,
-    formatter,
-    show,
-  );
+  return instantShown(time instanceof Temporal.ZonedDateTime ? time.toInstant() : time, options);
 }
 
 /** A time as `DateTime` shows it. Text that is not ISO 8601, and an unknown zone, show the dash for an undefined
@@ -197,7 +218,11 @@ function dateTimeShown(value: DateTimeValue, format: DateTimeFormat = {}): Shown
   const time = typeof value === "string" ? temporalOf(value) : value;
   return time === undefined
     ? unshown(notATime(String(value)))
-    : timeShown(time, formatter, format.show ?? "date-time");
+    : timeShown(time, {
+        formatter,
+        show: format.show ?? "date-time",
+        showZone: format.showZone === true,
+      });
 }
 
 /** The date ISO 8601 text names as `DateTime` shows it, in its default zone: a date as it is, a wall-clock time's own

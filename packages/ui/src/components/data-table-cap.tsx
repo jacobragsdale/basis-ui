@@ -39,12 +39,11 @@ function RowCapAlert({
   return (
     <Alert variant="destructive" className={className}>
       <TriangleExclamationPointIcon />
-      <AlertTitle>Too many rows for this table</AlertTitle>
+      <AlertTitle>Too many rows to display here</AlertTitle>
       <AlertDescription>
-        <p>{message}</p>
+        <p>{`${label} returned ${counts.format(rows)} rows, above the ${counts.format(cap)}-row table limit.`}</p>
         <p>
-          Show data this size in parallax&apos;s <code>&lt;Grid&gt;</code>, from{" "}
-          <code>@basis/parallax</code>, which draws only the rows on screen.
+          Narrow your filters to view fewer rows, or contact support if you need the full dataset.
         </p>
       </AlertDescription>
     </Alert>

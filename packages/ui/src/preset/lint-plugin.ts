@@ -12,6 +12,7 @@ import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
 
 import { showWithComponents } from "./lint-bans.ts";
 import { themeClasses } from "./lint-classes.ts";
+import { noVagueDialogAction } from "./lint-dialog.ts";
 import { noFetch } from "./lint-fetch.ts";
 import { noContextProvider, noObsoleteReact } from "./lint-react.ts";
 import { refusal, suppressionIn } from "./suppressions.ts";
@@ -206,6 +207,7 @@ const plugin = definePlugin({
     "no-magic-numbers": noMagicNumbers,
     "no-obsolete-react": noObsoleteReact,
     "no-suppressions": noSuppressions,
+    "no-vague-dialog-action": noVagueDialogAction,
     "theme-classes": themeClasses,
   },
 });

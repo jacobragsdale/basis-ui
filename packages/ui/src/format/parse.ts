@@ -111,14 +111,25 @@ function checkedParts(
   };
 }
 
+/** Normalizes Excel/Bloomberg pastes: turns internal NBSP thousands separators into commas, strips spaces after a
+ * leading sign, and strips a leading currency symbol (`$`, `€`, `£`) when the field takes amounts rather than rates. */
+function cleanBody(body: string, allowCurrency: boolean): string {
+  const withoutSignGap = body.replace(/^(?<sign>[+-])\s+/u, "$<sign>");
+  const stripped = allowCurrency
+    ? withoutSignGap.replace(/^(?<sign>[+-]?)[$€£]\s*/u, "$<sign>")
+    : withoutSignGap;
+  return stripped.replaceAll(/(?<=\d)\u00A0(?=\d{3}(?:\D|$))/gu, ",");
+}
+
 /** Splits typed text into its parts. Parentheses mean a negative. */
-function partsOf(text: string): Reading<Parts> {
+function partsOf(text: string, allowCurrency: boolean): Reading<Parts> {
   const trimmed = text.trim();
   if (trimmed === "") {
     return refuse("Enter a number.");
   }
   const bracketed = trimmed.startsWith("(") && trimmed.endsWith(")");
-  const body = bracketed ? trimmed.slice(1, -1).trim() : trimmed;
+  const rawBody = bracketed ? trimmed.slice(1, -1).trim() : trimmed;
+  const body = cleanBody(rawBody, allowCurrency);
   const groups = shape.exec(body)?.groups;
   if (groups === undefined) {
     return refuse(`"${text}" is not a number.`);
@@ -173,7 +184,7 @@ function decimalText(negative: boolean, digits: string, scale: number): string {
 /** Reads `text` into exact decimal text such as `1500000` or `-0.0025`, or says why it cannot. Thousands separators
  * must group correctly, parentheses mean a negative, and a suffix must be one the field accepts. */
 function parseAmountText(text: string, suffixes: Suffixes = amountSuffixes): Reading<string> {
-  const parts = partsOf(text);
+  const parts = partsOf(text, unitOf(suffixes) === undefined);
   if (!parts.ok) {
     return parts;
   }

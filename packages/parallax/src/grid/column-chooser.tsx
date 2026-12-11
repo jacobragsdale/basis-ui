@@ -1,13 +1,20 @@
 /* Which columns a grid shows, and in what order: a box per column, ticked when shown, with a search to find one.
  * Shown columns are dragged to reorder, or moved with Alt+Up and Alt+Down, and each can be pinned at the left. */
 
-import { Checkbox, GripVerticalIcon, Input, PinIcon, Toggle } from "@basis/ui";
+import { Button, Checkbox, GripVerticalIcon, Input, PinIcon, Toggle } from "@basis/ui";
 import { useState } from "react";
 import type { DragEvent, KeyboardEvent, ReactNode } from "react";
 
 import type { Layout } from "#layout/layout.ts";
 
-import { shownColumns, withColumnBefore, withPinned, withShown } from "./edit.ts";
+import {
+  arranged,
+  shownColumns,
+  withColumnBefore,
+  withPinned,
+  withShown,
+  withoutArrangement,
+} from "./edit.ts";
 import type { SourceField } from "./fields.ts";
 
 /** One line of the chooser. */
@@ -196,6 +203,12 @@ function Lines({
   );
 }
 
+function hasLayoutChanges(layout: Layout): boolean {
+  return (
+    arranged(layout) || layout.columns.length > 0 || Object.keys(layout.column_widths).length > 0
+  );
+}
+
 /** The column chooser. */
 function ColumnChooser({ layout, fields, onChange }: ColumnChooserProps): ReactNode {
   const [search, setSearch] = useState("");
@@ -211,7 +224,21 @@ function ColumnChooser({ layout, fields, onChange }: ColumnChooserProps): ReactN
         }}
       />
       <Lines layout={layout} fields={fields} search={search} onChange={onChange} />
-      <p className="text-xs text-muted-foreground">Drag to reorder, or press Alt+↑ and Alt+↓.</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs text-muted-foreground">Drag to reorder, or press Alt+↑ and Alt+↓.</p>
+        {hasLayoutChanges(layout) ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="xs"
+            onClick={() => {
+              onChange({ ...withoutArrangement(layout), column_widths: {}, columns: [] });
+            }}
+          >
+            Reset layout
+          </Button>
+        ) : null}
+      </div>
     </div>
   );
 }

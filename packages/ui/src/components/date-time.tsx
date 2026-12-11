@@ -40,11 +40,12 @@ function DateTime({
   zone,
   precision,
   show,
+  showZone,
   align,
   className,
   ...props
 }: DateTimeProps): ReactElement {
-  const shown = dateTimeShown(value, { precision, show, zone });
+  const shown = dateTimeShown(value, { precision, show, showZone, zone });
   return (
     <time
       data-slot="date-time"

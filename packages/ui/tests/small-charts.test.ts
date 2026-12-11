@@ -27,9 +27,20 @@ describe("sparkGeometry", () => {
     expect(sparkGeometry([7], box).last).toStrictEqual({ x: 48, y: 12 });
     expect(sparkGeometry([null, Number.NaN], box)).toStrictEqual({
       area: "",
+      baselineY: null,
       last: null,
       line: "",
+      maxPoint: null,
+      minPoint: null,
     });
+  });
+
+  test("places baselineY and min/max markers within the expanded domain", () => {
+    const geometry = sparkGeometry([1, 3, 2], box, 0);
+    expect(geometry.baselineY).toBe(22);
+    expect(geometry.maxPoint).toStrictEqual({ x: 48, y: 2 });
+    expect(geometry.minPoint?.x).toBe(2);
+    expect(geometry.minPoint?.y).toBeCloseTo(15.3333, 3);
   });
 
   test("draws a lone value between gaps as a dot: a line of no length, which the round caps draw", () => {

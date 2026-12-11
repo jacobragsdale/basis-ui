@@ -6,18 +6,16 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
-  Badge,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  ErrorAlert,
+  MarketStatusBadge,
   Money,
   Page,
+  QueryState,
   SectionHeader,
-  Skeleton,
   StatCard,
-  useTelemetry,
 } from "@basis/ui";
 import type { ReactElement } from "react";
 
@@ -122,32 +120,22 @@ function OverviewBody({ overview }: { readonly overview: Overview }): ReactEleme
 
 function OverviewPage(): ReactElement {
   const overview = useOverview();
-  const telemetry = useTelemetry();
-  const report = (error: unknown): void => {
-    telemetry.error(error, { source: "overview" });
-  };
   return (
     <Page
       title="Overview"
       eyebrow="Rates desk"
       meta={
-        <Badge variant="success" dot>
-          Closed 30 Oct
-        </Badge>
+        <MarketStatusBadge
+          calendar="sifma"
+          label="Rates"
+          now={Temporal.Instant.from("2026-10-30T21:30:00Z")}
+        />
       }
       description="The desk's day on 30 October: its figures, P&L, exposure and alerts."
     >
-      <ErrorAlert
-        error={overview.error}
-        onRetry={() => {
-          overview.refetch().catch(report);
-        }}
-      />
-      {overview.data === undefined ? (
-        <Skeleton className="h-64 w-full" />
-      ) : (
-        <OverviewBody overview={overview.data.data} />
-      )}
+      <QueryState query={overview} isEmpty={() => false}>
+        {(response) => <OverviewBody overview={response.data} />}
+      </QueryState>
     </Page>
   );
 }

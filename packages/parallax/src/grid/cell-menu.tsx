@@ -244,23 +244,43 @@ function MenuItems({
   ));
 }
 
-/** The menu a right click opens on the grid, around its scrolling body. */
+function resolveContextTarget(
+  controller: GridController,
+  actions: GridActions,
+  event: MouseEvent,
+): { readonly headerColumn: number } | MenuAt {
+  const host = controller.host();
+  const box = host.dom.parts.canvas.getBoundingClientRect();
+  const [x, y] = [event.clientX - box.left, event.clientY - box.top];
+  const hit = host.hit(x, y);
+  if (hit?.header === true && hit.column !== null && host.model.hasMenu(hit.column)) {
+    return { headerColumn: hit.column };
+  }
+  const cell = actions.cellAt(x, y);
+  return { cell, column: cell === null ? null : (hit?.column ?? null) };
+}
+
+/** The menu a right click opens on the grid, around its scrolling body. Right-clicking a column header opens that
+ * column's header menu instead of the cell menu. */
 function CellMenu({ controller, layout, events, onExport, children }: CellMenuProps): ReactNode {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false);
   const [at, setAt] = useState<MenuAt>({ cell: null, column: null });
   const actions = useMemo(() => new GridActions(controller.host()), [controller]);
   useCellEvents(element, controller, events);
   const opened = (event: MouseEvent): void => {
-    const host = controller.host();
-    const box = host.dom.parts.canvas.getBoundingClientRect();
-    const [x, y] = [event.clientX - box.left, event.clientY - box.top];
-    const cell = actions.cellAt(x, y);
-    // The column the menu opened on, which its Fit this column fits, whatever the selection's focus.
-    setAt({ cell, column: cell === null ? null : (host.hit(x, y)?.column ?? null) });
-    events.onContextMenu?.(cell);
+    const target = resolveContextTarget(controller, actions, event);
+    if ("headerColumn" in target) {
+      event.preventDefault();
+      setOpen(false);
+      controller.openMenu(target.headerColumn);
+      return;
+    }
+    setAt(target);
+    events.onContextMenu?.(target.cell);
   };
   return (
-    <ContextMenu>
+    <ContextMenu open={open} onOpenChange={setOpen}>
       <ContextMenuTrigger ref={setElement} className="absolute inset-0" onContextMenu={opened}>
         {children}
       </ContextMenuTrigger>

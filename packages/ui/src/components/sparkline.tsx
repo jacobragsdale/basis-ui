@@ -25,6 +25,10 @@ interface SparklineProps extends Omit<ComponentProps<"svg">, "children" | "value
   readonly trend?: boolean;
   /** Which colour a rise takes with `trend`: the gain colour, or the loss colour, as a rising yield is to a holder. */
   readonly rising?: "gain" | "loss";
+  /** Draws a horizontal dashed reference line at this value (for example `0` on a P&L sparkline). */
+  readonly baseline?: number | undefined;
+  /** Marks the series minimum and maximum points with subtle dots. */
+  readonly showMinMax?: boolean | undefined;
 }
 
 /** The class a sparkline's trend colours it with, or none: then the line takes the text colour, which className can
@@ -35,6 +39,41 @@ function trendClass(values: readonly SparkValue[], rising: "gain" | "loss"): str
     return "text-muted-foreground";
   }
   return (trend === "up") === (rising === "gain") ? "text-gain" : "text-loss";
+}
+
+function SparkMarkers({
+  geometry,
+  showMinMax,
+}: {
+  readonly geometry: ReturnType<typeof sparkGeometry>;
+  readonly showMinMax: boolean;
+}): ReactElement {
+  return (
+    <>
+      {geometry.baselineY === null ? null : (
+        <line
+          x1={box.inset}
+          x2={box.width - box.inset}
+          y1={geometry.baselineY}
+          y2={geometry.baselineY}
+          stroke="currentColor"
+          strokeWidth={0.75}
+          strokeDasharray="2 2"
+          vectorEffect="non-scaling-stroke"
+          className="text-border"
+        />
+      )}
+      {showMinMax && geometry.maxPoint !== null ? (
+        <circle cx={geometry.maxPoint.x} cy={geometry.maxPoint.y} r={1.25} className="fill-gain" />
+      ) : null}
+      {showMinMax && geometry.minPoint !== null ? (
+        <circle cx={geometry.minPoint.x} cy={geometry.minPoint.y} r={1.25} className="fill-loss" />
+      ) : null}
+      {geometry.last === null ? null : (
+        <circle cx={geometry.last.x} cy={geometry.last.y} r={dotRadius} className="fill-current" />
+      )}
+    </>
+  );
 }
 
 /** A small line of `values`, 96 by 24 pixels unless className sizes it, such as `h-8 w-full`.
@@ -62,10 +101,12 @@ function Sparkline({
   area = false,
   trend = false,
   rising = "gain",
+  baseline,
+  showMinMax = false,
   className,
   ...props
 }: SparklineProps): ReactElement {
-  const geometry = sparkGeometry(values, box);
+  const geometry = sparkGeometry(values, box, baseline);
   return (
     <svg
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an inline SVG drawn from data cannot be an <img>; role="img" makes it one image, which some screen readers otherwise read part by part.
@@ -93,9 +134,7 @@ function Sparkline({
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
       />
-      {geometry.last === null ? null : (
-        <circle cx={geometry.last.x} cy={geometry.last.y} r={dotRadius} className="fill-current" />
-      )}
+      <SparkMarkers geometry={geometry} showMinMax={showMinMax} />
     </svg>
   );
 }

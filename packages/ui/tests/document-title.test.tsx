@@ -27,6 +27,12 @@ describe(documentTitle, () => {
     expect(documentTitle(undefined, "Workbench")).toBe("Workbench");
     expect(documentTitle("", "Workbench")).toBe("Workbench");
   });
+
+  test("prefixes non-production environments so browser tabs stay distinguishable", () => {
+    expect(documentTitle("Positions", "Workbench", "dev")).toBe("[DEV] Positions · Workbench");
+    expect(documentTitle("Positions", "Workbench", "qa")).toBe("[QA] Positions · Workbench");
+    expect(documentTitle("Positions", "Workbench", "prod")).toBe("Positions · Workbench");
+  });
 });
 
 /** An app of two routes, one titled and one not, opened at `path`. */

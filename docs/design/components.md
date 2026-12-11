@@ -53,10 +53,20 @@ The firm's own components cover what shadcn does not:
   and range of numbers load only when a filter of either kind is in the bar, in one chunk, since the calendar and the
   amount parser were a third of a bar's 41 kB of JavaScript gzipped: a bar of text and choices weighs 13.6 kB less,
   and the app's other routes about 2 kB more, as its shared chunks divide.
-- **States.** One component shows a query's loading skeleton, its empty state, its error, read from problem details, and
-  its staleness, as the time its data was current.
-- **Small charts.** `Sparkline` and an in-cell bar, drawn as SVG, for KPI cards and table cells, which are too small to
-  load parallax for.
+- **States.** One component (`QueryState`) shows a query's loading skeleton, its empty state (with optional
+  `emptyAction`), its non-retryable 403 forbidden state, its error read from problem details, and its staleness with
+  timestamp, zone and background-refresh indicator; `useLivePolling` pauses periodic polling on hover, focus, or manual
+  toggle. `MarketStatusBadge` surfaces live SIFMA, NYSE, and TARGET2 hours.
+- **Small charts and heat.** `Sparkline` (with optional `baseline` reference line and `showMinMax` markers), `CellBar`,
+  and `HeatCell` (whose diverging polarity aligns with Parallax: negative = red, positive = blue, with `invert`).
+- **Desk safety and workflow.** `TypedConfirmDialog` supports async `onConfirm` with inline error handling, optional
+  `summary`, `variant`, and `cancelLabel`; `Button` supports `pending` and `disabledReason`; `toast.add` persists error
+  toasts (`timeout: 0`) and `toastUndo` delays reversible actions with an inline Undo action; `FormErrorSummary`,
+  `focusFirstInvalidField`, and `useFormDraft` protect long tickets; `DataTable` supports `rowHref`, `onRowActivate`,
+  and roving-tabindex keyboard navigation; `MasterDetailItem` supports native `href` links; `FileImport` supports Excel
+  clipboard paste, problem-row CSV export, `allowPartial`, and CSV formula-prefix warnings; `SavedViews` syncs across
+  tabs via `storage`; `useInstrumentChannel` bridges tabs via `BroadcastChannel` and FDC3; and `HelpTooltip`,
+  `AuditDiff`, and `MakerCheckerBanner` cover inline definitions and four-eyes approvals.
 - **Documents (`@basis/ui/markdown`).** Read-only `Markdown` (GitHub-Flavored Markdown, frontmatter strip, GitHub
   Alerts, footnotes, `<details>`, safe link/image URL policies, authenticated archive images via `loadImage`, and lazy
   opt-in Mermaid diagrams via `diagrams={() => import("mermaid")}`) and `CodeView` (lazy `lowlight` syntax highlighting

@@ -1477,3 +1477,20 @@
 :root[data-switching] ::after {
   transition: none !important;
 }
+
+@media (forced-colors: active) {
+  [data-slot="card"],
+  [data-slot="dialog-content"],
+  [data-slot="alert-dialog-content"],
+  [data-slot="context-menu-content"],
+  [data-slot="dropdown-menu-content"],
+  [data-slot="data-table"],
+  [data-slot="app-shell-skip-link"] {
+    border: 1px solid CanvasText;
+  }
+
+  [data-slot="status-dot"] {
+    border: 1px solid CanvasText;
+    forced-color-adjust: none;
+  }
+}

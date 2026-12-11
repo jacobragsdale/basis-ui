@@ -205,6 +205,7 @@ export {
   SheetTitle,
   SheetTrigger,
 } from "./components/sheet.tsx";
+export { HelpTooltip, type HelpTooltipProps } from "./components/help-tooltip.tsx";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/tooltip.tsx";
 
 // Navigation and layout.
@@ -355,7 +356,13 @@ export {
   ToastViewport,
   Toaster,
 } from "./components/toast.tsx";
-export { createToastManager, toast, useToastManager } from "./components/toast-manager.ts";
+export {
+  createToastManager,
+  toast,
+  toastUndo,
+  useToastManager,
+  type ToastUndoOptions,
+} from "./components/toast-manager.ts";
 export {
   TypographyEyebrow,
   TypographyH1,
@@ -372,7 +379,7 @@ export { TextLink } from "./components/text-link.ts";
 
 // Numbers and dates: the firm's own components, which show and take values by parallax's rules.
 export { AmountInput } from "./components/amount-input.tsx";
-export { amountSchema } from "./components/amount-schema.ts";
+export { amountSchema, type AmountBounds } from "./components/amount-schema.ts";
 export { AsOfDatePicker, type AsOfDatePickerProps } from "./components/as-of-date-picker.tsx";
 export { DatePicker, type DatePickerProps } from "./components/date-picker.tsx";
 export { MonthPicker, type MonthPickerProps } from "./components/month-picker.tsx";
@@ -407,6 +414,7 @@ export { Formatted } from "./components/formatted.tsx";
 export { AppShell, type AppShellProps } from "./components/app-shell.tsx";
 export { AppSidebar, type AppSidebarProps } from "./components/app-sidebar.tsx";
 export { CommandPalette, type PaletteCommand } from "./components/command-palette.tsx";
+export { usePageCommands } from "./components/command-palette-context.ts";
 export { EnvironmentBanner } from "./components/environment-banner.tsx";
 export { Page, type PageProps } from "./components/page.tsx";
 export { RouteBreadcrumbs } from "./components/route-breadcrumbs.tsx";
@@ -504,6 +512,17 @@ export { FormPrice32Field, type FormPrice32FieldProps } from "./components/form-
 export { FormEntityField, type FormEntityFieldProps } from "./components/form-entity-field.tsx";
 export type { EntityFind } from "./components/form-entity-held.ts";
 export type { FieldBinding, FormFieldApi, FormFieldProps } from "./components/form-field-parts.ts";
+export {
+  FormErrorSummary,
+  type FormErrorSummaryProps,
+  type SummaryFieldError,
+} from "./components/form-error-summary.tsx";
+export { focusFirstInvalidField } from "./components/form-focus.ts";
+export {
+  useFormDraft,
+  type FormDraftOptions,
+  type FormDraftState,
+} from "./components/use-form-draft.ts";
 export {
   UnsavedChangesGuard,
   type UnsavedChangesGuardProps,
@@ -779,6 +798,12 @@ export {
 // Small charts and query states: what is too small to load parallax for, and every state of a query's data.
 export { CellBar, type CellBarProps } from "./components/cell-bar.tsx";
 export { QueryState, type QueryLike, type QueryStateProps } from "./components/query-state.tsx";
+export {
+  useLivePolling,
+  type LivePollingInteractionProps,
+  type LivePollingOptions,
+  type LivePollingState,
+} from "./components/use-live-polling.ts";
 export { Sparkline, type SparklineProps } from "./components/sparkline.tsx";
 export { HeatCell, type HeatCellProps } from "./components/heat-cell.tsx";
 export type { HeatDomain } from "./components/heat.ts";
@@ -797,7 +822,18 @@ export type { SparkValue } from "./components/sparkline-geometry.ts";
 
 // Workbench: the firm's own parts for a dense page of records, its sections' headings, a strip of figures, a list
 // beside its selected record, a status as a dot, a value copied, and what happened to a record.
+export { AuditDiff, type AuditChange, type AuditDiffProps } from "./components/audit-diff.tsx";
 export { CopyButton, type CopyButtonProps } from "./components/copy-button.tsx";
+export {
+  MakerCheckerBanner,
+  type ApprovalStatus,
+  type MakerCheckerBannerProps,
+} from "./components/maker-checker-banner.tsx";
+export {
+  useInstrumentChannel,
+  type InstrumentChannelOptions,
+  type InstrumentChannelState,
+} from "./components/use-instrument-channel.ts";
 export {
   MasterDetail,
   MasterDetailItem,
@@ -812,6 +848,11 @@ export {
   type MasterDetailSelection,
   type SelectionWrite,
 } from "./components/master-detail-selection.ts";
+export {
+  MarketStatusBadge,
+  type MarketCalendar,
+  type MarketStatusBadgeProps,
+} from "./components/market-status-badge.tsx";
 export { MetricStrip, type Metric, type MetricStripProps } from "./components/metric-strip.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./components/section-header.tsx";
 export { StatusDot, type StatusDotProps } from "./components/status-dot.tsx";
@@ -829,7 +870,12 @@ export {
   type ErrorAlertProps,
 } from "./components/error-alert.tsx";
 export { BasisApp, type BasisAppProps } from "./shell/basis-app.tsx";
-export { describeError, type ErrorDescription, type FieldProblem } from "./shell/describe-error.ts";
+export {
+  describeError,
+  type DescribeErrorOptions,
+  type ErrorDescription,
+  type FieldProblem,
+} from "./shell/describe-error.ts";
 export { createQueryClient } from "./shell/query-client.ts";
 export { useSession, useUser, type Session } from "./shell/session.ts";
 export { sessionChangeEvent, type SessionChangeDetail } from "./shell/session-state.ts";

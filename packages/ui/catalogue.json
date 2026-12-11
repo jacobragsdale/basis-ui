@@ -44,6 +44,18 @@
           "name": "focusableWhenDisabled",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "Shows a leading spinner, marks the button `aria-busy` and disables clicks while an async action runs.",
+          "name": "pending",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Explains why a disabled button is unavailable, keeping it keyboard-focusable with a tooltip.",
+          "name": "disabledReason",
+          "optional": true,
+          "type": "string | undefined"
         }
       ],
       "purpose": "A button. `render` swaps its element but keeps a button's role, so a link that should look like a button is a `ButtonLink` instead.",
@@ -9585,6 +9597,47 @@
     },
     {
       "extends": [],
+      "family": "help-tooltip",
+      "module": "@basis/ui",
+      "name": "HelpTooltip",
+      "props": [
+        {
+          "description": "Explanation shown when the user hovers or focuses the info icon.",
+          "name": "children",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "description": "Accessible name for the trigger button; `\"More information\"` by default.",
+          "name": "label",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Side of the trigger where the tooltip opens; `\"top\"` by default.",
+          "name": "side",
+          "optional": true,
+          "type": "\"top\" | \"right\" | \"bottom\" | \"left\" | undefined"
+        },
+        {
+          "description": "Extra placement classes for the trigger button.",
+          "name": "className",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "An inline help trigger that reveals a concise definition or methodology note on hover or keyboard focus.",
+      "use": "Beside a financial term, form label, or KPI heading to explain a calculation without cluttering the layout.",
+      "with": [
+        "Tooltip",
+        "FieldDescription",
+        "StatCard"
+      ],
+      "variants": {},
+      "example": "import { HelpTooltip } from \"@basis/ui\";\n\n<span className=\"inline-flex items-center gap-1\">\n  DV01\n  <HelpTooltip label=\"About DV01\">Dollar value of a one-basis-point parallel shift in yield.</HelpTooltip>\n</span>;\n"
+    },
+    {
+      "extends": [],
       "family": "tooltip",
       "module": "@basis/ui",
       "name": "Tooltip",
@@ -11763,6 +11816,18 @@
           "name": "focusableWhenDisabled",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "Shows a leading spinner, marks the button `aria-busy` and disables clicks while an async action runs.",
+          "name": "pending",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Explains why a disabled button is unavailable, keeping it keyboard-focusable with a tooltip.",
+          "name": "disabledReason",
+          "optional": true,
+          "type": "string | undefined"
         }
       ],
       "purpose": "The button that opens and closes the sidebar, named \"Toggle Sidebar\", whose tooltip gives its shortcut.",
@@ -14871,6 +14936,13 @@
           "type": "DateTimePart | undefined"
         },
         {
+          "default": "false",
+          "description": "Appends the short time-zone label (such as `ET` or `UTC`) after the shown time for instants.",
+          "name": "showZone",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
           "description": "The time as the API sends it, ISO 8601 text, or as Temporal holds it; `null` shows the formatter's null text.",
           "name": "value",
           "optional": false,
@@ -14904,7 +14976,7 @@
       "name": "Bps",
       "props": [
         {
-          "description": "The number as the API sends it, a double; `null` shows the formatter's null text, which is empty, and NaN `—`.",
+          "description": "The number as the API sends it, a double; `null` shows `emptyText` (empty by default), and NaN `—`.",
           "name": "value",
           "optional": false,
           "type": "NumericValue"
@@ -14914,6 +14986,12 @@
           "name": "signed",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "Text shown when `value` is `null` or `undefined`, such as `\"—\"` in a StatCard or DescriptionList.",
+          "name": "emptyText",
+          "optional": true,
+          "type": "string | undefined"
         },
         {
           "description": "Digits after the point; each value type's default unless set.",
@@ -14954,7 +15032,7 @@
       "name": "Money",
       "props": [
         {
-          "description": "The number as the API sends it, a double; `null` shows the formatter's null text, which is empty, and NaN `—`.",
+          "description": "The number as the API sends it, a double; `null` shows `emptyText` (empty by default), and NaN `—`.",
           "name": "value",
           "optional": false,
           "type": "NumericValue"
@@ -14964,6 +15042,12 @@
           "name": "signed",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "Text shown when `value` is `null` or `undefined`, such as `\"—\"` in a StatCard or DescriptionList.",
+          "name": "emptyText",
+          "optional": true,
+          "type": "string | undefined"
         },
         {
           "description": "Digits after the point; each value type's default unless set.",
@@ -15022,7 +15106,7 @@
       "name": "Num",
       "props": [
         {
-          "description": "The number as the API sends it, a double; `null` shows the formatter's null text, which is empty, and NaN `—`.",
+          "description": "The number as the API sends it, a double; `null` shows `emptyText` (empty by default), and NaN `—`.",
           "name": "value",
           "optional": false,
           "type": "NumericValue"
@@ -15032,6 +15116,12 @@
           "name": "signed",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "Text shown when `value` is `null` or `undefined`, such as `\"—\"` in a StatCard or DescriptionList.",
+          "name": "emptyText",
+          "optional": true,
+          "type": "string | undefined"
         },
         {
           "description": "Digits after the point; each value type's default unless set.",
@@ -15092,7 +15182,7 @@
       "name": "Pct",
       "props": [
         {
-          "description": "The number as the API sends it, a double; `null` shows the formatter's null text, which is empty, and NaN `—`.",
+          "description": "The number as the API sends it, a double; `null` shows `emptyText` (empty by default), and NaN `—`.",
           "name": "value",
           "optional": false,
           "type": "NumericValue"
@@ -15102,6 +15192,12 @@
           "name": "signed",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "Text shown when `value` is `null` or `undefined`, such as `\"—\"` in a StatCard or DescriptionList.",
+          "name": "emptyText",
+          "optional": true,
+          "type": "string | undefined"
         },
         {
           "description": "Digits after the point; each value type's default unless set.",
@@ -15142,7 +15238,7 @@
       "name": "Price32",
       "props": [
         {
-          "description": "The number as the API sends it, a double; `null` shows the formatter's null text, which is empty, and NaN `—`.",
+          "description": "The number as the API sends it, a double; `null` shows `emptyText` (empty by default), and NaN `—`.",
           "name": "value",
           "optional": false,
           "type": "NumericValue"
@@ -15152,6 +15248,12 @@
           "name": "signed",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "Text shown when `value` is `null` or `undefined`, such as `\"—\"` in a StatCard or DescriptionList.",
+          "name": "emptyText",
+          "optional": true,
+          "type": "string | undefined"
         },
         {
           "description": "The finest step shown; eighths of a 32nd unless set.",
@@ -15188,6 +15290,12 @@
           "name": "signed",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "Text shown when `value` is `null` or `undefined`, such as `\"—\"` in a StatCard or DescriptionList.",
+          "name": "emptyText",
+          "optional": true,
+          "type": "string | undefined"
         },
         {
           "description": "The number, a double as the API sends it.",
@@ -15265,6 +15373,12 @@
           "name": "commands",
           "optional": true,
           "type": "readonly PaletteCommand[] | undefined"
+        },
+        {
+          "description": "Optional async entity search (e.g. CUSIPs, accounts, counterparties) surfaced in the command palette.",
+          "name": "searchEntities",
+          "optional": true,
+          "type": "| ((query: string, signal: AbortSignal) => Promise<readonly PaletteCommand[]>) | undefined"
         },
         {
           "description": "What the header holds at its end, after the breadcrumbs, such as the data's as-of date or a search.",
@@ -15405,15 +15519,22 @@
           "name": "commands",
           "optional": true,
           "type": "readonly PaletteCommand[] | undefined"
+        },
+        {
+          "description": "Optional async entity search (e.g. CUSIPs, accounts, counterparties) run as the user types.",
+          "name": "searchEntities",
+          "optional": true,
+          "type": "| ((query: string, signal: AbortSignal) => Promise<readonly PaletteCommand[]>) | undefined"
         }
       ],
-      "purpose": "Opens with Ctrl+K and goes to any page of the app, or runs one of `commands`, each under its group, with its icon and shortcut. `AppShell` holds one.",
-      "use": "AppShell holds one, and takes its `commands`; use it alone only in a layout of the app's own. For a searchable list inside a page, use Command.",
+      "purpose": "Opens with Ctrl+K and goes to any page of the app, runs commands, or searches entities. `AppShell` holds one.",
+      "use": "AppShell holds one, and takes its `commands` and `searchEntities`; use it alone only in a layout of the app's own. For a searchable list inside a page, use Command.",
       "with": [
         "AppShell",
         "Command",
         "CommandDialog",
-        "useShortcut"
+        "useShortcut",
+        "usePageCommands"
       ],
       "variants": {},
       "example": "import { CommandPalette, RefreshCwIcon, ShortcutProvider } from \"@basis/ui\";\n\n<ShortcutProvider>\n  <CommandPalette\n    commands={[\n      {\n        group: \"Prices\",\n        icon: RefreshCwIcon,\n        id: \"refresh\",\n        keywords: [\"reload\"],\n        label: \"Refresh prices\",\n        run: () => undefined,\n        shortcut: \"mod+shift+r\",\n      },\n    ]}\n  />\n</ShortcutProvider>;\n"
@@ -15554,6 +15675,12 @@
           "name": "children",
           "optional": true,
           "type": "ReactNode"
+        },
+        {
+          "description": "Whether bare single-key shortcuts (other than `?`) are enabled by default; `true` unless set. Users can also toggle them in the `?` dialog for WCAG 2.1.4 compliance.",
+          "name": "singleKeyShortcuts",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "purpose": "Keeps the page's keyboard shortcuts: one listener answers them, and `?` opens a list of every one. `AppShell` holds one; an app without the shell wraps its routes in one to use `useShortcut`.",
@@ -15919,6 +16046,18 @@
           "name": "onRowClick",
           "optional": true,
           "type": "((row: TRow) => void) | undefined"
+        },
+        {
+          "description": "Hears Enter on a focused row (or falls back to `onRowClick` / `rowHref`).",
+          "name": "onRowActivate",
+          "optional": true,
+          "type": "((row: TRow) => void) | undefined"
+        },
+        {
+          "description": "Returns a URL for the row, rendering a native `<a href>` in its first text column so Ctrl+click, middle-click and right-click \"Open in new tab\" work as real links.",
+          "name": "rowHref",
+          "optional": true,
+          "type": "((row: TRow) => string | undefined) | undefined"
         },
         {
           "description": "Adds a checkbox to each row and the heading, and the button that copies the selection; no unless set.",
@@ -16474,6 +16613,12 @@
           "name": "sheet",
           "optional": true,
           "type": "string | undefined"
+        },
+        {
+          "description": "Whether valid rows may be imported when other rows have problems; `true` by default. Set `false` for all-or-nothing batches such as trade or allocation uploads.",
+          "name": "allowPartial",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "purpose": "A CSV or Excel import, checked against `schema`, that hands the app the valid rows once the user confirms.",
@@ -16626,6 +16771,12 @@
           "name": "placeholder",
           "optional": true,
           "type": "string | undefined"
+        },
+        {
+          "description": "Optional non-blocking soft-limit check (fat-finger protection): returns a warning shown in the warning colour when the parsed number crosses a desk threshold.",
+          "name": "warn",
+          "optional": true,
+          "type": "((value: number) => string | undefined) | undefined"
         }
       ],
       "purpose": "An amount, read by AmountInput, so `1mm` is 1,000,000; its value is AmountInput's, which `amountSchema()` checks.",
@@ -17648,6 +17799,42 @@
     },
     {
       "extends": [],
+      "family": "form-error-summary",
+      "module": "@basis/ui",
+      "name": "FormErrorSummary",
+      "props": [
+        {
+          "description": "Invalid fields to list; renders nothing while empty.",
+          "name": "errors",
+          "optional": false,
+          "type": "readonly SummaryFieldError[]"
+        },
+        {
+          "description": "Alert heading; defaults to a count such as \"Fix 2 fields to continue\".",
+          "name": "title",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Places the summary above or below the form.",
+          "name": "className",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "Summarizes invalid fields in a long form as one destructive alert whose links jump focus directly to each offending control. Renders nothing when `errors` is empty.",
+      "use": "At the top or bottom of multi-section order tickets or settlement forms when submit validation fails. Pair with `focusFirstInvalidField` inside your form's `onSubmitInvalid` handler.",
+      "with": [
+        "ErrorAlert",
+        "Alert",
+        "FormTextField",
+        "FormAmountField"
+      ],
+      "variants": {},
+      "example": "import { FormErrorSummary } from \"@basis/ui\";\n\n<FormErrorSummary\n  errors={[{ label: \"Face amount\", message: \"Enter an amount.\", name: \"face\" }]}\n/>;\n"
+    },
+    {
+      "extends": [],
       "family": "unsaved-changes-guard",
       "module": "@basis/ui",
       "name": "UnsavedChangesGuard",
@@ -17712,6 +17899,12 @@
           "type": "ReactNode"
         },
         {
+          "description": "Optional structured review summary shown above the typed input, such as a DescriptionList of trade terms.",
+          "name": "summary",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
           "description": "The text to type, such as the book's name; it must match exactly, case and all, its runs of spaces read as one, as the label shows them. An empty text never matches, so the action stays off until there is a subject.",
           "name": "confirmText",
           "optional": false,
@@ -17724,10 +17917,23 @@
           "type": "string"
         },
         {
-          "description": "Runs once the text matches and the button is pressed; the dialog closes.",
+          "description": "The cancel button's words; \"Cancel\" unless set.",
+          "name": "cancelLabel",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "default": "\"destructive\"",
+          "description": "The confirm button's look: `destructive` by default, or `default` for non-destructive high-stakes actions such as booking a trade.",
+          "name": "variant",
+          "optional": true,
+          "type": "\"destructive\" | \"default\" | undefined"
+        },
+        {
+          "description": "Runs once the text matches and the button is pressed; async promises keep the dialog open with a spinner until resolved, and show an ErrorAlert if rejected.",
           "name": "onConfirm",
           "optional": false,
-          "type": "() => void"
+          "type": "() => void | Promise<void>"
         }
       ],
       "purpose": "A dialog that asks for a name to be typed before an action that cannot be undone.",
@@ -17875,6 +18081,18 @@
           "type": "string | undefined"
         },
         {
+          "description": "An action shown inside the empty state, such as a button to create the first record.",
+          "name": "emptyAction",
+          "optional": true,
+          "type": "ReactNode"
+        },
+        {
+          "description": "Who grants access when the query fails with HTTP 403 Forbidden, shown in place of a futile retry button.",
+          "name": "accessContact",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
           "description": "What the idle state says, while a disabled query waits for what it needs, such as \"Choose a book\", and what will show once it has it.",
           "name": "idleTitle",
           "optional": true,
@@ -17953,6 +18171,18 @@
           "name": "rising",
           "optional": true,
           "type": "\"gain\" | \"loss\""
+        },
+        {
+          "description": "Draws a horizontal dashed reference line at this value (for example `0` on a P&L sparkline).",
+          "name": "baseline",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Marks the series minimum and maximum points with subtle dots.",
+          "name": "showMinMax",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "purpose": "A small line of `values`, 96 by 24 pixels unless className sizes it, such as `h-8 w-full`.",
@@ -17994,6 +18224,13 @@
           "name": "mid",
           "optional": true,
           "type": "number | undefined"
+        },
+        {
+          "default": "false",
+          "description": "Reverses the diverging arms so values above `mid` take the red arm (`div-7`–`div-11`) and values below take the blue arm (`div-5`–`div-1`), for yields or spreads where a rise is a loss.",
+          "name": "invert",
+          "optional": true,
+          "type": "boolean | undefined"
         },
         {
           "description": "The value whose heat it shows; `null` shows no heat.",
@@ -18135,6 +18372,59 @@
       "example": "import { Money, StatCard } from \"@basis/ui\";\n\n<StatCard\n  label=\"NAV\"\n  value={<Money value={1_284_500_000} abbreviate=\"M\" />}\n  change={{ value: 0.021, label: \"vs yesterday\" }}\n  comparison={{ label: \"Target\", value: <Money value={1_300_000_000} abbreviate=\"M\" />, difference: -0.012 }}\n  trend={[1240, 1251, 1248, 1262, 1270, 1284.5]}\n  trendLabel=\"NAV over the last six days, in millions\"\n  footnote=\"As of the 4:00 p.m. close\"\n/>;\n"
     },
     {
+      "extends": [],
+      "family": "audit-diff",
+      "module": "@basis/ui",
+      "name": "AuditDiff",
+      "props": [
+        {
+          "description": "Field-level changes to display.",
+          "name": "changes",
+          "optional": false,
+          "type": "readonly AuditChange[]"
+        },
+        {
+          "description": "Optional heading shown above the table, such as `\"Amendment #2\"`.",
+          "name": "title",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Optional user name or id who made the change.",
+          "name": "actor",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Optional timestamp of the change, formatted with zone via `DateTime`.",
+          "name": "timestamp",
+          "optional": true,
+          "type": "DateTimeValue | undefined"
+        },
+        {
+          "description": "Copy shown when `changes` is empty; `\"No field changes.\"` by default.",
+          "name": "emptyText",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Optional placement classes on the outer container.",
+          "name": "className",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "Shows structured before-and-after field changes for trade amendments, four-eyes approvals, and audit trails.",
+      "use": "Inside an approval dialog, MakerCheckerBanner detail pane, or Timeline event to compare previous and proposed values side by side.",
+      "with": [
+        "MakerCheckerBanner",
+        "Timeline",
+        "DescriptionList"
+      ],
+      "variants": {},
+      "example": "import { AuditDiff } from \"@basis/ui\";\n\n<AuditDiff\n  title=\"Amendment #2\"\n  actor=\"A. Rivera\"\n  changes={[{ after: \"99.2500\", before: \"99.1875\", field: \"Price\" }]}\n/>;\n"
+    },
+    {
       "extends": [
         "Omit<ComponentProps<\"button\">, \"children\" | \"value\" | \"aria-label\" | \"onCopy\">"
       ],
@@ -18240,6 +18530,83 @@
         }
       },
       "example": "import { CopyButton } from \"@basis/ui\";\n\n<p className=\"flex items-center gap-1\">\n  912828XG0\n  <CopyButton value=\"912828XG0\" label=\"Copy CUSIP\" />\n</p>;\n"
+    },
+    {
+      "extends": [],
+      "family": "maker-checker-banner",
+      "module": "@basis/ui",
+      "name": "MakerCheckerBanner",
+      "props": [
+        {
+          "description": "Current approval state of the record.",
+          "name": "status",
+          "optional": false,
+          "type": "ApprovalStatus"
+        },
+        {
+          "description": "Name or identifier of the user who submitted the change (maker).",
+          "name": "submittedBy",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Signed-in user name or identifier; when equal to `submittedBy`, approve/reject controls are disabled with a reason.",
+          "name": "currentUser",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Optional submission timestamp shown with zone via `DateTime`.",
+          "name": "submittedAt",
+          "optional": true,
+          "type": "DateTimeValue | undefined"
+        },
+        {
+          "description": "Optional reviewer name or identifier once approved or rejected (checker).",
+          "name": "reviewedBy",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Optional note or rejection reason.",
+          "name": "note",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Called when an eligible checker approves the change.",
+          "name": "onApprove",
+          "optional": true,
+          "type": "(() => void) | undefined"
+        },
+        {
+          "description": "Called when an eligible checker rejects the change.",
+          "name": "onReject",
+          "optional": true,
+          "type": "(() => void) | undefined"
+        },
+        {
+          "description": "Disables buttons and shows a spinner while the approval request is in flight.",
+          "name": "pending",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Optional placement classes on the alert.",
+          "name": "className",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "Displays four-eyes approval status and disables self-approval when `currentUser` matches `submittedBy`.",
+      "use": "At the top of a trade ticket, wire, or reference-data detail page awaiting a second reviewer's sign-off. Pair with `AuditDiff` to show what changed.",
+      "with": [
+        "AuditDiff",
+        "Alert",
+        "TypedConfirmDialog"
+      ],
+      "variants": {},
+      "example": "import { MakerCheckerBanner } from \"@basis/ui\";\n\n<MakerCheckerBanner\n  status=\"pending\"\n  submittedBy=\"A. Rivera\"\n  currentUser=\"M. Patel\"\n  onApprove={() => undefined}\n  onReject={() => undefined}\n/>;\n"
     },
     {
       "extends": [
@@ -18348,9 +18715,15 @@
           "name": "selected",
           "optional": true,
           "type": "boolean | undefined"
+        },
+        {
+          "description": "When set, renders a real `<a href>` so middle-click, Ctrl+click and \"Open in new tab\" work natively.",
+          "name": "href",
+          "optional": true,
+          "type": "string | undefined"
         }
       ],
-      "purpose": "One record of a MasterDetailList: a button that selects it, with its lines as children, such as its name above its figures.",
+      "purpose": "One record of a MasterDetailList: a button (or link when `href` is set) that selects it, with its lines as children.",
       "variants": {}
     },
     {
@@ -18363,6 +18736,48 @@
       "props": [],
       "purpose": "A list of records to select from, each a MasterDetailItem, which is one stop for Tab: the current item, or the first while none is current. The up and down arrows, Home and End move the focus between the items.",
       "variants": {}
+    },
+    {
+      "extends": [],
+      "family": "market-status-badge",
+      "module": "@basis/ui",
+      "name": "MarketStatusBadge",
+      "props": [
+        {
+          "default": "\"sifma\"",
+          "description": "Which market calendar to track: `\"sifma\"` (US bond market, default), `\"nyse\"`, `\"target2\"`, or a Calendar.",
+          "name": "calendar",
+          "optional": true,
+          "type": "MarketCalendar | undefined"
+        },
+        {
+          "description": "Short label before the status, such as `\"SIFMA\"`; inferred from the calendar unless set.",
+          "name": "label",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Fixes the current instant for tests or historical snapshots instead of ticking live.",
+          "name": "now",
+          "optional": true,
+          "type": "Temporal.Instant | undefined"
+        },
+        {
+          "description": "Places the badge in a header or toolbar.",
+          "name": "className",
+          "optional": true,
+          "type": "string | undefined"
+        }
+      ],
+      "purpose": "Shows live market-hours status (open, early close, or closed) for SIFMA, NYSE, or TARGET2 with the next close or open time, refreshed every minute.",
+      "use": "In an AppShell header or Page meta slot on trading, blotter, and settlement views so bond holidays and 2 p.m. early closes stay visible at a glance.",
+      "with": [
+        "Badge",
+        "AsOfDatePicker",
+        "DatePicker"
+      ],
+      "variants": {},
+      "example": "import { MarketStatusBadge } from \"@basis/ui\";\n\n<MarketStatusBadge calendar=\"sifma\" />;\n"
     },
     {
       "extends": [
@@ -19028,6 +19443,18 @@
           "type": "string | undefined"
         },
         {
+          "description": "Age in milliseconds after which the status bar highlights the source timestamp as stale.",
+          "name": "staleAfter",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Contextual actions shown in the toolbar while one or more rows are selected.",
+          "name": "batchActions",
+          "optional": true,
+          "type": "((selectedCount: number) => ReactNode) | undefined"
+        },
+        {
           "description": "A pivot measure header's menu, which the pivot gives the grid. Without it, a measure's header has no menu.",
           "name": "measureMenu",
           "optional": true,
@@ -19168,6 +19595,12 @@
           "type": "string | undefined"
         },
         {
+          "description": "Age in milliseconds after which the status bar highlights the source timestamp as stale.",
+          "name": "staleAfter",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
           "description": "The table's grid: its drawing counters, export, and a column's values.",
           "name": "ref",
           "optional": true,
@@ -19216,8 +19649,15 @@
       "kind": "constant",
       "module": "@basis/ui",
       "name": "toast",
-      "purpose": "The app's toasts: `toast.add({ title, description, type })` raises one and returns its id, which `toast.update` and `toast.close` take; `toast.promise` shows one for a promise, loading until it settles. `type` picks the look: `success`, `warning`, `info` or `destructive` (or `error`, which `toast.promise` sets on a rejection), each with its icon; `loading`, with a spinner; anything else, or none, is the plain toast. A toast closes itself after five seconds unless `timeout` says otherwise, and `0` keeps it until it is closed. `priority: \"high\"` announces it at once, for what the user must act on now.",
+      "purpose": "The app's toast manager: `toast.add({ title, description, type })` raises a toast from anywhere, inside React or out. Error and destructive toasts persist (`timeout: 0`) unless a caller explicitly sets `timeout`.",
       "signature": "const toast = ToastPrimitive.createToastManager()"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui",
+      "name": "toastUndo",
+      "purpose": "Raises a toast with an Undo action for reversible changes, committing `onCommit` after `undoDelayMs` unless the user clicks Undo first. Returns the toast id.",
+      "signature": "toastUndo({ title, description, undoDelayMs = defaultUndoMs, onCommit, onUndo, }: ToastUndoOptions): string"
     },
     {
       "kind": "constant",
@@ -19230,8 +19670,8 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "amountSchema",
-      "purpose": "Takes what an AmountInput holds and gives the number. It accepts the number the input read, and rejects the text the input holds while what was typed reads as no number, with the parser's reason, such as `\"k\" is not a suffix this field accepts: use m, mm, bn.` `null`, an empty field, fails with \"Enter an amount.\"; add `.nullable()` for a field that may stay empty. Its input type takes `null`, as a form's values do while the field is empty.",
-      "signature": "amountSchema(suffixes: Suffixes = amountSuffixes): z.ZodType<number, number | string | null>"
+      "purpose": "Takes what an AmountInput holds and gives the number. It accepts the number the input read, and rejects the text the input holds while what was typed reads as no number, with the parser's reason, such as `\"k\" is not a suffix this field accepts: use m, mm, bn.` Optional `bounds` enforce `min`, `max` and `tick` increments.",
+      "signature": "amountSchema(suffixes: Suffixes = amountSuffixes, bounds?: AmountBounds): z.ZodType<number, number | string | null>"
     },
     {
       "kind": "function",
@@ -19271,6 +19711,13 @@
     {
       "kind": "hook",
       "module": "@basis/ui",
+      "name": "usePageCommands",
+      "purpose": "Registers page-scoped commands into `AppShell`'s `CommandPalette` while the calling component is mounted.",
+      "signature": "usePageCommands(commands: readonly PaletteCommand[]): void"
+    },
+    {
+      "kind": "hook",
+      "module": "@basis/ui",
       "name": "useRouteEntries",
       "purpose": "The app's pages, in the order its route tree declares them, each once, by the path a link reaches it at.",
       "signature": "useRouteEntries(): readonly RouteEntry[]"
@@ -19279,7 +19726,7 @@
       "kind": "hook",
       "module": "@basis/ui",
       "name": "useShortcut",
-      "purpose": "Declares a keyboard shortcut while the component is shown: `useShortcut(\"mod+k\", \"Open the command palette\", open)`. Inside a `ShortcutProvider`, which `AppShell` holds; it does nothing outside one. Inside a `ShortcutScope`, such as the one AppShell holds round the page shown, it belongs to that scope, and wins over a shortcut outside it that takes the same keys, so a page's shortcuts are its own. Declared by a component inside a dialog's or sheet's content, it runs while that dialog is in front, and the page's wait.",
+      "purpose": "Declares a keyboard shortcut while the component is shown, inside `ShortcutProvider`.",
       "signature": "useShortcut(keys: string, description: string, run: () => void): void"
     },
     {
@@ -19309,6 +19756,20 @@
       "name": "numberText",
       "purpose": "A number as text, for a string such as a toast's or an accessible name, by the same rule `Num` shows it with: `numberText(58)` is `58`, a whole number showing no decimals unless told, `numberText(1234.5)` is `1,234.50`, and `numberText(0.25, { signed: true })` is `+0.25`, as `<Num value={0.25} signed />` writes it.",
       "signature": "numberText(value: NumericValue, format: NumberTextFormat = {}): string"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui",
+      "name": "focusFirstInvalidField",
+      "purpose": "Moves focus to the first element marked `aria-invalid=\"true\"` inside `container` (or `document`). Returns `true` when an invalid control was found and focused.",
+      "signature": "focusFirstInvalidField(container: ParentNode = document): boolean"
+    },
+    {
+      "kind": "hook",
+      "module": "@basis/ui",
+      "name": "useFormDraft",
+      "purpose": "Checkpoints dirty form `values` to `sessionStorage` under `key` and exposes `restore` / `discard` if a valid draft was left behind by a disconnect or reload.",
+      "signature": "useFormDraft<TValues>({ key, values, dirty, parse, debounceMs = defaultDebounceMs, }: FormDraftOptions<TValues>): FormDraftState<TValues>"
     },
     {
       "kind": "function",
@@ -19794,6 +20255,20 @@
       "signature": "const validationProblemSchema = problemSchema.extend({ errors: z.array(fieldErrorSchema), })"
     },
     {
+      "kind": "hook",
+      "module": "@basis/ui",
+      "name": "useLivePolling",
+      "purpose": "Pauses TanStack Query `refetchInterval` while the user hovers or focuses the live container, or manually pauses updates, preventing rows from shifting mid-read or mid-click.",
+      "signature": "useLivePolling({ intervalMs, enabled = true, pauseOnInteract = true, }: LivePollingOptions): LivePollingState"
+    },
+    {
+      "kind": "hook",
+      "module": "@basis/ui",
+      "name": "useInstrumentChannel",
+      "purpose": "Broadcasts and listens for selected instruments/entities across browser tabs (`BroadcastChannel`) and desktop interop (`window.fdc3` when present).",
+      "signature": "useInstrumentChannel<TInstrument>({ channel = \"default\", parse, onReceive, }: InstrumentChannelOptions<TInstrument>): InstrumentChannelState<TInstrument>"
+    },
+    {
       "kind": "function",
       "module": "@basis/ui",
       "name": "masterDetailSearchSchema",
@@ -19825,7 +20300,7 @@
       "module": "@basis/ui",
       "name": "describeError",
       "purpose": "The words for `error`: problem details when the API answered them, otherwise the kind of failure.",
-      "signature": "describeError(error: unknown): ErrorDescription"
+      "signature": "describeError(error: unknown, options?: DescribeErrorOptions): ErrorDescription"
     },
     {
       "kind": "function",
@@ -19894,7 +20369,7 @@
       "module": "@basis/ui",
       "name": "toastError",
       "purpose": "Raises a toast for `error`, such as a failed save, and returns its id: the problem's title, then its detail, each field a 422 names and the request's reference, a line each. `BasisApp` raises one for every failed mutation unless the mutation's `meta` says `{ errorToast: false }`. The toast stays until the user closes it, and a screen reader announces it at once. The same error, its title, detail and fields alike, raised again within 10 seconds of the last while its toast is open, raises no new toast: that one shows the latest reference and how many times it happened, and its id is returned. Once the toast is closed, the error raises a new one.",
-      "signature": "toastError(error: unknown): string"
+      "signature": "toastError(error: unknown, options?: DescribeErrorOptions): string"
     },
     {
       "kind": "function",
@@ -25006,6 +25481,18 @@
           "type": "string | undefined"
         },
         {
+          "description": "Age in milliseconds after which the status bar highlights the source timestamp as stale.",
+          "name": "staleAfter",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Contextual actions shown in the toolbar while one or more rows are selected.",
+          "name": "batchActions",
+          "optional": true,
+          "type": "((selectedCount: number) => ReactNode) | undefined"
+        },
+        {
           "description": "A pivot measure header's menu, which the pivot gives the grid. Without it, a measure's header has no menu.",
           "name": "measureMenu",
           "optional": true,
@@ -25231,6 +25718,18 @@
           "name": "asOf",
           "optional": true,
           "type": "string | undefined"
+        },
+        {
+          "description": "Age in milliseconds after which the status bar highlights the source timestamp as stale.",
+          "name": "staleAfter",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Contextual actions shown in the toolbar while one or more rows are selected.",
+          "name": "batchActions",
+          "optional": true,
+          "type": "((selectedCount: number) => ReactNode) | undefined"
         },
         {
           "description": "A pivot measure header's menu, which the pivot gives the grid. Without it, a measure's header has no menu.",
@@ -28322,6 +28821,32 @@
       "purpose": "A fixed scaling by a thousand, million or billion. The suffix is always shown."
     },
     {
+      "fields": [
+        {
+          "description": "Smallest allowed numeric value (inclusive).",
+          "name": "min",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Largest allowed numeric value (inclusive).",
+          "name": "max",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Required step size (e.g. `1000` for par increments or `0.01` for cents).",
+          "name": "tick",
+          "optional": true,
+          "type": "number | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "AmountBounds",
+      "purpose": "Optional numeric guardrails checked by `amountSchema` after parsing."
+    },
+    {
       "definition": "string | readonly string[] | DateRangeFilterValue | NumberRangeFilterValue",
       "extends": [
         "string",
@@ -28446,12 +28971,18 @@
           "name": "schema",
           "optional": true,
           "type": "ZodType"
+        },
+        {
+          "description": "Optional `Idempotency-Key` header value (e.g. `crypto.randomUUID()`) attached to this request.",
+          "name": "idempotencyKey",
+          "optional": true,
+          "type": "string | undefined"
         }
       ],
       "exported": true,
       "module": "@basis/ui",
       "name": "ApiRequestInit",
-      "purpose": "A request as orval passes it: `RequestInit`, plus the response's Zod schema when its configuration asks for it."
+      "purpose": "A request as orval passes it: `RequestInit`, plus the response's Zod schema and an optional `Idempotency-Key` header for non-idempotent writes (when the API supports IETF Idempotency-Key deduplication)."
     },
     {
       "fields": [
@@ -28540,6 +29071,13 @@
       "purpose": ""
     },
     {
+      "definition": "\"pending\" | \"approved\" | \"rejected\"",
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "ApprovalStatus",
+      "purpose": "Approval lifecycle state of a maker-checker workflow."
+    },
+    {
       "fields": [
         {
           "description": "The calendar whose business days count; SIFMA's unless set.",
@@ -28558,6 +29096,32 @@
       "module": "@basis/ui",
       "name": "AsOfOptions",
       "purpose": ""
+    },
+    {
+      "fields": [
+        {
+          "description": "Human-readable field label, such as `\"Price\"` or `\"Counterparty\"`.",
+          "name": "field",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Previous value before the edit.",
+          "name": "before",
+          "optional": false,
+          "type": "ReactNode"
+        },
+        {
+          "description": "New value after the edit.",
+          "name": "after",
+          "optional": false,
+          "type": "ReactNode"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "AuditChange",
+      "purpose": "One field change shown in `AuditDiff`."
     },
     {
       "fields": [
@@ -29297,6 +29861,26 @@
     {
       "fields": [
         {
+          "description": "`\"mutation\"` warns that a dropped connection may already have reached the server.",
+          "name": "context",
+          "optional": true,
+          "type": "\"query\" | \"mutation\" | undefined"
+        },
+        {
+          "description": "Human-readable labels for 422 field names, such as `{ settle_date: \"Settlement date\" }`.",
+          "name": "fieldLabels",
+          "optional": true,
+          "type": "Readonly<Record<string, string>> | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "DescribeErrorOptions",
+      "purpose": "Options for `describeError`: whether the failure interrupted a mutation, and optional human labels for 422 field names."
+    },
+    {
+      "fields": [
+        {
           "description": "",
           "name": "term",
           "optional": false,
@@ -29954,6 +30538,78 @@
     {
       "fields": [
         {
+          "description": "Unique sessionStorage key for this form, such as `\"book-trade.draft\"`.",
+          "name": "key",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Current form values to persist while dirty.",
+          "name": "values",
+          "optional": false,
+          "type": "TValues"
+        },
+        {
+          "description": "Whether the form has unsaved user edits worth checkpointing.",
+          "name": "dirty",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Validates and parses restored values from storage; invalid or stale drafts are discarded automatically.",
+          "name": "parse",
+          "optional": false,
+          "type": "ZodType<TValues> | ((raw: unknown) => TValues | undefined)"
+        },
+        {
+          "description": "Debounce delay in milliseconds before writing to sessionStorage; 500 by default.",
+          "name": "debounceMs",
+          "optional": true,
+          "type": "number | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FormDraftOptions",
+      "parameters": "<TValues>",
+      "purpose": "Options for `useFormDraft`."
+    },
+    {
+      "fields": [
+        {
+          "description": "Whether a valid saved draft is available to restore.",
+          "name": "hasDraft",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Epoch milliseconds when the saved draft was written, or `null` when none exists.",
+          "name": "savedAt",
+          "optional": false,
+          "type": "number | null"
+        },
+        {
+          "description": "Returns the saved draft values and clears the prompt (or `undefined` if none exists).",
+          "name": "restore",
+          "optional": false,
+          "type": "() => TValues | undefined"
+        },
+        {
+          "description": "Removes the stored draft from sessionStorage and clears the prompt.",
+          "name": "discard",
+          "optional": false,
+          "type": "() => void"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "FormDraftState",
+      "parameters": "<TValues>",
+      "purpose": "What `useFormDraft` returns for offering a one-click restore or discard banner."
+    },
+    {
+      "fields": [
+        {
           "description": "",
           "name": "name",
           "optional": false,
@@ -29961,9 +30617,15 @@
         },
         {
           "description": "",
+          "name": "form",
+          "optional": true,
+          "type": "{ readonly state: { readonly submissionAttempts: number } } | undefined"
+        },
+        {
+          "description": "",
           "name": "state",
           "optional": false,
-          "type": "{ readonly value: TValue; readonly meta: { readonly errors: FieldErrors; readonly isTouched: boolean }; }"
+          "type": "{ readonly value: TValue; readonly meta: { readonly errors: FieldErrors; readonly isTouched: boolean; readonly isBlurred?: boolean | undefined; }; }"
         },
         {
           "description": "",
@@ -30076,6 +30738,13 @@
           "name": "mid",
           "optional": true,
           "type": "number | undefined"
+        },
+        {
+          "default": "false",
+          "description": "Reverses the diverging arms so values above `mid` take the red arm (`div-7`–`div-11`) and values below take the blue arm (`div-5`–`div-1`), for yields or spreads where a rise is a loss.",
+          "name": "invert",
+          "optional": true,
+          "type": "boolean | undefined"
         }
       ],
       "exported": true,
@@ -30113,6 +30782,54 @@
       "purpose": "A schema an import checks rows against: an object whose keys are the file's columns."
     },
     {
+      "fields": [
+        {
+          "description": "Channel name (e.g. `\"default\"`, `\"red\"`, `\"rates\"`); `\"default\"` unless set.",
+          "name": "channel",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "Validates incoming payloads before delivering them to state or `onReceive`.",
+          "name": "parse",
+          "optional": false,
+          "type": "ZodType<TInstrument> | ((raw: unknown) => TInstrument | undefined)"
+        },
+        {
+          "description": "Optional callback fired whenever another tab or FDC3 app broadcasts a valid instrument.",
+          "name": "onReceive",
+          "optional": true,
+          "type": "((instrument: TInstrument) => void) | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "InstrumentChannelOptions",
+      "parameters": "<TInstrument>",
+      "purpose": "Options for `useInstrumentChannel`."
+    },
+    {
+      "fields": [
+        {
+          "description": "Most recently received or broadcast instrument on this channel, or `null` before any message.",
+          "name": "current",
+          "optional": false,
+          "type": "TInstrument | null"
+        },
+        {
+          "description": "Broadcasts `instrument` to sibling tabs (via `BroadcastChannel`) and to FDC3 if available.",
+          "name": "broadcast",
+          "optional": false,
+          "type": "(instrument: TInstrument) => void"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "InstrumentChannelState",
+      "parameters": "<TInstrument>",
+      "purpose": "Return value of `useInstrumentChannel`."
+    },
+    {
       "definition": "interface JsonObject { readonly [key: string]: JsonValue; }",
       "exported": false,
       "module": "@basis/ui",
@@ -30125,6 +30842,164 @@
       "module": "@basis/ui",
       "name": "Layout",
       "purpose": ""
+    },
+    {
+      "fields": [
+        {
+          "description": "",
+          "name": "onBlurCapture",
+          "optional": false,
+          "type": "(event: FocusEvent<HTMLElement>) => void"
+        },
+        {
+          "description": "",
+          "name": "onFocusCapture",
+          "optional": false,
+          "type": "() => void"
+        },
+        {
+          "description": "",
+          "name": "onMouseEnter",
+          "optional": false,
+          "type": "() => void"
+        },
+        {
+          "description": "",
+          "name": "onMouseLeave",
+          "optional": false,
+          "type": "() => void"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "LivePollingInteractionProps",
+      "purpose": "Props spread onto the table, grid, or panel container to pause polling during interaction."
+    },
+    {
+      "fields": [
+        {
+          "description": "Polling interval in milliseconds when active.",
+          "name": "intervalMs",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "Master enable flag; `true` by default.",
+          "name": "enabled",
+          "optional": true,
+          "type": "boolean | undefined"
+        },
+        {
+          "description": "Whether pointer hover or keyboard focus inside the container pauses polling; `true` by default.",
+          "name": "pauseOnInteract",
+          "optional": true,
+          "type": "boolean | undefined"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "LivePollingOptions",
+      "purpose": "Options for `useLivePolling`."
+    },
+    {
+      "fields": [
+        {
+          "description": "Whether polling is currently paused (manually or by pointer/focus interaction).",
+          "name": "paused",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Whether the user explicitly paused polling with `togglePaused` or `setPaused`.",
+          "name": "manuallyPaused",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Value to pass directly to TanStack Query's `refetchInterval`.",
+          "name": "refetchInterval",
+          "optional": false,
+          "type": "number | false"
+        },
+        {
+          "description": "Toggles manual pause on or off.",
+          "name": "togglePaused",
+          "optional": false,
+          "type": "() => void"
+        },
+        {
+          "description": "Explicitly sets manual pause state.",
+          "name": "setPaused",
+          "optional": false,
+          "type": "(paused: boolean) => void"
+        },
+        {
+          "description": "Spread onto the live region container to pause while hovered or focused.",
+          "name": "interactionProps",
+          "optional": false,
+          "type": "LivePollingInteractionProps"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "LivePollingState",
+      "purpose": "Return value of `useLivePolling`."
+    },
+    {
+      "definition": "\"sifma\" | \"nyse\" | \"target2\" | Calendar",
+      "extends": [
+        "\"sifma\"",
+        "\"nyse\"",
+        "\"target2\""
+      ],
+      "fields": [
+        {
+          "description": "",
+          "name": "id",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "description": "",
+          "name": "name",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "description": "",
+          "name": "session",
+          "optional": true,
+          "type": "Session"
+        },
+        {
+          "description": "",
+          "name": "sources",
+          "optional": true,
+          "type": "readonly string[]"
+        },
+        {
+          "description": "",
+          "name": "publishedThrough",
+          "optional": true,
+          "type": "number"
+        },
+        {
+          "description": "",
+          "name": "exceptions",
+          "optional": true,
+          "type": "readonly CalendarException[]"
+        },
+        {
+          "description": "",
+          "name": "day",
+          "optional": true,
+          "type": "(date: Temporal.PlainDate) => MarketDay"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "MarketCalendar",
+      "purpose": "Supported market calendar names or a custom `Calendar`."
     },
     {
       "fields": [
@@ -30838,6 +31713,12 @@
           "name": "fetchStatus",
           "optional": true,
           "type": "\"fetching\" | \"paused\" | \"idle\" | undefined"
+        },
+        {
+          "description": "Whether the query is fetching in the background while keeping previous data on screen.",
+          "name": "isFetching",
+          "optional": true,
+          "type": "boolean | undefined"
         },
         {
           "description": "When the data was fetched, in milliseconds since the epoch; 0 before it ever was.",
@@ -31633,6 +32514,32 @@
     {
       "fields": [
         {
+          "description": "Field `name` attribute (or element `id`) to focus when clicked.",
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Human-readable label shown before the message; defaults to `name` when omitted.",
+          "name": "label",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "The validation error message.",
+          "name": "message",
+          "optional": false,
+          "type": "string"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "SummaryFieldError",
+      "purpose": "One invalid field shown in `FormErrorSummary`."
+    },
+    {
+      "fields": [
+        {
           "description": "An error the app met: one the error boundary caught, one the router caught, or a request that failed.",
           "name": "error",
           "optional": false,
@@ -31760,6 +32667,44 @@
       "module": "@basis/ui",
       "name": "TimePrecision",
       "purpose": "The sub-second digits an instant shows."
+    },
+    {
+      "fields": [
+        {
+          "description": "Short statement of what happened, such as \"Deleted view Rates\".",
+          "name": "title",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Optional detail shown beneath the title.",
+          "name": "description",
+          "optional": true,
+          "type": "string | undefined"
+        },
+        {
+          "description": "How long to wait before committing in milliseconds; 5,000 by default.",
+          "name": "undoDelayMs",
+          "optional": true,
+          "type": "number | undefined"
+        },
+        {
+          "description": "Runs once the undo window expires without the user undoing.",
+          "name": "onCommit",
+          "optional": false,
+          "type": "() => void | Promise<void>"
+        },
+        {
+          "description": "Runs if the user clicks Undo before the timer fires.",
+          "name": "onUndo",
+          "optional": false,
+          "type": "() => void"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui",
+      "name": "ToastUndoOptions",
+      "purpose": "Options for `toastUndo`, which delays committing a reversible action while offering an inline Undo button."
     },
     {
       "definition": "(refused: string) => Promise<boolean>",

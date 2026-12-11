@@ -42,6 +42,7 @@ import {
   useTelemetry,
 } from "./telemetry.ts";
 import type { Telemetry } from "./telemetry.ts";
+import { reportWebVitals } from "./web-vitals.ts";
 
 interface BasisAppProps {
   /** The app's TanStack Router, made with `createRouter({ routeTree })`. Its routes render once the user is known.
@@ -91,7 +92,7 @@ function reportRequests(queryClient: QueryClient, telemetry: Telemetry): () => v
         event.mutation.meta?.["errorToast"] !== false &&
         signInProblem(event.action.error) === undefined
       ) {
-        toastError(event.action.error);
+        toastError(event.action.error, { context: "mutation" });
       }
     }
   });
@@ -250,6 +251,7 @@ function BasisApp({
   useEffect(() => reportRequests(queryClient, telemetry), [queryClient, telemetry]);
   useEffect(() => reportNavigations(router, telemetry), [router, telemetry]);
   useEffect(() => reportPageErrors(telemetry), [telemetry]);
+  useEffect(() => reportWebVitals(telemetry), [telemetry]);
   const report = (error: unknown): void => {
     telemetry.error(error, { source: "render" });
   };

@@ -51,16 +51,27 @@ async function launch(task = "shot"): Promise<Browser> {
   }
 }
 
-/** A page at the options' size and scheme, with the mode, density and theme the app's head script reads from its
- * cookie, as a user's choice in the user menu sets them; the page is never edited. */
+const fullZoom = 100;
+
+/** A page at the options' size, zoom, forced-colors and scheme, with the mode, density and theme the app's head
+ * script reads from its cookie, as a user's choice in the user menu sets them; the page is never edited. */
 async function pageFor(
   browser: Browser,
   origin: string,
-  options: Pick<ShotOptions, "density" | "height" | "mode" | "theme" | "width">,
+  options: Pick<ShotOptions, "density" | "height" | "mode" | "theme" | "width"> & {
+    readonly forcedColors?: boolean;
+    readonly zoom?: number;
+  },
 ): Promise<Page> {
+  const scale = (options.zoom ?? fullZoom) / fullZoom;
   const context = await browser.newContext({
     colorScheme: options.mode,
-    viewport: { height: options.height, width: options.width },
+    deviceScaleFactor: scale,
+    forcedColors: options.forcedColors === true ? "active" : "none",
+    viewport: {
+      height: Math.max(1, Math.round(options.height / scale)),
+      width: Math.max(1, Math.round(options.width / scale)),
+    },
   });
   // The cookie as the user menu writes it, `dark.compact.full.default.host`, without its attributes.
   const [cookie = ""] = serializePreferences({

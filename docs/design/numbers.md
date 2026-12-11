@@ -92,7 +92,14 @@ yields, risk or returns over long series, is computed by the API, so the firm ha
 
 A date field names its calendar, SIFMA unless it says otherwise. Dates use Temporal, which Chrome and Edge have shipped
 since version 144, the oldest the UI supports, so no date library is needed; grouping uses `Object.groupBy`, cloning `structuredClone`, and set
-operations the Set methods. `AmountInput` parses its text exactly, by moving the decimal point by its suffix's power of ten, before it converts the result to a number, and the calendars are tested against the exchanges' published holidays. The preset's `no-restricted-imports` rejects `lodash`, `lodash-es`, `underscore`,
+operations the Set methods. `AmountInput` parses its text exactly, normalizing leading currency symbols on amounts/par and non-breaking spaces, by
+moving the decimal point by its suffix's power of ten before converting to a number; `amountSchema` accepts optional
+`min`/`max`/`tick` bounds, and `FormAmountField` accepts soft-limit `warn` callbacks. `Form*Field` reveals errors after
+blur or submit attempt so typing never flashes premature errors on the first keystroke. Date pickers accept desk
+shorthand (`t`, `today`, `t+N`, `t-N`, `M/D`, and tenors such as `3M` or `10Y`), `Num` and `Money` attach unabbreviated
+`title` tooltips when abbreviated and accept `emptyText`, and `DateTime` accepts `showZone`. The calendars are tested
+against the exchanges' published holidays. The preset's `no-restricted-imports` rejects `lodash`, `lodash-es`,
+`underscore`,
 `es-toolkit`, `moment`, `date-fns`, `dayjs`, `decimal.js` and `big.js` in apps, as it does `recharts`, `react-hook-form`,
 `sonner` and React Aria, which [Decided against](../decisions.md#decided-against) names, and each error names the module, the
 component or the native API to use instead.

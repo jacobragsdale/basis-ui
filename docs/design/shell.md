@@ -86,5 +86,13 @@ TypeScript twin for every value and for cookies older, garbled or among others. 
 `data-theme` on the root, the default's too, as `data-density` always names the density, so that whatever reads it
 need not know which theme sits at `:root`. The names come from the generator: `vp run @basis/ui#theme` writes them
 into `theme-names.ts`, which a test compares with the themes, so the head script, the user menu and `vp run shot
---theme` know the themes without an app shipping their inputs. The user menu offers the themes only once more than one
-ships, since a choice of one is no choice and would lengthen every app's menu.
+--theme` know the themes without an app shipping their inputs. The user menu offers the themes only once more than one ships, since a choice of one is no choice and would lengthen
+every app's menu.
+
+In `AppShell`, a collapsed sidebar in `dev` or `qa` keeps the environment badge visible in the header, and
+`document.title` tracks the active page breadcrumb with a `[DEV]` / `[QA]` prefix. `CommandPalette` merges page-scoped
+commands registered via `usePageCommands`, supports optional async `searchEntities`, tracks recent items, and caps
+rendered entries at 100. `ShortcutProvider` supports two-key chords (such as `g b`), warns in development on
+browser-reserved Windows Chrome/Edge combos, and includes a WCAG 2.1.4 toggle for single-key shortcuts. `BasisApp`
+handles failed re-sign-in prompts with a retryable toast, warns on dropped mutations whose outcome is uncertain, and
+reports sampled INP, CLS, and LoAF timings to `Telemetry`.

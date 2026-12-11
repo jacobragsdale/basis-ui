@@ -3,9 +3,10 @@
  * the calendar the field names, SIFMA's unless it names another, between its earliest and latest dates; DatePicker
  * takes any day between them, its grid still marking the days the market closes. */
 
-import { previousBusinessDay } from "#dates/business-days.ts";
+import { addBusinessDays, previousBusinessDay } from "#dates/business-days.ts";
 import type { Calendar, MarketDay } from "#dates/calendar.ts";
 import { sifma } from "#dates/sifma.ts";
+import { addTenor, parseTenor } from "#dates/tenor.ts";
 import { defaultZone } from "#format/format.ts";
 
 /** What a field allows: business days on its calendar, or any day when `anyDay`, from `min` to `max` when they are
@@ -48,35 +49,56 @@ function refuse(reason: string): DateReading {
 
 const isoShape = /^(?<year>\d{4})-(?<month>\d{1,2})-(?<day>\d{1,2})$/u;
 const usShape = /^(?<month>\d{1,2})\/(?<day>\d{1,2})\/(?<year>\d{4})$/u;
+const shortUsShape = /^(?<month>\d{1,2})\/(?<day>\d{1,2})$/u;
+const relativeBusinessShape = /^t(?<sign>[+-])(?<days>\d+)$/iu;
+
+/** Parses shorthand date entry (`t`, `today`, `t+2`, `t-1`, or tenors such as `3M`/`10Y`) relative to `base`. */
+function readShorthand(
+  trimmed: string,
+  base: Temporal.PlainDate,
+  calendar: Calendar,
+): Temporal.PlainDate | undefined {
+  const lower = trimmed.toLowerCase();
+  if (lower === "t" || lower === "today") {
+    return base;
+  }
+  const offset = relativeBusinessShape.exec(trimmed)?.groups;
+  if (offset !== undefined) {
+    const step = Number(offset["days"]) * (offset["sign"] === "-" ? -1 : 1);
+    return addBusinessDays(base, step, { calendar });
+  }
+  const tenor = parseTenor(trimmed);
+  return tenor.ok ? addTenor(base, tenor.value) : undefined;
+}
 
 /** The month and year of a date, in words: "November 2026". */
 function monthText(date: Temporal.PlainDate): string {
   return date.toLocaleString(locale, { month: "long", year: "numeric" });
 }
 
-/** The year, month and day a typed date names, in either form, before they are checked. */
+/** The year, month and day a typed date names, in ISO, US, or short `M/D` form, before they are checked. */
 function partsOf(
   text: string,
+  defaultYear: number,
 ): { readonly year: number; readonly month: number; readonly day: number } | undefined {
   const trimmed = text.trim();
-  const groups = (isoShape.exec(trimmed) ?? usShape.exec(trimmed))?.groups;
+  const groups = (isoShape.exec(trimmed) ?? usShape.exec(trimmed) ?? shortUsShape.exec(trimmed))
+    ?.groups;
   if (groups === undefined) {
     return undefined;
   }
   return {
     day: Number(groups["day"]),
     month: Number(groups["month"]),
-    year: Number(groups["year"]),
+    year: groups["year"] === undefined ? defaultYear : Number(groups["year"]),
   };
 }
 
-/** Reads a typed date, `2026-11-06` or the US `11/6/2026`, or says why it cannot. */
-function readDate(text: string): DateReading {
-  const parts = partsOf(text);
-  if (parts === undefined) {
-    return refuse(`"${text}" is not a date: write it as 2026-11-06 or 11/06/2026.`);
-  }
-  const { day, month, year } = parts;
+/** Validates parsed year/month/day numbers into a `Temporal.PlainDate`. */
+function validateParts(
+  text: string,
+  { day, month, year }: { readonly year: number; readonly month: number; readonly day: number },
+): DateReading {
   if (month < 1 || month > monthsPerYear) {
     return refuse(`"${text}" is not a date: a year has 12 months.`);
   }
@@ -87,6 +109,20 @@ function readDate(text: string): DateReading {
     );
   }
   return { ok: true, value: first.with({ day }) };
+}
+
+/** Reads a typed date (`2026-11-06`, `11/6/2026`, `11/6`, `t`, `today`, `t+2`, or a tenor such as `3M` or `10Y`),
+ * or says why it cannot. */
+function readDate(text: string, options: AsOfOptions = {}): DateReading {
+  const base = options.today ?? todayInNewYork();
+  const shorthand = readShorthand(text.trim(), base, options.calendar ?? sifma);
+  if (shorthand !== undefined) {
+    return { ok: true, value: shorthand };
+  }
+  const parts = partsOf(text, base.year);
+  return parts === undefined
+    ? refuse(`"${text}" is not a date: write it as 2026-11-06 or 11/06/2026.`)
+    : validateParts(text, parts);
 }
 
 /** A field's rules from its props: the latest date is today unless the field sets one, and none when it sets `null`. */

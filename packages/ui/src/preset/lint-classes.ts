@@ -1,13 +1,5 @@
-/* `basis/theme-classes`: what a plain element's classes may not do, where @shadcn/lint's rules look only at a
- * component's or let a class pass that Tailwind can generate (docs/design/toolchain.md, The toolchain, at its
- * strictest): a `dark:` variant, `!important`, a selector that styles other elements, a filter, black or white, a
- * letter spacing, and a class built at run time. Each message is one line that starts with `ERROR` and ends with its
- * fix. lint-plugin.ts registers it.
- *
- * The router's `Link` renders a plain `<a>`, so its classes are this rule's too, where a token's colour passes. An
- * agent gave it `text-primary underline` for a link in a table's cell, a look of its own that no other link has; on it
- * the rule also refuses a text or background colour and a text decoration, and names TextLink and ButtonLink, which
- * take the router's link as `render` and give it the theme's look. */
+/* `basis/theme-classes`: checks plain elements and router Links against the theme's rules (dark:, selectors,
+ * !important, filters, continuous animations, black/white, tracking, dynamic classes, and Link restyling). */
 
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
@@ -35,6 +27,7 @@ function partsOf(token: string): readonly string[] {
 
 const filters =
   /^-?(?:grayscale|invert|sepia|brightness|contrast|saturate|hue-rotate|blur|backdrop|filter)(?:-|$)/u;
+const continuousAnimation = /^animate-(?:pulse|bounce|ping)$/u;
 const tracking = /^-?tracking-/u;
 const blackOrWhite =
   /^(?:bg|text|border(?:-[trblxyse])?|ring(?:-offset)?|outline|fill|stroke|divide|decoration|caret|accent|placeholder|from|via|to)-(?:black|white)(?:\/.*)?$/u;
@@ -76,6 +69,11 @@ const classRules: readonly {
   {
     breaks: ({ bare }) => blackOrWhite.test(bare),
     message: (token) => rawColour.replace("{{className}}", token),
+  },
+  {
+    breaks: ({ bare }) => continuousAnimation.test(bare),
+    message: (token) =>
+      `ERROR "${token}" runs a continuous animation, which repaints a CPU-drawn Citrix desktop every frame: drop it and use Skeleton (which holds still) or Spinner for an active wait.`,
   },
   {
     breaks: ({ bare }) => tracking.test(bare),

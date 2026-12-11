@@ -11,7 +11,7 @@
  * Escape does one thing at a time: a view that has a selection, a search, a drawing or a brush to drop drops it and
  * says so by preventing the key's default, and only an Escape nothing took restores the view. */
 
-import { createContext, use, useEffect, useRef, useState } from "react";
+import { createContext, use, useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
 
 /** Whether a view fills the window, and how to change it. */
@@ -42,6 +42,8 @@ interface Maximizing {
    * Alt+Enter and Escape. Nothing for a view held by another, whose element is the other's. */
   readonly props: {
     readonly "data-maximized"?: "";
+    readonly "data-open"?: "";
+    readonly "data-shortcut-layer"?: string;
     readonly role?: "dialog";
     readonly "aria-modal"?: true;
     readonly "aria-label"?: string;
@@ -133,25 +135,38 @@ function keysFor(
  * just before it, and whose classes make it fixed over the viewport under `data-maximized`. A view inside another
  * that can, such as a pivot's grid, takes the outer one's state and leaves its own element where it is.
  */
+function maximizedProps(
+  label: string,
+  layer: string,
+  onKeyDown: (event: KeyboardEvent<HTMLElement>) => void,
+): Maximizing["props"] {
+  return {
+    "aria-label": label,
+    "aria-modal": true,
+    "data-maximized": "",
+    "data-open": "",
+    "data-shortcut-layer": layer,
+    onKeyDown,
+    role: "dialog",
+  };
+}
+
 function useMaximize(element: () => HTMLElement | null, label: string): Maximizing {
   const outer = use(MaximizeContext);
+  const layer = useId();
   const [size, setSize] = useState<Size | null>(null);
-  const owned = outer === null;
   const maximized = size !== null;
-  useModal(element, owned && maximized);
-  if (!owned) {
+  useModal(element, outer === null && maximized);
+  if (outer !== null) {
     return { props: {}, size: null, state: outer };
   }
-  // Measured as it leaves its place, so the placeholder keeps the size it had.
   const change = (next: boolean, at: HTMLElement | null = element()): void => {
     const box = next ? (at?.getBoundingClientRect() ?? null) : null;
     setSize(box === null ? null : { height: box.height, width: box.width });
   };
   const onKeyDown = keysFor(maximized, change);
   return {
-    props: maximized
-      ? { "aria-label": label, "aria-modal": true, "data-maximized": "", onKeyDown, role: "dialog" }
-      : { onKeyDown },
+    props: maximized ? maximizedProps(label, layer, onKeyDown) : { onKeyDown },
     size,
     state: {
       maximized,

@@ -196,7 +196,7 @@ function ArchiveImageView({
       <span
         aria-hidden="true"
         data-slot="skeleton"
-        className="block h-40 w-full animate-pulse rounded-md bg-muted"
+        className="block h-40 w-full rounded-md bg-muted"
       />
     </span>
   );

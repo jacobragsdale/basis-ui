@@ -107,3 +107,10 @@ wasm costs more than the parse saves.
 
 WebAssembly memory grows and never shrinks, so heavy work runs in a worker that the page can end to free its memory,
 and the packages share one wasm module rather than loading one per feature.
+
+On desktop desktops without a GPU, `Grid` reads CSS system colours when `forced-colors: active` is enabled, draws a
+zero-axis line on signed in-cell bars, routes header right-clicks to the column menu, isolates maximized views as
+shortcut layers without full-screen backdrop fades, offers a `"Reset layout"` action in the column chooser, pins active
+cell focus to `rowKey` across reload diffs, triggers cell tooltips and group/flag announcements for keyboard focus,
+supports `staleAfter` highlighting and click-to-copy summary readings in the status bar, and accepts a `batchActions`
+toolbar slot for selected rows.

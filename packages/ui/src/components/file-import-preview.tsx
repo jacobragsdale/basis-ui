@@ -11,8 +11,11 @@
 import { useId, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
+import { downloadBlob, toCsv } from "#utils/export.ts";
 import { CircleExclamationPointIcon } from "#vendor/lucide/circle-exclamation-point.tsx";
+import { DownloadIcon } from "#vendor/lucide/download.tsx";
 
+import { Button } from "./button.tsx";
 import { DataTable } from "./data-table.tsx";
 import type { DataTableColumn } from "./data-table-columns.ts";
 import { Label } from "./label.tsx";
@@ -157,6 +160,34 @@ function SheetChoice({
   );
 }
 
+function rowProblemsSummary<TRow>(
+  row: ImportedRow<TRow>,
+  headerOf: (key: string) => string,
+): string {
+  const parts = [
+    ...(row.rowProblem === undefined ? [] : [row.rowProblem]),
+    ...Object.entries(row.problems).map(([key, reason]) => `${headerOf(key)}: ${reason}`),
+  ];
+  return parts.join("; ");
+}
+
+function downloadProblems<TRow>(check: ImportCheck<TRow>, headerOf: (key: string) => string): void {
+  const invalid = check.rows.filter((row) => hasProblem(row));
+  const csv = toCsv(invalid, [
+    { header: lineWord(check), value: (row): number => row.line },
+    ...check.keys.map((key) => ({
+      header: headerOf(key),
+      value: (row: ImportedRow<TRow>): string => row.cells[key] ?? "",
+    })),
+    { header: "Problems", value: (row): string => rowProblemsSummary(row, headerOf) },
+  ]);
+  const stem = check.fileName.replace(/\.[^.]+$/u, "");
+  downloadBlob(
+    `${stem}-problems.csv`,
+    new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }),
+  );
+}
+
 /** A sheet's rows, with a switch that shows only the rows with problems. */
 function PreviewRows<TRow>({
   check,
@@ -175,9 +206,22 @@ function PreviewRows<TRow>({
   return (
     <>
       {refused ? (
-        <div className="flex items-center gap-2">
-          <Switch id={switchId} checked={onlyProblems} onCheckedChange={setOnlyProblems} />
-          <Label htmlFor={switchId}>Only rows with problems</Label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Switch id={switchId} checked={onlyProblems} onCheckedChange={setOnlyProblems} />
+            <Label htmlFor={switchId}>Only rows with problems</Label>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="xs"
+            onClick={() => {
+              downloadProblems(check, headerOf);
+            }}
+          >
+            <DownloadIcon data-icon="inline-start" />
+            Export problem rows (.csv)
+          </Button>
         </div>
       ) : null}
       <DataTable

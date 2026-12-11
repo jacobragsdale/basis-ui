@@ -70,11 +70,37 @@ function schemeOf(element: Element): ResolvedScheme {
     : "light";
 }
 
+/** Whether `element`'s window is in OS forced-colors mode (Windows High Contrast). */
+function isForcedColors(element: Element): boolean {
+  return element.ownerDocument.defaultView?.matchMedia("(forced-colors: active)").matches ?? false;
+}
+
+/** System colour tokens applied to Canvas 2D surfaces under Windows High Contrast so grids and charts stay legible. */
+const forcedColorOverrides: Partial<Record<TokenName, string>> = {
+  accent: "Highlight",
+  background: "Canvas",
+  borderColor: "CanvasText",
+  darkInk: "Canvas",
+  foreground: "CanvasText",
+  groupBackground: "Canvas",
+  headerBackground: "Canvas",
+  headerForeground: "CanvasText",
+  lightInk: "CanvasText",
+  muted: "GrayText",
+  selectionBorder: "Highlight",
+  totalBackground: "Canvas",
+};
+
 /** Reads the tokens in effect for `element`, a host or an element inside one. */
 function readTheme(element: Element): Theme {
   const style = getComputedStyle(element);
   const scheme = schemeOf(element);
+  const forced = isForcedColors(element);
   return themeOf((name) => {
+    const override = forced ? forcedColorOverrides[name] : undefined;
+    if (override !== undefined) {
+      return override;
+    }
     const entry = specs[name];
     const value = style.getPropertyValue(`--_px-${entry.property}`).trim();
     return value === "" ? plain(entry, scheme) : value;

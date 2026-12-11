@@ -8,27 +8,24 @@
  * that meet only on some pages or in some states, and a throw there would take the page down for its users over a
  * key, where the log reaches the developer through the console, the gallery's checks and `vp run shot`. */
 
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "./dialog.tsx";
 import { Kbd, KbdGroup } from "./kbd.tsx";
+import { Label } from "./label.tsx";
+import { useKeyListener } from "./shortcut-listener.ts";
 import {
   ShortcutContext,
   ShortcutScopeContext,
   answering,
   conflictLine,
   conflictOf,
-  frontDialog,
-  inFront,
   keyLabels,
-  matchesKeys,
-  plainKeys,
-  typedIntoField,
   useShortcut,
-  winner,
 } from "./shortcuts-context.ts";
 import type { ScopedShortcut, ShortcutRegistry, ShortcutScopeValue } from "./shortcuts-context.ts";
+import { Switch } from "./switch.tsx";
 import { Table, TableBody, TableCell, TableHead, TableRow } from "./table.tsx";
 
 /** The registry, held in a ref so a shortcut added or removed renders nothing. A shortcut that conflicts with one
@@ -52,34 +49,6 @@ function useRegistry(): ShortcutRegistry {
     }),
     [],
   );
-}
-
-/** Runs the shortcut each key press names, the innermost scope's of the front layer, once however long the key is
- * held, and none for a key something on the page already handled: the page's while no dialog is open, the front
- * dialog's while one is, so the page's `mod+s` never saves behind a dialog the user is working in. One without a
- * modifier waits while the user types into a field, or while a control that takes keys has focus. */
-function useKeyListener(registry: ShortcutRegistry): void {
-  useEffect(() => {
-    const listener = (event: KeyboardEvent): void => {
-      // A key held down runs its shortcut once, and a key a grid or chart already handled runs none.
-      if (event.repeat || event.defaultPrevented) {
-        return;
-      }
-      const front = frontDialog(document);
-      const shortcut = winner(
-        registry.list().filter((each) => matchesKeys(each.keys, event) && inFront(each, front)),
-      );
-      if (shortcut === undefined || (plainKeys(shortcut.keys) && typedIntoField(event, shortcut))) {
-        return;
-      }
-      event.preventDefault();
-      shortcut.run();
-    };
-    document.addEventListener("keydown", listener);
-    return (): void => {
-      document.removeEventListener("keydown", listener);
-    };
-  }, [registry]);
 }
 
 /** The shortcuts that answer with nothing in front of the page, by scope, the innermost scope first and the whole
@@ -153,13 +122,18 @@ function OverlayShortcut({ onOpen }: { readonly onOpen: (open: boolean) => void 
  */
 function ShortcutProvider({
   children,
+  singleKeyShortcuts = true,
 }: {
   /** The part of the app whose components declare shortcuts with `useShortcut`. */
   readonly children?: ReactNode;
+  /** Whether bare single-key shortcuts (other than `?`) are enabled by default; `true` unless set. Users can also
+   * toggle them in the `?` dialog for WCAG 2.1.4 compliance. */
+  readonly singleKeyShortcuts?: boolean | undefined;
 }): ReactElement {
   const registry = useRegistry();
   const [open, setOpen] = useState(false);
-  useKeyListener(registry);
+  const [allowSingleKey, setAllowSingleKey] = useState(singleKeyShortcuts);
+  useKeyListener(registry, allowSingleKey);
   return (
     <ShortcutContext value={registry}>
       <OverlayShortcut onOpen={setOpen} />
@@ -170,6 +144,16 @@ function ShortcutProvider({
             <DialogTitle>Keyboard shortcuts</DialogTitle>
             <DialogDescription>What each key does on this page.</DialogDescription>
           </DialogHeader>
+          <div className="flex items-center justify-between gap-2 rounded-md border border-edge px-3 py-2">
+            <Label htmlFor="basis-single-key-shortcuts">
+              <span className="text-xs font-normal">Enable single-key shortcuts</span>
+            </Label>
+            <Switch
+              id="basis-single-key-shortcuts"
+              checked={allowSingleKey}
+              onCheckedChange={setAllowSingleKey}
+            />
+          </div>
           <ShortcutList registry={registry} />
         </DialogContent>
       </Dialog>

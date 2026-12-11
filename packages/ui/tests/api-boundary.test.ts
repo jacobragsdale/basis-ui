@@ -69,13 +69,16 @@ describe("responses as a server and an ingress send them", () => {
   test.each([
     [403, "You do not have access to this"],
     [404, "Not found"],
-    [503, "The request failed with status 503"],
-  ])("an HTML %i with no status text keeps its status in its title", async (status, title) => {
-    answer(sent(status, "<html><body>nginx</body></html>", "text/html"));
-    const error = await failureOf(apiFetch("/positions"));
-    expect(describeError(error).title).toBe(title);
-    expect(error.message).toBe(`Request failed with status ${String(status)}`);
-  });
+    [503, "The service is temporarily unavailable"],
+  ])(
+    "an HTML %i with no status text gives a clear title and keeps its status in message",
+    async (status, title) => {
+      answer(sent(status, "<html><body>nginx</body></html>", "text/html"));
+      const error = await failureOf(apiFetch("/positions"));
+      expect(describeError(error).title).toBe(title);
+      expect(error.message).toBe(`Request failed with status ${String(status)}`);
+    },
+  );
 
   test("a 422 that is not the validation shape keeps its title and detail", async () => {
     answer(

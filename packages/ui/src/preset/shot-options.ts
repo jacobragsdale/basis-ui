@@ -40,11 +40,15 @@ interface ShotOptions {
   readonly compare: string | undefined;
   /** One line of JSON on stdout, rather than the files' paths. */
   readonly json: boolean;
+  /** Emulate Windows High Contrast (`forced-colors: active`). */
+  readonly forcedColors: boolean;
+  /** Desktop zoom percentage (e.g. `200` for WCAG 2.2 200% zoom/reflow checks); `100` by default. */
+  readonly zoom: number;
 }
 
 /** The options the task takes, for the line a word it does not know fails with. */
 const optionNames =
-  "--all, --mode, --density, --theme, --width, --height, --wait, --selector, --step, --compare and --json";
+  "--all, --mode, --density, --theme, --width, --height, --wait, --selector, --step, --compare, --forced-colors, --zoom and --json";
 
 /** The shipped themes' names, as a sentence lists them: `a`, `a or b`, `a, b or c`. */
 const themeList = themeNames.join(", ").replace(/, (?=[^,]*$)/u, " or ");
@@ -61,6 +65,7 @@ const valueErrors: Readonly<Record<string, string>> = {
   theme: `ERROR --theme takes the name of a theme @basis/ui ships (${themeList}), such as --theme ${themeNames[0]}.`,
   wait: "ERROR --wait takes a whole number of milliseconds, 0 or more, such as --wait 2000.",
   width: "ERROR --width takes a whole number of pixels, 1 or more, such as --width 390.",
+  zoom: "ERROR --zoom takes a whole percentage, 50 or more, such as --zoom 200.",
 };
 
 /** The flags that take no value, and the setting each stands for. */
@@ -69,6 +74,7 @@ const flags: Readonly<Record<string, readonly [string, string]>> = {
   "--comfortable": ["density", "comfortable"],
   "--compact": ["density", "compact"],
   "--dark": ["mode", "dark"],
+  "--forced-colors": ["forcedColors", "true"],
   "--json": ["json", "true"],
 };
 
@@ -129,8 +135,11 @@ const choices: Readonly<Record<string, readonly string[]>> = {
   theme: themeNames,
 };
 
+const minZoom = 50;
+const defaultZoom = 100;
+
 /** The least each number may be. */
-const least: Readonly<Record<string, number>> = { height: 1, wait: 0, width: 1 };
+const least: Readonly<Record<string, number>> = { height: 1, wait: 0, width: 1, zoom: minZoom };
 
 /** Fails when `value` is not one `--name` takes. */
 function checkValue(name: string, value: string): void {
@@ -171,6 +180,7 @@ function optionsFrom({ defaultTheme, settings, routes, steps }: Read): ShotOptio
     all,
     compare: settings.get("compare"),
     density: settings.get("density") === "comfortable" ? "comfortable" : "compact",
+    forcedColors: settings.get("forcedColors") === "true",
     height: number("height", defaultHeight),
     json: settings.get("json") === "true",
     mode: settings.get("mode") === "dark" ? "dark" : "light",
@@ -181,6 +191,7 @@ function optionsFrom({ defaultTheme, settings, routes, steps }: Read): ShotOptio
       themeNames.find((name) => name === settings.get("theme")) ?? defaultTheme ?? themeNames[0],
     wait: number("wait", settleMs),
     width: number("width", defaultWidth),
+    zoom: number("zoom", defaultZoom),
   };
 }
 
@@ -245,7 +256,11 @@ function slug(text: string): string {
  * `-dark` and `-comfortable`, `-THEME` for a theme other than the default, and `--SELECTOR` for one element. */
 function nameOf(
   route: string,
-  options?: Pick<ShotOptions, "density" | "mode" | "selector"> & { readonly theme?: string },
+  options?: Pick<ShotOptions, "density" | "mode" | "selector"> & {
+    readonly forcedColors?: boolean;
+    readonly theme?: string;
+    readonly zoom?: number;
+  },
 ): string {
   const base = slug(route) === "" ? "home" : slug(route);
   if (options === undefined) {
@@ -253,11 +268,17 @@ function nameOf(
   }
   const selector = options.selector === undefined ? "" : `--${slug(options.selector) || "element"}`;
   const theme = options.theme ?? themeNames[0];
+  const zoom =
+    options.zoom !== undefined && options.zoom !== defaultZoom
+      ? `-zoom${String(options.zoom)}`
+      : "";
   return [
     base,
     theme === themeNames[0] ? "" : `-${theme}`,
     options.mode === "dark" ? "-dark" : "",
     options.density === "comfortable" ? "-comfortable" : "",
+    options.forcedColors === true ? "-forced-colors" : "",
+    zoom,
     selector,
   ].join("");
 }

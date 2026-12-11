@@ -67,6 +67,20 @@ function useViewList<TState>(
   const client = useQueryClient();
   const queryKey = ["@basis/ui", "saved-views", store.key];
   const { data, isError } = useQuery({ queryFn: store.list, queryKey });
+  useEffect(() => {
+    const storageKey = `basis-ui-views:${store.key}`;
+    const onStorage = (event: StorageEvent): void => {
+      if (event.key === null || event.key === storageKey) {
+        client
+          .invalidateQueries({ queryKey: ["@basis/ui", "saved-views", store.key] })
+          .catch(reportError);
+      }
+    };
+    globalThis.addEventListener("storage", onStorage);
+    return (): void => {
+      globalThis.removeEventListener("storage", onStorage);
+    };
+  }, [client, store.key]);
   const { mutate } = useMutation({
     mutationFn: async (change: Change) => change.run(),
     onSettled: async () => client.invalidateQueries({ queryKey }),

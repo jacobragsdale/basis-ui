@@ -57,9 +57,12 @@ function setRequestRunner(runner: RequestRunner): () => void {
   };
 }
 
-/** A request as orval passes it: `RequestInit`, plus the response's Zod schema when its configuration asks for it. */
+/** A request as orval passes it: `RequestInit`, plus the response's Zod schema and an optional `Idempotency-Key`
+ * header for non-idempotent writes (when the API supports IETF Idempotency-Key deduplication). */
 interface ApiRequestInit extends RequestInit {
   readonly schema?: ZodType;
+  /** Optional `Idempotency-Key` header value (e.g. `crypto.randomUUID()`) attached to this request. */
+  readonly idempotencyKey?: string | undefined;
 }
 
 /** A response as orval's hooks return it. */
@@ -81,11 +84,14 @@ async function send(url: string, init: RequestInit): Promise<Response> {
   }
 }
 
-/** The request's headers, with `token` when there is one. */
-function headersWith(request: RequestInit, token: string | null): Headers {
+/** The request's headers, with `token` and `idempotencyKey` when present. */
+function headersWith(request: RequestInit, token: string | null, idempotencyKey?: string): Headers {
   const headers = new Headers(request.headers);
   if (token !== null) {
     headers.set("Authorization", `Bearer ${token}`);
+  }
+  if (idempotencyKey !== undefined && idempotencyKey !== "" && !headers.has("Idempotency-Key")) {
+    headers.set("Idempotency-Key", idempotencyKey);
   }
   return headers;
 }
@@ -106,9 +112,16 @@ async function refusesToken(response: Response): Promise<boolean> {
 
 /** Sends the request with the user's token, and, when the API answers `invalid-token` and the adapter renews the
  * token, once more with the new one. */
-async function sendSigned(url: string, request: RequestInit): Promise<Response> {
+async function sendSigned(
+  url: string,
+  request: RequestInit,
+  idempotencyKey?: string,
+): Promise<Response> {
   const token = tokenSource === null ? null : await tokenSource();
-  const response = await send(url, { ...request, headers: headersWith(request, token) });
+  const response = await send(url, {
+    ...request,
+    headers: headersWith(request, token, idempotencyKey),
+  });
   if (token === null || tokenRenewal === null || !(await refusesToken(response))) {
     return response;
   }
@@ -116,7 +129,7 @@ async function sendSigned(url: string, request: RequestInit): Promise<Response> 
     return response;
   }
   const renewed = tokenSource === null ? null : await tokenSource();
-  return send(url, { ...request, headers: headersWith(request, renewed) });
+  return send(url, { ...request, headers: headersWith(request, renewed, idempotencyKey) });
 }
 
 /** The statuses that never carry a body, whatever the headers say. */
@@ -200,8 +213,8 @@ function failure(response: Response, body: unknown): ApiError {
 
 /** The mutator orval's generated client calls for every operation. */
 async function apiFetch<TResponse>(url: string, init: ApiRequestInit = {}): Promise<TResponse> {
-  const { schema, ...request } = init;
-  const response = await sendSigned(url, request);
+  const { idempotencyKey, schema, ...request } = init;
+  const response = await sendSigned(url, request, idempotencyKey);
   const body = await readBody(response, wantsBinary(new Headers(request.headers).get("accept")));
   if (!response.ok) {
     throw failure(response, body);

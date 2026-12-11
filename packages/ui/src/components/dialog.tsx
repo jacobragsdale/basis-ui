@@ -108,7 +108,7 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Viewport
         data-slot="dialog-viewport"
-        className="fixed inset-0 z-popup flex overflow-y-auto p-4"
+        className="fixed inset-0 z-popup flex overflow-y-auto scrollbar-stable p-4"
       >
         <DialogPrimitive.Popup
           data-slot="dialog-content"

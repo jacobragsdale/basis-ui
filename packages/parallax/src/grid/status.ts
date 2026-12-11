@@ -174,6 +174,11 @@ function failedOf(status: TableStatus | null): Note | null {
   };
 }
 
+/** Whether the data's source read time is older than `staleAfter` milliseconds at `nowMs`. */
+function isStale(read: AsOf | null, nowMs: number, staleAfter?: number): boolean {
+  return read !== null && staleAfter !== undefined && nowMs - read.ms >= staleAfter;
+}
+
 /** The details About this data lists. */
 function detailsOf({
   dataset,
@@ -210,6 +215,7 @@ export {
   asOfText,
   detailsOf,
   failedOf,
+  isStale,
   loadingText,
   nansOf,
   rowsText,

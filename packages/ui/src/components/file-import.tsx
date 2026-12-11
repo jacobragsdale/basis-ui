@@ -62,6 +62,9 @@ interface FileImportProps<TSchema extends ImportSchema> {
   /** The workbook's sheet to import, by name, ignoring case; unless set, the first visible sheet that holds the
    * schema's columns, and the user may choose another that does. A CSV has no sheets. */
   readonly sheet?: string | undefined;
+  /** Whether valid rows may be imported when other rows have problems; `true` by default. Set `false` for all-or-nothing
+   * batches such as trade or allocation uploads. */
+  readonly allowPartial?: boolean | undefined;
 }
 
 /** The import's limits, as the drop zone states them before a file is chosen. */
@@ -138,8 +141,9 @@ function FileImport<TSchema extends ImportSchema>({
   maxRows = defaultMaxRows,
   title = "Drop a CSV or Excel file here",
   sheet,
+  allowPartial = true,
 }: FileImportProps<TSchema>): ReactElement {
-  const { stage, read, confirm, choose, chooseSheet } = useFileImport({
+  const { stage, read, readText, confirm, choose, chooseSheet } = useFileImport({
     headers,
     maxBytes,
     maxRows,
@@ -155,11 +159,13 @@ function FileImport<TSchema extends ImportSchema>({
         stage={stage}
         headerOf={(key) => displayHeader(key, headers)}
         rowCap={maxRows}
+        allowPartial={allowPartial}
         title={title}
         limits={limitsText(maxBytes, maxRows)}
         onRead={(file) => {
           read(file).catch(reportError);
         }}
+        onReadText={readText}
         onConfirm={() => {
           confirm().catch(reportError);
         }}

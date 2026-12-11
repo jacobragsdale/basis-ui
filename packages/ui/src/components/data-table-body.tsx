@@ -1,7 +1,4 @@
-/* DataTable's heading row and its rows of data: the selection checkbox, a cell for each column the menu shows, drawn
- * by the column's `cell` or from its value, and the row's actions button. A row is memoised on plain values, its row,
- * whether it is selected, and the table's columns and functions, so a change elsewhere, such as a filter that keeps
- * it or another row's checkbox, draws only the rows that changed. */
+/* DataTable's heading row and memoized data rows: checkbox, cells, and row actions button. */
 
 import type { RowData } from "@tanstack/react-table";
 import { cn } from "cn";
@@ -10,6 +7,7 @@ import type { MouseEvent, ReactElement, ReactNode } from "react";
 
 import { cellOf, cellText } from "./data-table-columns.ts";
 import type { DataTableColumn } from "./data-table-columns.ts";
+import { handleRowKeyDown } from "./data-table-keys.ts";
 import { SelectAllHead, SelectRowCell, SortableHead } from "./data-table-parts.tsx";
 import { RowActionsCell } from "./data-table-row-menu.tsx";
 import type { OpenRowMenu } from "./data-table-row-menu.tsx";
@@ -148,10 +146,14 @@ function onControl(event: MouseEvent<HTMLElement>): boolean {
   return control || (globalThis.getSelection()?.toString() ?? "") !== "";
 }
 
-/** A row's classes: muted while its menu is open, and a pointer when a click on it does something. Joined by hand,
- * since they never conflict and a table draws a row many times. */
+/** A row's classes: muted while its menu is open, focus ring for keyboard navigation, and a pointer when clickable. */
 function rowClassesFor(menuOpen: boolean, clickable: boolean): string {
-  return [tableRowClasses, menuOpen ? "bg-muted" : "", clickable ? "cursor-pointer" : ""]
+  return [
+    tableRowClasses,
+    "focus-visible:outline-solid focus-visible:outline focus-visible:-outline-offset-(--focus-width) focus-visible:outline-ring",
+    menuOpen ? "bg-muted" : "",
+    clickable ? "cursor-pointer" : "",
+  ]
     .filter((part) => part !== "")
     .join(" ");
 }
@@ -173,6 +175,7 @@ function rowClick<TRow>(
 interface DataTableRowProps<TRow> {
   readonly row: TRow;
   readonly id: string;
+  readonly index: number;
   readonly selected: boolean;
   /** The columns the menu shows, in order. */
   readonly columns: readonly DataTableColumn<TRow>[];
@@ -184,29 +187,93 @@ interface DataTableRowProps<TRow> {
   readonly menuOpen: boolean;
   readonly onToggle: (id: string, checked: boolean, shift: boolean) => void;
   readonly onRowClick: ((row: TRow) => void) | undefined;
+  readonly onRowActivate: ((row: TRow) => void) | undefined;
+  readonly rowHref: ((row: TRow) => string | undefined) | undefined;
 }
 
-/** One row: its checkbox, its cells and its actions button. Its cells are drawn with TableCell's classes, made once,
- * rather than through it: a table at its row cap draws thousands, and each component a cell is work for React. */
-function RowView<TRow>({
-  row,
-  id,
-  selected,
+function linkedCell<TRow>(
+  column: DataTableColumn<TRow>,
+  row: TRow,
+  href: string | undefined,
+): ReactNode {
+  const content = cellContent(column, row);
+  if (href === undefined || column.cell !== undefined) {
+    return content;
+  }
+  return (
+    <a
+      href={href}
+      className="underline-offset-2 hover:underline focus-visible:outline-solid focus-visible:outline focus-visible:outline-ring"
+    >
+      {content}
+    </a>
+  );
+}
+
+function rowTabIndex(interactive: boolean, index: number): number | undefined {
+  if (!interactive) {
+    return undefined;
+  }
+  return index === 0 ? 0 : -1;
+}
+
+function RowCells<TRow>({
   columns,
-  selectable,
-  rowLabel,
-  onOpenMenu,
-  menuOpen,
-  onToggle,
-  onRowClick,
-}: DataTableRowProps<TRow>): ReactElement {
+  row,
+  href,
+}: {
+  readonly columns: readonly DataTableColumn<TRow>[];
+  readonly row: TRow;
+  readonly href: string | undefined;
+}): ReactElement {
+  return (
+    <>
+      {columns.map((column, colIndex) => (
+        <td
+          key={column.id}
+          data-slot="table-cell"
+          data-variant={column.variant ?? "default"}
+          className={tableCellClasses[column.variant ?? "default"]}
+        >
+          {colIndex === 0 ? linkedCell(column, row, href) : cellContent(column, row)}
+        </td>
+      ))}
+    </>
+  );
+}
+
+/** One row: its checkbox, its cells and its actions button. */
+function RowView<TRow>(props: DataTableRowProps<TRow>): ReactElement {
+  const {
+    row,
+    id,
+    index,
+    selected,
+    columns,
+    selectable,
+    rowLabel,
+    onOpenMenu,
+    menuOpen,
+    onToggle,
+  } = props;
   const label = rowLabel(row);
+  const href = props.rowHref?.(row);
+  const onActivate = props.onRowActivate ?? props.onRowClick;
+  const interactive = selectable || onActivate !== undefined || href !== undefined;
   return (
     <tr
       data-slot="table-row"
       data-state={selected ? "selected" : undefined}
-      className={rowClassesFor(menuOpen, onRowClick !== undefined)}
-      onClick={rowClick(row, onRowClick)}
+      tabIndex={rowTabIndex(interactive, index)}
+      className={rowClassesFor(menuOpen, props.onRowClick !== undefined || href !== undefined)}
+      onClick={rowClick(row, props.onRowClick)}
+      onKeyDown={
+        interactive
+          ? (event) => {
+              handleRowKeyDown(event, { id, onActivate, onToggle, row, selectable, selected });
+            }
+          : undefined
+      }
     >
       {selectable ? (
         <SelectRowCell
@@ -217,16 +284,7 @@ function RowView<TRow>({
           }}
         />
       ) : null}
-      {columns.map((column) => (
-        <td
-          key={column.id}
-          data-slot="table-cell"
-          data-variant={column.variant ?? "default"}
-          className={tableCellClasses[column.variant ?? "default"]}
-        >
-          {cellContent(column, row)}
-        </td>
-      ))}
+      <RowCells columns={columns} row={row} href={href} />
       {onOpenMenu === undefined ? null : (
         <RowActionsCell id={id} label={label} open={menuOpen} onOpen={onOpenMenu} />
       )}

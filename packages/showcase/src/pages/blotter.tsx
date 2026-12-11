@@ -94,9 +94,10 @@ function BlotterPage(): ReactElement {
       ? []
       : [
           {
-            label: `Book a trade in ${cell.text}`,
+            label: cell.column === "ticker" ? `Book a trade in ${cell.text}` : "Book a trade",
             onSelect: () => {
-              navigate({ to: "/book" }).catch(report);
+              const search = cell.column === "ticker" ? { cusip: cell.text } : {};
+              navigate({ search, to: "/book" }).catch(report);
             },
           },
         ];

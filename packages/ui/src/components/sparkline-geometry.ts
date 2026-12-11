@@ -11,7 +11,7 @@ interface SparkBox {
   readonly inset: number;
 }
 
-/** A sparkline's paths and its last drawn point. */
+/** A sparkline's paths, its last drawn point, optional min/max points, and optional baseline Y coordinate. */
 interface SparkGeometry {
   /** The line, an SVG path of one run per stretch of values without a gap; "" with no value. */
   readonly line: string;
@@ -19,6 +19,12 @@ interface SparkGeometry {
   readonly area: string;
   /** The last value's point, or null when the last value is missing. */
   readonly last: { readonly x: number; readonly y: number } | null;
+  /** The lowest value's point, or null when no value is drawn. */
+  readonly minPoint: { readonly x: number; readonly y: number } | null;
+  /** The highest value's point, or null when no value is drawn. */
+  readonly maxPoint: { readonly x: number; readonly y: number } | null;
+  /** The Y coordinate of `baseline`, or null when none was given. */
+  readonly baselineY: number | null;
 }
 
 /** Whether `value` is a number to draw. */
@@ -99,24 +105,61 @@ function areaPath(run: readonly SparkPoint[], height: number): string {
   return `M${at(first.x)} ${at(height)}${lines}L${at(final.x)} ${at(height)}Z`;
 }
 
+function pickExtreme(
+  points: readonly SparkPoint[],
+  better: (candidate: SparkPoint, best: SparkPoint) => boolean,
+): SparkPoint | null {
+  const [first] = points;
+  if (first === undefined) {
+    return null;
+  }
+  let best = first;
+  for (const point of points) {
+    if (better(point, best)) {
+      best = point;
+    }
+  }
+  return best;
+}
+
+/** The lowest and highest points in `runs`, or nulls with none. */
+function extremesOf(runs: readonly (readonly SparkPoint[])[]): {
+  readonly maxPoint: SparkPoint | null;
+  readonly minPoint: SparkPoint | null;
+} {
+  const flat = runs.flat();
+  // Smaller Y is higher in SVG coordinates.
+  return {
+    maxPoint: pickExtreme(flat, (candidate, best) => candidate.y < best.y),
+    minPoint: pickExtreme(flat, (candidate, best) => candidate.y > best.y),
+  };
+}
+
 /**
  * The geometry of `values` in `box`: evenly spaced across it, the lowest value at the bottom and the highest at the top,
- * and a flat series across its middle. A single value is a point at the middle of the box's width, and a value alone
- * between gaps a dot.
+ * and a flat series across its middle. When `baseline` is given, the domain expands to include it and `baselineY` gives
+ * its vertical coordinate.
  */
-function sparkGeometry(values: readonly SparkValue[], box: SparkBox): SparkGeometry {
+function sparkGeometry(
+  values: readonly SparkValue[],
+  box: SparkBox,
+  baseline?: number,
+): SparkGeometry {
   const range = rangeOf(values);
   if (range === null) {
-    return { area: "", last: null, line: "" };
+    return { area: "", baselineY: null, last: null, line: "", maxPoint: null, minPoint: null };
   }
-  const [low, high] = range;
+  const low = baseline === undefined ? range[0] : Math.min(range[0], baseline);
+  const high = baseline === undefined ? range[1] : Math.max(range[1], baseline);
   const place = placer(box, { count: values.length, high, low });
   const runs = runsOf(values, place);
   const lastValue = values.at(-1);
   return {
     area: runs.map((run) => areaPath(run, box.height)).join(""),
+    baselineY: baseline === undefined ? null : place(0, baseline).y,
     last: present(lastValue) ? place(values.length - 1, lastValue) : null,
     line: runs.map((run) => runPath(run)).join(""),
+    ...extremesOf(runs),
   };
 }
 

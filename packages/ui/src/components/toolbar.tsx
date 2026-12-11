@@ -41,7 +41,7 @@ function Toolbar({ className, ...props }: ToolbarPrimitive.Root.Props): ReactEle
     <ToolbarPrimitive.Root
       data-slot="toolbar"
       className={cn(
-        "flex items-center gap-1 rounded-lg border border-edge bg-background p-1 data-[orientation=vertical]:flex-col",
+        "flex flex-wrap items-center gap-1 rounded-lg border border-edge bg-background p-1 data-[orientation=vertical]:flex-col",
         className,
       )}
       {...props}

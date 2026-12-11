@@ -66,7 +66,7 @@ function ChartPlot(props: ChartPlotProps): ReactNode {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the plot takes the chart's keys (zoom, pan, delete, escape), so the keyboard must reach it; role="application" has a screen reader pass them through.
       tabIndex={0}
       data-slot="chart-plot"
-      className="relative min-h-0 flex-1 cursor-crosshair touch-none outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset data-panning:cursor-grabbing data-pick:cursor-pointer"
+      className="relative min-h-0 flex-1 cursor-crosshair touch-none outline-none focus-visible:outline-solid focus-visible:outline focus-visible:-outline-offset-(--focus-width) focus-visible:outline-ring data-panning:cursor-grabbing data-pick:cursor-pointer"
     >
       <canvas ref={canvas} aria-hidden="true" className="absolute inset-0 block" />
       <Overlays scene={scene} />

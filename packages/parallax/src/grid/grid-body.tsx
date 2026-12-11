@@ -61,6 +61,8 @@ function Active({ cell }: { readonly cell: ActiveCell | null }): ReactNode {
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the canvas draws the rows; this row only holds the focused cell for screen readers, inside the grid's scroll element, where a <tr> cannot be.
       role="row"
       aria-rowindex={cell?.rowIndex}
+      aria-expanded={cell?.expanded}
+      aria-level={cell?.level}
       className="sr-only"
     >
       <div

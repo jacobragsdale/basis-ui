@@ -9,6 +9,25 @@ anything of an app.
 
 ## Unreleased
 
+- Desktop UX, financial safety, and accessibility refinements across `@basis/ui` and `@basis/parallax`:
+  diverging `heat()` polarity now matches Parallax (negative = red, positive = blue, with `invert` override),
+  `checkTheme` verifies sequential monotonicity and diverging CVD separation, signed Parallax data bars draw a
+  zero-axis line, Windows High Contrast (`forced-colors`) borders and Canvas system-colour overrides are built in,
+  re-sign-in failures surface retryable toasts, dropped mutations warn of uncertain outcome, `apiFetch` accepts
+  `idempotencyKey`, Citrix repaint animations (`animate-pulse`, backdrop fades) are removed and lint-banned, and
+  `basis/no-vague-dialog-action` rejects vague confirmation labels (`OK`, `Yes`, `Confirm`, `Submit`, `Continue`) on
+  `AlertDialogAction`. New exports include `MarketStatusBadge`, `useFormDraft`, `FormErrorSummary`,
+  `focusFirstInvalidField`, `toastUndo`, `useLivePolling`, `usePageCommands`, `useInstrumentChannel`, `HelpTooltip`,
+  `AuditDiff`, and `MakerCheckerBanner`. `TypedConfirmDialog` supports async `onConfirm`, `summary`, `variant`, and
+  `cancelLabel`; `Button` adds `pending` and `disabledReason`; `DataTable` adds `rowHref`, `onRowActivate`, and
+  roving-tabindex keyboard navigation; `MasterDetailItem` adds `href`; `FileImport` adds Excel clipboard paste,
+  problem-row CSV export, `allowPartial`, and CSV formula-injection warnings; `CommandPalette` supports page commands,
+  `searchEntities`, MRU recents, and a 100-item cap; `ShortcutProvider` adds two-key chords, browser-reserved combo
+  warnings, and a WCAG 2.1.4 single-key toggle; `BasisApp` reports sampled INP/CLS/LoAF Web Vitals to `Telemetry`; and
+  `Grid` adds header right-click menus, `staleAfter`, `batchActions`, key-pinned active cell selection, keyboard cell
+  tooltips, click-to-copy status readings, and a `"Reset layout"` action. What to do: nothing required for existing
+  apps; if your app relies on the previous `heat()` diverging polarity, pass `invert: true`, and replace any vague
+  `AlertDialogAction` labels with concrete verbs.
 - Read-only `Markdown` and `CodeView` ship on a new subpath export, `@basis/ui/markdown`, backed by 7 OKLCH syntax
   tokens derived from the existing theme ramps (`syntax-comment`, `syntax-keyword`, `syntax-string`, `syntax-number`,
   `syntax-type`, `syntax-added`, `syntax-removed`). `Markdown` supports GFM tables, task lists, GitHub Alerts,
