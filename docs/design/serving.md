@@ -8,7 +8,10 @@ Part of [the basis-ui design](../design.md). [The decisions](../decisions.md) gi
 UI, basis-api or the image the app builds from the template's Dockerfile, sends the precompressed file the browser
 accepts rather than the raw one, with `Cache-Control: immutable` for the hashed assets and `no-cache` for `index.html`.
 Brotli runs at quality 11, or 9 for files over 1 MB, where 11 took 7 s on parallax's wasm for 13% less; the step adds
-tenths of a second to a build.
+tenths of a second to a build. In `vp dev`, `basisPlugins()` also compresses compressible responses over 1 KB on the fly
+(brotli quality 4 or gzip level 4, skipping event streams and tiny replies) and pre-bundles `@basis/ui` and the runtime
+subpaths the app imports via `optimizeDeps.include`, so remote or linked-workspace dev sessions neither fan out into
+hundreds of unbundled module requests nor push uncompressed JS and WebAssembly over the wire.
 
 An app loads only the parts of `@basis/ui` it uses. The package builds one module for each of its own, declares only
 its stylesheets as side effects, and declares `cva` free of them, so an app's bundler drops every component the app

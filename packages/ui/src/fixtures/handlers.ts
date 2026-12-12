@@ -1,15 +1,9 @@
-/* Fixture mode's answer to every request under `/api`, in one MSW handler, tried in this order:
+/* Fixture mode's answer to every request under `/api`, in one MSW handler, tried in order:
+ * 1. records exported into `.fixtures/`; 2. synthetic responses in `fixtures/`; 3. orval's generated handlers.
  *
- *   1. the records exported into `.fixtures/`;
- *   2. the synthetic responses the app commits in `fixtures/`;
- *   3. orval's generated handlers.
- *
- * Within the first two, the first fixture whose method, path and query match the request answers, in the order of
- * the files' names; but a fixture with `body_match` answers only a request whose JSON body holds each of its keys with an
- * equal value, and the first such fixture wins over one without it. A request for Arrow that no fixture answers gets a problem rather than orval's random bytes, which
- * are not Arrow, and so does a request nothing answers. Each answer is reported through telemetry, as the event
- * `fixture.answered`, with the source that gave it and, when nothing answered, the problem's detail as `problem`, and
- * named on the response, in the headers answered-by.ts names. */
+ * Within the first two, the first fixture whose method, path and query match answers, in file-name order; a fixture
+ * with `body_match` wins over one without it when the request's JSON body matches. Unmatched Arrow requests get a
+ * problem instead of orval's random bytes. Each answer is reported through telemetry (`fixture.answered`) and headers. */
 
 import { HttpResponse, getResponse, http, passthrough } from "msw";
 import type { RequestHandler } from "msw";
@@ -18,9 +12,20 @@ import { apiPrefix, arrowStream } from "#api/fetch.ts";
 import { consoleTelemetry } from "#shell/telemetry.ts";
 import type { Telemetry, TelemetryAttributes } from "#shell/telemetry.ts";
 
-import { bodyFilesPath, fileHeader, sourceHeader } from "./answered-by.ts";
+import { fileHeader, sourceHeader } from "./answered-by.ts";
 import type { AnswerSource } from "./answered-by.ts";
 import { bodyMatches } from "./body-match.ts";
+import {
+  bytesOf,
+  generatedLoader,
+  jsonBodyOf,
+  normalPath,
+  requestOf,
+  resolveFixtureEntry,
+  sameQuery,
+  servedBodyFiles,
+} from "./deferred.ts";
+import type { BodyFiles, DeferredFixture, FixtureEntry, GeneratedHandlers } from "./deferred.ts";
 import { bodyFileOf } from "./record.ts";
 import type { FixtureRecord, FixtureResponse, LoadedFixture } from "./record.ts";
 
@@ -30,31 +35,16 @@ const notImplemented = 501;
 /** What answers fixture mode's requests. */
 interface FixtureHandlersOptions {
   /** The records exported into `.fixtures/`, in the order to try them. */
-  readonly records: readonly LoadedFixture[];
+  readonly records: readonly FixtureEntry[];
   /** The synthetic responses in `fixtures/`, in the order to try them. */
-  readonly fixtures: readonly LoadedFixture[];
+  readonly fixtures: readonly FixtureEntry[];
   /** orval's generated handlers, one for each operation, for what no fixture answers. */
-  readonly generated: readonly RequestHandler[];
+  readonly generated: GeneratedHandlers;
   /** Where each answer is reported; the console by default. */
   readonly telemetry?: Telemetry;
   /** Reads the file a fixture's `body_file` names, by its path from the app's root, as a response whose body streams;
    * by default, from where `vp dev` serves it, `bodyFilesPath` under `/`. */
   readonly bodyFiles?: BodyFiles;
-}
-
-/** Reads a body file, by its path from the app's root. */
-type BodyFiles = (file: string) => Promise<Response>;
-
-/** Reads body files from where fixture mode serves them, `bodyFilesPath` under the app's `base`, as `/`. */
-function servedBodyFiles(base: string): BodyFiles {
-  return async (file) => {
-    const encoded = file
-      .split("/")
-      .map((part) => encodeURIComponent(part))
-      .join("/");
-    // oxlint-disable-next-line basis/no-fetch -- fixture mode reads its own files from beside the page, no API.
-    return fetch(`${base}${bodyFilesPath}${encoded}`);
-  };
 }
 
 /** A request as fixture mode matches it: its method, its path without `/api`, and its query. */
@@ -64,73 +54,27 @@ interface RequestKey {
   readonly query: URLSearchParams;
 }
 
-/** A path as a URL holds it, percent-encoded the way the browser encodes a request's. */
-function normalPath(path: string): string {
-  return new URL(path, "http://fixture.invalid").pathname;
-}
-
-/** Whether `query` holds exactly `expected`'s keys, each with its values in the same order. */
-function sameQuery(
-  expected: Readonly<Record<string, readonly string[]>>,
-  query: URLSearchParams,
-): boolean {
-  const keys = Object.keys(expected);
-  if (new Set(query.keys()).size !== keys.length) {
-    return false;
-  }
-  return keys.every((key) => {
-    const values = query.getAll(key);
-    const wanted = expected[key] ?? [];
-    return (
-      values.length === wanted.length && values.every((value, index) => value === wanted[index])
-    );
-  });
-}
-
-function matches(record: FixtureRecord, key: RequestKey): boolean {
-  const { method, path, query = {} } = record.request;
+function matches(request: DeferredFixture["request"], key: RequestKey): boolean {
+  const { method, path, query = {} } = request;
   return method === key.method && normalPath(path) === key.path && sameQuery(query, key.query);
-}
-
-/** A request's JSON body, or `undefined` when it has none or holds no JSON. Read from a clone, so the request's own
- * body is left for whatever answers it. */
-async function jsonBodyOf(request: Request): Promise<unknown> {
-  const text = await request
-    .clone()
-    .text()
-    .catch(() => "");
-  if (text === "") {
-    return undefined;
-  }
-  try {
-    const parsed: unknown = JSON.parse(text);
-    return parsed;
-  } catch {
-    return undefined;
-  }
 }
 
 /** The fixture that answers a request, of those `held` in order: among those whose method, path and query match it,
  * the first whose `body_match` its body meets, else the first with no `body_match`. The body is read only when a
  * matching fixture asks for it. */
 async function answeringFixture(
-  held: readonly LoadedFixture[],
+  held: readonly FixtureEntry[],
   key: RequestKey,
   request: Request,
-): Promise<LoadedFixture | undefined> {
-  const matching = held.filter(({ record }) => matches(record, key));
-  const plain = matching.find(({ record }) => record.request.body_match === undefined);
-  const asking = matching.filter(({ record }) => record.request.body_match !== undefined);
+): Promise<FixtureEntry | undefined> {
+  const matching = held.filter((entry) => matches(requestOf(entry), key));
+  const plain = matching.find((entry) => requestOf(entry).body_match === undefined);
+  const asking = matching.filter((entry) => requestOf(entry).body_match !== undefined);
   if (asking.length === 0) {
     return plain;
   }
   const body = await jsonBodyOf(request);
-  return asking.find(({ record }) => bodyMatches(record.request.body_match ?? {}, body)) ?? plain;
-}
-
-/** The bytes of a base64 body, as RFC 4648 writes them. */
-function bytesOf(base64: string): Uint8Array<ArrayBuffer> {
-  return Uint8Array.from(atob(base64), (character) => character.codePointAt(0) ?? 0);
+  return asking.find((entry) => bodyMatches(requestOf(entry).body_match ?? {}, body)) ?? plain;
 }
 
 /** What fixture mode gives for a request: the response, what answered it, and, when nothing did, what to add. */
@@ -164,9 +108,17 @@ function missing(detail: string): Answer {
 async function bodyFileAnswer(
   fixture: LoadedFixture,
   file: string,
-  { bodyFiles, headers }: { readonly bodyFiles: BodyFiles; readonly headers: Headers },
+  {
+    bodyFiles,
+    headers,
+    signal,
+  }: {
+    readonly bodyFiles: BodyFiles;
+    readonly headers: Headers;
+    readonly signal?: AbortSignal;
+  },
 ): Promise<Answer> {
-  const read = await bodyFiles(file).catch((error: unknown) => error);
+  const read = await bodyFiles(file, signal).catch((error: unknown) => error);
   if (!(read instanceof Response) || !read.ok) {
     const reason = read instanceof Response ? `answered ${String(read.status)}` : String(read);
     return missing(
@@ -190,7 +142,11 @@ function heldBody(response: FixtureResponse): BodyInit | null {
 }
 
 /** The response a fixture holds, with its headers, and its body under its media type, a body file's streamed. */
-async function responseOf(fixture: LoadedFixture, bodyFiles: BodyFiles): Promise<Answer> {
+async function responseOf(
+  fixture: LoadedFixture,
+  bodyFiles: BodyFiles,
+  signal?: AbortSignal,
+): Promise<Answer> {
   const { response } = fixture.record;
   const headers = new Headers(response.headers);
   if ("media_type" in response) {
@@ -198,7 +154,11 @@ async function responseOf(fixture: LoadedFixture, bodyFiles: BodyFiles): Promise
   }
   const file = bodyFileOf(fixture);
   if (file !== undefined) {
-    return bodyFileAnswer(fixture, file, { bodyFiles, headers });
+    return bodyFileAnswer(fixture, file, {
+      bodyFiles,
+      headers,
+      ...(signal === undefined ? {} : { signal }),
+    });
   }
   const body = heldBody(response);
   return {
@@ -226,19 +186,39 @@ function described(key: RequestKey): string {
   return `${key.method} ${key.path}${search}`;
 }
 
+/** Answers from a full or deferred fixture, reading and caching a deferred record on first match. */
+async function answerEntry(
+  entry: FixtureEntry,
+  {
+    bodyFiles,
+    cache,
+    signal,
+  }: {
+    readonly bodyFiles: BodyFiles;
+    readonly cache: Map<string, FixtureRecord>;
+    readonly signal?: AbortSignal;
+  },
+): Promise<Answer> {
+  const resolved = await resolveFixtureEntry(entry, bodyFiles, cache);
+  return "problem" in resolved
+    ? missing(resolved.problem)
+    : responseOf(resolved.fixture, bodyFiles, signal);
+}
+
 /** The answer orval's handlers give, or the problem that says no fixture does: they make random bytes for Arrow, which
  * no reader takes, so a request for Arrow is answered only by a fixture. */
 async function generatedAnswer(
   request: Request,
   key: RequestKey,
-  generated: readonly RequestHandler[],
+  loadGenerated: () => Promise<readonly RequestHandler[]>,
 ): Promise<Answer> {
   if (request.headers.get("accept")?.includes(arrowStream) === true) {
     return missing(
       `${described(key)} asks for Arrow, which orval's generated handlers cannot make: add a fixture of it to fixtures/, with its Arrow bytes as body_base64, or in a file beside it as body_file.`,
     );
   }
-  const response = await getResponse([...generated], request);
+  const handlers = await loadGenerated();
+  const response = await getResponse([...handlers], request);
   if (response !== undefined) {
     return { response, source: "generated" };
   }
@@ -268,6 +248,8 @@ function fixtureHandlers({
   bodyFiles = servedBodyFiles("/"),
 }: FixtureHandlersOptions): RequestHandler[] {
   const held = [...records, ...fixtures];
+  const loadGenerated = generatedLoader(generated);
+  const loadedRecords = new Map<string, FixtureRecord>();
   return [
     http.all(`*${apiPrefix}/*`, async ({ request }) => {
       const key = keyOf(request);
@@ -278,8 +260,12 @@ function fixtureHandlers({
       const fixture = await answeringFixture(held, key, request);
       const answer: Answer =
         fixture === undefined
-          ? await generatedAnswer(request, key, generated)
-          : await responseOf(fixture, bodyFiles);
+          ? await generatedAnswer(request, key, loadGenerated)
+          : await answerEntry(fixture, {
+              bodyFiles,
+              cache: loadedRecords,
+              signal: request.signal,
+            });
       const attributes: TelemetryAttributes = {
         request: described(key),
         source: answer.source,
@@ -293,5 +279,7 @@ function fixtureHandlers({
   ];
 }
 
-export { fixtureHandlers, responseOf, servedBodyFiles };
-export type { BodyFiles, FixtureHandlersOptions };
+export { fixtureHandlers, responseOf };
+export { servedBodyFiles } from "./deferred.ts";
+export type { FixtureHandlersOptions };
+export type { BodyFiles, GeneratedHandlers } from "./deferred.ts";

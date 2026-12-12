@@ -22,6 +22,7 @@ import path from "node:path";
 import { searchForWorkspaceRoot } from "vite-plus";
 import type { Logger, Plugin, UserConfig, ViteDevServer } from "vite-plus";
 
+import { toDeferredFixture } from "#fixtures/deferred.ts";
 import { fixtureFolders } from "#fixtures/load.ts";
 import { debounce } from "#utils/timing.ts";
 
@@ -149,14 +150,25 @@ function printBanner(server: ViteDevServer, liveApi: string | undefined, read: R
   };
 }
 
-/** The module the page imports the fixtures from: in `vp test`, the synthetic ones alone. It fails with every problem,
- * which Vite shows over the page. */
-function fixturesModuleCode(root: string, test: boolean): string {
+/** The module the page imports the fixtures from: in `vp test`, the synthetic ones alone. In `vp dev` (`defer: true`),
+ * only request metadata is emitted and full JSON records are read on demand through `serveBodyFiles`. It fails with
+ * every problem, which Vite shows over the page. */
+function fixturesModuleCode(
+  root: string,
+  test: boolean,
+  { defer = false }: { readonly defer?: boolean } = {},
+): string {
   const { records, fixtures, problems } = readFixtures(root, { records: !test });
   if (problems.length > 0) {
     throw new Error(problems.join("\n"));
   }
-  return `export default ${JSON.stringify({ fixtures, records })};`;
+  const payload = defer
+    ? {
+        fixtures: fixtures.map((item) => toDeferredFixture(item)),
+        records: records.map((item) => toDeferredFixture(item)),
+      }
+    : { fixtures, records };
+  return `export default ${JSON.stringify(payload)};`;
 }
 
 /** The test fixtures module: as `vp test` reads them, the synthetic fixtures alone, with the values each one's path
@@ -201,7 +213,7 @@ function moduleCode(
   { root, test }: { readonly root: string; readonly test: boolean },
 ): string | null {
   if (id === resolvedFixturesModule) {
-    return fixturesModuleCode(root, test);
+    return fixturesModuleCode(root, test, { defer: !test });
   }
   return id === resolvedTestFixturesModule ? testFixturesModuleCode(root) : null;
 }

@@ -13,12 +13,14 @@ import type { OxlintConfig } from "vite-plus/lint";
 import { budgetArgs } from "./budget-options.ts";
 import type { Budget } from "./budget-options.ts";
 import { withCompilerFixes } from "./compiler-fixes.ts";
+import { devCompressPlugin } from "./dev-compress.ts";
 import { headScriptPlugin } from "./head-script.ts";
 import { installedManifest } from "./installed.ts";
 import { precompressPlugin } from "./precompress.ts";
 import { lint } from "./lint.ts";
 import { scriptArgument } from "./task-command.ts";
 import { fixturesSetup, warningCommands, warningSetup } from "./test-setup.ts";
+import { uiOptimizeDepsPlugin } from "./ui-optimize.ts";
 
 type Task = NonNullable<NonNullable<ViteUserConfig["run"]>["tasks"]>[string];
 
@@ -173,6 +175,13 @@ function parallaxWorkerPlugin(): Plugin {
   };
 }
 
+/** Files React Fast Refresh skips: installed dependencies and prebuilt `dist/` outputs. */
+const reactExclude = [/[/\\]node_modules[/\\]/u, /[/\\]dist[/\\]/u];
+
+/** Files Babel skips: installed dependencies, Rolldown's virtual runtime, and prebuilt package outputs under `dist/`,
+ * such as linked workspace builds of `@basis/ui` and `@basis/parallax`, which `vp pack` already ran React Compiler on. */
+const babelExclude = [/[/\\]node_modules[/\\]|^\0rolldown\/runtime\.js$/u, /[/\\]dist[/\\]/u];
+
 /** React with the React Compiler, which fails the build on any component it cannot optimize, Tailwind, the head
  * script that applies the stored mode, density, motion and theme before the first paint, written into the app's index.html, and, in
  * `vp dev` and `vp test` only, MSW's service worker at `/mockServiceWorker.js`, so tests serve the generated client's
@@ -203,9 +212,13 @@ function basisPlugins(): PluginOption[] {
       ]);
       return [
         headScriptPlugin(),
-        react(),
+        devCompressPlugin(),
+        react({ exclude: reactExclude }),
         withCompilerFixes(
-          await babel({ presets: [reactCompilerPreset({ panicThreshold: "all_errors" })] }),
+          await babel({
+            exclude: babelExclude,
+            presets: [reactCompilerPreset({ panicThreshold: "all_errors" })],
+          }),
         ),
         tailwindcss(),
         // Worker-only: a test starts the worker itself, and fixture mode's script does in vp dev; no build carries it.
@@ -213,6 +226,7 @@ function basisPlugins(): PluginOption[] {
         fixtureModePlugin({ liveApi: liveApi() }),
         fixtureBuildPlugin(),
         testDependenciesPlugin(),
+        uiOptimizeDepsPlugin(),
         parallaxWorkerPlugin(),
         precompressPlugin(),
       ];

@@ -25,8 +25,16 @@ examples or the smallest values each field's type, format and pattern allow, and
 details at another path parameter than the success's.
 
 `vp dev` starts the app in fixture mode with no code in the app: the preset rewrites `index.html` to start the worker
-before the app's entry runs, and reports each answer and its source through the telemetry interface, which writes to
-the browser's console, and in the `x-basis-fixture-source` and `x-basis-fixture-file` headers of the answer. `BASIS_API_URL` sends `/api` to a live API instead. The app runs on a port derived from its
+before the app's entry runs, emits only request-matching metadata in `virtual:basis/fixtures` while reading each matched
+fixture's JSON record on demand (cached in memory) through `__basis/fixture-body/`, and dynamically imports orval's
+generated MSW handlers (`client.msw.ts` and `@faker-js/faker`) only when no record or fixture answers a request. MSW's
+worker copies each response it relays for its life-cycle events, and a copy nobody reads holds the whole body in memory
+and keeps a download the page gave up running to its end, so fixture mode cancels each copy as it arrives: measured on
+2026-12-10 with the showcase's 290 MB of trades, the tab held 2.0 GB before and 1.1 GB after, and the second request
+React's strict mode makes in `vp dev` stopped at once instead of doubling the download. It
+reports each answer and its source through the telemetry interface, which writes to the browser's console, and in the
+`x-basis-fixture-source` and `x-basis-fixture-file` headers of the answer. `BASIS_API_URL` sends `/api` to a live API
+instead. The app runs on a port derived from its
 folder, the same on every run and another in another git worktree. `vp dev` records its process id and port in the
 app's `node_modules/.cache/basis-ui/dev-server.json`, and `vp run dev-stop` stops exactly that process: agents in the
 first round of trials started `vp dev` to take a screenshot, then had no safe way to stop it, and stopping a server by a

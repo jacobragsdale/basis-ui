@@ -34,7 +34,7 @@ function withFixtureMode(html: string, root: string, base = "/"): string | undef
     return undefined;
   }
   const generated = existsSync(path.join(root, generatedHandlersFile))
-    ? `import * as generated from "/${generatedHandlersFile}";`
+    ? `const generated = () => import("/${generatedHandlersFile}");`
     : "const generated = {};";
   const options =
     base === "/"

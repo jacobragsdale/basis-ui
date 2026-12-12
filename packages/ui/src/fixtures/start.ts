@@ -3,22 +3,28 @@
  * the app's entry module runs, with the fixtures it read from disk and the app's generated MSW module, so an app writes
  * no code for it. */
 
+import type { RequestHandler } from "msw";
 import { setupWorker } from "msw/browser";
 
 import { consoleTelemetry } from "#shell/telemetry.ts";
 import type { Telemetry } from "#shell/telemetry.ts";
 
+import type { FixtureEntry } from "./deferred.ts";
 import { generatedHandlers } from "./generated.ts";
 import { fixtureHandlers, servedBodyFiles } from "./handlers.ts";
-import type { LoadedFixture } from "./record.ts";
+
+/** The app's generated MSW module, either already loaded or imported lazily when no fixture answers a request. */
+type GeneratedModule =
+  | Readonly<Record<string, unknown>>
+  | (() => Promise<Readonly<Record<string, unknown>>>);
 
 interface FixtureModeOptions {
   /** The records exported into `.fixtures/`, in the order to try them. */
-  readonly records: readonly LoadedFixture[];
+  readonly records: readonly FixtureEntry[];
   /** The synthetic responses in `fixtures/`, in the order to try them. */
-  readonly fixtures: readonly LoadedFixture[];
-  /** The app's generated MSW module, `src/api/generated/client.msw.ts`, as `import * as` gives it. */
-  readonly generated: Readonly<Record<string, unknown>>;
+  readonly fixtures: readonly FixtureEntry[];
+  /** The app's generated MSW module, `src/api/generated/client.msw.ts`, as `import * as` or a lazy `import()` loader. */
+  readonly generated: GeneratedModule;
   /** Where each answer is reported; the console by default. */
   readonly telemetry?: Telemetry;
   /** The app's base, Vite's `base`, under which MSW's worker script and the body files are served: `/` by default. */
@@ -50,6 +56,23 @@ function fixtureModeFailed(error: unknown): void {
   document.body.replaceChildren(notice);
 }
 
+/** Converts an eager or lazy generated MSW module into what `fixtureHandlers` expects. */
+function resolveGenerated(
+  generated: GeneratedModule,
+): readonly RequestHandler[] | (() => Promise<readonly RequestHandler[]>) {
+  if (typeof generated !== "function") {
+    return generatedHandlers(generated);
+  }
+  return async () => generatedHandlers(await generated());
+}
+
+/** Cancels the copy of a response that MSW's worker makes for its life-cycle events. A copy nobody reads holds the
+ * whole body in memory, a dataset's hundreds of megabytes, and keeps a download the page gave up running to its end;
+ * cancelling it leaves the response itself alone. */
+function dropCopy({ response }: { readonly response: Response }): void {
+  response.body?.cancel().catch(() => null);
+}
+
 /** Starts MSW's service worker with fixture mode's handler, and reports what it answers from. It fails, saying what
  * to open instead, on a page that has no service worker. */
 async function startFixtureMode({
@@ -63,11 +86,13 @@ async function startFixtureMode({
   if (refused !== undefined) {
     throw new Error(refused);
   }
-  const handlers = generatedHandlers(generated);
+  const handlers = resolveGenerated(generated);
   const bodyFiles = servedBodyFiles(base);
   const worker = setupWorker(
     ...fixtureHandlers({ bodyFiles, fixtures, generated: handlers, records, telemetry }),
   );
+  worker.events.on("response:mocked", dropCopy);
+  worker.events.on("response:bypass", dropCopy);
   await worker.start({
     onUnhandledFrame: "bypass",
     quiet: true,
@@ -75,7 +100,7 @@ async function startFixtureMode({
   });
   telemetry.event("fixture-mode.started", {
     fixtures: fixtures.length,
-    generated: handlers.length,
+    generated: typeof handlers === "function" ? "lazy" : handlers.length,
     records: records.length,
   });
 }

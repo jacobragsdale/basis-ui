@@ -121,4 +121,4 @@ function testDependenciesPlugin(): Plugin {
   };
 }
 
-export { importedDependencies, testDependenciesPlugin };
+export { importedDependencies, importsOf, testDependenciesPlugin };

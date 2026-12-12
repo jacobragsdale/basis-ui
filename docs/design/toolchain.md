@@ -83,8 +83,10 @@ basis-ui adds one lint plugin, `@shadcn/lint`, described below:
 
 Two guarantees need more than Oxlint's built-in rules. Components the React Compiler cannot optimize fail the build,
 through the compiler's `panicThreshold: "all_errors"`, which React Compiler 1.0 reads through Babel 7 (Babel 8 breaks it
-on destructured defaults). Its Rust port in `@vitejs/plugin-react` caught the same faults three times faster in spike
-0.1, and replaces it once it is no longer experimental. The design system's rules come from `@shadcn/lint`, shadcn's
+on destructured defaults). `basisPlugins()` excludes both `node_modules/` and prebuilt `dist/` outputs from Babel so
+linked workspace builds of `@basis/ui` and `@basis/parallax`, which `vp pack` already ran the compiler on, are never
+re-transformed or inflated with inline sourcemaps in `vp dev`. Its Rust port in `@vitejs/plugin-react` caught the same
+faults three times faster in spike 0.1, and replaces it once it is no longer experimental. The design system's rules come from `@shadcn/lint`, shadcn's
 linter for Tailwind design systems, which runs as an Oxlint JS plugin through Vite+'s `lint.jsPlugins`. Its errors say
 which variant, size or token to use instead: `no-restyle` names each component's variants and sizes from the
 catalogue and `vp run docs NAME`, and `no-raw-colors` names the tokens a colour means, such as `text-loss` for red,

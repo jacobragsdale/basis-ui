@@ -47,6 +47,28 @@ function bodyFileAsked(
     : undefined;
 }
 
+/** Media type for a served fixture file so dev compression can compress JSON and Arrow payloads. */
+function mediaTypeOf(file: string): string {
+  if (file.endsWith(".json")) {
+    return "application/json";
+  }
+  if (file.endsWith(".arrows")) {
+    return "application/vnd.apache.arrow.stream";
+  }
+  return "application/octet-stream";
+}
+
+/** Pipes `file` into `response` and aborts the read stream if the client disconnects early. */
+function streamFile(file: string, size: number, response: ServerResponse): void {
+  response.setHeader("content-type", mediaTypeOf(file));
+  response.setHeader("content-length", String(size));
+  const stream = createReadStream(file);
+  response.on("close", () => {
+    stream.destroy();
+  });
+  stream.pipe(response);
+}
+
 /** Streams the body file a request under `bodyFilesPath` asks for, with its length, or answers 404. */
 function serveBodyFile(root: string, url: string | undefined, response: ServerResponse): void {
   const file = bodyFileAsked(root, url);
@@ -56,9 +78,7 @@ function serveBodyFile(root: string, url: string | undefined, response: ServerRe
     response.end();
     return;
   }
-  response.setHeader("content-type", "application/octet-stream");
-  response.setHeader("content-length", String(stats.size));
-  createReadStream(file).pipe(response);
+  streamFile(file, stats.size, response);
 }
 
 /** Serves the body files of the app at `root` from `server`. */

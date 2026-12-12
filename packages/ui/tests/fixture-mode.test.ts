@@ -76,9 +76,9 @@ describe(withFixtureMode, () => {
     ]);
   });
 
-  test("imports orval's generated handlers when the app has them", () => {
+  test("lazily imports orval's generated handlers when the app has them", () => {
     expect(withFixtureMode(page, example)).toContain(
-      'import * as generated from "/src/api/generated/client.msw.ts";',
+      'const generated = () => import("/src/api/generated/client.msw.ts");',
     );
   });
 
@@ -146,15 +146,18 @@ describe(fixtureModePlugin, () => {
     expect(callHook(noApi.plugin.transformIndexHtml, page)).toBe(page);
   });
 
-  test("its fixtures module holds the records and fixtures, and only the fixtures in vp test", async () => {
+  test("its fixtures module defers response bodies in vp dev and keeps full fixtures in vp test", async () => {
     const { plugin } = await resolvedPlugin(app);
     const id = callHook(plugin.resolveId, "virtual:basis/fixtures");
     expect(id).toBe("\0virtual:basis/fixtures");
     const code = String(callHook(plugin.load, id));
     expect(code).toMatch(/^export default \{"fixtures":\[\{"file":"fixtures\/a\.json"/u);
     expect(code).toContain('"records":[{"file":".fixtures/conventions.json"');
+    expect(code).not.toContain('"response":');
     const tests = await resolvedPlugin(app, { mode: "test" });
-    expect(String(callHook(tests.plugin.load, id))).toContain('"records":[]');
+    const testCode = String(callHook(tests.plugin.load, id));
+    expect(testCode).toContain('"records":[]');
+    expect(testCode).toContain('"response":');
   });
 
   test("its fixtures module fails with every problem, which Vite shows over the page", async () => {

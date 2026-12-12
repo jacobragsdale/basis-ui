@@ -9,6 +9,16 @@ anything of an app.
 
 ## Unreleased
 
+- Fixture mode no longer holds a second copy of each response in the browser's memory: it cancels the copy MSW's
+  worker makes for its life-cycle events. A dataset answered from a fixture's `body_file` takes about half the memory
+  to load, and a request the page aborts stops downloading. What to do: nothing.
+- Faster `vp dev` cold loads across `@basis/ui/preset` and `@basis/ui/fixtures`: React Compiler Babel now excludes
+  prebuilt `dist/` outputs so workspace builds of `@basis/ui` and `@basis/parallax` are never re-transformed or
+  inflated in dev; `vp dev` pre-bundles `@basis/ui` and imported runtime subpaths via `optimizeDeps.include` instead of
+  serving 500+ individual module files; `vp dev` compresses JS, CSS, JSON, SVG, Arrow and WebAssembly responses over
+  1 KB on the fly with brotli or gzip; and fixture mode defers fixture JSON bodies on demand through
+  `__basis/fixture-body/` while lazily importing `src/api/generated/client.msw.ts` (and `@faker-js/faker`) only when
+  no fixture matches. What to do: nothing required for existing apps.
 - Desktop UX, financial safety, and accessibility refinements across `@basis/ui` and `@basis/parallax`:
   diverging `heat()` polarity now matches Parallax (negative = red, positive = blue, with `invert` override),
   `checkTheme` verifies sequential monotonicity and diverging CVD separation, signed Parallax data bars draw a

@@ -30707,6 +30707,20 @@
       "purpose": "One option: the value the field holds when it is chosen, and the words it shows."
     },
     {
+      "definition": "readonly RequestHandler[] | (() => Promise<readonly RequestHandler[]>)",
+      "exported": false,
+      "module": "@basis/ui",
+      "name": "GeneratedHandlers",
+      "purpose": "orval's generated handlers, either already loaded or loaded on first fallback when no fixture answers."
+    },
+    {
+      "definition": "| Readonly<Record<string, unknown>> | (() => Promise<Readonly<Record<string, unknown>>>)",
+      "exported": false,
+      "module": "@basis/ui",
+      "name": "GeneratedModule",
+      "purpose": "The app's generated MSW module, either already loaded or imported lazily when no fixture answers a request."
+    },
+    {
       "definition": "\"h1\" | \"h2\" | \"h3\"",
       "exported": false,
       "module": "@basis/ui",
@@ -33327,11 +33341,70 @@
       "purpose": "A tenor's unit: days, weeks, months or years."
     },
     {
-      "definition": "(file: string) => Promise<Response>",
+      "definition": "(file: string, signal?: AbortSignal) => Promise<Response>",
       "exported": true,
       "module": "@basis/ui/fixtures",
       "name": "BodyFiles",
-      "purpose": "Reads a body file, by its path from the app's root."
+      "purpose": "Reads a body file, by its path from the app's root, aborting when `signal` aborts."
+    },
+    {
+      "fields": [
+        {
+          "description": "",
+          "name": "source",
+          "optional": false,
+          "type": "FixtureSource"
+        },
+        {
+          "description": "",
+          "name": "file",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "",
+          "name": "request",
+          "optional": false,
+          "type": "Pick<FixtureRequest, \"body_match\" | \"method\" | \"path\" | \"query\">"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/fixtures",
+      "name": "DeferredFixture",
+      "purpose": "A fixture held in memory by its request metadata alone; its full JSON record is read on demand from `bodyFiles` when matched, keeping large fixture folders out of `vp dev`'s startup module."
+    },
+    {
+      "definition": "DeferredFixture | LoadedFixture",
+      "fields": [
+        {
+          "description": "",
+          "name": "source",
+          "optional": false,
+          "type": "FixtureSource"
+        },
+        {
+          "description": "",
+          "name": "file",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "",
+          "name": "request",
+          "optional": true,
+          "type": "Pick<FixtureRequest, \"body_match\" | \"method\" | \"path\" | \"query\">"
+        },
+        {
+          "description": "",
+          "name": "record",
+          "optional": true,
+          "type": "FixtureRecord"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/fixtures",
+      "name": "FixtureEntry",
+      "purpose": "A fixture held either in full (`LoadedFixture`) or by its request metadata alone (`DeferredFixture`)."
     },
     {
       "fields": [
@@ -33339,19 +33412,19 @@
           "description": "The records exported into `.fixtures/`, in the order to try them.",
           "name": "records",
           "optional": false,
-          "type": "readonly LoadedFixture[]"
+          "type": "readonly FixtureEntry[]"
         },
         {
           "description": "The synthetic responses in `fixtures/`, in the order to try them.",
           "name": "fixtures",
           "optional": false,
-          "type": "readonly LoadedFixture[]"
+          "type": "readonly FixtureEntry[]"
         },
         {
           "description": "orval's generated handlers, one for each operation, for what no fixture answers.",
           "name": "generated",
           "optional": false,
-          "type": "readonly RequestHandler[]"
+          "type": "GeneratedHandlers"
         },
         {
           "description": "Where each answer is reported; the console by default.",
@@ -33377,19 +33450,19 @@
           "description": "The records exported into `.fixtures/`, in the order to try them.",
           "name": "records",
           "optional": false,
-          "type": "readonly LoadedFixture[]"
+          "type": "readonly FixtureEntry[]"
         },
         {
           "description": "The synthetic responses in `fixtures/`, in the order to try them.",
           "name": "fixtures",
           "optional": false,
-          "type": "readonly LoadedFixture[]"
+          "type": "readonly FixtureEntry[]"
         },
         {
-          "description": "The app's generated MSW module, `src/api/generated/client.msw.ts`, as `import * as` gives it.",
+          "description": "The app's generated MSW module, `src/api/generated/client.msw.ts`, as `import * as` or a lazy `import()` loader.",
           "name": "generated",
           "optional": false,
-          "type": "Readonly<Record<string, unknown>>"
+          "type": "GeneratedModule"
         },
         {
           "description": "Where each answer is reported; the console by default.",

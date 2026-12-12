@@ -5,6 +5,7 @@
 export { fixtureHandlers, type BodyFiles, type FixtureHandlersOptions } from "./handlers.ts";
 export { bodyFilesPath } from "./answered-by.ts";
 export { fixtureFolders, fixtureProblem, loadFixtureFiles, type LoadedFixtures } from "./load.ts";
+export type { DeferredFixture, FixtureEntry } from "./deferred.ts";
 export {
   bodyFileOf,
   fixtureFormat,

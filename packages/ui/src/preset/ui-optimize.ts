@@ -1,0 +1,65 @@
+/* In `vp dev`, pre-bundle `@basis/ui` and the browser subpaths the app imports from it.
+ *
+ * `@basis/ui` builds with `unbundle: true` (one module per component and icon) so production builds tree-shake unused
+ * components. When the package is linked from a workspace rather than installed in `node_modules`, Vite leaves it out
+ * of dependency optimization unless named in `optimizeDeps.include`, turning one page load into 500+ separate ESM
+ * requests. Naming `@basis/ui` and the subpaths the app imports collapses them into cached pre-bundled chunks in
+ * `vp dev` without pulling unused heavy subpaths such as `@basis/ui/markdown`. */
+
+import { readFileSync } from "node:fs";
+import path from "node:path";
+
+import type { Plugin } from "vite-plus";
+
+import { filesUnder } from "./files.ts";
+import { installedManifest } from "./installed.ts";
+import { importsOf } from "./test-dependencies.ts";
+
+/** Browser-safe subpaths of `@basis/ui` that Vite can pre-bundle when the app's source imports them. */
+const runtimeSubpaths: ReadonlySet<string> = new Set([
+  "@basis/ui",
+  "@basis/ui/dates",
+  "@basis/ui/markdown",
+  "@basis/ui/numbers",
+  "@basis/ui/securities",
+  "@basis/ui/theming",
+  "@basis/ui/utils",
+]);
+
+/** Collects runtime `@basis/ui` subpaths imported from `src/` that are not excluded. */
+function importedUiSubpaths(root: string, excluded: ReadonlySet<string>): readonly string[] {
+  const found = new Set<string>(["@basis/ui"]);
+  const sourceFiles = filesUnder(root, "src").filter((name) => /\.tsx?$/u.test(name));
+  for (const file of sourceFiles) {
+    for (const specifier of importsOf(file, readFileSync(path.join(root, file), "utf8"))) {
+      if (runtimeSubpaths.has(specifier) && !excluded.has(specifier)) {
+        found.add(specifier);
+      }
+    }
+  }
+  return [...found].toSorted();
+}
+
+/** The `@basis/ui` entries to pre-bundle for the app at `root`, respecting any exclusions. */
+function uiOptimizedEntries(root: string, excluded: Iterable<string> = []): readonly string[] {
+  if (installedManifest(root, "@basis/ui") === undefined) {
+    return [];
+  }
+  const out = new Set(excluded);
+  return out.has("@basis/ui") ? [] : importedUiSubpaths(root, out);
+}
+
+/** Pre-bundles `@basis/ui` and its imported runtime subpaths in `vp dev` alone (`vp test` has `basis:test-dependencies`). */
+function uiOptimizeDepsPlugin(): Plugin {
+  return {
+    apply: (_config, { command, mode }) => command === "serve" && mode !== "test",
+    config: (config) => {
+      const root = path.resolve(config.root ?? process.cwd());
+      const include = uiOptimizedEntries(root, config.optimizeDeps?.exclude);
+      return include.length > 0 ? { optimizeDeps: { include: [...include] } } : {};
+    },
+    name: "basis:ui-optimize-deps",
+  };
+}
+
+export { uiOptimizeDepsPlugin, uiOptimizedEntries };
