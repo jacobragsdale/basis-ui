@@ -93,7 +93,7 @@ describe("vp run new", () => {
     [
       "a table of a dataset route",
       ["table", "terms", "--operation", "coupons"],
-      "ERROR operation coupons is a dataset route, which basis-ui's client asks for Arrow, and a scaffold reads JSON: show its rows in @basis/parallax's Grid, which vp run docs Grid describes.",
+      "ERROR operation coupons is a dataset route, which basis-ui's client asks for Arrow, and a scaffold reads JSON: show its rows in @basis/ui/analytics's Grid, which vp run docs Grid describes.",
     ],
     [
       "a form of an operation that takes no body",

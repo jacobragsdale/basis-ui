@@ -1,6 +1,6 @@
 /* The app's routes, in AppShell: each page's title and icon in its staticData put it in the sidebar, the breadcrumbs
  * and the command palette. Each page loads with lazyRouteComponent, as its own chunk when it opens, so the first page
- * loads no other page's code, and @basis/parallax, which a page imports for a grid or chart, loads only with that
+ * loads no other page's code, and @basis/ui/analytics, which a page imports for a grid or chart, loads only with that
  * page; `vp run budget` weighs what each route loads. The sample's routes call basis's example API; delete them with
  * src/sample/ once the app calls its own (AGENTS.md). */
 

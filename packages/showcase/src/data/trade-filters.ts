@@ -1,7 +1,7 @@
 /* The blotter's filters, kept in its address: its route validates them, and its page shows them in a FilterBar and
  * turns them into the grid's layout filters. */
 
-import type { LayoutFor } from "@basis/parallax";
+import type { LayoutFor } from "@basis/ui/analytics";
 import { defineFilters } from "@basis/ui";
 import type { FilterValues } from "@basis/ui";
 

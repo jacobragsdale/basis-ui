@@ -9,3 +9,7 @@ playwright-report/
 .env.*
 !.env.example
 .vitest/
+
+# Parallax build staged for the UI tarball
+/packages/ui/analytics/
+/packages/parallax/compat/

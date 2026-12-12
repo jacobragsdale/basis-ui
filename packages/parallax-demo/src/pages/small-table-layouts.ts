@@ -1,6 +1,6 @@
 /* The small tables' layouts, which the small tables' page and the dashboard share. */
 
-import type { LayoutInput } from "@basis/parallax";
+import type { LayoutInput } from "@basis/ui/analytics";
 
 /** The book: positions with their ticker pinned, and market value and P&L totalled, in columns near the left. */
 const book: LayoutInput = {

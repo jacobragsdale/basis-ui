@@ -13,7 +13,7 @@ import { TaskError } from "./task-error.ts";
 /** The packages whose README is the docs, by the short name a page starts with. */
 const documented = [
   { name: "@basis/ui", short: "ui" },
-  { name: "@basis/parallax", short: "parallax" },
+  { name: "@basis/ui", short: "parallax" },
 ];
 
 const fence = "```";
@@ -47,17 +47,21 @@ function slugOf(title: string): string {
 /** The README of the package `name`, installed for the app at `root`, or `undefined` when it is not installed. */
 async function readmeOf(root: string, name: string, short: string): Promise<Readme | undefined> {
   const manifest = installedManifest(root, name);
+  const folder = short === "parallax" ? "analytics/" : "";
   const text =
     manifest === undefined
       ? undefined
-      : await readOptional(path.join(path.dirname(manifest), "README.md"));
+      : await readOptional(path.join(path.dirname(manifest), folder, "README.md"));
   if (manifest === undefined || text === undefined) {
     return undefined;
   }
   const version = versionAt(manifest) ?? "unknown";
   return {
-    changelog: await readOptional(path.join(path.dirname(manifest), "CHANGELOG.md")),
-    label: `${name} ${version}, node_modules/${name}/README.md`,
+    changelog:
+      folder === ""
+        ? await readOptional(path.join(path.dirname(manifest), "CHANGELOG.md"))
+        : undefined,
+    label: `${name} ${version}, node_modules/${name}/${folder}README.md`,
     short,
     text,
   };

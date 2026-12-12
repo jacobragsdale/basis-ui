@@ -42,9 +42,42 @@ type MeasureOf<TColumn extends string> =
       : never
     : never;
 
+type ChartInput = NonNullable<LayoutInput["chart"]>;
+type SourceField =
+  | "x"
+  | "y"
+  | "y_right"
+  | "series"
+  | "ohlc"
+  | "volume"
+  | "events"
+  | "size"
+  | "id"
+  | "tooltip"
+  | "fit"
+  | "panes";
+
+/** Retain the protocol's optional fields and defaults while checking source columns. */
+type ChartFor<TColumn extends string> = Omit<ChartInput, SourceField> & {
+  x?: TColumn;
+  y?: TColumn[];
+  y_right?: TColumn[];
+  series?: TColumn | null;
+  volume?: TColumn | null;
+  events?: TColumn | null;
+  ohlc?: Record<"open" | "high" | "low" | "close", TColumn> | null;
+  size?: TColumn;
+  id?: TColumn;
+  tooltip?: TColumn[];
+  fit?: TColumn;
+  panes?: (Omit<NonNullable<ChartInput["panes"]>[number], "columns"> & { columns: TColumn[] })[];
+};
+
 /** The layout's fields that name columns. */
 type ColumnFields =
+  | "chart"
   | "cells"
+  | "column_widths"
   | "columns"
   | "filters"
   | "formats"
@@ -59,6 +92,7 @@ type ColumnFields =
 
 /** A layout as written whose every column name is one of `TColumn`. */
 type TypedLayout<TColumn extends string> = Omit<LayoutInput, ColumnFields> & {
+  chart?: ChartFor<TColumn> | null;
   columns?: TColumn[];
   group_by?: TColumn[];
   split_by?: TColumn[];
@@ -73,7 +107,9 @@ type TypedLayout<TColumn extends string> = Omit<LayoutInput, ColumnFields> & {
   formats?: Partial<Record<TColumn, ValueOf<"formats">>>;
   cells?: Partial<Record<TColumn, ValueOf<"cells">>>;
   rules?: Partial<Record<TColumn, ValueOf<"rules">>>;
-  orders?: Partial<Record<TColumn, ValueOf<"orders">>>;
+  column_widths?: Partial<Record<TColumn | "__tree", number>> &
+    Record<`__measure:${number}`, number>;
+  orders?: Partial<Record<TColumn, Exclude<ValueOf<"orders">, { by: string }> | { by: TColumn }>>;
 };
 
 /** A layout as written for a dataset of rows of `TRow`: one naming only its columns, or any `LayoutInput` for rows of no

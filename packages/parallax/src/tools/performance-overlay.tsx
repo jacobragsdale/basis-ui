@@ -72,7 +72,7 @@ function Figures({ lines }: { readonly lines: readonly Line[] }): ReactNode {
  * @see Grid, ParallaxProvider
  * @example
  * ```tsx
- * import { PerformanceOverlay } from "@basis/parallax";
+ * import { PerformanceOverlay } from "@basis/ui/analytics";
  *
  * // Shown while a tool, such as a command in the palette, has turned it on.
  * <PerformanceOverlay />;

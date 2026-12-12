@@ -1,6 +1,6 @@
 /* The technical-analysis page's settings and the layouts they make, as in the Angular demo. */
 
-import type { LayoutFilter, LayoutInput } from "@basis/parallax";
+import type { LayoutFilter, LayoutInput } from "@basis/ui/analytics";
 
 const tickers = ["QYE", "ZREZ", "NV"] as const;
 type Ticker = (typeof tickers)[number];

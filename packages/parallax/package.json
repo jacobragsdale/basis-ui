@@ -9,13 +9,14 @@
     "directory": "packages/parallax"
   },
   "files": [
-    "dist",
-    "styles.css"
+    "compat"
   ],
   "type": "module",
   "sideEffects": [
     "./dist/worker.mjs",
-    "./src/worker.ts"
+    "./src/worker.ts",
+    "./compat/worker.mjs",
+    "**/*.css"
   ],
   "imports": {
     "#wasm/*": "./wasm/*",
@@ -33,6 +34,27 @@
     "./worker": "./dist/worker.mjs",
     "./styles.css": "./styles.css",
     "./package.json": "./package.json"
+  },
+  "publishConfig": {
+    "exports": {
+      "./package.json": "./package.json",
+      "./styles.css": "./compat/styles.css",
+      ".": {
+        "types": "./compat/index.d.mts",
+        "default": "./compat/index.mjs"
+      },
+      "./internals": {
+        "types": "./compat/internals.d.mts",
+        "default": "./compat/internals.mjs"
+      },
+      "./worker": {
+        "types": "./compat/worker.d.mts",
+        "default": "./compat/worker.mjs"
+      }
+    }
+  },
+  "scripts": {
+    "prepack": "node scripts/write-compat.ts"
   },
   "dependencies": {
     "@basis/ui": "workspace:*",

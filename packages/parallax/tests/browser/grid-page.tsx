@@ -27,7 +27,7 @@ interface GridPageProps {
 }
 
 const noLayout: LayoutInput = {};
-const noProps: GridPageProps["grid"] = {};
+const noProps: NonNullable<GridPageProps["grid"]> = {};
 
 function GridPage({
   source = positionsBytes,
@@ -49,8 +49,8 @@ function GridPage({
         {...grid}
         ref={gridRef}
         dataset={positions}
-        layout={layout}
-        onLayoutChange={controlled ? onLayoutChange : undefined}
+        layout={grid.defaultLayout === undefined ? layout : undefined}
+        onLayoutChange={controlled ? onLayoutChange : grid.onLayoutChange}
       />
     </div>
   );

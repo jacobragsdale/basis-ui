@@ -1,8 +1,8 @@
 /* The positions behind one of the risk page's figures: the positions dataset on parallax's grid, filtered to the
  * figure's desk and sector, which the address holds, with their count and market value in its totals row. */
 
-import { Grid, ParallaxProvider } from "@basis/parallax";
-import type { LayoutFor } from "@basis/parallax";
+import { Grid, ParallaxProvider } from "@basis/ui/analytics";
+import type { LayoutFor } from "@basis/ui/analytics";
 import { Page } from "@basis/ui";
 import { getRouteApi } from "@tanstack/react-router";
 import type { ReactElement } from "react";

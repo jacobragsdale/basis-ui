@@ -122,11 +122,11 @@ function useShared(client: ParallaxClient, name: string): DatasetShared {
 }
 
 /** A load's options as a request holds them. */
-function wantedOptions({
+function wantedOptions<TRow extends AnyRow>({
   primaryKey = null,
   receivedAtMicros,
   sourceAsOfMicros,
-}: LoadOptions): Pick<LoadRequest, "primaryKey" | "receivedAtMicros" | "sourceAsOfMicros"> {
+}: LoadOptions<TRow>): Pick<LoadRequest, "primaryKey" | "receivedAtMicros" | "sourceAsOfMicros"> {
   return { primaryKey, receivedAtMicros, sourceAsOfMicros };
 }
 
@@ -212,8 +212,8 @@ function useLoad(client: ParallaxClient, wanted: Wanted, settle: (settled: Settl
  * @see ParallaxProvider, Grid, Pivot, Chart, useView, LayoutInput
  * @example
  * ```tsx
- * import { Grid, useDataset } from "@basis/parallax";
- * import type { LayoutFor } from "@basis/parallax";
+ * import { Grid, useDataset } from "@basis/ui/analytics";
+ * import type { LayoutFor } from "@basis/ui/analytics";
  * import { useState } from "react";
  * import type { ReactNode } from "react";
  *
@@ -240,7 +240,7 @@ function useLoad(client: ParallaxClient, wanted: Wanted, settle: (settled: Settl
 function useDataset<TRow extends AnyRow = AnyRow>(
   name: string,
   source: DatasetSource | null,
-  options: LoadOptions = {},
+  options: LoadOptions<TRow> = {},
 ): Dataset<TRow> {
   const client = useParallaxClient();
   const { conflict, reloads } = useShared(client, name);

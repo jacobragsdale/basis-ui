@@ -22,7 +22,7 @@ interface FrameColumn {
    * `{ kind: "decimal", unscaled: 25075n, scale: 2 }`, and an empty cell `{ kind: "null" }`. Read `kind` first:
    * `const cell = column.value(0); const sum = cell.kind === "number" ? cell.value : null;`. To check what the grid
    * shows, read `text(row)`; for a plain number or string, `pathValue(column.value(row))` from
-   * `@basis/parallax/internals`, which writes a decimal, and an integer past 2^53, as its exact digits in a string.
+   * `@basis/ui/analytics/internals`, which writes a decimal, and an integer past 2^53, as its exact digits in a string.
    */
   readonly value: (row: number) => CellValue;
   /** Reads row `row`'s flag, for measure columns that carry one. */

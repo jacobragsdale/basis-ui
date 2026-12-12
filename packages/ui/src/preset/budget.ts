@@ -5,7 +5,7 @@
  * It serves the app's `dist/` on a free port, with `/api` answered from the app's `fixtures/` (budget-serve.ts), and
  * opens each route in headless Chromium, each in a fresh browser context so nothing comes from a cache, signed in as a
  * stand-in user (budget-page.ts), as the production build signs a user in. It weighs what the route loaded once its
- * page showed and its requests went quiet: every JavaScript and CSS file of the build the page asked for, its lazy
+ * page showed and its requests went quiet: every JavaScript, WebAssembly and CSS file of the build the page asked for, its lazy
  * chunks' and workers' included, by the `.gz` file `vp build` wrote beside it, or gzipped here when the file is too
  * small to have one.
  *
@@ -25,7 +25,7 @@ import type { Browser, BrowserContext } from "playwright";
 import { routeSamples } from "#testing/route-samples.ts";
 
 import { budgetOf, kindOf, verdict } from "./budget-options.ts";
-import type { Budget, RouteWeight } from "./budget-options.ts";
+import type { AssetKind, Budget, RouteWeight } from "./budget-options.ts";
 import { answerSignIn, notShownLine, shownState } from "./budget-page.ts";
 import type { Shown } from "./budget-page.ts";
 import { entryScripts, readPassed, recordPassed } from "./budget-record.ts";
@@ -44,16 +44,16 @@ function gzippedSize(file: string): number {
     : gzipSync(readFileSync(file), { level: 9 }).length;
 }
 
-/** The JavaScript and CSS among `files` of `dist`, gzipped, in bytes, each and in all. */
+/** The JavaScript, WebAssembly and CSS among `files` of `dist`, gzipped, in bytes, each and in all. */
 function weigh(route: string, dist: string, files: Iterable<string>): RouteWeight {
   const loaded = [...files].flatMap((file) =>
     kindOf(file) === undefined
       ? []
       : [{ bytes: gzippedSize(file), file: path.relative(dist, file).replaceAll("\\", "/") }],
   );
-  const total = (kind: "css" | "js"): number =>
+  const total = (kind: AssetKind): number =>
     loaded.filter(({ file }) => kindOf(file) === kind).reduce((sum, { bytes }) => sum + bytes, 0);
-  return { css: total("css"), files: loaded, js: total("js"), route };
+  return { css: total("css"), files: loaded, js: total("js"), wasm: total("wasm"), route };
 }
 
 /** Where the build is served, and the folder it is served from. */

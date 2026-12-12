@@ -62,4 +62,18 @@ function uiOptimizeDepsPlugin(): Plugin {
   };
 }
 
-export { uiOptimizeDepsPlugin, uiOptimizedEntries };
+/** Only apps importing the analytics entry need its worker dependencies and Tailwind sources. */
+function usesAnalytics(root: string): boolean {
+  return filesUnder(root, "src").some((file) => {
+    if (!/\.tsx?$/u.test(file)) {
+      return false;
+    }
+    const text = readFileSync(path.join(root, file), "utf8");
+    return (
+      text.includes("@basis/ui/analytics") &&
+      importsOf(file, text).some((name) => name.startsWith("@basis/ui/analytics"))
+    );
+  });
+}
+
+export { uiOptimizeDepsPlugin, uiOptimizedEntries, usesAnalytics };

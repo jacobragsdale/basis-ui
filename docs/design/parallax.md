@@ -2,7 +2,20 @@
 
 Part of [the basis-ui design](../design.md). [The decisions](../decisions.md) give each decision's date and reason.
 
-## Parallax: @basis/parallax
+## Analytics in @basis/ui
+
+Import from `@basis/ui/analytics` inside a lazy route. The package root has no import of this entry. The Rust
+workspace keeps its own build and benchmarks. The analytics build runs after the UI build, writes the worker
+and WebAssembly beside the entry, and stages them in `packages/ui/analytics` with the Apache license and docs.
+The UI prepack hook runs that build. Normal core development needs no Rust installation. The old package forwards
+the public entry, styles, worker and internals to the installed UI so mixed imports share a provider.
+
+Grid and Pivot own edits after `defaultLayout`, with an optional observer. A controlled view takes `layout` and
+`onLayoutChange` as a pair. One layout keeps related measures, sorts and widths consistent. Page filters enter
+the engine as a separate prefix to the editable filters. The engine view, selection and exports see both. The
+editable layout and saved view contain only grid edits. Pivot passes the page constraints to drilled rows too.
+Typed datasets constrain keys, chart fields, source widths and ordering by another column. Stored layouts still
+need `checkLayout` and the engine's schema check. See [small chart measurements](../spikes/small-chart-fast-path.md).
 
 Parallax runs only in the browser. Its Rust engine, compiled to WebAssembly, runs in a Web Worker so that pivots never
 block the page on a shared Citrix CPU, and it loads Arrow that the app fetches from its API through the generated

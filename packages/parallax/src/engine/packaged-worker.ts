@@ -5,7 +5,7 @@
 /** Fails: the package's source has no built worker, so a page that runs it passes ParallaxProvider its own. */
 function packagedWorker(): Worker {
   throw new Error(
-    "ERROR @basis/parallax runs from its source here, which has no built worker beside it: pass ParallaxProvider a worker, as the harnesses do, or use the built package.",
+    "ERROR @basis/ui/analytics runs from its source here, which has no built worker beside it: pass ParallaxProvider a worker, as the harnesses do, or use the built package.",
   );
 }
 

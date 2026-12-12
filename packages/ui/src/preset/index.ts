@@ -20,7 +20,7 @@ import { precompressPlugin } from "./precompress.ts";
 import { lint } from "./lint.ts";
 import { scriptArgument } from "./task-command.ts";
 import { fixturesSetup, warningCommands, warningSetup } from "./test-setup.ts";
-import { uiOptimizeDepsPlugin } from "./ui-optimize.ts";
+import { uiOptimizeDepsPlugin, usesAnalytics } from "./ui-optimize.ts";
 
 type Task = NonNullable<NonNullable<ViteUserConfig["run"]>["tasks"]>[string];
 
@@ -142,7 +142,7 @@ function basisPreset({ budget = {} }: BasisPresetOptions = {}): BasisPreset {
   };
 }
 
-/** What `@basis/parallax` imports from outside the workspace's own packages, which Vite pre-bundles for it. */
+/** What `@basis/ui/analytics` imports from outside the workspace's own packages, which Vite pre-bundles for it. */
 const parallaxDependencies = [
   "apache-arrow",
   "@bufbuild/protobuf",
@@ -151,12 +151,12 @@ const parallaxDependencies = [
   "zod",
 ];
 
-/** Whether the app at `root` has `@basis/parallax` installed. */
+/** Whether the app uses the analytics entry or its compatibility package. */
 function hasParallax(root: string): boolean {
-  return installedManifest(root, "@basis/parallax") !== undefined;
+  return installedManifest(root, "@basis/parallax") !== undefined || usesAnalytics(root);
 }
 
-/** `@basis/parallax` starts its engine's worker from a URL beside its own code. Vite's dependency optimizer would
+/** `@basis/ui/analytics` starts its engine's worker from a URL beside its own code. Vite's dependency optimizer would
  * bundle the package elsewhere, where that URL finds nothing in `vp dev`; left out of the optimizer, the package is
  * served from where it is installed, and its worker beside it. A build bundles the worker either way. Its own
  * dependencies are pre-bundled through it, so Vite does not find them mid-run and reload the page, or the tests. */
@@ -166,8 +166,8 @@ function parallaxWorkerPlugin(): Plugin {
       hasParallax(config.root ?? process.cwd())
         ? {
             optimizeDeps: {
-              exclude: ["@basis/parallax"],
-              include: parallaxDependencies.map((name) => `@basis/parallax > ${name}`),
+              exclude: ["@basis/ui/analytics", "@basis/parallax"],
+              include: parallaxDependencies.map((name) => `@basis/ui > ${name}`),
             },
           }
         : {},
@@ -176,11 +176,19 @@ function parallaxWorkerPlugin(): Plugin {
 }
 
 /** Files React Fast Refresh skips: installed dependencies and prebuilt `dist/` outputs. */
-const reactExclude = [/[/\\]node_modules[/\\]/u, /[/\\]dist[/\\]/u];
+const reactExclude = [
+  /[/\\]node_modules[/\\]/u,
+  /[/\\]dist[/\\]/u,
+  /[/\\]packages[/\\]ui[/\\]analytics[/\\]/u,
+];
 
 /** Files Babel skips: installed dependencies, Rolldown's virtual runtime, and prebuilt package outputs under `dist/`,
- * such as linked workspace builds of `@basis/ui` and `@basis/parallax`, which `vp pack` already ran React Compiler on. */
-const babelExclude = [/[/\\]node_modules[/\\]|^\0rolldown\/runtime\.js$/u, /[/\\]dist[/\\]/u];
+ * such as linked workspace builds of `@basis/ui` and `@basis/ui/analytics`, which `vp pack` already ran React Compiler on. */
+const babelExclude = [
+  /[/\\]node_modules[/\\]|^\0rolldown\/runtime\.js$/u,
+  /[/\\]dist[/\\]/u,
+  /[/\\]packages[/\\]ui[/\\]analytics[/\\]/u,
+];
 
 /** React with the React Compiler, which fails the build on any component it cannot optimize, Tailwind, the head
  * script that applies the stored mode, density, motion and theme before the first paint, written into the app's index.html, and, in

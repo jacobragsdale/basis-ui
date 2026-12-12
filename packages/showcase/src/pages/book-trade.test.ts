@@ -47,6 +47,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  sessionStorage.removeItem("showcase.book-trade.draft");
   deskAnswer.reset();
 });
 
@@ -94,18 +95,50 @@ describe("booking a trade in fixture mode", () => {
   test("books a ticket within the book's limit", async () => {
     renderApp(routeTree, "/book");
     await fillTicket("25mm", "2026-11-12");
+    await waitFor(() => {
+      expect(sessionStorage.getItem("showcase.book-trade.draft")).toContain(bond.cusip);
+    });
     await confirmByCusip();
     expect(await screen.findByText("Booked trade 48213")).toBeDefined();
+    await waitFor(() => {
+      expect(sessionStorage.getItem("showcase.book-trade.draft")).toBeNull();
+    });
   });
 
   test("shows the desk's 422 for the ticket over the book's limit", async () => {
     renderApp(routeTree, "/book");
     await fillTicket();
+    await waitFor(() => {
+      expect(sessionStorage.getItem("showcase.book-trade.draft")).toContain(bond.cusip);
+    });
     await confirmByCusip();
     expect(
       await screen.findByText(
         "250,000,000 face is over the book's limit of 100,000,000 for one trade.",
       ),
     ).toBeDefined();
+    expect(sessionStorage.getItem("showcase.book-trade.draft")).toContain(bond.cusip);
+  });
+
+  test("restores an unfinished ticket as edits that survive a rejected submit", async () => {
+    const values = {
+      book: "Credit",
+      counterparty: "Northwind Securities",
+      cusip: bond.cusip,
+      face: 250_000_000,
+      price: 99.1875,
+      settle_date: "2026-11-11",
+      side: "Buy",
+      trade_date: "2026-10-30",
+    };
+    sessionStorage.setItem(
+      "showcase.book-trade.draft",
+      JSON.stringify({ savedAt: Date.now(), values }),
+    );
+    renderApp(routeTree, "/book");
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Restore" }));
+    await confirmByCusip();
+    expect(await screen.findByText(/250,000,000 face is over/u)).toBeDefined();
+    expect(sessionStorage.getItem("showcase.book-trade.draft")).toContain(bond.cusip);
   });
 });

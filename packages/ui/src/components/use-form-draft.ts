@@ -1,7 +1,7 @@
 /* useFormDraft: checkpoints dirty form values to sessionStorage so a Citrix disconnect or accidental reload never
  * wipes a half-entered trade ticket or settlement form. */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import type { ZodType } from "zod";
 
@@ -24,7 +24,7 @@ interface FormDraftOptions<TValues> {
   readonly values: TValues;
   /** Whether the form has unsaved user edits worth checkpointing. */
   readonly dirty: boolean;
-  /** Validates and parses restored values from storage; invalid or stale drafts are discarded automatically. */
+  /** Validates and parses restored values from storage; invalid drafts are ignored. */
   readonly parse: ZodType<TValues> | ((raw: unknown) => TValues | undefined);
   /** Debounce delay in milliseconds before writing to sessionStorage; 500 by default. */
   readonly debounceMs?: number | undefined;
@@ -36,7 +36,7 @@ interface FormDraftState<TValues> {
   readonly hasDraft: boolean;
   /** Epoch milliseconds when the saved draft was written, or `null` when none exists. */
   readonly savedAt: number | null;
-  /** Returns the saved draft values and clears the prompt (or `undefined` if none exists). */
+  /** Returns the saved values and closes the prompt. Keep the checkpoint until discard or successful submission. */
   readonly restore: () => TValues | undefined;
   /** Removes the stored draft from sessionStorage and clears the prompt. */
   readonly discard: () => void;
@@ -66,11 +66,7 @@ function readDraft<TValues>(
     if (raw === null) {
       return null;
     }
-    const draft = parseDraft(JSON.parse(raw), parse);
-    if (draft === null) {
-      sessionStorage.removeItem(key);
-    }
-    return draft;
+    return parseDraft(JSON.parse(raw), parse);
   } catch {
     return null;
   }
@@ -84,9 +80,23 @@ function removeDraft(key: string): void {
   }
 }
 
-function scheduleSave(key: string, values: unknown, debounceMs: number): () => void {
+interface Discarded {
+  readonly key: string;
+  readonly values: unknown;
+}
+
+function scheduleSave(
+  { key, values }: Discarded,
+  debounceMs: number,
+  discarded: { current: Discarded | undefined },
+): () => void {
   const timer = setTimeout(() => {
     try {
+      const last = discarded.current;
+      if (last?.key === key && JSON.stringify(last.values) === JSON.stringify(values)) {
+        return;
+      }
+      discarded.current = undefined;
       sessionStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), values }));
     } catch {
       // Ignore storage quota errors so form editing never throws.
@@ -106,23 +116,36 @@ function useFormDraft<TValues>({
   parse,
   debounceMs = defaultDebounceMs,
 }: FormDraftOptions<TValues>): FormDraftState<TValues> {
-  const [draft, setDraft] = useState<StoredDraft<TValues> | null>(() => readDraft(key, parse));
-
-  useEffect(
-    () => (dirty ? scheduleSave(key, values, debounceMs) : undefined),
-    [debounceMs, dirty, key, values],
-  );
+  const [held, setHeld] = useState(() => ({ draft: readDraft(key, parse), key }));
+  // React retries this render before committing it, so callbacks never mix two tickets.
+  if (held.key !== key) {
+    setHeld({ draft: readDraft(key, parse), key });
+  }
+  const { draft } = held;
+  const discarded = useRef<Discarded | undefined>(undefined);
+  const pending = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => {
+    if (!dirty || discarded.current?.key !== key) {
+      discarded.current = undefined;
+    }
+    const cancel =
+      dirty && draft === null ? scheduleSave({ key, values }, debounceMs, discarded) : undefined;
+    pending.current = cancel;
+    return cancel;
+  }, [debounceMs, dirty, draft, key, values]);
 
   const discard = (): void => {
+    discarded.current = { key, values };
+    pending.current?.();
     removeDraft(key);
-    setDraft(null);
+    if (draft !== null) {
+      setHeld({ draft: null, key });
+    }
   };
 
   const restore = (): TValues | undefined => {
-    const found = draft?.values;
-    removeDraft(key);
-    setDraft(null);
-    return found;
+    setHeld({ draft: null, key });
+    return draft?.values;
   };
 
   return {

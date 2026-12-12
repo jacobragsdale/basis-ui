@@ -283,7 +283,7 @@ phase 1.
 7. **2.7 Demo and release.** Rebuild the demo as a React app on `@basis/ui` with fixture data, with its screenshot tests
    at threshold 0, and delete the Angular layer. Release `@basis/parallax` with the next basis-ui version, which step
    1.8's releases make. Needs 2.4 and 2.6. The demo and the deletion are done: the demo is `packages/parallax-demo`,
-   and [the design](design/parallax.md#parallax-basisparallax) records what was removed.
+   and [the design](design/parallax.md#analytics-in-basisui) records what was removed.
 8. **2.8 Fixed income.** Seven additions that fit parallax's charts to the firm's desks, from a study of what Aladdin,
    PORT, Yield Book, FactSet, BarraOne, ICE and Marquee show fixed-income portfolio managers and traders. Analytics stay
    in the API, which sends them as columns: curve fits, key-rate durations, scenario P&L and attribution. Parallax
@@ -1347,3 +1347,6 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
     2026-12-11.
 28. **9.28 Remote development.** Prebundle browser dependencies for `vp dev`, negotiate response compression,
     load fixture records and fallback handlers on demand, and cancel abandoned requests. Built on 2026-12-11.
+29. **9.29 Analytics and component contracts.** Ship `@basis/ui/analytics` with the worker, keep the legacy
+    imports, separate page filters from grid edits, type dataset keys and chart fields, protect form drafts,
+    and count worker WebAssembly in route budgets. Built on 2026-12-11.

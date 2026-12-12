@@ -2,7 +2,7 @@
  * is open, so moving between pages loads nothing twice. A route's loader says which datasets its page shows, with
  * `needDatasets`, before the page renders; `DemoDatasets` loads them, and pages read them with `useDemoDataset`. */
 
-import type { Dataset } from "@basis/parallax";
+import type { Dataset } from "@basis/ui/analytics";
 import { createContext, use } from "react";
 
 import type { DemoDataset } from "#api/datasets.ts";

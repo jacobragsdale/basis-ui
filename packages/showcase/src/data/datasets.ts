@@ -1,8 +1,8 @@
 /* The API's datasets, each loaded into the page's engine by name from its route, streamed as it arrives, so a table of
  * 1,000,000 rows shows its first rows long before its last. Pages that show the same dataset share one load. */
 
-import type { Dataset, SourceContext } from "@basis/parallax";
-import { useDataset } from "@basis/parallax";
+import type { Dataset, SourceContext } from "@basis/ui/analytics";
+import { useDataset } from "@basis/ui/analytics";
 import { arrowResponse } from "@basis/ui";
 
 import {
@@ -14,9 +14,6 @@ import {
 } from "#api/client.ts";
 
 import type { AttributionRow, BondRow, CurveRow, Position, Trade } from "./rows.ts";
-
-/** The business date the API's tables of one day are for. */
-const businessDate = "2026-10-30";
 
 async function trades({ signal }: SourceContext): Promise<Response> {
   return arrowResponse(getTradesUrl(), { signal });
@@ -50,4 +47,4 @@ function useCurves(): Dataset<CurveRow> {
   return useDataset<CurveRow>("curves", curves);
 }
 
-export { businessDate, useAttribution, useBonds, useCurves, usePositions, useTrades };
+export { useAttribution, useBonds, useCurves, usePositions, useTrades };

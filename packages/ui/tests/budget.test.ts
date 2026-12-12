@@ -51,15 +51,15 @@ describe(budgetOf, () => {
     ],
     [
       ["/=180"],
-      `ERROR the budget for / is not two numbers of kilobytes above 0: give it as ${example} in vite.config.ts.`,
+      `ERROR the budget for / requires positive JS and CSS kilobytes and optional nonnegative WASM kilobytes: give it as ${example} in vite.config.ts.`,
     ],
     [
       ["/=180,0"],
-      `ERROR the budget for / is not two numbers of kilobytes above 0: give it as ${example} in vite.config.ts.`,
+      `ERROR the budget for / requires positive JS and CSS kilobytes and optional nonnegative WASM kilobytes: give it as ${example} in vite.config.ts.`,
     ],
     [
-      ["/=180,25,3"],
-      `ERROR the budget for / is not two numbers of kilobytes above 0: give it as ${example} in vite.config.ts.`,
+      ["/=180,25,3,4"],
+      `ERROR the budget for / requires positive JS and CSS kilobytes and optional nonnegative WASM kilobytes: give it as ${example} in vite.config.ts.`,
     ],
   ])("refuses %j with the fix", (args, message) => {
     expect(() => budgetOf(args)).toThrow(message);
@@ -95,7 +95,7 @@ const routes = await (await fetch("/routes.json")).json();
 const failed = location.pathname === "/broken";
 if (user === "budget" && data.ok && location.pathname !== "/stuck") {
   if (!failed) {
-    new Worker("/assets/worker-CcCcCcCc.js");
+    new Worker("/assets/worker-CcCcCcCc.js" + (location.pathname === "/analytics" ? "?load" : ""));
     await import("/assets/lazy-BbBbBbBb.js");
   }
   self.__TSR_ROUTER__ = { routesByPath: routes, state: { status: "idle", resolvedLocation: {}, matches: [{ routeId: "/positions", status: failed ? "error" : "success" }] } };
@@ -104,10 +104,11 @@ console.log("${"entry ".repeat(400)}");
 `;
 const built: Readonly<Record<string, string>> = {
   "assets/entry-AaAaAaAa.js": entry,
+  "assets/engine-FfFfFfFf.wasm": "binary".repeat(200),
   "assets/lazy-BbBbBbBb.js": `export const lazy = "${"lazy ".repeat(50)}";\n`,
   "assets/never-DdDdDdDd.js": `export const never = "${"never ".repeat(500)}";\n`,
   "assets/style-EeEeEeEe.css": `body { color: red; }\n${".a { margin: 0; }\n".repeat(30)}`,
-  "assets/worker-CcCcCcCc.js": `postMessage("${"worker ".repeat(20)}");\n`,
+  "assets/worker-CcCcCcCc.js": `if (self.location.search) fetch("/assets/engine-FfFfFfFf.wasm"); postMessage("${"worker ".repeat(20)}");\n`,
   "index.html": `<!doctype html><html><head><link rel="stylesheet" href="/assets/style-EeEeEeEe.css"></head><body><h1>Positions</h1><script type="module" src="/assets/entry-AaAaAaAa.js"></script></body></html>`,
   "routes.json": JSON.stringify({ "/positions": {} }),
 };
@@ -159,6 +160,15 @@ describe(budgetTask, () => {
     expect(await budgetTask(root, ["/positions=1,1"])).toBe(
       `/positions  JS ${kilobytes(js)} of 1 kB, CSS ${kilobytes(css)} of 1 kB, gzipped`,
     );
+  });
+
+  test("a worker's wasm needs an explicit allowance", async () => {
+    await expect(budgetTask(root, ["/analytics=1,1"])).rejects.toThrow(
+      "WebAssembly gzipped, over its budget of 0 kB",
+    );
+    const budget = { "/analytics": { js: 1, css: 1, wasm: 1 } };
+    expect(budgetOf(budgetArgs(budget))).toEqual(budget);
+    expect(await budgetTask(root, budgetArgs(budget))).toContain("WASM");
   });
 
   test("fails with an ERROR line for a route over its budget, naming its largest scripts and what grew since it passed", async () => {

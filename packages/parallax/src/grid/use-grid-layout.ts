@@ -1,6 +1,4 @@
-/* A grid's layout, held by the app or by the grid: with `onLayoutChange`, every change goes to the app, which passes
- * the new layout back; without it, the grid keeps the user's changes itself until the app gives it another layout. A
- * layout is compared by value, as a chart's is, so a page that renders again with an equal layout keeps them. */
+/* Grid and Pivot share one editable layout. Page filters apply only to the engine view. */
 
 import { useState } from "react";
 
@@ -12,22 +10,59 @@ interface Edited {
   readonly layout: Layout;
 }
 
-/** The layout a grid shows, and what it calls to change it. */
-function useGridLayout(
-  layout: LayoutInput,
-  onLayoutChange: ((layout: Layout) => void) | undefined,
-): readonly [LayoutInput, (next: Layout) => void] {
+interface LayoutProps {
+  readonly layout?: LayoutInput | undefined;
+  readonly defaultLayout?: LayoutInput | undefined;
+  readonly onLayoutChange?: ((layout: Layout) => void) | undefined;
+}
+
+function useGridLayout({
+  layout,
+  defaultLayout,
+  onLayoutChange,
+}: LayoutProps): readonly [LayoutInput, (next: Layout) => void] {
+  // oxlint-disable-next-line react/hook-use-state -- read the initial layout once per mount.
+  const [initial] = useState(() => defaultLayout ?? {});
   const [edited, setEdited] = useState<Edited | null>(null);
-  const given = JSON.stringify(layout);
-  const shown = onLayoutChange === undefined && edited?.from === given ? edited.layout : layout;
+  const controlled = layout !== undefined && onLayoutChange !== undefined;
+  const base = layout ?? initial;
+  const given = layout === undefined || controlled ? "" : JSON.stringify(layout);
+  const shown = !controlled && edited?.from === given ? edited.layout : base;
   const change = (next: Layout): void => {
-    if (onLayoutChange === undefined) {
+    if (!controlled) {
       setEdited({ from: given, layout: next });
-    } else {
-      onLayoutChange(next);
     }
+    onLayoutChange?.(next);
   };
   return [shown, change];
 }
 
-export { useGridLayout };
+/** Controller edits append filters. Only the grid's own filters go to its editable chips and the app. */
+function editableLayout(layout: Layout, count: number): Layout {
+  return count === 0 ? layout : { ...layout, filters: layout.filters.slice(count) };
+}
+
+function useFilteredLayout(
+  props: LayoutProps & { readonly externalFilters?: LayoutInput["filters"] },
+): {
+  readonly layout: LayoutInput;
+  readonly change: (next: Layout) => void;
+  readonly fromEngine: (next: Layout) => void;
+  readonly editable: (layout: Layout | null) => Layout | null;
+} {
+  const [shown, change] = useGridLayout(props);
+  const external = props.externalFilters ?? [];
+  return {
+    layout:
+      external.length === 0
+        ? shown
+        : { ...shown, filters: [...external, ...(shown.filters ?? [])] },
+    change,
+    fromEngine: (next) => {
+      change(editableLayout(next, external.length));
+    },
+    editable: (layout) => (layout === null ? null : editableLayout(layout, external.length)),
+  };
+}
+
+export { useFilteredLayout, useGridLayout };

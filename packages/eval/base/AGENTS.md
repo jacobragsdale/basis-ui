@@ -1,7 +1,7 @@
 # Agent guide
 
 The desk UI: the screens the firm's fixed-income desks use to follow their trades, the bonds they trade and the
-positions they hold, built on `@basis/ui` and `@basis/parallax`. It calls the desk API, whose document is `openapi.json`,
+positions they hold, built on `@basis/ui` and its `@basis/ui/analytics` entry. It calls the desk API, whose document is `openapi.json`,
 copied from the API's repo, `desk-api`, at v1.0.0. `vp dev` runs it in fixture mode, answered by the responses in
 `fixtures/`, so it needs no API running.
 

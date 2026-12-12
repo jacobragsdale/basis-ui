@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 
-/** The modules an entry is imported from, such as `@basis/ui`, `@basis/ui/dates` or `@basis/parallax`. */
+/** The modules an entry is imported from, such as `@basis/ui`, `@basis/ui/dates` or `@basis/ui/analytics`. */
 const moduleName = z.string();
 
 /** One prop: its type as written, whether it may be left out, what it does, and its default when one is declared. */

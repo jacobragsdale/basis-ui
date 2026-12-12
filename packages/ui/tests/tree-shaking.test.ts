@@ -1,5 +1,5 @@
 /* An app's bundler keeps only the @basis/ui components the app imports: the package's `sideEffects` names only its
- * stylesheets, so a module whose exports go unused is dropped, and `cva` is declared free of side effects, so a
+ * stylesheets and worker, so a module whose exports go unused is dropped, and `cva` is declared free of side effects, so a
  * variant made at module scope and never used goes too. The package builds one module for each of its own (its
  * vite.config.ts), so the published build keeps them apart: the bundles below are of dist/, as an app installs it,
  * which `vp run @basis/ui#build` writes. */
@@ -60,10 +60,10 @@ describe("tree-shaking", () => {
     rmSync(root, { force: true, recursive: true });
   });
 
-  test("the package declares its stylesheets as its only side effects", () => {
+  test("the package declares only its stylesheets and the worker entry as side effects", () => {
     const text = readFileSync(path.join(packageRoot, "package.json"), "utf8");
     const manifest = manifestSchema.parse(JSON.parse(text));
-    expect(manifest.sideEffects).toStrictEqual(["**/*.css"]);
+    expect(manifest.sideEffects).toStrictEqual(["**/*.css", "./analytics/worker.mjs"]);
   });
 
   test("an app that imports Badge bundles Badge and none of the components it does not import", async () => {
@@ -72,7 +72,15 @@ describe("tree-shaking", () => {
       `import { Badge } from ${JSON.stringify(built("index.mjs"))};\nexport { Badge };\n`,
     );
     expect(code).toContain("function Badge(");
-    const absent = ["dialog-overlay", "sidebar-wrapper", "data-table", "buttonVariants"];
+    const absent = [
+      "parallax_wasm",
+      "worker.mjs",
+      "@basis/ui/analytics",
+      "dialog-overlay",
+      "sidebar-wrapper",
+      "data-table",
+      "buttonVariants",
+    ];
     expect(absent.filter((text) => code.includes(text))).toStrictEqual([]);
     // A module-scope React context, which only `sideEffects` lets the bundler drop.
     expect(code).not.toContain("createContext");

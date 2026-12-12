@@ -1,8 +1,8 @@
 /* What the pages make of a click, a link and a file: the filters a selection sets, the charts a breakdown narrows, the
  * view a shared link opens, and the load the "Data from the app" page shows. */
 
-import { encodeLayout } from "@basis/parallax";
-import type { Dataset, LayoutInput } from "@basis/parallax";
+import { encodeLayout } from "@basis/ui/analytics";
+import type { Dataset, LayoutInput } from "@basis/ui/analytics";
 import { describe, expect, test } from "vite-plus/test";
 
 import { breakdowns, narrowed } from "./breakdown-layouts.ts";

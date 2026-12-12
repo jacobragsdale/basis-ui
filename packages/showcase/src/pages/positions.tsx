@@ -1,8 +1,8 @@
 /* Positions: the pivot over 1,000,000 position lots, by fund and asset class against the long or short side, its
  * settings beside it. A double click on a value opens the rows behind it. */
 
-import { Pivot } from "@basis/parallax";
-import type { LayoutFor } from "@basis/parallax";
+import { Pivot } from "@basis/ui/analytics";
+import type { LayoutFor } from "@basis/ui/analytics";
 import { Page } from "@basis/ui";
 import type { ReactElement } from "react";
 

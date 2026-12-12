@@ -1,8 +1,8 @@
 /* Where the desks' exposure is: the market value of their positions by desk and by sector, the engine summing the
  * positions dataset, each figure a link to the positions behind it. */
 
-import { ParallaxProvider, useView } from "@basis/parallax";
-import type { FrameData, LayoutFor } from "@basis/parallax";
+import { ParallaxProvider, useView } from "@basis/ui/analytics";
+import type { FrameData, LayoutFor } from "@basis/ui/analytics";
 import {
   Alert,
   AlertDescription,

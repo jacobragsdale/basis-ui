@@ -12,7 +12,7 @@ itself is built, and how a component is added to it, is in basis-ui's repo, in `
 ## Getting started
 
 basis-ui is what the firm's web UIs are built on: `@basis/ui` gives an app its components, its look, its app shell and
-its checks, and `@basis/parallax` its grids, pivots and charts. An app is a repo of its own, made from a template,
+its checks, and `@basis/ui/analytics` its grids, pivots and charts. An app is a repo of its own, made from a template,
 that calls a basis API through a client generated from the API's document, and runs with no API at all while it is
 written. Agents write most of the code, and one command, `vp run verify`, says whether a change is right and how to
 fix it when it is not.
@@ -76,7 +76,12 @@ not share one.
 
 ## Versions, upgrades and help
 
-`@basis/ui` and `@basis/parallax` release together, under one version, and an app pins both exactly. Before 1.0 a
+Install only `@basis/ui` for components and analytics. Existing apps can keep the matching
+`@basis/parallax` compatibility package during migration. Change imports to `@basis/ui/analytics`
+(including worker imports), remove the old dependency and run `vp run sync`. The analytics files
+carry the Apache-2.0 license in `analytics/LICENSE`. The core keeps its MIT license.
+
+An app pins `@basis/ui` exactly. Its analytics entry ships in the same tarball. Before 1.0 a
 release may change what an app writes; each such change is an entry in `CHANGELOG.md` that ends with "What to do:",
 and a change a program can make ships as a codemod. `vp run upgrade` moves the app to the latest release: it prints
 the entries between, rewrites the framework's files, runs the codemods and `vp run verify`, and ends with what is
@@ -106,7 +111,7 @@ no styles of its own.
 Prerequisites: an app repo, in git, with `react` and `react-dom` 19.3, `@tanstack/react-query` 5, `@tanstack/react-router`
 1 and `zod` 4 as dependencies, and `vite-plus` 1.5.0, TypeScript 7.0, `msw` 3 and `@faker-js/faker` 10 as dev
 dependencies. Until `@basis/ui` is published to the internal feed, install it from a tarball made with `vp pm pack`
-in basis-ui's `packages/ui`. Those, `@basis/parallax`, `@tanstack/react-form`, `apache-arrow`, `@types/react`,
+in basis-ui's `packages/ui`. Those, `@tanstack/react-form`, `apache-arrow`, `@types/react`,
 `@types/react-dom` and `vitest-browser-react` are the packages an app may depend on: `vp run sync --check` refuses any
 other, and names what replaces one basis-ui decided against, such as `recharts` or `react-hook-form`. A new one is
 added to `@basis/ui`'s list by basis-ui's maintainer.
@@ -165,8 +170,8 @@ To set the app up:
    ```
 
    It brings Tailwind, the theme with its fonts, and the classes the components use, which Tailwind would otherwise
-   miss, since it does not scan `node_modules`. An app that uses `@basis/parallax` adds
-   `@import "@basis/parallax/styles.css";` below it, and nothing else: an app declares no colour, utility, variant or
+   miss, since it does not scan `node_modules`. An app that uses `@basis/ui/analytics` adds
+   `@import "@basis/ui/analytics/styles.css";` below it, and nothing else: an app declares no colour, utility, variant or
    class, and `vp run sync --check` fails on a stylesheet, a `tsconfig.json` or a `vite.config.ts` that holds more than
    the lines this list shows, a budget and `basisTest({ browser: false })` aside.
 
@@ -197,7 +202,7 @@ a `<script>` before `</head>`.
 
 ## Looking things up: `vp run docs`
 
-`vp run docs` prints the docs of the `@basis/ui` and `@basis/parallax` the app has installed, so what it says is true of
+`vp run docs` prints the docs of the `@basis/ui` and `@basis/ui/analytics` the app has installed, so what it says is true of
 the code the app runs. They come from this README and from `@basis/ui/catalogue.json`, the catalogue of everything the
 two packages export, which is read from their source and checked against it in every release; and, for the app's own
 API, from its `openapi.json` and its generated client.
@@ -550,7 +555,7 @@ A form's 409 is worked through in [A stale version](#a-stale-version). `describe
 
 A dataset route, one whose success lists Arrow, is generated to ask for Arrow, and its hook's data is a `Blob` of the
 Arrow IPC stream. A `Blob` has arrived whole, so a grid of a large table loads it through `arrowResponse` instead, with
-the route's URL from the generated client, and `@basis/parallax`'s `useDataset` streams it, showing the first rows long
+the route's URL from the generated client, and `@basis/ui/analytics`'s `useDataset` streams it, showing the first rows long
 before the last arrive:
 
 ```ts
@@ -567,7 +572,7 @@ Inside `BasisApp`, `arrowResponse` goes through the shell as a generated hook do
 504, `keys-unavailable` among them, is asked again twice with the query client's backoff, the last failure is reported
 to telemetry (`source: "request"`, with the URL as `request`), and a sign-in problem is answered as a query's is.
 When the signed-in user becomes another user or nobody, the shell raises `basis:sessionchange` on `window`, its detail
-`{ userId }` (`null` for nobody), and `@basis/parallax`'s provider drops every dataset and view it holds, so one user's
+`{ userId }` (`null` for nobody), and `@basis/ui/analytics`'s provider drops every dataset and view it holds, so one user's
 rows are never shown to the next.
 
 In tests, MSW stands in for the API: `basisPlugins()` serves its service worker's script in `vp dev` and `vp test`
@@ -1226,7 +1231,7 @@ installing, and whenever a task fails in a way its own `ERROR` line does not exp
 ## A pull request's summary: `vp run review`
 
 `vp run review` prints, as Markdown to paste into a pull request, the commit `vp run verify` passed on, the versions of
-`@basis/ui` and `@basis/parallax`, the API's operations the change adds, removes or changes, the generated client's
+`@basis/ui` and `@basis/ui/analytics`, the API's operations the change adds, removes or changes, the generated client's
 diff, and the count of comments that turn a check off, against the branch the pull request merges into: `origin/main`,
 or `vp run review BRANCH`. A reviewer judges those and the pages' screenshots rather than every line. Where verify's
 log holds runs, it adds how many failed on the way: those after the last run that passed before the commit's time, up
@@ -2337,6 +2342,9 @@ function TradesPage(): ReactElement {
   `page` and `pageSize`, which the query sends, and `onPageChange`, which moves to another page in a history entry of
   its own, so Back goes to the page before and a link opens a page. A FilterBar's change goes back to the first page,
   since the old page may be past the new last.
+- **Server operations.** With `serverPages`, sort and filter in the API. Give `serverPages.onExport` a callback
+  that exports all matching rows, or omit it to hide export. Selection is scoped to the page. The local filter,
+  sort and pagination props are incompatible with server paging.
 - **The table.** `serverPages` takes the page, the page size, the API's `total` and the change, and its status line
   counts by the total: `Rows 51–100 of 1,240`, then `Page 2 of 25` between Previous page and Next page, which are
   disabled at the ends and stay focusable. A page past the last, from an old link, says `No rows on page 30, of 1,240`,
@@ -2482,7 +2490,7 @@ is plain JSON: a grid's, pivot's or chart's `LayoutInput`, a `DataTable`'s sorti
 
 ```tsx
 import { SavedViews, apiViewStore, browserViewStore } from "@basis/ui";
-import { checkLayout } from "@basis/parallax";
+import { checkLayout } from "@basis/ui/analytics";
 
 // This browser alone, under one key per page and part. checkLayout reads a stored layout, or says what is wrong.
 const gridViews = browserViewStore({
@@ -2812,6 +2820,9 @@ grid, pivot and charts, and `verify-the-app` to run and read `vp run verify`.
 `vp run budget` builds the app, serves `dist/` with `/api` answered from `fixtures/` as fixture mode answers it, opens
 each route in headless Chromium as a signed-in user opens it, and weighs the JavaScript and CSS the route loaded,
 gzipped, once its page shows and its requests stop: its lazy chunks and workers included, and nothing from a cache.
+Add `wasm` after the JS and CSS limits for routes that start a worker, for example
+`{ css: 33, js: 550, wasm: 1600 }`. The default WebAssembly allowance is zero, even for new routes.
+A page using only the base components should never download the analytics engine.
 The production build signs in, so the task answers the token request `src/sign-in.ts` makes to another origin with a
 stand-in user's token. A budget is two numbers of kilobytes per route, `js` and `css`, and a route with path
 parameters is named by an example, such as `"/bonds/US91282CRF04"`. It prints one line a route:
@@ -2841,7 +2852,7 @@ $ vp run budget
 
 Split a page that
 loads much of what it does not show at first, such as a chart behind a tab, through a lazy import; the template's
-routes load each page with `lazyRouteComponent`, so `@basis/parallax` loads only on the pages that use it. `@basis/ui`
+routes load each page with `lazyRouteComponent`, so `@basis/ui/analytics` loads only on the pages that use it. `@basis/ui`
 is built as one module for each of its own and declares only its stylesheets as side effects, so an app's bundle holds
 only the components it imports. Most of what is left is the libraries every app shares: of an app of one card's
 543 kB of JavaScript before gzip, React DOM is 207 kB, Zod 83 kB, the router 72 kB, Base UI and Floating UI 65 kB, and
@@ -2873,7 +2884,7 @@ What basis-ui leaves to the app's server and pipeline:
 - **Security headers.** The template's `Caddyfile` sends no `Content-Security-Policy`, `X-Content-Type-Options`,
   frame or referrer policy, and keeps no access log, and when the ingress does not route `/api/*` there, a request
   for it is answered with `index.html` and a 200. A CSP must allow at least the head script, inline in `index.html`,
-  by its hash, which changes with `@basis/ui`'s releases; `@basis/parallax`'s module worker, from the app's own origin
+  by its hash, which changes with `@basis/ui`'s releases; `@basis/ui/analytics`'s module worker, from the app's own origin
   (`worker-src 'self'`); its WebAssembly (`'wasm-unsafe-eval'` in `script-src`); and requests to `/api` and to the
   token endpoint (`connect-src`). No app has run under a CSP yet, so those are what reading the code finds, not a
   tested policy.

@@ -1,8 +1,8 @@
 /* A page of one view, and the link that opens it: its route's loader reads a shared link's layout from the address,
  * `?layout=…` as `encodeLayout` writes it, and opens the page's own view when there is none or it cannot be read. */
 
-import { decodeLayout } from "@basis/parallax";
-import type { LayoutInput } from "@basis/parallax";
+import { decodeLayout } from "@basis/ui/analytics";
+import type { LayoutInput } from "@basis/ui/analytics";
 import { z } from "zod";
 
 import { isDemoDataset } from "#api/datasets.ts";

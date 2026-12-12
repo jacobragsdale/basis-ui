@@ -1,7 +1,7 @@
 /* The charts page's cards: every chart kind over the generated prices and positions, the Angular demo's, layout for
  * layout. */
 
-import type { LayoutFilter, LayoutInput } from "@basis/parallax";
+import type { LayoutFilter, LayoutInput } from "@basis/ui/analytics";
 
 /** A chart the page shows. */
 interface Card {

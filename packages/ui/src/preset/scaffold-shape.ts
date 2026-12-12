@@ -30,7 +30,7 @@ function answerOf({ operation, kind }: Reading): Schema {
   const success = successOf(operation);
   if (success !== undefined && arrowStream in success.content) {
     throw new TaskError(
-      `ERROR operation ${id} is a dataset route, which basis-ui's client asks for Arrow, and a scaffold reads JSON: show its rows in @basis/parallax's Grid, which vp run docs Grid describes.`,
+      `ERROR operation ${id} is a dataset route, which basis-ui's client asks for Arrow, and a scaffold reads JSON: show its rows in @basis/ui/analytics's Grid, which vp run docs Grid describes.`,
     );
   }
   const schema = success?.content["application/json"];

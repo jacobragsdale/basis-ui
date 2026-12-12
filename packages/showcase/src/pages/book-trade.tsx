@@ -8,7 +8,6 @@ import {
   AlertDescription,
   AlertTitle,
   Button,
-  DescriptionList,
   ErrorAlert,
   FieldGroup,
   FormAmountField,
@@ -17,12 +16,8 @@ import {
   FormSecurityField,
   FormSelectField,
   FormTextField,
-  Money,
-  Num,
   Page,
-  TypedConfirmDialog,
   UnsavedChangesGuard,
-  amountSchema,
   errorsOnFields,
   focusFirstInvalidField,
   submitTo,
@@ -33,26 +28,19 @@ import {
 import type { SecurityIdentifierOf, SummaryFieldError } from "@basis/ui";
 import { useForm, useSelector } from "@tanstack/react-form";
 import { useSearch } from "@tanstack/react-router";
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 import type { ReactElement } from "react";
-import { z } from "zod";
+import type { z } from "zod";
 
-import { TradeTicket, securities, useBookTrade } from "#api/client.ts";
+import { securities, useBookTrade } from "#api/client.ts";
 import type { Security } from "#api/client.ts";
+import { draftSchema, ticketErrors, ticketForm } from "./ticket.ts";
 
-/** The ticket as the form holds it: the face and price are what AmountInput holds. Its shape names the fields a 422's
- * errors may land on. */
-const ticketForm = TradeTicket.extend({ face: amountSchema(), price: amountSchema() });
-const draftSchema = z.object({
-  book: z.string(),
-  counterparty: z.string(),
-  cusip: z.string(),
-  face: z.union([z.number(), z.string(), z.null()]),
-  price: z.union([z.number(), z.string(), z.null()]),
-  settle_date: z.string(),
-  side: z.string(),
-  trade_date: z.string(),
+const TicketConfirmation = lazy(async () => {
+  const { TicketConfirmation: dialog } = await import("./ticket-summary.tsx");
+  return { default: dialog };
 });
+
 const maxSoftFace = 25_000_000;
 const minSoftPrice = 50;
 const maxSoftPrice = 150;
@@ -195,53 +183,11 @@ function TicketFields({ form }: { readonly form: ReturnType<typeof useTicketForm
   );
 }
 
-const fieldLabels: Readonly<Record<string, string>> = {
-  book: "Book",
-  counterparty: "Counterparty",
-  cusip: "Bond",
-  face: "Face",
-  price: "Price",
-  settle_date: "Settlement date",
-  side: "Side",
-  trade_date: "Trade date",
-};
-
-function ticketErrors(values: z.input<typeof ticketForm>): readonly SummaryFieldError[] {
-  const parsed = ticketForm.safeParse(values);
-  if (parsed.success) {
-    return [];
-  }
-  return parsed.error.issues.map((issue) => {
-    const name = String(issue.path[0] ?? "");
-    return { label: fieldLabels[name] ?? name, message: issue.message, name };
-  });
-}
-
-function TicketSummary({ values }: { readonly values: z.input<typeof ticketForm> }): ReactElement {
-  const face = typeof values.face === "number" ? values.face : null;
-  const price = typeof values.price === "number" ? values.price : null;
-  return (
-    <DescriptionList
-      columns={2}
-      items={[
-        { label: "Side", value: values.side },
-        { label: "Bond", value: values.cusip },
-        { label: "Face", value: <Money value={face} decimals={0} /> },
-        { label: "Price", value: <Num value={price} decimals={4} /> },
-        { label: "Book", value: values.book },
-        { label: "Counterparty", value: values.counterparty || "—" },
-        { label: "Trade date", value: values.trade_date || "—" },
-        { label: "Settlement", value: values.settle_date || "—" },
-      ]}
-    />
-  );
-}
-
 function BookTradePage(): ReactElement {
   const { cusip: initialCusip } = useSearch({ from: "/book" });
   const { booking, form } = useTicket(initialCusip);
   const formRef = useRef<HTMLFormElement>(null);
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<boolean>();
   const [summaryErrors, setSummaryErrors] = useState<readonly SummaryFieldError[]>([]);
   const values = useSelector(form.store, (state) => state.values);
   const dirty = useSelector(form.store, (state) => state.isDirty && !state.isSubmitSuccessful);
@@ -255,8 +201,10 @@ function BookTradePage(): ReactElement {
     const issues = ticketErrors(form.state.values);
     if (issues.length > 0) {
       setSummaryErrors(issues);
-      form.validateAllFields("change").catch(() => undefined);
-      focusFirstInvalidField(formRef.current);
+      form.validateAllFields("change").catch(() => {
+        /* Field errors are shown in the summary. */
+      });
+      focusFirstInvalidField(formRef.current ?? document);
       return;
     }
     setSummaryErrors([]);
@@ -280,13 +228,27 @@ function BookTradePage(): ReactElement {
               onClick={() => {
                 const saved = draft.restore();
                 if (saved !== undefined) {
-                  form.reset(saved);
+                  // These are unsaved edits. A reset makes them the form's clean defaults.
+                  form.setFieldValue("book", saved.book);
+                  form.setFieldValue("counterparty", saved.counterparty);
+                  form.setFieldValue("cusip", saved.cusip);
+                  form.setFieldValue("face", saved.face);
+                  form.setFieldValue("price", saved.price);
+                  form.setFieldValue("settle_date", saved.settle_date);
+                  form.setFieldValue("side", saved.side);
+                  form.setFieldValue("trade_date", saved.trade_date);
                 }
               }}
             >
               Restore
             </Button>
-            <Button size="xs" variant="ghost" onClick={draft.discard}>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => {
+                draft.discard();
+              }}
+            >
               Discard
             </Button>
           </AlertAction>
@@ -312,20 +274,21 @@ function BookTradePage(): ReactElement {
           Book trade
         </Button>
       </form>
-      <TypedConfirmDialog
-        actionLabel="Book trade"
-        confirmText={values.cusip}
-        description="The trade goes to the desk's checks, then to settlement. Type the bond's CUSIP to book it."
-        onConfirm={async () => {
-          await form.handleSubmit();
-          draft.discard();
-        }}
-        onOpenChange={setConfirming}
-        open={confirming}
-        summary={<TicketSummary values={values} />}
-        title={`Book ${values.side} in ${values.cusip === "" ? "no bond yet" : values.cusip}?`}
-        variant="default"
-      />
+      {confirming === undefined ? null : (
+        <Suspense>
+          <TicketConfirmation
+            values={values}
+            open={confirming}
+            onOpenChange={setConfirming}
+            onConfirm={async () => {
+              await form.handleSubmit();
+              if (form.state.isSubmitSuccessful) {
+                draft.discard();
+              }
+            }}
+          />
+        </Suspense>
+      )}
     </Page>
   );
 }

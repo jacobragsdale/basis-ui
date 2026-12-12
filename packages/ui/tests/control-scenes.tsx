@@ -170,6 +170,17 @@ const otherScenes: Readonly<Record<string, readonly Scene[]>> = {
     {
       steps: async () => {
         await act(async () => {
+          toast.add({ priority: "high", type: "destructive", title: "Trade rejected" });
+          await Promise.resolve();
+        });
+        await screen.findByRole("alert");
+      },
+      values: { title: "Trade rejected" },
+      view: () => <Toaster />,
+    },
+    {
+      steps: async () => {
+        await act(async () => {
           toast.add({ actionProps: { children: "Undo" }, title: "Trade booked" });
           await Promise.resolve();
         });

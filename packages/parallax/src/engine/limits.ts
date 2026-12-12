@@ -1,6 +1,7 @@
 /* What the engine in the browser holds, from spike 0.3, and how a load is stamped. Each limit is checked before a load
  * costs any memory, and its error names the limit, the size and what to do. */
 
+import type { AnyRow, ColumnOf } from "#layout/typed.ts";
 import type { ExportFormat } from "./messages.ts";
 
 /**
@@ -67,10 +68,10 @@ const exportTypes: Readonly<Record<ExportFormat, string>> = {
 };
 
 /** How a load of the app's Arrow bytes is keyed and stamped. */
-interface LoadOptions {
+interface LoadOptions<TRow extends AnyRow = AnyRow> {
   /** The primary key column of a new table, so that reloads apply as diffs; none by default. A reload keeps the
    * table's. */
-  readonly primaryKey?: string | null;
+  readonly primaryKey?: ColumnOf<NoInfer<TRow>> | null;
   /** When the app received the bytes, in microseconds since the Unix epoch, which the status shows as the load's
    * time; now by default. */
   readonly receivedAtMicros?: number;

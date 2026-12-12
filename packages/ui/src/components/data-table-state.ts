@@ -140,7 +140,7 @@ interface TableInputs<TRow extends RowData, TColumnId extends string> {
 /** TanStack's options: every part of its state given, and each change sent to its part. A new sort or filter goes
  * back to the first page. */
 function tableOptions<TRow extends RowData, TColumnId extends string>({
-  options: { kept, columns, getRowId, selectable },
+  options: { kept, columns, getRowId, selectable, sortable },
   parts,
   selection,
   columnDefs,
@@ -182,9 +182,9 @@ function tableOptions<TRow extends RowData, TColumnId extends string>({
     sortDescFirst: false,
     state: {
       columnVisibility,
-      globalFilter: parts.filter,
+      globalFilter: sortable ? parts.filter : "",
       rowSelection: selection.rowSelection,
-      sorting,
+      sorting: sortable ? sorting : [],
     },
   };
 }

@@ -37,7 +37,7 @@ and stay at `0.0.0`. From a clean `main`, VERSION being the release, such as `0.
    its release, as `0.1.0/fetch-rule-name`, and `tests/codemods.test.ts` holds what `unreleased/` means with a folder
    of its own, so it survives every release.
 3. **The versions.** `"version"` in `packages/ui/package.json`, `packages/parallax/package.json` and
-   `packages/create/package.json`, and the pins of `@basis/ui` and `@basis/parallax` in
+   `packages/create/package.json`, and the pin of `@basis/ui` in
    `packages/create/templates/app/package.json`. Every workspace app takes both packages as `workspace:*`, so no
    other manifest changes. A test reads the version from `tests/ui-version.ts`, never as text, so it follows.
 4. **The lockfile and the catalogue.** `vp install`, then `vp run @basis/ui#catalogue`. With every app on
@@ -77,7 +77,7 @@ It builds `@basis/ui` and `@basis/parallax`, the engine's WebAssembly included, 
 `vp run @basis/parallax#build`, and Playwright's Chromium, as for the gallery's tests. Then, in a temporary folder
 outside the workspace, `scripts/prove.ts` runs its stages in order:
 
-- `pack`: `vp pm pack` of `@basis/ui`, `@basis/parallax` and `@basis/create`, as a release ships them;
+- `pack`: `vp pm pack` of `@basis/ui` and `@basis/create`, as a release ships them;
 - `make`: `vp dlx` of the packed `@basis/create` and the app's name, as a developer makes an app: its creator copies
   the template, renames `_gitignore` to `.gitignore`, names the app and runs `git init`;
 - `install`: `vp install`, with a pnpmfile outside the app that takes both packages from their tarballs, so no

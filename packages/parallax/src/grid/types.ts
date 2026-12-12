@@ -1,6 +1,7 @@
 /* The types a grid's controller and its React component share, and how the row selection props become the
  * controller's. */
 
+import type { AnyRow, ColumnOf } from "#layout/typed.ts";
 import type { Layout, LayoutScalar } from "#layout/layout.ts";
 
 import type { SourceField } from "./fields.ts";
@@ -40,12 +41,12 @@ interface GridInputs {
 
 /** Choosing rows: by checkbox, any number (`true`), or the focused cell's row alone (`"single"`), each named by its
  * value in the `rowKey` column. */
-type GridRowSelection =
+type GridRowSelection<TRow extends AnyRow = AnyRow> =
   | {
       readonly selectable?: false | undefined;
       /** The column whose value names a row, such as a trade id or a CUSIP, so that every row event carries the row's
        * key: a view row moves with every sort and filter, a key never does. */
-      readonly rowKey?: string | undefined;
+      readonly rowKey?: ColumnOf<NoInfer<TRow>> | undefined;
       readonly selected?: undefined;
       readonly onSelectionChange?: undefined;
       readonly onRowsChange?: undefined;
@@ -55,7 +56,7 @@ type GridRowSelection =
       readonly selectable: true | "single";
       /** The column whose value names a row, such as a trade id or a CUSIP: one of the view's columns, with a
        * different value on every row. A row's key is the column's text as a copy writes it, every digit of a number. */
-      readonly rowKey: string;
+      readonly rowKey: ColumnOf<NoInfer<TRow>>;
       /** The rows chosen, when the app holds them: their keys, or `RowsChosen`, which can say every row but some;
        * without it, the grid keeps the choice itself. */
       readonly selected?: readonly string[] | RowsChosen | undefined;

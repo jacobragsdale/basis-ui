@@ -9,7 +9,6 @@
     "#*": "./src/*"
   },
   "dependencies": {
-    "@basis/parallax": "workspace:*",
     "@basis/ui": "workspace:*",
     "@tanstack/react-router": "catalog:",
     "apache-arrow": "catalog:",

@@ -16,8 +16,7 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-import type { LayoutInput } from "#layout/layout.ts";
-import type { AnyRow, LayoutFor } from "#layout/typed.ts";
+import type { AnyRow, ColumnOf, LayoutFor } from "#layout/typed.ts";
 import type { Dataset } from "#react/use-dataset.ts";
 import { useDataset } from "#react/use-dataset.ts";
 
@@ -26,7 +25,6 @@ import type { ChartOptions, ChartViewProps } from "./chart-view.tsx";
 import { axisProblem, columnsOf, smallLayout } from "./small-data.ts";
 import type { ChartSettings, SmallChart } from "./small-data.ts";
 import { tableContent } from "./small-table.ts";
-import type { ChartRow } from "./small-table.ts";
 import { useRowOrder, useSmallTable } from "./use-small-table.ts";
 
 /** `<Chart>` over a dataset that `useDataset` loads. */
@@ -43,16 +41,16 @@ type DatasetChartProps<TRow extends AnyRow = AnyRow> = Omit<
     readonly layout: LayoutFor<TRow>;
   };
 
-/** `<Chart>` over rows the page holds. `TRow` is never known for them, so its layout names any column; it is the same
- * parameter as a dataset's chart's, so that `onLayoutChange={(layout) => ...}` is typed in either. */
-interface RowsChartProps<TRow extends AnyRow = AnyRow> extends ChartOptions<TRow>, SmallChart {
+/** `<Chart>` over rows the page holds. The rows determine which columns the chart may plot. */
+interface RowsChartProps<TRow extends AnyRow = AnyRow>
+  extends ChartOptions<TRow>, SmallChart<ColumnOf<NoInfer<TRow>>> {
   /** The rows, such as an API's; the chart reads only its x, y and series columns, each a number, text, a
    * `YYYY-MM-DD` date or a boolean, and null or absent where a row has none. */
-  readonly rows: readonly ChartRow[];
+  readonly rows: readonly TRow[];
   /** More of the chart's settings, such as `stacked` bars or a `donut: false` pie. */
-  readonly settings?: ChartSettings;
+  readonly settings?: ChartSettings<NoInfer<TRow>>;
   /** How the engine formats the columns' values, as a layout's `formats` say. */
-  readonly formats?: LayoutInput["formats"];
+  readonly formats?: LayoutFor<NoInfer<TRow>>["formats"];
   /** What the rows are, for the status line and the text alternative: "rows" by default. */
   readonly name?: string;
 }
@@ -95,7 +93,7 @@ function RowsChart(props: RowsChartProps): ReactNode {
  *
  * @example
  * ```tsx
- * import { Chart } from "@basis/parallax";
+ * import { Chart } from "@basis/ui/analytics";
  *
  * const curve = [
  *   { tenor: "2Y", yield: 0.0412 },

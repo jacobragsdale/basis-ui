@@ -6,6 +6,10 @@ of the design it concerns, which says what is true now.
 
 ## Decided
 
+- 2026-12-11, [Analytics](design/parallax.md#analytics-in-basisui). Apps install one UI package and import
+  the grid, pivot and charts from its analytics entry. The Rust build stays separate so UI checks can run
+  without Rust. The compatibility package shares the same provider and worker code.
+
 - 2026-12-11, [The theme](design/theme.md#the-theme). Ink ships as a selectable theme for dense desktop work.
   Light and dark share the same measurements so a mode change keeps the table and its controls in place.
   The public package uses bundled fonts and carries no firm logo.
@@ -24,7 +28,7 @@ of the design it concerns, which says what is true now.
   2026-11-28 (step 8.1), from research into the design languages people praise, Linear's, Vercel's Geist, Radix's and
   Carbon's among them: calmer greys than Tailwind's slate, a brand less saturated than a stock royal blue, a firmer type
   hierarchy, tracking by size, shadows in layers, and corners that nest.
-- 2026-11-28, [Parallax](design/parallax.md#parallax-basisparallax): Parity with the Angular layer retired. The Angular
+- 2026-11-28, [Parallax](design/parallax.md#analytics-in-basisui): Parity with the Angular layer retired. The Angular
   screenshots and the pivot canvas that the React layer's parity specs compared with were kept beside those specs until
   2026-11-28, when the maintainer retired parity with the Angular layer: the design refresh (step 8.1) changed the
   canvases' colours on purpose, and the React layer's own screenshots guard them against drift.
@@ -48,10 +52,10 @@ of the design it concerns, which says what is true now.
 - 2026-11-09, [The toolchain](design/toolchain.md#the-toolchain-at-its-strictest): Six lint rules loosened in app code,
   and the holes probes found closed, since a table page failed all six without a UI bug among them, and each failure
   costs an agent a round.
-- 2026-11-09, [Parallax](design/parallax.md#parallax-basisparallax): The grid's target. On 2026-11-09 the maintainer set
+- 2026-11-09, [Parallax](design/parallax.md#analytics-in-basisui): The grid's target. On 2026-11-09 the maintainer set
   the grid's target at 1,000,000 wide rows, fast, still with no server and no threads, since the grid it replaces
   manages about 200,000 rows, so a limit of 150,000 is a step back from it.
-- 2026-11-09, [Parallax](design/parallax.md#parallax-basisparallax): The grid's rich cells, context menu and saved
+- 2026-11-09, [Parallax](design/parallax.md#analytics-in-basisui): The grid's rich cells, context menu and saved
   views, so that a desk reads magnitude and status at a glance and keeps the layouts it builds.
 - 2026-11-09, [The gallery](design/testing.md#the-gallery): The accessibility check's library. The maintainer approved
   `axe-core` for it on 2026-11-09.

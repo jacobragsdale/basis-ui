@@ -1,8 +1,8 @@
 /* Loads every dataset a page of the demo has asked for, with `needDatasets`, into the engine of the
  * `ParallaxProvider` around it, and keeps it loaded. */
 
-import { useDataset } from "@basis/parallax";
-import type { Dataset, DatasetSource } from "@basis/parallax";
+import { useDataset } from "@basis/ui/analytics";
+import type { Dataset, DatasetSource } from "@basis/ui/analytics";
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 

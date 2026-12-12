@@ -1,7 +1,8 @@
 import type { Dispatch, SetStateAction } from "react";
 import { describe, expect, expectTypeOf, test } from "vite-plus/test";
 
-import type { DatasetChartProps } from "#chart/chart.tsx";
+import type { LoadOptions } from "#engine/limits.ts";
+import type { DatasetChartProps, RowsChartProps } from "#chart/chart.tsx";
 import type { GridProps } from "#grid/grid.tsx";
 import type { Layout, LayoutInput } from "#layout/layout.ts";
 import type { ChangedLayout, LayoutFor } from "#layout/typed.ts";
@@ -33,6 +34,26 @@ describe("a layout typed by a dataset's rows", () => {
     const format: LayoutFor<Position> = { formats: { mv: { decimals: 0 } } };
     expectTypeOf(good).toExtend<LayoutInput>();
     expect([good, column, sort, format]).toHaveLength(4);
+  });
+
+  test("checks keys, chart settings, external filters and width keys", () => {
+    type Chart = NonNullable<LayoutFor<Position>["chart"]>;
+    expectTypeOf<GridProps<Position>["rowKey"]>().toEqualTypeOf<keyof Position | undefined>();
+    expectTypeOf<LoadOptions<Position>["primaryKey"]>().toEqualTypeOf<
+      keyof Position | null | undefined
+    >();
+    expectTypeOf<RowsChartProps<Position>["x"]>().toEqualTypeOf<keyof Position>();
+    expectTypeOf<Chart["tooltip"]>().toEqualTypeOf<(keyof Position)[] | undefined>();
+    expectTypeOf<NonNullable<Chart["ohlc"]>["open"]>().toEqualTypeOf<keyof Position>();
+    expectTypeOf<
+      NonNullable<GridProps<Position>["externalFilters"]>[number]["column"]
+    >().toEqualTypeOf<keyof Position>();
+    const widths: LayoutFor<Position> = {
+      column_widths: { desk: 150, __tree: 80, "__measure:0": 120 },
+    };
+    // @ts-expect-error -- unknown width key.
+    const bad: LayoutFor<Position> = { column_widths: { tickr: 120 } };
+    expect([widths, bad]).toHaveLength(2);
   });
 
   test("names the column of every measure but a count of the rows, as the engine needs", () => {

@@ -1,8 +1,8 @@
 /* One instrument's technical analysis: a chart whose indicators, kind and range the controls set, and its days below,
  * which a brush on the chart narrows. */
 
-import { Chart, Grid } from "@basis/parallax";
-import type { Layout, LayoutFilter, LayoutInput } from "@basis/parallax";
+import { Chart, Grid } from "@basis/ui/analytics";
+import type { Layout, LayoutFilter, LayoutInput } from "@basis/ui/analytics";
 import { Card, CardContent, Page } from "@basis/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";

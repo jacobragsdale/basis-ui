@@ -1,8 +1,8 @@
 /* A position, as the positions dataset's columns hold it, and the dataset as each page loads it: the same name, so the
  * risk page and the positions behind one of its figures share one load. */
 
-import { useDataset } from "@basis/parallax";
-import type { Dataset } from "@basis/parallax";
+import { useDataset } from "@basis/ui/analytics";
+import type { Dataset } from "@basis/ui/analytics";
 import { arrowResponse } from "@basis/ui";
 
 import { getPositionsUrl } from "#api/client.ts";

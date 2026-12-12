@@ -188,7 +188,7 @@ describe("the preset's lint against dates, rounding, network calls and libraries
   test.each([
     [
       "recharts",
-      "ERROR basis-ui decided against Recharts, since a second chart library means a second look and formatter: draw the chart with Chart from @basis/parallax; vp run docs Chart shows it.",
+      "ERROR basis-ui decided against Recharts, since a second chart library means a second look and formatter: draw the chart with Chart from @basis/ui/analytics; vp run docs Chart shows it.",
     ],
     [
       "react-hook-form",

@@ -120,7 +120,7 @@ function useDataTableView<
   props: DataTableProps<TRow, TFilters, TColumnId> & { readonly data: readonly TRow[] },
 ): DataTableViewState<TRow> {
   const { data, columns: all, getRowId, filterBy, pageSize = defaultPageSize, rowActions } = props;
-  const kept = useKeptRows(data, filterBy);
+  const kept = useKeptRows(data, props.serverPages === undefined ? filterBy : undefined);
   const selectable = props.selectable ?? false;
   // A table of the API's pages holds one page, all of whose rows it shows, and sorts nothing.
   const server = props.serverPages !== undefined;

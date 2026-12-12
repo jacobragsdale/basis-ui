@@ -1,6 +1,6 @@
-/* Every fenced `ts` and `tsx` sample of @basis/ui's and @basis/parallax's READMEs, type-checked as an app compiles it,
+/* Every fenced `ts` and `tsx` sample of @basis/ui's and @basis/ui/analytics's READMEs, type-checked as an app compiles it,
  * as the catalogue's examples are (src/catalogue/examples.ts): each sample a module of its own in packages/consumer,
- * the app configured by hand as the README says, with `@basis/parallax` read from its source. A sample is a fragment:
+ * the app configured by hand as the README says, with `@basis/ui/analytics` read from its source. A sample is a fragment:
  * a name it uses unimported that the packages export, such as `Grid` after an earlier sample imported it, is imported
  * for it from the catalogue; the app's own names, such as `columns` or `positions`, are declared as `any`; and its
  * imports of the app's own modules, such as `#api/client.ts`, are any too. So what is checked is everything a sample
@@ -80,7 +80,7 @@ function write(all: readonly Sample[]): void {
   const tsconfig = {
     compilerOptions: {
       paths: {
-        "@basis/parallax": ["../../parallax/src/index.ts"],
+        "@basis/ui/analytics": ["../../parallax/src/index.ts"],
         "@tanstack/react-form": ["../../example/node_modules/@tanstack/react-form"],
       },
     },

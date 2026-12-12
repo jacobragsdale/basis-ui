@@ -1,4 +1,4 @@
-# @basis/parallax
+# @basis/ui/analytics
 
 parallax is a data grid, pivot table and charting stack for portfolio managers
 and quant researchers. It is a Rust engine, compiled to WebAssembly and run in a
@@ -7,15 +7,11 @@ desktops without showing a wrong number. The app loads the data, as Arrow from
 its own API; one table holds at most 500 MB of Arrow, about 1,000,000 rows of
 40 columns, and 10,000,000 rows.
 
-This package, `@basis/parallax`, is the engine with its worker built in, the
-framework-free client, and its React layer. App developers install it and never
-build Rust. basis-ui's [roadmap](../../docs/roadmap.md), phase 2, builds it:
-step 2.5 built the provider, the worker connection and the hooks below, step
-2.6 ported the grid, pivot and chart components from the Angular layer, and
-step 2.7 rebuilt the demo in React and deleted that layer. Nothing is published
-yet; it releases with basis-ui. parallax's own [roadmap](docs/roadmap.md)
-records the milestones it was built in. [Contributing](CONTRIBUTING.md) shows
-how to build it and run the tests.
+The `@basis/ui/analytics` entry ships with `@basis/ui`, including the worker,
+WebAssembly, client and React components. App developers need no Rust tools.
+Keep the provider in a lazy route. Run `vp run sync` after the first import.
+Give routes that start the worker a budget such as `{ css: 33, js: 550, wasm: 1600 }`
+in gzipped kB. The WebAssembly allowance defaults to zero.
 
 ## Show a view in a React app
 
@@ -27,7 +23,7 @@ on at its own version.
 
    ```css
    @import "@basis/ui/styles.css";
-   @import "@basis/parallax/styles.css";
+   @import "@basis/ui/analytics/styles.css";
    ```
 
    A page test imports it too, by the app's `src/styles.css`: without it the
@@ -40,7 +36,7 @@ on at its own version.
    optimizer away from the package so that `vp dev` finds it too:
 
    ```tsx
-   import { ParallaxProvider } from "@basis/parallax";
+   import { ParallaxProvider } from "@basis/ui/analytics";
 
    function App(): ReactNode {
      return (
@@ -53,7 +49,7 @@ on at its own version.
 
    A test that runs the package's source, or a page that serves the worker
    itself, passes `worker`: a function that starts one, or the URL that serves
-   `@basis/parallax/worker`.
+   `@basis/ui/analytics/worker`.
 
    `prewarm` starts the worker at once, so the first rows show sooner; every
    page under the provider then downloads the engine, about 1 MB compressed.
@@ -66,7 +62,7 @@ on at its own version.
 3. Load a dataset and open a view of it:
 
    ```tsx
-   import { useDataset, useView } from "@basis/parallax";
+   import { useDataset, useView } from "@basis/ui/analytics";
 
    // An Arrow route's response, streamed: @basis/ui's arrowResponse, with the route's URL from the generated client.
    const positionsBytes = async (): Promise<Response> => arrowResponse(getPositionsUrl());
@@ -105,9 +101,9 @@ on at its own version.
    frames: [a grid](#show-a-grid), [a pivot](#pivot-a-table) or
    [a chart](#draw-a-chart).
 
-`@basis/parallax` exports what an app uses. The engine's connection, the frame
+`@basis/ui/analytics` exports what an app uses. The engine's connection, the frame
 decoders and the theme's readers, which the components are built on, are in
-`@basis/parallax/internals`, for tests and tools.
+`@basis/ui/analytics/internals`, for tests and tools.
 
 ## Show a grid
 
@@ -115,8 +111,8 @@ decoders and the theme's readers, which the components are built on, are in
 that `useDataset` loads and a layout, and it opens its own view:
 
 ```tsx
-import { Grid, useDataset } from "@basis/parallax";
-import type { LayoutFor } from "@basis/parallax";
+import { Grid, useDataset } from "@basis/ui/analytics";
+import type { LayoutFor } from "@basis/ui/analytics";
 
 function Positions(): ReactNode {
   const positions = useDataset<Position>("positions", positionsBytes, {
@@ -134,6 +130,15 @@ default filled in, that names only the dataset's columns, so a state of
 `LayoutFor<Position>`, `LayoutInput` or `Layout` takes it; the pivot and the
 charts hand over the same. Without `onLayoutChange`, the grid keeps the user's
 changes itself until `layout` changes.
+
+For grid-owned edits, use `defaultLayout`. It is read once on mount and
+`onLayoutChange` can observe the result. For a controlled grid, give it
+`layout` and update the entire value on every change. Both Grid and Pivot
+take `externalFilters` for constraints owned by the page. They combine
+with the user's filters for rows, exports and drill-downs. Only the user's
+filters appear as removable chips and in the layout handed back to the
+page. Keep transient search and expanded groups out of saved views when
+they should last only for the current session.
 
 `<Grid>` draws on a Canvas 2D surface, which a desktop without a GPU draws on
 its CPU. It opens its view with `useView` and takes the view's frames outside
@@ -324,8 +329,8 @@ again when the theme, the mode, the density or the fonts change. Its toolbar, me
 and its field list. The table is a `<Grid>`; the settings edit the same layout:
 
 ```tsx
-import { Pivot, useDataset } from "@basis/parallax";
-import type { LayoutInput } from "@basis/parallax";
+import { Pivot, useDataset } from "@basis/ui/analytics";
+import type { LayoutInput } from "@basis/ui/analytics";
 
 function Exposure(): ReactNode {
   const positions = useDataset("positions", positionsBytes, {
@@ -402,7 +407,7 @@ need it, a pie's slices or more than one series, the first four and how many
 more:
 
 ```tsx
-import { Chart } from "@basis/parallax";
+import { Chart } from "@basis/ui/analytics";
 
 <Chart
   dataset={prices}
@@ -668,7 +673,7 @@ function FundTotal(): ReactNode {
 ```
 
 A test checks what the grid shows with `text(row)`, or a plain value with
-`pathValue(column.value(row))` from `@basis/parallax/internals`, which makes
+`pathValue(column.value(row))` from `@basis/ui/analytics/internals`, which makes
 any `CellValue` a number, string, boolean or null, a decimal and an integer
 past 2^53 their exact digits as a string.
 
@@ -816,7 +821,7 @@ command-line tool at the version in `Cargo.lock`, as the package's build does.
    trades, 764 MB of Arrow between them, too large to commit, daily prices for 50 tickers, the small
    tables' 300 positions and 500 trades, 600 bonds, and October's P&L
    explained by factor for four bond portfolios. The build copies them
-   into `dist/` beside the app, and builds `@basis/parallax` first.
+   into `dist/` beside the app, and builds `@basis/ui/analytics` first.
 
 2. Serve `packages/parallax-demo/dist` as static files. Its addresses are
    relative and its routes live in the address's hash, so any static file

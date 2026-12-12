@@ -2,7 +2,7 @@
  * runs there, and exports are written there too. A file of the user's own loads the same way, within the browser's
  * limits, and a load the engine cannot hold ends in a plain reason and a fresh engine. */
 
-import { Grid, maxArrowBytes, maxRows, useDataset } from "@basis/parallax";
+import { Grid, maxArrowBytes, maxRows, useDataset } from "@basis/ui/analytics";
 import { Input, Label, numberText, Page } from "@basis/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";

@@ -3,13 +3,15 @@
  * JavaScript and of CSS, gzipped, that opening the route may load. The preset passes them to the task as arguments,
  * one a route, such as `/=180,25`. */
 
-import { TaskError } from "./task-error.ts";
-
 /** What a route may load, in kilobytes (1,000 bytes) gzipped, as `vp build` reports them. */
 interface RouteBudget {
   readonly js: number;
   readonly css: number;
+  /** WebAssembly in gzipped kB. Each route opts in explicitly. */
+  readonly wasm?: number;
 }
+
+type AssetKind = "css" | "js" | "wasm";
 
 /** Each route's budget, by its path, such as `/` or `/bonds/US91282CRF04`. */
 type Budget = Readonly<Record<string, RouteBudget>>;
@@ -26,6 +28,7 @@ interface RouteWeight {
   readonly route: string;
   readonly js: number;
   readonly css: number;
+  readonly wasm?: number;
   readonly files: readonly LoadedFile[];
 }
 
@@ -44,57 +47,7 @@ interface BudgetHistory {
   readonly entries: readonly string[];
 }
 
-const example = 'basisPreset({ budget: { "/": { css: 30, js: 180 } } })';
 const bytesPerKilobyte = 1000;
-
-/** The task's arguments for `budget`, one a route, as `ROUTE=JS,CSS`. */
-function budgetArgs(budget: Budget): string[] {
-  return Object.entries(budget).map(
-    ([route, { js, css }]) => `${route}=${String(js)},${String(css)}`,
-  );
-}
-
-/** The failure for a route whose budget is not two numbers of kilobytes. */
-function notKilobytes(route: string): TaskError {
-  return new TaskError(
-    `ERROR the budget for ${route} is not two numbers of kilobytes above 0: give it as ${example} in vite.config.ts.`,
-  );
-}
-
-/** A budget's kilobytes from the task's argument, or a failure that names the route. */
-function kilobytes(route: string, text: string | undefined): number {
-  const value = Number(text);
-  if (text === undefined || text.trim() === "" || !Number.isFinite(value) || value <= 0) {
-    throw notKilobytes(route);
-  }
-  return value;
-}
-
-/** One route's budget from its argument, `ROUTE=JS,CSS`, or a failure that names the route. */
-function routeBudget(arg: string): readonly [string, RouteBudget] {
-  const separator = arg.lastIndexOf("=");
-  const route = separator === -1 ? arg : arg.slice(0, separator);
-  if (separator === -1 || !route.startsWith("/")) {
-    throw new TaskError(
-      `ERROR the budget's route ${route} does not start with /: name each route by its path, as ${example} in vite.config.ts.`,
-    );
-  }
-  const [js, css, ...rest] = arg.slice(separator + 1).split(",");
-  if (rest.length > 0) {
-    throw notKilobytes(route);
-  }
-  return [route, { css: kilobytes(route, css), js: kilobytes(route, js) }];
-}
-
-/** The budgets the task's arguments carry, or a failure that says how to give them. */
-function budgetOf(args: readonly string[]): Budget {
-  if (args.length === 0) {
-    throw new TaskError(
-      `ERROR vp run budget has no routes to weigh: give each route a budget in vite.config.ts, as ${example}, in kilobytes gzipped.`,
-    );
-  }
-  return Object.fromEntries(args.map((arg) => routeBudget(arg)));
-}
 
 /** Bytes as kilobytes with one decimal, as `vp build` prints them. */
 function shown(bytes: number): string {
@@ -103,13 +56,16 @@ function shown(bytes: number): string {
 
 /** A built file's name without the hash the build gives it, as `assets/index-*.js` for `assets/index-BH3Vat0m.js`. */
 function unhashed(file: string): string {
-  return file.replace(/-[\w-]{8}(?=\.(?:m?js|css)$)/u, "-*");
+  return file.replace(/-[\w-]{8}(?=\.(?:m?js|css|wasm)$)/u, "-*");
 }
 
-/** Whether a built file is JavaScript or CSS. */
-function kindOf(file: string): "css" | "js" | undefined {
+/** Whether a built file is JavaScript, CSS or WebAssembly. */
+function kindOf(file: string): AssetKind | undefined {
   if (/\.m?js$/u.test(file)) {
     return "js";
+  }
+  if (file.endsWith(".wasm")) {
+    return "wasm";
   }
   return file.endsWith(".css") ? "css" : undefined;
 }
@@ -142,7 +98,7 @@ function listed(items: readonly string[]): string {
 }
 
 /** The largest files of `kind` the route loaded, each with its size, the entry named as such. */
-function largest(weight: RouteWeight, kind: "css" | "js", entries: readonly string[]): string {
+function largest(weight: RouteWeight, kind: AssetKind, entries: readonly string[]): string {
   const files = weight.files
     .filter(({ file }) => kindOf(file) === kind)
     .toSorted((left, right) => right.bytes - left.bytes)
@@ -151,14 +107,14 @@ function largest(weight: RouteWeight, kind: "css" | "js", entries: readonly stri
       const entry = entries.includes(file) ? " (the entry, which every route loads)" : "";
       return `${file} ${shown(bytes)} kB${entry}`;
     });
-  return `its largest ${kind === "js" ? "scripts" : "stylesheets"} are ${listed(files)}`;
+  return `its largest ${{ js: "scripts", css: "stylesheets", wasm: "WebAssembly modules" }[kind]} are ${listed(files)}`;
 }
 
 /** What grew of `kind` since the route last passed: each file that grew or is new, most first, and whether the entry
  * is among them; or nothing when the route has not passed before, or nothing grew. */
 function grown(
   weight: RouteWeight,
-  kind: "css" | "js",
+  kind: AssetKind,
   history: BudgetHistory,
 ): { readonly text: string; readonly entry: boolean } | undefined {
   const before = history.passed[weight.route];
@@ -191,7 +147,7 @@ function overFix(entryGrew: boolean): string {
     : "load what the page does not show at first through a lazy import, or raise the route's budget in vite.config.ts if the page needs it all.";
 }
 
-/** The budget a route with none of its own is held to: the largest the app gives any route, of each kind. */
+/** Unlisted routes inherit the largest JS and CSS budgets. WebAssembly always requires an explicit allowance. */
 function largestBudget(budget: Budget): RouteBudget {
   const budgets = Object.values(budget);
   return {
@@ -221,24 +177,36 @@ function roundedUp(bytes: number): number {
 /** A route over its budget in one kind: what it loaded, the kind, the budget it is held to, and the history. */
 interface Over {
   readonly weight: RouteWeight;
-  readonly kind: "css" | "js";
+  readonly kind: AssetKind;
   readonly held: { readonly given: RouteBudget; readonly own: boolean };
   readonly history: BudgetHistory;
 }
 
+function unlistedRoute(
+  route: string,
+  loads: string,
+  { kind, given }: { readonly kind: AssetKind; readonly given: RouteBudget },
+): string {
+  if (kind === "wasm") {
+    return `${route} ${loads} without an explicit WebAssembly budget`;
+  }
+  return `${route} has no budget of its own and ${loads}, over the app's largest, ${String(given[kind])} kB, which holds such a route`;
+}
+
 /** The `ERROR` line of a route over its budget in `kind`. */
 function overLine({ weight, kind, held: { given, own }, history }: Over): string {
-  const what = kind === "js" ? "JavaScript" : "CSS";
-  const loads = `loads ${shown(weight[kind])} kB of ${what} gzipped`;
+  const what = { js: "JavaScript", css: "CSS", wasm: "WebAssembly" }[kind];
+  const loads = `loads ${shown(weight[kind] ?? 0)} kB of ${what} gzipped`;
   const opening = own
-    ? `${weight.route} ${loads}, over its budget of ${String(given[kind])} kB`
-    : `${weight.route} has no budget of its own and ${loads}, over the app's largest, ${String(given[kind])} kB, which holds such a route`;
+    ? `${weight.route} ${loads}, over its budget of ${String(given[kind] ?? 0)} kB`
+    : unlistedRoute(weight.route, loads, { kind, given });
   const change = grown(weight, kind, history);
   const parts = [opening, largest(weight, kind, history.entries), change?.text].filter(
     (part) => part !== undefined,
   );
   if (!own) {
-    const line = `"${weight.route}": { css: ${String(roundedUp(weight.css))}, js: ${String(roundedUp(weight.js))} }`;
+    const wasm = kind === "wasm" ? `, wasm: ${String(roundedUp(weight.wasm ?? 0))}` : "";
+    const line = `"${weight.route}": { css: ${String(roundedUp(weight.css))}, js: ${String(roundedUp(weight.js))}${wasm} }`;
     return `ERROR ${parts.join("; ")}: give it a budget in vite.config.ts, as ${line}, if the page needs it all, or load what it does not show at first through a lazy import.`;
   }
   return `ERROR ${parts.join("; ")}: ${overFix(change?.entry ?? false)}`;
@@ -251,13 +219,17 @@ function routeLines(
   { history, width }: { readonly history: BudgetHistory; readonly width: number },
 ): string[] {
   const held = budgetFor(weight.route, budget);
-  const over = (["js", "css"] as const).filter(
-    (kind) => weight[kind] > held.given[kind] * bytesPerKilobyte,
+  const over = (["js", "css", "wasm"] as const).filter(
+    (kind) => (weight[kind] ?? 0) > (held.given[kind] ?? 0) * bytesPerKilobyte,
   );
   if (over.length === 0) {
+    const wasm =
+      held.given.wasm === undefined
+        ? ""
+        : `, WASM ${shown(weight.wasm ?? 0)} of ${String(held.given.wasm)} kB`;
     const whose = held.own ? "" : ", by the app's largest budget, as it has none of its own";
     return [
-      `${weight.route.padEnd(width)}  JS ${shown(weight.js)} of ${String(held.given.js)} kB, CSS ${shown(weight.css)} of ${String(held.given.css)} kB, gzipped${whose}`,
+      `${weight.route.padEnd(width)}  JS ${shown(weight.js)} of ${String(held.given.js)} kB, CSS ${shown(weight.css)} of ${String(held.given.css)} kB${wasm}, gzipped${whose}`,
     ];
   }
   return over.map((kind) => overLine({ held, history, kind, weight }));
@@ -293,5 +265,14 @@ function verdict(
   };
 }
 
-export { budgetArgs, budgetOf, kindOf, passedWeight, unhashed, verdict };
-export type { Budget, BudgetHistory, LoadedFile, PassedWeight, RouteBudget, RouteWeight };
+export { budgetArgs, budgetOf } from "./budget-args.ts";
+export { kindOf, passedWeight, unhashed, verdict };
+export type {
+  AssetKind,
+  Budget,
+  BudgetHistory,
+  LoadedFile,
+  PassedWeight,
+  RouteBudget,
+  RouteWeight,
+};

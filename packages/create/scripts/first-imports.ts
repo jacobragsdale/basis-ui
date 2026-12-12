@@ -11,10 +11,10 @@ import type { Stage, Work } from "./stage.ts";
 
 /* A page of what an agent's first pages import that the template's do not, besides the form `vp run new form` writes:
  * a date picker with the business-day calendar of @basis/ui/dates, a sum from @basis/ui/numbers, a table, and
- * @basis/parallax's provider, which a grid or a chart sits in, from the package's one module. */
+ * @basis/ui/analytics's provider, which a grid or a chart sits in, from the package's one module. */
 const firstImportsPage = `import { DataTable, DatePicker, Field, FieldLabel, Page, TypographyP } from "@basis/ui";
 import type { DataTableColumn } from "@basis/ui";
-import { ParallaxProvider } from "@basis/parallax";
+import { ParallaxProvider } from "@basis/ui/analytics";
 import { addBusinessDays } from "@basis/ui/dates";
 import { sumPrecise } from "@basis/ui/numbers";
 import type { ReactElement } from "react";
@@ -98,6 +98,7 @@ const firstImportsStage: Stage = {
       "record_settlement",
     ]);
     addFirstImports(work);
+    run(work.env, work.app, ["vp", "run", "sync"]);
     const output = runCaptured(work.env, work.app, ["vp", "test"]);
     if (lateDependency.test(output)) {
       throw new StageError(

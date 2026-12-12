@@ -2,8 +2,8 @@
  * is a layout, which the header shows and copies as a link that opens the same view: a layout that groups opens as a
  * pivot, and one that does not as a grid. */
 
-import { Grid, Pivot, encodeLayout } from "@basis/parallax";
-import type { LayoutInput } from "@basis/parallax";
+import { Grid, Pivot, encodeLayout } from "@basis/ui/analytics";
+import type { LayoutInput } from "@basis/ui/analytics";
 import { Button, CopyIcon, Page, Popover, PopoverContent, PopoverTrigger } from "@basis/ui";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";

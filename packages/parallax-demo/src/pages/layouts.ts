@@ -5,7 +5,7 @@ import type {
   LayoutFilter,
   LayoutInput,
   LayoutMeasureInput,
-} from "@basis/parallax";
+} from "@basis/ui/analytics";
 
 /** The groups sorted by the first measure, largest first. */
 const largestFirst = { by: { measure: 0 }, descending: true } as const;

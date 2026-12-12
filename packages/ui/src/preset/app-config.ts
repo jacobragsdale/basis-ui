@@ -1,6 +1,6 @@
 /* The framework's lines in an app's own configuration, which the drift check, `vp run sync --check`, holds the app to
- * (docs/design/tasks.md, A UI repo): `src/styles.css` imports @basis/ui's stylesheet, and @basis/parallax's when the
- * app depends on it, and declares nothing of its own, so no app adds a colour, a utility or a class; `tsconfig.json`
+ * (docs/design/tasks.md, A UI repo): `src/styles.css` imports @basis/ui's stylesheet, and the analytics stylesheet when
+ * the app imports it, and declares nothing of its own, so no app adds a colour, a utility or a class; `tsconfig.json`
  * extends the strict tsconfig and loosens nothing; and `vite.config.ts` is the preset, its plugins and its tests, with
  * the app's own budget and, for a machine with no browser, `basisTest({ browser: false })`. `vp run sync` writes the
  * first two, and the third when it is missing, since only the app knows its budget. sync.ts applies them. */
@@ -10,17 +10,18 @@ import path from "node:path";
 
 import { dependencyProblems, specProblems } from "./dependencies.ts";
 import { readOptional } from "./files.ts";
+import { usesAnalytics } from "./ui-optimize.ts";
 import { appDependencies } from "./installed.ts";
 
 const stylesFile = "src/styles.css";
 const tsconfigFile = "tsconfig.json";
 const viteConfigFile = "vite.config.ts";
 
-/** `src/styles.css`, for an app that depends on @basis/parallax or not. */
-function stylesText(parallax: boolean): string {
+/** `src/styles.css`, with the analytics entry only when used. */
+function stylesText(entry: string | undefined): string {
   return [
     '@import "@basis/ui/styles.css";',
-    ...(parallax ? ['@import "@basis/parallax/styles.css";'] : []),
+    ...(entry === undefined ? [] : [`@import "${entry}/styles.css";`]),
     "",
   ].join("\n");
 }
@@ -88,7 +89,7 @@ function compact(text: string): string {
 }
 
 const kilobytes = String.raw`\d+(?:\.\d+)?`;
-const routeBudget = String.raw`"[^"]*":\{(?:css:${kilobytes},js:${kilobytes}|js:${kilobytes},css:${kilobytes})\}`;
+const routeBudget = String.raw`"[^"]*":\{(?:css:${kilobytes},js:${kilobytes}|js:${kilobytes},css:${kilobytes})(?:,wasm:${kilobytes})?\}`;
 const viteConfigPattern = new RegExp(
   String.raw`^import\{basisPlugins,basisPreset,basisTest\}from"@basis/ui/preset";import\{defineConfig\}from"vite-plus";exportdefaultdefineConfig\(\{\.\.\.basisPreset\((?:\{budget:\{(?:${routeBudget}(?:,${routeBudget})*)?\}\})?\),plugins:basisPlugins\(\),test:awaitbasisTest\((?:\{browser:(?:true|false)\})?\)\}\);$`,
   "u",
@@ -127,14 +128,15 @@ async function viteConfigOf(root: string): Promise<string | undefined> {
 }
 
 /** The framework's lines in the app's own configuration, as files `vp run sync` writes: its stylesheet, with
- * @basis/parallax's when the app depends on it, its tsconfig, and its vite.config.ts while it has none. */
+ * analytics styles for runtime imports, its tsconfig, and its vite.config.ts while it has none. */
 async function configFiles(
   root: string,
 ): Promise<readonly { readonly path: string; readonly text: string }[]> {
   const dependencies = appDependencies(root);
   const viteConfig = await viteConfigOf(root);
+  const legacy = dependencies.has("@basis/parallax") ? "@basis/parallax" : undefined;
   return [
-    { path: stylesFile, text: stylesText(dependencies.has("@basis/parallax")) },
+    { path: stylesFile, text: stylesText(usesAnalytics(root) ? "@basis/ui/analytics" : legacy) },
     { path: tsconfigFile, text: tsconfigText },
     ...(viteConfig === undefined ? [{ path: viteConfigFile, text: viteConfigText }] : []),
   ];

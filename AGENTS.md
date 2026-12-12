@@ -1,7 +1,7 @@
 # Agent guide
 
 This repo is basis-ui (a placeholder name): the TypeScript packages a firm's React UIs are built on, `@basis/ui` and
-`@basis/parallax`. It is the sibling of [basis](https://github.com/jacobragsdale/basis), whose APIs its apps call
+its `@basis/ui/analytics` entry. It is the sibling of [basis](https://github.com/jacobragsdale/basis), whose APIs its apps call
 through [the contract on basis's design
 page](https://github.com/jacobragsdale/basis/blob/main/docs/design.md#what-a-ui-can-rely-on).
 [docs/design.md](docs/design.md) is the map of the decisions and their reasons, and [docs/roadmap.md](docs/roadmap.md)
@@ -12,9 +12,9 @@ the phases, their steps, and the lanes that run at the same time. The code is a 
 - `packages/gallery`: `@basis/ui`'s gallery.
 - `packages/example`: an example app on the app shell and a generated client.
 - `packages/consumer`: an app configured by hand with exactly the README's lines, as ctzd writes its apps.
-- `packages/parallax`: parallax, moved in with its history: its Rust crates and the `@basis/parallax` package, whose
+- `packages/parallax`: parallax, moved in with its history: its Rust crates and the `@basis/ui/analytics` source and build, whose
   [README](packages/parallax/README.md) says how an app uses it.
-- `packages/parallax-demo`: parallax's demo, a React app on both packages.
+- `packages/parallax-demo`: parallax's demo, a React app using the analytics entry.
 - `packages/create`: `@basis/create`, the template a UI repo is made from.
 - `packages/showcase`: a fixed-income workbench made from the template as a firm's app is, with the data of the API it
   imagines written by `packages/showcase-data`.

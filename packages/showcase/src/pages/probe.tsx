@@ -2,8 +2,8 @@
  * pixel ratio, reduced motion and WebGL's renderer, then times a load of 1,000,000 trades, a sort of them and a pivot,
  * each from its request to the engine's first answer, and copies the report for step 6.10. */
 
-import { useDataset, useView } from "@basis/parallax";
-import type { FrameData, LayoutFor } from "@basis/parallax";
+import { useDataset, useView } from "@basis/ui/analytics";
+import type { FrameData, LayoutFor } from "@basis/ui/analytics";
 import { Button, DescriptionList, Page, arrowResponse, numberText, toast } from "@basis/ui";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";

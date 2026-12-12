@@ -4,8 +4,8 @@
  * size, and the performance overlay times each one. */
 
 import { Page } from "@basis/ui";
-import { Grid } from "@basis/parallax";
-import type { LayoutInput } from "@basis/parallax";
+import { Grid } from "@basis/ui/analytics";
+import type { LayoutInput } from "@basis/ui/analytics";
 import { useState } from "react";
 import type { ReactNode } from "react";
 

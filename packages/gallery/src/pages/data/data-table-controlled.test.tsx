@@ -13,7 +13,7 @@ import { positions } from "./fixtures.ts";
 import type { Position } from "./fixtures.ts";
 import { columnText } from "./test-helpers.ts";
 
-type Props = Partial<DataTableProps<Position>>;
+type Props = Partial<Extract<DataTableProps<Position>, { serverPages?: undefined }>>;
 
 /** The positions, selectable, with the props the test controls. */
 function Positions(props: Props): ReactElement {

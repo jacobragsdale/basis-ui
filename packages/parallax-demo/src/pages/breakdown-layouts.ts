@@ -3,7 +3,7 @@
  * refuses. A click on a slice or bar narrows the other charts of its dataset to that group, unless they group by the
  * same column. */
 
-import type { ChartSelection, LayoutInput } from "@basis/parallax";
+import type { ChartSelection, LayoutInput } from "@basis/ui/analytics";
 
 import { largestFirst, pickedFilter, withShare } from "./layouts.ts";
 

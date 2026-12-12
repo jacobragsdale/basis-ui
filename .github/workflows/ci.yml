@@ -118,7 +118,7 @@ jobs:
       - run: vp run @basis/consumer#verify
 
   # The template, proven: an app made as its developer makes one, `vp dlx @basis/create NAME` from the packed
-  # @basis/create, outside the workspace, installed from the packed @basis/ui and @basis/parallax, whose engine comes
+  # @basis/create, outside the workspace, installed from the packed @basis/ui, whose analytics engine comes
   # built in its tarball, then committed through its hook and checked as its developer checks it, with `vp run verify`,
   # `vp run shot --all` and `vp build` (packages/create/scripts/prove.ts). The tarballs go on to the Windows job.
   template:

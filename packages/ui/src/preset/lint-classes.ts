@@ -178,7 +178,7 @@ function isRouterLink(sourceCode: SourceCode, element: ESTree.JSXOpeningElement)
   );
 }
 
-/** Whether `element` is one of @basis/ui's or @basis/parallax's components, whose classes @shadcn/lint's rules read
+/** Whether `element` is one of @basis/ui's or @basis/ui/analytics's components, whose classes @shadcn/lint's rules read
  * against what each component lets an app change. A plain element, as `div`, and the app's own components, which
  * pass their classes on to one, are this rule's. */
 function isFrameworkComponent(sourceCode: SourceCode, element: ESTree.JSXOpeningElement): boolean {

@@ -36,8 +36,9 @@ The firm's own components cover what shadcn does not:
   page unless told otherwise, its state can be the app's, and past its row cap it fails with a message that points to
   parallax's grid. Rows the API sends a page at a time are its `serverPages`: the page, from 1, lives in the address
   through `pageSearchSchema` and `usePageSearch`, the status line counts by the API's total, and the table sorts,
-  filters and exports nothing of its one page; the next page is fetched as the pointer rests on its button, not each
-  time a page shows. `Board` lays cards out in columns, and in a lane per person or desk across them, moved by the
+  filters and exports nothing locally. Selection covers the current page. The app can supply
+  `serverPages.onExport` for all matching rows. Enter follows the explicit row link even when a custom cell
+  has another link. The table prefetches the next page on hover. `Board` lays cards out in columns, and in a lane per person or desk across them, moved by the
   browser's own drag and drop, by Ctrl with an arrow key, or by one "Move to" menu for the whole board, each move
   said in a status line; it is one tab stop, draws again only the cards a key or a drag touches, and has no motion,
   each card laid out only in view, for the CPU-drawn desktop. `EntityPicker` searches through the generated client, and

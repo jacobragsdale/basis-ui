@@ -1,9 +1,9 @@
-/* Proves the app template: packs @basis/ui, @basis/parallax and @basis/create as an app receives them, makes an app
+/* Proves the app template: packs @basis/ui and @basis/create as an app receives them, makes an app
  * outside the workspace as its developer does, with `vp dlx` of the packed @basis/create and the app's name, installs
  * it from the tarballs, commits it through its hook, and runs what its developer runs: `vp run verify`, `vp run shot
  * --all` with no `vp dev` running, and `vp build`. Run it with `vp run @basis/create#prove`, which builds both packages
  * first, as packages/ui/CONTRIBUTING.md says; `-- --keep` keeps the app that passed, and `-- --tarballs DIR` takes the
- * three tarballs from DIR rather than packing them, as CI's Windows job does with those its Linux job packed. After
+ * two tarballs from DIR rather than packing them, as CI's Windows job does with those its Linux job packed. After
  * verify, `first-imports` adds a form and a page of the imports an agent's first pages make, and runs `vp test` once on
  * the cache verify left, which must pass with no dependency found mid-run. A stage that fails prints one ERROR line
  * naming it, and keeps the app. */
@@ -45,15 +45,9 @@ function tarball(work: Work, name: string): string {
   return path.join(work.tarballs, file);
 }
 
-/** A pnpmfile, outside the app, that installs both packages from their tarballs wherever they are named: in the
- * app's package.json, and in @basis/parallax's dependency on @basis/ui. */
+/** Test the new app with the UI tarball from this checkout. */
 function writePnpmfile(work: Work): void {
-  const tarballs = Object.fromEntries(
-    ["ui", "parallax"].map((name) => [
-      `@basis/${name}`,
-      `file:${tarball(work, name).replaceAll("\\", "/")}`,
-    ]),
-  );
+  const tarballs = { "@basis/ui": `file:${tarball(work, "ui").replaceAll("\\", "/")}` };
   writeFileSync(
     path.join(work.root, "pnpmfile.cjs"),
     `const tarballs = ${JSON.stringify(tarballs)};
@@ -84,7 +78,7 @@ function makeApp(work: Work): void {
 const packStage: Stage = {
   name: "pack",
   run: (work): void => {
-    for (const name of ["ui", "parallax", "create"]) {
+    for (const name of ["ui", "create"]) {
       packPackage(name, work.tarballs);
     }
   },

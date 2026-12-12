@@ -1,4 +1,4 @@
-/* The modules an app imports from, `@basis/ui`, its subpaths and `@basis/parallax`, and what each exports, read from
+/* The modules an app imports from, `@basis/ui`, its subpaths and `@basis/ui/analytics`, and what each exports, read from
  * their entry files: every name, whether it is a type, and the declaration it refers to. */
 
 import { child, children, nameOf, parallaxPackage, sourceFile, uiPackage } from "./ast.ts";
@@ -58,7 +58,7 @@ const publicModules: readonly PublicModule[] = [
   {
     componentFolders: ["src/chart/", "src/grid/", "src/pivot/", "src/react/"],
     entry: "index.ts",
-    name: "@basis/parallax",
+    name: "@basis/ui/analytics",
     pkg: parallaxPackage,
     purpose:
       "The grid, the pivot table and every chart, drawn on a canvas from a Rust engine in a Web Worker, with their React layer.",

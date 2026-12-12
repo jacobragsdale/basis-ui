@@ -26,6 +26,10 @@ Part of [the basis-ui design](../design.md). [The decisions](../decisions.md) gi
   values, and a 409 offers "Load the latest version", which resets the form to the record as it is now, so a refetch
   never replaces what the user typed unseen (step 9.23, 2026-12-05).
 
+A ticket draft belongs to its storage key. While a restore prompt is open, edits leave the stored copy intact.
+Restore applies the fields as dirty edits. A rejected submission keeps the checkpoint. Successful submission
+and explicit discard cancel the pending save and clear storage. The next edit starts a fresh checkpoint.
+
 ## Numbers
 
 Every number an API sends is a double: a JSON number or an Arrow `float64` column, never a decimal string. Python never

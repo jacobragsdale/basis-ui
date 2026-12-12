@@ -22,12 +22,14 @@ interface DataTableServerPages {
   /** Whether the rows are still the page before's, kept while this one loads, as a query's `isPlaceholderData` says:
    * the table is busy, and its status line says which rows are loading. No unless set. */
   readonly stale?: boolean | undefined;
+  /** Exports all matching rows through the API. Without this, no export is offered. */
+  readonly onExport?: (() => void) | undefined;
   /** Hears the page a Previous or Next button would go to as the pointer rests on it or the focus reaches it, before
    * it is pressed: fetch that page into the cache here, as with `queryClient.query`, so it shows at once. */
   readonly onPrefetch?: ((page: number) => void) | undefined;
 }
 
-interface DataTableProps<
+interface TableBaseProps<
   TRow extends RowData,
   TFilters extends FilterDefinitions = FilterDefinitions,
   TColumnId extends string = string,
@@ -51,7 +53,7 @@ interface DataTableProps<
   readonly onRowClick?: ((row: TRow) => void) | undefined;
   /** Hears Enter on a focused row (or falls back to `onRowClick` / `rowHref`). */
   readonly onRowActivate?: ((row: TRow) => void) | undefined;
-  /** Returns a URL for the row, rendering a native `<a href>` in its first text column so Ctrl+click, middle-click and
+  /** Returns a URL for the row, rendering a native `<a href>` in its first non-custom column so Ctrl+click, middle-click and
    * right-click "Open in new tab" work as real links. */
   readonly rowHref?: ((row: TRow) => string | undefined) | undefined;
   /** Adds a checkbox to each row and the heading, and the button that copies the selection; no unless set. */
@@ -77,7 +79,7 @@ interface DataTableProps<
   /** The API's pages, for rows it sends a page at a time: `data` is the page showing, its status line says which of
    * every row they are, as "Rows 51–100 of 1,240", and its Previous and Next buttons ask for the pages beside it. The
    * table then pages, sorts, filters and exports nothing itself, since it holds one page: a sort or a filter goes to
-   * the API. `page`, `defaultPage` and `onPageChange` are its own pages' and go unused. */
+   * the API. Selection covers the current page. Use serverPages.onExport for all matching rows. */
   readonly serverPages?: DataTableServerPages | undefined;
   /** The most rows the table draws; 2,000 unless set. Past it the table shows an error in their place. */
   readonly rowCap?: number | undefined;
@@ -103,5 +105,31 @@ interface DataTableProps<
    * scroll under a header that stays in view; its look is fixed. */
   readonly className?: string | undefined;
 }
+
+/** Server paging owns the entire result set. Local operations on just the visible page are misleading. */
+type DataTableProps<
+  TRow extends RowData,
+  TFilters extends FilterDefinitions = FilterDefinitions,
+  TColumnId extends string = string,
+> = TableBaseProps<TRow, TFilters, TColumnId> &
+  (
+    | { readonly serverPages?: undefined }
+    | {
+        readonly serverPages: DataTableServerPages;
+        readonly filterable?: false;
+        readonly exportable?: false;
+        readonly filterBy?: never;
+        readonly filter?: never;
+        readonly defaultFilter?: never;
+        readonly onFilterChange?: never;
+        readonly sorting?: never;
+        readonly defaultSorting?: never;
+        readonly onSortingChange?: never;
+        readonly page?: never;
+        readonly defaultPage?: never;
+        readonly pageSize?: never;
+        readonly onPageChange?: never;
+      }
+  );
 
 export type { DataTableProps, DataTableServerPages };

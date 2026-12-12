@@ -10,7 +10,9 @@ import { positionColumns } from "./columns.tsx";
 import { positions } from "./fixtures.ts";
 import type { Position } from "./fixtures.ts";
 
-function Positions(props: Partial<DataTableProps<Position>>): ReactElement {
+function Positions(
+  props: Partial<Extract<DataTableProps<Position>, { serverPages?: undefined }>>,
+): ReactElement {
   return (
     <DataTable
       label="Positions"

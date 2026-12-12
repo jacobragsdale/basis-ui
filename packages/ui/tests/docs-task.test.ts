@@ -98,9 +98,9 @@ describe("vp run docs", { timeout: 30_000 }, () => {
     expect(json).toMatchObject({ kind: "hook", module: "@basis/ui", name: "useSession" });
   });
 
-  test("says that an entry is parallax's when the app has not installed it", () => {
+  test("shows the analytics entry with only @basis/ui installed", () => {
     expect(run("docs", "Grid").stdout.split("\n", 1)[0]).toBe(
-      "@basis/parallax is not installed in this app: add it with vp add @basis/parallax to use this.",
+      'Grid, a component from @basis/ui/analytics: import { Grid } from "@basis/ui/analytics";',
     );
   });
 

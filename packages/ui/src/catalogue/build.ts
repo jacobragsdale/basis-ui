@@ -1,5 +1,5 @@
 /* The component catalogue: a machine-readable list of everything an app imports from `@basis/ui` and
- * `@basis/parallax`, read from their source, for agents that write apps without reading the packages' code (ctzd turns
+ * `@basis/ui/analytics`, read from their source, for agents that write apps without reading the packages' code (ctzd turns
  * it into its agents' reference, and `vp run docs NAME` prints one entry). It holds each module and what it is for;
  * each component, with its family, what it is for, when to use it, what goes with it, its props, its own and those it
  * takes from Base UI, with their docs and defaults, its variants and, on one component of each family, an example; each
@@ -8,9 +8,7 @@
  * stale, when an entry says nothing of what it is for, when a family has no example, when an example does not compile,
  * or when a prop it lists is not one the component takes. This module is a build tool: no entry point imports it.
  *
- * `@basis/parallax`'s entries are read from its source here, at the catalogue's build, so `@basis/ui` never depends on
- * parallax: the two release together at one version, so the entries match the parallax an app installs, and one file
- * serves an agent that uses both. */
+ * Read analytics entries directly from source so catalogue checks need no WebAssembly build. */
 
 import { controlsOf, docComment, exampleOf, propTagsOf, summary } from "./ast.ts";
 import { exportedNames, headerOf, publicModules } from "./exports.ts";

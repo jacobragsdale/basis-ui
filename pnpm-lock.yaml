@@ -552,9 +552,6 @@ importers:
 
   packages/parallax-demo:
     dependencies:
-      '@basis/parallax':
-        specifier: workspace:*
-        version: link:../parallax
       '@basis/ui':
         specifier: workspace:*
         version: link:../ui
@@ -601,9 +598,6 @@ importers:
 
   packages/showcase:
     dependencies:
-      '@basis/parallax':
-        specifier: workspace:*
-        version: link:../parallax
       '@basis/ui':
         specifier: workspace:*
         version: link:../ui
@@ -668,6 +662,9 @@ importers:
       '@base-ui/react':
         specifier: 'catalog:'
         version: 1.9.0(@types/react@19.3.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      '@bufbuild/protobuf':
+        specifier: 'catalog:'
+        version: 2.16.0
       '@fontsource-variable/inter':
         specifier: 'catalog:'
         version: 5.3.0

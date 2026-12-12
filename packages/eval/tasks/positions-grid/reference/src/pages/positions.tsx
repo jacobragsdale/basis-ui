@@ -1,7 +1,7 @@
 /* Every position the desks hold, on parallax's grid, grouped by desk with the market value totalled. */
 
-import { Grid, ParallaxProvider, useDataset } from "@basis/parallax";
-import type { LayoutFor } from "@basis/parallax";
+import { Grid, ParallaxProvider, useDataset } from "@basis/ui/analytics";
+import type { LayoutFor } from "@basis/ui/analytics";
 import { Page, arrowResponse } from "@basis/ui";
 import type { ReactElement } from "react";
 

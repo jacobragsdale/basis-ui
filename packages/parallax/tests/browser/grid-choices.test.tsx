@@ -40,6 +40,7 @@ interface Heard {
 interface ChoosingProps {
   readonly heard: Heard;
   readonly layout?: LayoutInput;
+  readonly externalFilters?: LayoutInput["filters"];
   readonly source?: DatasetSource;
   readonly rowKey?: string;
   /** Whether the app takes keys, or only the rows chosen. */
@@ -49,6 +50,7 @@ interface ChoosingProps {
 function Choosing({
   heard,
   layout = noLayout,
+  externalFilters,
   source = positionsBytes,
   rowKey = "market_value",
   keys = true,
@@ -59,6 +61,7 @@ function Choosing({
       <Grid
         dataset={dataset}
         layout={layout}
+        externalFilters={externalFilters}
         selectable
         rowKey={rowKey}
         onRowsChange={(rows) => {
@@ -87,22 +90,31 @@ function page(props: ChoosingProps): ReactNode {
 const sorted = (keys: readonly string[] | undefined): string[] => (keys ?? []).toSorted();
 
 describe("a choice of every row", () => {
-  test("is heard again, keys and view, when a filter changes the rows it covers", async () => {
-    const heard: Heard = { keys: [], rows: [] };
-    const screen = await render(page({ heard }));
-    const grid = screen.getByRole("grid");
-    await expect.element(grid).toHaveAttribute("aria-rowcount", "6");
-    await pressAt(grid, headerCheckbox);
-    await expect.poll(() => sorted(heard.keys.at(-1))).toStrictEqual(sorted(allKeys));
-    expect(heard.rows.at(-1)).toStrictEqual({
-      all: true,
-      keys: [],
-      view: { filters: [], rows: 6, search: "" },
-    });
-    await screen.rerender(page({ heard, layout: atlas }));
-    await expect.poll(() => sorted(heard.keys.at(-1))).toStrictEqual(sorted(atlasKeys));
-    await expect.poll(() => heard.rows.at(-1)?.view).toStrictEqual(atlasView);
-  });
+  test.each(["layout", "page"])(
+    "is heard again, keys and view, when a %s filter changes the rows it covers",
+    async (source) => {
+      const heard: Heard = { keys: [], rows: [] };
+      const screen = await render(page({ heard }));
+      const grid = screen.getByRole("grid");
+      await expect.element(grid).toHaveAttribute("aria-rowcount", "6");
+      await pressAt(grid, headerCheckbox);
+      await expect.poll(() => sorted(heard.keys.at(-1))).toStrictEqual(sorted(allKeys));
+      expect(heard.rows.at(-1)).toStrictEqual({
+        all: true,
+        keys: [],
+        view: { filters: [], rows: 6, search: "" },
+      });
+      await screen.rerender(
+        page(
+          source === "layout"
+            ? { heard, layout: atlas }
+            : { heard, externalFilters: atlas.filters },
+        ),
+      );
+      await expect.poll(() => sorted(heard.keys.at(-1))).toStrictEqual(sorted(atlasKeys));
+      await expect.poll(() => heard.rows.at(-1)?.view).toStrictEqual(atlasView);
+    },
+  );
 
   test("is heard again when a reload changes the rows", async () => {
     const heard: Heard = { keys: [], rows: [] };

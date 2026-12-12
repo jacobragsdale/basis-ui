@@ -88,7 +88,11 @@ export default defineConfig({
        * headless Chromium, plain and under a CPU quota, against tests/perf/budgets.json. Arguments go to the bench,
        * such as --sizes 150000 --modes plain. Never cached: it measures this machine as it is now. */
       bench: { cache: false, command: "node tests/perf/bench.ts", dependsOn: ["build"] },
-      build: { command: "vp pack", dependsOn: ["wasm"] },
+      build: {
+        cache: false,
+        command: ["vp pack", "node scripts/stage-analytics.ts"],
+        dependsOn: ["wasm", "@basis/ui#build"],
+      },
       // The charts' end-to-end specs, in the pinned Playwright image (tests/e2e/charts/run.ts); never cached, as they drive
       // a browser against a build of the harness.
       "charts-e2e": { cache: false, command: "node tests/e2e/charts/run.ts", dependsOn: ["wasm"] },

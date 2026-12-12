@@ -4,6 +4,11 @@ Part of [the basis-ui design](../design.md). [The decisions](../decisions.md) gi
 
 ## Serving the build
 
+WebAssembly requires an explicit per-route allowance, in gzipped kB. The browser budget counts requests from
+workers too. A page that needs analytics can set `{ css: 33, js: 550, wasm: 1600 }`. Other pages default to zero
+for WebAssembly. The shell loads the command palette and keyboard help on first use while registering shortcuts
+immediately. The booking page loads its confirmation when the ticket passes local validation.
+
 `vp build` writes a `.br` and a `.gz` beside every built file over 1 KB that compression helps, so whatever serves the
 UI, basis-api or the image the app builds from the template's Dockerfile, sends the precompressed file the browser
 accepts rather than the raw one, with `Cache-Control: immutable` for the hashed assets and `no-cache` for `index.html`.
@@ -14,19 +19,19 @@ subpaths the app imports via `optimizeDeps.include`, so remote or linked-workspa
 hundreds of unbundled module requests nor push uncompressed JS and WebAssembly over the wire.
 
 An app loads only the parts of `@basis/ui` it uses. The package builds one module for each of its own, declares only
-its stylesheets as side effects, and declares `cva` free of them, so an app's bundler drops every component the app
+its stylesheets and worker as side effects, and declares `cva` free of them, so an app's bundler drops every component the app
 does not import. Built as one module, it had cost an app of one card all of it. Each app gives its routes a budget, the
-kilobytes of JavaScript and of CSS, gzipped, that opening one may load, and `vp run budget` opens each route of the
+kilobytes of JavaScript, CSS and WebAssembly, gzipped, that opening one may load, and `vp run budget` opens each route of the
 build in headless Chromium and fails the one that loads more, lazy chunks and workers included. It opens each as a
 signed-in user does, answering the production build's token request with a stand-in user's token and `/api` from
 `fixtures/`, and fails a route whose page never showed. Until step 9.17 (2026-12-05) it did neither: the template's
 production sign-in failed in the headless browser, the app showed its error page, and every route weighed the shell
 alone, 243.5 kB, while its pages loaded up to 284 kB, so budgets set from it were wrong in every app. A route the
-budget does not name is held to the largest budget the app gives, so a page the scaffold adds needs no step, and the
+budget does not name inherits the largest JavaScript and CSS allowances, so a page the scaffold adds needs no step, and the
 failure names the line to add; an `ERROR` for every unnamed route would have failed the scaffold's own output. A
 route over its budget names its largest scripts and what grew since it last passed, kept in the app's
 `node_modules/.cache/basis-ui/budget.json`, since agents spent runs stashing their change to find what had. The template loads
-each page with a lazy import, so a page's code, and `@basis/parallax` with it, loads only when the page opens. The
+each page with a lazy import, so a page's code, and `@basis/ui/analytics` with it, loads only when the page opens. The
 review of 2026-11-09 asked for under 200 kB of JavaScript, before gzip, for `packages/consumer`'s one card, and it is
 not met: the card loads 543 kB, 176 kB gzipped, where it loaded 558 kB, 180 kB gzipped, as one module, because React
 DOM alone is 207 kB of it, and Zod, the router, Base UI and TanStack Query, which every app's shell uses, most of the

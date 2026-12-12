@@ -1,6 +1,6 @@
 # basis-ui app
 
-A UI on `@basis/ui` and `@basis/parallax`. Replace this line with what the app is for, who uses it, and which API it
+A UI on `@basis/ui`. Replace this line with what the app is for, who uses it, and which API it
 calls.
 
 ```sh

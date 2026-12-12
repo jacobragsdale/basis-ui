@@ -1,7 +1,7 @@
 /* The "Data from the app" page's loads: the sample the page makes, then each file the user opens. The page keeps two,
  * the one its grid shows and the one loading, so that a file that does not load leaves the grid as it was. */
 
-import type { Dataset, DatasetSource } from "@basis/parallax";
+import type { Dataset, DatasetSource } from "@basis/ui/analytics";
 import { numberText } from "@basis/ui";
 
 import { sampleName, sampleOrders } from "#api/sample.ts";

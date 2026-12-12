@@ -7,7 +7,7 @@ import { lazy, Suspense, useState } from "react";
 import type { ReactElement } from "react";
 
 const PerformanceOverlay = lazy(async () => {
-  const { PerformanceOverlay: overlay } = await import("@basis/parallax");
+  const { PerformanceOverlay: overlay } = await import("@basis/ui/analytics");
   return { default: overlay };
 });
 

@@ -1,8 +1,8 @@
 /* The reference's figures with no way to the positions behind them, which the check must fail: the market value of
  * the desks' positions by desk and by sector, each figure plain text. */
 
-import { ParallaxProvider, useView } from "@basis/parallax";
-import type { FrameData, LayoutFor } from "@basis/parallax";
+import { ParallaxProvider, useView } from "@basis/ui/analytics";
+import type { FrameData, LayoutFor } from "@basis/ui/analytics";
 import {
   Alert,
   AlertDescription,

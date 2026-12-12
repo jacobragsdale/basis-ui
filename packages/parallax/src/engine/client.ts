@@ -16,7 +16,7 @@ import type { Loaded } from "./limits.ts";
 import type { ExportFormat } from "./messages.ts";
 import type { WorkerPort } from "./port.ts";
 
-/** Where the engine's worker comes from: the URL that serves `@basis/parallax/worker`, or a function that starts
+/** Where the engine's worker comes from: the URL that serves `@basis/ui/analytics/worker`, or a function that starts
  * it, such as Vite's `?worker` import's constructor: `() => new ParallaxWorker()`. */
 type WorkerSource = string | URL | (() => WorkerPort);
 

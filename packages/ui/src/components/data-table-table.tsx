@@ -49,7 +49,7 @@ const noActions: readonly never[] = [];
 /** Whether the toolbar has a tool that is on unless set: off for a table of the API's pages, which holds one page, so
  * a filter or an export of its rows would read as one of every row. */
 function toolOn(set: boolean | undefined, props: Pick<ViewProps<RowData>, "serverPages">): boolean {
-  return set ?? props.serverPages === undefined;
+  return props.serverPages === undefined && set !== false;
 }
 
 /** The toolbar, from the table's state. */
@@ -90,7 +90,7 @@ function ToolbarFor<TRow extends RowData>({
           ? () => {
               exportRows(exportName, shownRows(table), columns);
             }
-          : undefined
+          : props.serverPages?.onExport
       }
     />
   );

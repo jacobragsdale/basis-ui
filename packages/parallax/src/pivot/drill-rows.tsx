@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 
 import { Grid } from "#grid/grid.tsx";
 import type { ToolbarParts } from "#grid/parts.ts";
-import type { Layout } from "#layout/layout.ts";
+import type { Layout, LayoutInput } from "#layout/layout.ts";
 import type { Dataset } from "#react/use-dataset.ts";
 
 /** The rows open below the pivot: their label, their view, and the pivot's groups and filters they were found by. */
@@ -25,13 +25,21 @@ interface DrillRowsProps {
   /** The date the data is for, as the pivot takes it. */
   readonly asOf: string | undefined;
   readonly drill: Drill;
+  readonly externalFilters: LayoutInput["filters"];
   /** Takes the rows' view as the user changes it: a sort, a width, a search. */
   readonly onChange: (drill: Drill) => void;
   readonly onClose: () => void;
 }
 
 /** The rows behind a value. */
-function DrillRows({ dataset, asOf, drill, onChange, onClose }: DrillRowsProps): ReactNode {
+function DrillRows({
+  dataset,
+  asOf,
+  externalFilters,
+  drill,
+  onChange,
+  onClose,
+}: DrillRowsProps): ReactNode {
   const title = `Rows behind ${drill.label}`;
   return (
     <section
@@ -49,6 +57,7 @@ function DrillRows({ dataset, asOf, drill, onChange, onClose }: DrillRowsProps):
         <Grid
           dataset={dataset}
           layout={drill.layout}
+          externalFilters={externalFilters}
           toolbar={drillTools}
           label={title}
           asOf={asOf}

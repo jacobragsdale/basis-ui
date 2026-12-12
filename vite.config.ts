@@ -31,7 +31,12 @@ const parallax = [
 ];
 /* Generated code is regenerated rather than edited: protoc-gen-es writes the protocol's TypeScript, and wasm-bindgen
  * the engine's glue and its declaration, which CI checks still match the Rust and the .proto. */
-const parallaxGenerated = ["packages/parallax/src/proto/**", "packages/parallax/wasm/**"];
+const parallaxGenerated = [
+  "packages/ui/analytics/**",
+  "packages/parallax/compat/**",
+  "packages/parallax/src/proto/**",
+  "packages/parallax/wasm/**",
+];
 /* Test fixtures that a script writes, one case a line, are rewritten by their script rather than formatted, and their
  * tests fail when the script has changed since. */
 const generatedFixtures = "packages/*/tests/fixtures/*.json";

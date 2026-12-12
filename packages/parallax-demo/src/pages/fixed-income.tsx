@@ -2,8 +2,8 @@
  * narrows, and October's P&L explained by factor as a waterfall, with the factor a click on it picks by portfolio.
  * Roadmap step 2.8 adds its other views for the firm's desks here. */
 
-import { Chart, Grid, Pivot } from "@basis/parallax";
-import type { ChartSelection, LayoutInput } from "@basis/parallax";
+import { Chart, Grid, Pivot } from "@basis/ui/analytics";
+import type { ChartSelection, LayoutInput } from "@basis/ui/analytics";
 import { Card, CardContent, CardHeader, CardTitle, Page } from "@basis/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";

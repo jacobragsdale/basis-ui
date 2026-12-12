@@ -8,7 +8,7 @@ export default defineConfig({
       "/": { css: 35, js: 270 },
       "/bonds": { css: 35, js: 310 },
       "/desks": { css: 35, js: 310 },
-      "/positions": { css: 35, js: 440 },
+      "/positions": { css: 35, js: 440, wasm: 1600 },
     },
   }),
   plugins: basisPlugins(),

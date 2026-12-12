@@ -15,7 +15,6 @@
     "test": "vp test"
   },
   "dependencies": {
-    "@basis/parallax": "workspace:*",
     "@basis/ui": "workspace:*",
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",

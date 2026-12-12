@@ -84,6 +84,17 @@ describe("vp run sync, on the app's own configuration and dependencies", () => {
     expect(read("src/styles.css")).toBe('@import "@basis/ui/styles.css";\n');
   });
 
+  test("includes analytics styles for runtime imports alone", () => {
+    write("src/page.ts", 'import type { Layout } from "@basis/ui/analytics";');
+    run("sync");
+    expect(read("src/styles.css")).toBe('@import "@basis/ui/styles.css";\n');
+    write("src/page.ts", 'const grid = import("@basis/ui/analytics");');
+    run("sync");
+    expect(read("src/styles.css")).toBe(
+      '@import "@basis/ui/styles.css";\n@import "@basis/ui/analytics/styles.css";\n',
+    );
+  });
+
   test("writes @basis/parallax's stylesheet beside @basis/ui's for an app that depends on it", () => {
     write(
       "package.json",
@@ -143,7 +154,7 @@ describe("vp run sync, on the app's own configuration and dependencies", () => {
     expect(run("sync", "--check").stderr.trimEnd().split("\n")).toStrictEqual([
       "ERROR package.json depends on left-pad, which is not among the packages a basis-ui app may use: remove it with vp remove left-pad, or ask basis-ui's maintainer to add it to @basis/ui's list.",
       "ERROR package.json depends on prettier, which basis-ui decided against, since the formatter is Oxfmt, which vp check runs: remove it with vp remove prettier.",
-      "ERROR package.json depends on recharts, which basis-ui decided against, since charts are @basis/parallax's Chart: remove it with vp remove recharts.",
+      "ERROR package.json depends on recharts, which basis-ui decided against, since charts are @basis/ui/analytics's Chart: remove it with vp remove recharts.",
     ]);
   });
 });

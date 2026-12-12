@@ -9,6 +9,15 @@ anything of an app.
 
 ## Unreleased
 
+- Grid, Pivot, Chart and their worker now ship in `@basis/ui/analytics`. The existing `@basis/parallax` package
+  forwards to the same entry. Use `defaultLayout` for grid-owned edits and `externalFilters` for page filters.
+  Check keys and chart columns against your row types. What to do: run `vp run sync` after changing imports
+  and give routes that load WebAssembly a `wasm` allowance in gzipped kB.
+- DataTable follows the row link on Enter even with custom cells. Server pages reject local filtering, sorting,
+  paging and CSV export. What to do: put export on `serverPages.onExport` and apply filters and sorts in the API.
+- Restoring a draft keeps a checkpoint. Discard cancels pending saves. What to do: call `discard()` after a
+  successful submission, and leave the checkpoint intact when validation fails.
+
 - Added `ink` to the theme picker in light and dark modes. Ink uses stepped navy or cool grey surfaces, blue
   actions, Barlow headings, monospaced numeric cells and distinct shadows for buttons, pressed controls and
   fields. Existing preferences and the default theme stay in place.

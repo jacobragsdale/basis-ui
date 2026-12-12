@@ -2,8 +2,8 @@
  * small-data form: each passes its rows, which the chart makes into a table of its own in the engine, in their order.
  * The rows here stand in for what an app's query would hold. */
 
-import { Chart } from "@basis/parallax";
-import type { ChartRow, RowsChartProps } from "@basis/parallax";
+import { Chart } from "@basis/ui/analytics";
+import type { ChartRow, RowsChartProps } from "@basis/ui/analytics";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, Page } from "@basis/ui";
 import type { ReactNode } from "react";
 

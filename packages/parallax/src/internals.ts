@@ -1,6 +1,6 @@
-/* `@basis/parallax/internals`: the engine's connection and worker, the frame decoders, the layout's width keys and
+/* `@basis/ui/analytics/internals`: the engine's connection and worker, the frame decoders, the layout's width keys and
  * the theme's readers, which the package's own components are built on. An app takes the components, the hooks, the
- * layout and the themes from `@basis/parallax`; these change without notice in the changelog's sense of an app's
+ * layout and the themes from `@basis/ui/analytics`; these change without notice in the changelog's sense of an app's
  * surface, and a test or a tool that needs one imports it from here. */
 
 export { BrowserEngine } from "./engine/browser-engine.ts";

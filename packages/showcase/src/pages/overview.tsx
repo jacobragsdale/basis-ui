@@ -1,7 +1,7 @@
 /* The overview: the desk's day in KPI cards with their trends, P&L by fund, exposure by sector and by rating as bar
  * charts of the rows the API sent, and the day's alerts, each group under a section header. */
 
-import { Chart } from "@basis/parallax";
+import { Chart } from "@basis/ui/analytics";
 import {
   Alert,
   AlertDescription,

@@ -1,5 +1,5 @@
-/* `@basis/parallax`'s entry point: the React layer first, then the framework-free core it is built on. The engine's
- * worker is the package's other entry, `@basis/parallax/worker`. */
+/* `@basis/ui/analytics`'s entry point: the React layer first, then the framework-free core it is built on. The engine's
+ * worker is the package's other entry, `@basis/ui/analytics/worker`. */
 
 // The React layer.
 export { ParallaxProvider, type ParallaxProviderProps } from "./react/provider.tsx";

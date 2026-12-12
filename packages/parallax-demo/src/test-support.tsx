@@ -1,5 +1,5 @@
 /* What the demo's tests share: the demo rendered at an address in BasisApp, on a memory history, as an anonymous user,
- * with the engine's worker from @basis/parallax's build, as the demo runs it. */
+ * with the engine's worker from @basis/ui/analytics's build, as the demo runs it. */
 
 import { BasisApp, anonymousSignIn } from "@basis/ui";
 import { createMemoryHistory, createRouter } from "@tanstack/react-router";

@@ -1,7 +1,7 @@
 # basis-ui
 
 basis-ui is the TypeScript sibling of [basis](https://github.com/jacobragsdale/basis): the packages a firm's React UIs
-are built on, `@basis/ui` and `@basis/parallax`, for a codebase that agents write and checks review. Its toolchain is
+are built on, `@basis/ui` and its `@basis/ui/analytics` entry, for a codebase that agents write and checks review. Its toolchain is
 Vite+ at its strictest settings, and its apps call basis APIs through the contract on basis's design page. The name is a
 placeholder.
 
@@ -21,10 +21,11 @@ order:
 - [Roadmap](docs/roadmap.md): the phases, the steps in each, and which run at the same time.
 
 [parallax](packages/parallax) moved into this repo with its history, from
-[its own repo](https://github.com/jacobragsdale/parallax), at the start of the roadmap's phase 2. `@basis/parallax`, its
-engine with its worker built in and its React grid, pivot and charts, sits beside its Rust, and
-[its demo](packages/parallax-demo) shows them in a React app on `@basis/ui`.
+[its own repo](https://github.com/jacobragsdale/parallax), at the start of the roadmap's phase 2.
+Use `@basis/ui/analytics` for its grid, pivot and charts. The [demo](packages/parallax-demo)
+loads them from that entry. `vp run @basis/parallax#build` builds the engine and stages its
+worker beside the analytics entry. The published `@basis/parallax` package forwards old imports.
 
 ## License
 
-MIT. Parallax keeps its Apache-2.0 license when it moves in.
+The core uses MIT. Parallax keeps its Apache-2.0 license in the analytics directory.

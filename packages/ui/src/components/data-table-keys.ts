@@ -83,7 +83,9 @@ function activateRow<TRow>(
 ): void {
   event.preventDefault();
   if (onActivate === undefined) {
-    event.currentTarget.querySelector<HTMLAnchorElement>("a[href]")?.click();
+    event.currentTarget
+      .querySelector<HTMLAnchorElement>('a[data-slot="data-table-row-link"]')
+      ?.click();
   } else {
     onActivate(row);
   }
@@ -105,4 +107,11 @@ function handleRowKeyDown<TRow>(
   }
 }
 
-export { handleRowKeyDown };
+function rowTabIndex(interactive: boolean, index: number): number | undefined {
+  if (!interactive) {
+    return undefined;
+  }
+  return index === 0 ? 0 : -1;
+}
+
+export { handleRowKeyDown, rowTabIndex };

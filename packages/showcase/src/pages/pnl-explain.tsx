@@ -1,8 +1,8 @@
 /* P&L explain: October's P&L by factor as a waterfall, each factor a step from the running total; a click on a factor
  * narrows the grid below to it, by portfolio and day. */
 
-import { Chart, Grid } from "@basis/parallax";
-import type { ChartSelection, LayoutFor } from "@basis/parallax";
+import { Chart, Grid } from "@basis/ui/analytics";
+import type { ChartSelection, LayoutFor } from "@basis/ui/analytics";
 import { Card, CardContent, CardHeader, CardTitle, Page } from "@basis/ui";
 import { useState } from "react";
 import type { ReactElement } from "react";

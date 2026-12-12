@@ -19,7 +19,7 @@ interface ParallaxProviderProps {
   /**
    * Where the engine's worker comes from. Leave it out: the package starts its own worker, which an app's bundler finds
    * beside the package's code. A test or a page that serves the worker itself passes a function that starts one, or
-   * the URL that serves `@basis/parallax/worker`. Define it outside the component, or let the React Compiler keep it: a
+   * the URL that serves `@basis/ui/analytics/worker`. Define it outside the component, or let the React Compiler keep it: a
    * different worker starts a new engine, without the data.
    */
   readonly worker?: WorkerSource;
@@ -82,7 +82,7 @@ function resolveScheme(scheme: Scheme | undefined, page: PageState): ResolvedSch
  *
  * @example
  * ```tsx
- * import { ParallaxProvider } from "@basis/parallax";
+ * import { ParallaxProvider } from "@basis/ui/analytics";
  *
  * <ParallaxProvider prewarm>
  *   <p>The pages that show a grid, a pivot or a chart.</p>

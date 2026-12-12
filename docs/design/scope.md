@@ -30,22 +30,18 @@ What basis-ui adds is the firm's design system: themes the library defines, each
 app needs, and every chart through parallax. Apps import the components and cannot restyle them, so every app looks and
 behaves alike, and a fix reaches all of them in one upgrade.
 
-## The packages
+## The package
 
-| Package           | What it is                                                                                                                                                                                      |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@basis/ui`       | The runtime and the toolchain: the theme, the React components, the app shell, the Vite+ preset with its tasks and lint configuration, fixture mode, the template, and the UI's skills and docs |
-| `@basis/parallax` | The grid, pivot table and every chart, running in the browser                                                                                                                                   |
-
-Both are published to the internal npm feed, from this repo, a pnpm workspace. They release together, under one version
-and one tag, such as `v0.4.0`, and `@basis/parallax` depends on `@basis/ui` at exactly its own version. basis-ui's
-version line is its own, apart from basis's: the two meet at the contract, not at a shared version.
+Apps install `@basis/ui`. Its root exports the shell and components, its preset runs the development tools and
+`@basis/ui/analytics` provides Grid, Pivot, Chart and the worker. They share one version. The separate
+`@basis/create` command scaffolds an app. Older apps can continue to import `@basis/parallax`, which forwards
+to the same version of the analytics entry. The source and Rust build live in `packages/parallax`.
 
 ## Consumers
 
 Two kinds of repo build on basis-ui. A UI repo, [as its section says](tasks.md#a-ui-repo), comes from the template and
 keeps its framework files in step with `vp run sync`. The second is [ctzd](https://github.com/jacobragsdale/ctzd), the
-firm's platform for citizen developers, whose only UI is a React app on `@basis/ui` and `@basis/parallax` with a basis
+firm's platform for citizen developers, whose only UI is a React app on `@basis/ui` with a basis
 API behind it, one repo and one container per app. ctzd writes every file in its apps itself and never runs `vp run
 sync`, its pages import the components directly, and its agents take no screenshots: they trust lint, types and other
 checks that read code.
@@ -55,7 +51,7 @@ ctzd uses this surface, and a change to any of it needs a note to ctzd:
 - `basisPreset()` and `basisPlugins()`, the tsconfig and the styles entry, in a `vite.config.ts`, `tsconfig.json` and
   `styles.css` that ctzd writes with exactly the lines `packages/ui/README.md` shows;
 - `BasisApp` with an anonymous sign-in, since ctzd's dashboards have no sign-in in their first version;
-- the components, and `@basis/parallax`.
+- the components and `@basis/ui/analytics`.
 
 It also needs four things built for it (roadmap steps 1.14 to 1.16):
 

@@ -1,6 +1,6 @@
 # @basis/create
 
-The template a UI repo is made from, for an app on `@basis/ui` and `@basis/parallax`:
+The template a UI repo is made from, for an app on `@basis/ui`:
 
 ```sh
 vp dlx @basis/create positions-ui
@@ -32,7 +32,7 @@ The template's framework files are written by `vp run sync` itself (`node ../../
 `.gitignore`, so the template holds it as `_gitignore`, which the creator renames: after a sync in `templates/app`,
 move the `.gitignore` it writes over `_gitignore`.
 
-`vp run @basis/create#prove` proves the template: it packs the three packages, makes an app with `vp dlx` of the
+`vp run @basis/create#prove` proves the template: it packs the UI and creator, makes an app with `vp dlx` of the
 packed `@basis/create` in a temporary folder outside the workspace, installs it from the tarballs, commits it through
 its hook, and runs `vp run verify`, `vp run shot --all` and `vp build` in it. CI runs it on Linux and on Windows when
 the template or either package changes;

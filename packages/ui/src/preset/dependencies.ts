@@ -47,7 +47,7 @@ const rejected: Readonly<Record<string, string>> = {
   "react-aria": "the components are @basis/ui's, on Base UI",
   "react-aria-components": "the components are @basis/ui's, on Base UI",
   "react-hook-form": "forms are TanStack Form's, which the React Compiler optimizes",
-  recharts: "charts are @basis/parallax's Chart",
+  recharts: "charts are @basis/ui/analytics's Chart",
   shadcn: "the components are @basis/ui's, which no app copies",
   sonner: "toasts are @basis/ui's toast",
   storybook: "the components' pictures are @basis/ui's gallery's",

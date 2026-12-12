@@ -28,7 +28,7 @@ function fieldsOf(name: string): string[] {
 
 /** Families whose example waits, with the reason: none may wait without one. */
 const examplesWaiting: Readonly<Record<string, string>> = {
-  "@basis/parallax grid":
+  "@basis/ui/analytics grid":
     "grid.tsx is at max-lines' 300; useDataset's example shows the Grid until it has room for its own",
 };
 
@@ -123,11 +123,11 @@ describe("what the component catalogue lists", () => {
         "@basis/ui hook useSession",
         "@basis/ui function numberText",
         "@basis/ui/dates function settlementDate",
-        "@basis/parallax hook useDataset",
+        "@basis/ui/analytics hook useDataset",
       ]),
     );
     expect(catalogue.modules.map((module) => module.name)).toStrictEqual(
-      expect.arrayContaining(["@basis/ui/numbers", "@basis/ui/testing", "@basis/parallax"]),
+      expect.arrayContaining(["@basis/ui/numbers", "@basis/ui/testing", "@basis/ui/analytics"]),
     );
   });
 
@@ -149,7 +149,7 @@ describe("what the component catalogue lists", () => {
   });
 
   test("lists parallax's components and every LayoutInput field, each described", () => {
-    expect(component("Grid")?.module).toBe("@basis/parallax");
+    expect(component("Grid")?.module).toBe("@basis/ui/analytics");
     const layout = catalogue.types.find((type) => type.name === "LayoutInput");
     const fields = layout?.fields ?? [];
     expect(fields.map((field) => field.name)).toStrictEqual(

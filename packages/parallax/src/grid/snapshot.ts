@@ -98,7 +98,7 @@ const noHeight =
 
 /** Why a grid shows nothing in a page without its stylesheet, and the fix. */
 const unstyled =
-  'ERROR The grid is unstyled, as the page has no stylesheet with @basis/parallax\'s classes, so its canvas would size the box it fills: import the app\'s src/styles.css, which imports "@basis/parallax/styles.css" after "@basis/ui/styles.css", where the grid renders, in a page test as in main.tsx.';
+  'ERROR The grid is unstyled, as the page has no stylesheet with @basis/ui/analytics\'s classes, so its canvas would size the box it fills: import the app\'s src/styles.css, which imports "@basis/ui/analytics/styles.css" after "@basis/ui/styles.css", where the grid renders, in a page test as in main.tsx.';
 
 /** Why the grid cannot show rows: in a page without its stylesheet, or, laid out with a width but no height, a grid
  * that fills its container never opens its view. One not laid out, as in a hidden tab, has neither, and waits. */

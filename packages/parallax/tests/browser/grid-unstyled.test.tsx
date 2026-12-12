@@ -15,7 +15,7 @@ import { positionsBytes, startWorker } from "./data.ts";
 import { drawn } from "./grid-helpers.tsx";
 
 const unstyled =
-  'ERROR The grid is unstyled, as the page has no stylesheet with @basis/parallax\'s classes, so its canvas would size the box it fills: import the app\'s src/styles.css, which imports "@basis/parallax/styles.css" after "@basis/ui/styles.css", where the grid renders, in a page test as in main.tsx.';
+  'ERROR The grid is unstyled, as the page has no stylesheet with @basis/ui/analytics\'s classes, so its canvas would size the box it fills: import the app\'s src/styles.css, which imports "@basis/ui/analytics/styles.css" after "@basis/ui/styles.css", where the grid renders, in a page test as in main.tsx.';
 
 /** A page whose container gives the grid the window's width and no height. */
 function Page(): ReactNode {

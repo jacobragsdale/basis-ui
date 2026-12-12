@@ -49,6 +49,7 @@ import { type Grid } from "@basis/parallax";
 import { http } from "msw";
 const note = "é, ✓: the spans count UTF-16";
 const chart = await import("@basis/parallax");
+const analytics = await import("@basis/ui/analytics");
 const later = await import(\`@basis/ui/numbers\`);
 const page = await import("./other.tsx");
 const named = "left-pad";

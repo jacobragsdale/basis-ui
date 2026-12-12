@@ -9,7 +9,7 @@ export default defineConfig({
       prove: {
         cache: false,
         command: "node scripts/prove.ts",
-        // The engine's WebAssembly comes built, in @basis/parallax's tarball, as an app receives it.
+        // The engine's WebAssembly comes built, in @basis/ui's tarball, as an app receives it.
         dependsOn: ["@basis/ui#build", "@basis/parallax#build"],
       },
     },

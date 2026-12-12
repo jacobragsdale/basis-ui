@@ -226,7 +226,7 @@ async function apiFetch<TResponse>(url: string, init: ApiRequestInit = {}): Prom
   return result as TResponse;
 }
 
-/** A dataset route's response, its Arrow body unread, for `@basis/parallax`'s `useDataset` to stream batch by batch:
+/** A dataset route's response, its Arrow body unread, for `@basis/ui/analytics`'s `useDataset` to stream batch by batch:
  * `useDataset("trades", async ({ signal }) => arrowResponse(getTradesUrl(), { signal }))`, with the URL from the
  * generated client, and the signal that aborts the request once no component waits for the load. It asks
  * for Arrow under `/api` with the user's token, as the generated call does, whose `Blob` has arrived whole before the

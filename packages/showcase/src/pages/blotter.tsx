@@ -1,9 +1,9 @@
-/* The blotter: 1,000,000 trades on the grid, filtered by the FilterBar in the address, its sort and groups saved as
+/* The blotter: 1,000,000 trades on the grid, filtered by the FilterBar in the address, its layout saved as
  * views, its cells drawn as badges and bars, its right-click menu opening a bond's page or booking against it, and its
  * export in the toolbar. */
 
-import { Grid } from "@basis/parallax";
-import type { GridCell, GridMenuItem, Layout, LayoutFor } from "@basis/parallax";
+import { Grid, checkLayout, parseLayout } from "@basis/ui/analytics";
+import type { Dataset, GridCell, GridMenuItem, Layout, LayoutFor } from "@basis/ui/analytics";
 import {
   FilterBar,
   Page,
@@ -18,7 +18,8 @@ import { useState } from "react";
 import type { ReactElement } from "react";
 import { z } from "zod";
 
-import { businessDate, useTrades } from "#data/datasets.ts";
+import { businessDate } from "#data/business-date.ts";
+import { useTrades } from "#data/datasets.ts";
 import type { Trade } from "#data/rows.ts";
 import { layoutFilters, tradeFilters } from "#data/trade-filters.ts";
 
@@ -41,39 +42,50 @@ const columns = [
   "status",
 ] as const satisfies readonly (keyof Trade)[];
 
-/** A column of the trades, which a saved view, or the layout the grid gives back, names. */
-const columnSchema = z.enum(columns);
-const sortSchema = z.object({ column: columnSchema, descending: z.boolean().optional() });
-const shapeSchema = z.object({ group_by: z.array(columnSchema), sort: z.array(sortSchema) });
-const viewSchema = shapeSchema.extend({ filters: filterSearchSchema(tradeFilters) });
-type BlotterView = z.infer<typeof viewSchema>;
+/** Older saved views only held sort and group_by. */
+const column = z.enum(columns);
+const sort = z.object({ column, descending: z.boolean().optional() });
+const legacy = z.object({
+  group_by: z.array(z.enum(columns)),
+  sort: z.array(sort),
+});
+const viewSchema = z.object({ filters: filterSearchSchema(tradeFilters), layout: z.unknown() });
+
+const initial = {
+  cells: {
+    net_amount_local: { from: "zero", kind: "bar" },
+    side: {
+      kind: "badge",
+      values: { Buy: "positive", Cover: "info", Sell: "negative", Short: "warning" },
+    },
+    status: {
+      kind: "badge",
+      values: { Cancelled: "negative", Filled: "positive", PartiallyFilled: "warning" },
+    },
+  },
+  columns: [...columns],
+  pinned: ["trade_id"],
+  sort: [{ column: "trade_id", descending: true }],
+  totals: [{ aggregate: "sum", column: "net_amount_local" }],
+} satisfies LayoutFor<Trade>;
 
 const store = browserViewStore({
   key: "showcase.blotter",
-  parse: (state) => viewSchema.safeParse(state).data,
+  parse: (state) => {
+    const view = viewSchema.safeParse(state).data;
+    const old = legacy.safeParse(state).data;
+    const checked = checkLayout(
+      view?.layout ?? (old === undefined ? undefined : { ...initial, ...old }),
+    );
+    return checked.ok && view !== undefined
+      ? { filters: view.filters, layout: checked.layout }
+      : undefined;
+  },
 });
 
-/** The grid's layout: the columns, the filters from the bar, and the view's sorts and groups. */
-function blotterLayout(view: BlotterView): LayoutFor<Trade> {
-  return {
-    cells: {
-      net_amount_local: { from: "zero", kind: "bar" },
-      side: {
-        kind: "badge",
-        values: { Buy: "positive", Cover: "info", Sell: "negative", Short: "warning" },
-      },
-      status: {
-        kind: "badge",
-        values: { Cancelled: "negative", Filled: "positive", PartiallyFilled: "warning" },
-      },
-    },
-    columns: [...columns],
-    filters: layoutFilters(view.filters),
-    group_by: view.group_by,
-    pinned: ["trade_id"],
-    sort: view.sort,
-    totals: [{ aggregate: "sum", column: "net_amount_local" }],
-  };
+/** Search and open groups belong to the current session. The dataset comes from the page. */
+function savedLayout(layout: Layout): Layout {
+  return { ...layout, dataset: "", expanded: [], search: "" };
 }
 
 function BlotterPage(): ReactElement {
@@ -83,12 +95,10 @@ function BlotterPage(): ReactElement {
   const report = (error: unknown): void => {
     telemetry.error(error, { source: "blotter" });
   };
-  const trades = useTrades();
-  const [shape, setShape] = useState<Pick<BlotterView, "group_by" | "sort">>({
-    group_by: [],
-    sort: [{ column: "trade_id", descending: true }],
-  });
-  const view: BlotterView = { ...shape, filters: filters.values };
+  // A stored layout is checked at runtime, including legacy views.
+  const trades: Dataset = useTrades();
+  const [layout, setLayout] = useState(() => parseLayout(initial));
+  const view = { filters: filters.values, layout: savedLayout(layout) };
   const menu = (cell: GridCell | null): readonly GridMenuItem[] =>
     cell === null
       ? []
@@ -109,10 +119,11 @@ function BlotterPage(): ReactElement {
       actions={
         <SavedViews
           label="Blotter views"
+          applyDefault={layoutFilters(filters.values).length === 0}
           store={store}
           state={view}
           onApply={(saved) => {
-            setShape({ group_by: saved.group_by, sort: saved.sort });
+            setLayout(saved.layout);
             filters.setAll(saved.filters);
           }}
         />
@@ -124,13 +135,9 @@ function BlotterPage(): ReactElement {
         contextMenuItems={menu}
         dataset={trades}
         label="Trades"
-        layout={blotterLayout(view)}
-        onLayoutChange={(layout: Layout) => {
-          const changed = shapeSchema.safeParse({ group_by: layout.group_by, sort: layout.sort });
-          if (changed.success) {
-            setShape(changed.data);
-          }
-        }}
+        externalFilters={layoutFilters(filters.values)}
+        layout={layout}
+        onLayoutChange={setLayout}
         rowKey="trade_id"
         selectable
       />

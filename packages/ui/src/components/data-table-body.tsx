@@ -7,7 +7,7 @@ import type { MouseEvent, ReactElement, ReactNode } from "react";
 
 import { cellOf, cellText } from "./data-table-columns.ts";
 import type { DataTableColumn } from "./data-table-columns.ts";
-import { handleRowKeyDown } from "./data-table-keys.ts";
+import { handleRowKeyDown, rowTabIndex } from "./data-table-keys.ts";
 import { SelectAllHead, SelectRowCell, SortableHead } from "./data-table-parts.tsx";
 import { RowActionsCell } from "./data-table-row-menu.tsx";
 import type { OpenRowMenu } from "./data-table-row-menu.tsx";
@@ -202,19 +202,13 @@ function linkedCell<TRow>(
   }
   return (
     <a
+      data-slot="data-table-row-link"
       href={href}
       className="underline-offset-2 hover:underline focus-visible:outline-solid focus-visible:outline focus-visible:outline-ring"
     >
       {content}
     </a>
   );
-}
-
-function rowTabIndex(interactive: boolean, index: number): number | undefined {
-  if (!interactive) {
-    return undefined;
-  }
-  return index === 0 ? 0 : -1;
 }
 
 function RowCells<TRow>({
@@ -226,6 +220,8 @@ function RowCells<TRow>({
   readonly row: TRow;
   readonly href: string | undefined;
 }): ReactElement {
+  const linkIndex =
+    href === undefined ? -1 : columns.findIndex((column) => column.cell === undefined);
   return (
     <>
       {columns.map((column, colIndex) => (
@@ -235,7 +231,12 @@ function RowCells<TRow>({
           data-variant={column.variant ?? "default"}
           className={tableCellClasses[column.variant ?? "default"]}
         >
-          {colIndex === 0 ? linkedCell(column, row, href) : cellContent(column, row)}
+          {colIndex === 0 && href !== undefined && linkIndex === -1 ? (
+            <a className="sr-only focus:not-sr-only" data-slot="data-table-row-link" href={href}>
+              Open row
+            </a>
+          ) : null}
+          {colIndex === linkIndex ? linkedCell(column, row, href) : cellContent(column, row)}
         </td>
       ))}
     </>
@@ -265,7 +266,7 @@ function RowView<TRow>(props: DataTableRowProps<TRow>): ReactElement {
       data-slot="table-row"
       data-state={selected ? "selected" : undefined}
       tabIndex={rowTabIndex(interactive, index)}
-      className={rowClassesFor(menuOpen, props.onRowClick !== undefined || href !== undefined)}
+      className={rowClassesFor(menuOpen, props.onRowClick !== undefined)}
       onClick={rowClick(row, props.onRowClick)}
       onKeyDown={
         interactive

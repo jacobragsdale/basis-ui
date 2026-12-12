@@ -1,8 +1,8 @@
 /* Small charts over the two small tables, with their grids below. Clicking a bar or slice filters its table's grid to
  * that group, and clicking it again shows every row; Export writes what the grid shows. */
 
-import { Chart, Grid } from "@basis/parallax";
-import type { ChartSelection, LayoutInput } from "@basis/parallax";
+import { Chart, Grid } from "@basis/ui/analytics";
+import type { ChartSelection, LayoutInput } from "@basis/ui/analytics";
 import { Card, CardContent, CardHeader, CardTitle, Page } from "@basis/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";

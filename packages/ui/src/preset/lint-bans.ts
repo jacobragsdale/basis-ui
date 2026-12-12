@@ -37,7 +37,7 @@ const bannedImports = [
    * drift check refuses them in package.json too (dependencies.ts). */
   {
     message:
-      "ERROR basis-ui decided against Recharts, since a second chart library means a second look and formatter: draw the chart with Chart from @basis/parallax; vp run docs Chart shows it.",
+      "ERROR basis-ui decided against Recharts, since a second chart library means a second look and formatter: draw the chart with Chart from @basis/ui/analytics; vp run docs Chart shows it.",
     name: "recharts",
   },
   {

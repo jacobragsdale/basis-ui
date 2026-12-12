@@ -41,7 +41,7 @@ interface ParsedFile {
 /** The packages whose source the catalogue reads. */
 const uiPackage: SourcePackage = { name: "@basis/ui", root: new URL("../../", import.meta.url) };
 const parallaxPackage: SourcePackage = {
-  name: "@basis/parallax",
+  name: "@basis/ui/analytics",
   root: new URL("../../../parallax/", import.meta.url),
 };
 const sourcePackages = [uiPackage, parallaxPackage];

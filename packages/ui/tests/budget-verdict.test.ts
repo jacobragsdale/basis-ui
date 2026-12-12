@@ -25,6 +25,18 @@ function weightOf(
 describe(verdict, () => {
   const budget = { "/": { css: 25, js: 180 }, "/positions": { css: 25, js: 200 } };
 
+  test("unlisted routes cannot inherit another page's worker allowance", () => {
+    const weight = {
+      ...weightOf("/new", { css: 1, js: 1 }),
+      files: [{ file: "assets/engine-Ab3dE6gH.wasm", bytes: 1000 }],
+      wasm: 1000,
+    };
+    const result = verdict([weight], { "/": { css: 33, js: 500, wasm: 1600 } });
+    expect(result.over).toBe(true);
+    expect(result.lines[0]).toContain("without an explicit WebAssembly budget");
+    expect(result.lines[0]).toContain("wasm: 10");
+  });
+
   test("one line a route, aligned, when each is within its budget, and each recorded as passed", () => {
     const weights = [
       weightOf("/", { css: 22_400, js: 174_049 }),

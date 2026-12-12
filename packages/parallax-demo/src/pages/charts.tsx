@@ -1,8 +1,8 @@
 /* Every chart kind over the generated prices and positions, with the grids a brush on the candles and a click on the
  * donut narrow. */
 
-import { Chart, Grid } from "@basis/parallax";
-import type { ChartSelection, LayoutFilter, LayoutInput } from "@basis/parallax";
+import { Chart, Grid } from "@basis/ui/analytics";
+import type { ChartSelection, LayoutFilter, LayoutInput } from "@basis/ui/analytics";
 import { Card, CardContent, CardHeader, CardTitle, Page } from "@basis/ui";
 import { cn } from "cn";
 import { useState } from "react";

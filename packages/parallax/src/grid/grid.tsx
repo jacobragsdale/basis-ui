@@ -7,7 +7,7 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import type { ReactNode, Ref, RefObject } from "react";
 
 import type { ExportFormat } from "#engine/messages.ts";
-import type { Layout, LayoutInput } from "#layout/layout.ts";
+import type { Layout } from "#layout/layout.ts";
 import { Maximizable } from "#react/maximize-parts.tsx";
 import type { MaximizeFrame } from "#react/maximize-parts.tsx";
 import type { Dataset } from "#react/use-dataset.ts";
@@ -35,7 +35,7 @@ import type {
 } from "./types.ts";
 import { useHandles } from "./use-grid-handles.ts";
 import type { GridHandle } from "./use-grid-handles.ts";
-import { useGridLayout } from "./use-grid-layout.ts";
+import { useFilteredLayout } from "./use-grid-layout.ts";
 
 interface GridBaseProps<TRow extends AnyRow = AnyRow> {
   /** The dataset to show, from `useDataset`. */
@@ -44,6 +44,10 @@ interface GridBaseProps<TRow extends AnyRow = AnyRow> {
    * every column in the table's order, each by its API's display format. A dataset of rows of a known type,
    * `useDataset<Position>`, takes only its columns' names. */
   readonly layout?: LayoutFor<TRow> | undefined;
+  /** Initial settings read once. With defaultLayout, onLayoutChange observes edits the grid keeps itself. */
+  readonly defaultLayout?: LayoutFor<NoInfer<TRow>> | undefined;
+  /** Page filters applied alongside editable filters. These stay out of the chips and onLayoutChange. */
+  readonly externalFilters?: LayoutFor<NoInfer<TRow>>["filters"] | undefined;
   /** Takes every change the user makes, as a whole `Layout` that names only the dataset's columns, so the setter of a
    * `useState<LayoutFor<Row>>` takes it. Without it, the grid keeps the changes itself until `layout` changes. */
   readonly onLayoutChange?: ((layout: ChangedLayout<TRow>) => void) | undefined;
@@ -84,14 +88,11 @@ interface GridBaseProps<TRow extends AnyRow = AnyRow> {
 
 type GridProps<TRow extends AnyRow = AnyRow> = GridBaseProps<TRow> &
   GridEventProps &
-  GridRowSelection;
+  GridRowSelection<TRow>;
 
 const defaultMaxHeight = 480;
 /** The tallest an auto grid grows, in CSS pixels: its canvas, as tall, stays within what a browser draws. */
 const mostAutoHeight = 8192;
-
-/** The layout of a grid given none: every column, in the table's order. One value, so it never reads as a change. */
-const defaultLayout: LayoutInput = {};
 
 /** A dataset the view does not open on yet: the grid opens its view once it knows the rows it shows first. */
 function held(dataset: Dataset): Dataset {
@@ -103,6 +104,7 @@ interface GridState {
   readonly controller: GridController;
   readonly snapshot: GridSnapshot;
   readonly view: View;
+  readonly editable: Layout | null;
   readonly fields: readonly SourceField[];
   readonly change: (layout: Layout) => void;
 }
@@ -122,7 +124,7 @@ function useFields(
 /** Opens the grid's view on the controller, which takes its frames, and keeps the controller's inputs current. */
 function useGrid(props: GridProps): GridState {
   const { dataset, height = "fill", maxHeight = defaultMaxHeight, onFieldsChange } = props;
-  const [layout, change] = useGridLayout(props.layout ?? defaultLayout, props.onLayoutChange);
+  const { layout, change, fromEngine, editable } = useFilteredLayout(props);
   // oxlint-disable-next-line react/hook-use-state -- one controller for the grid's life, made once; nothing sets it.
   const [controller] = useState(() => new GridController());
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
@@ -139,7 +141,7 @@ function useGrid(props: GridProps): GridState {
     const measureMenus = props.measureMenu !== undefined;
     const drill = props.onDrill ?? null;
     controller.setInputs({
-      change,
+      change: fromEngine,
       drill,
       fields,
       layout: view.layout,
@@ -149,7 +151,7 @@ function useGrid(props: GridProps): GridState {
       rowSelection: rowSelectionOf(props),
     });
   });
-  return { change, controller, fields, snapshot, view };
+  return { change, controller, fields, snapshot, view, editable: editable(view.layout) };
 }
 
 /** The error the grid shows in place of its rows, which `onError` hears of. */
@@ -188,7 +190,7 @@ function GridFrameBody({
       snapshot={snapshot}
       label={props.label ?? props.dataset.name}
       error={error}
-      layout={view.layout}
+      layout={state.editable}
       fields={fields}
       handle={view.handle}
       onChange={change}
@@ -219,7 +221,7 @@ function GridFrame(props: GridFrameProps): ReactNode {
       className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border bg-card text-sm text-card-foreground data-maximized:fixed data-maximized:inset-4 data-maximized:z-50 data-maximized:h-auto data-maximized:shadow-md data-[height=auto]:h-auto"
     >
       <GridChrome
-        layout={view.layout}
+        layout={state.editable}
         fields={state.fields}
         snapshot={snapshot}
         change={state.change}

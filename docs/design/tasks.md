@@ -98,7 +98,7 @@ operation whose query a page would have to choose, with what to do instead.
 editor write, and a file of the app's own is ignored by a `.gitignore` in its folder. The app's own configuration is
 held to the framework's lines too, since a probe on 2026-11-09 declared a colour, a utility and a class in an app's
 stylesheet and the lint passed them: the drift check, `vp run sync --check`, fails when `src/styles.css` holds more than
-the import of `@basis/ui`'s stylesheet, and of `@basis/parallax`'s for an app that depends on it, when `tsconfig.json`
+the import of `@basis/ui`'s stylesheet, and of `@basis/ui/analytics/styles.css` for a runtime analytics import, when `tsconfig.json`
 is more than the lines that extend the strict tsconfig, and when `vite.config.ts` is more than the preset, its plugins
 and its tests, with the app's own budget and `basisTest({ browser: false })` allowed; `vp run sync` writes the first
 two, and the third when it is missing. It also holds `package.json` to the packages an app may use, a list in the preset

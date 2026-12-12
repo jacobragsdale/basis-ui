@@ -2,8 +2,8 @@
  * chart grouped by the same column keeps all its groups. The chip above the dataset's charts says what is picked and
  * clears it. */
 
-import { Chart } from "@basis/parallax";
-import type { ChartSelection } from "@basis/parallax";
+import { Chart } from "@basis/ui/analytics";
+import type { ChartSelection } from "@basis/ui/analytics";
 import { Button, Card, CardContent, CardHeader, CardTitle, Page, XIcon } from "@basis/ui";
 import { useState } from "react";
 import type { ReactNode } from "react";

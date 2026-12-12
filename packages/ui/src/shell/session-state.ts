@@ -19,7 +19,7 @@ type SignInState =
 
 /** The event raised on `window` when the signed-in user becomes another user or nobody, its detail the user's id, or
  * `null` for nobody, beside `basis:themechange`. Whatever holds one user's data outside the query cache, such as
- * `@basis/parallax`'s datasets, drops it. It is not raised for the first user, who is signed in before anything has
+ * `@basis/ui/analytics`'s datasets, drops it. It is not raised for the first user, who is signed in before anything has
  * loaded. */
 const sessionChangeEvent = "basis:sessionchange";
 

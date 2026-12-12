@@ -3,6 +3,7 @@
 
 import { groupedKinds } from "#layout/chart.ts";
 import type { LayoutChart } from "#layout/chart.ts";
+import type { AnyRow, LayoutFor } from "#layout/typed.ts";
 import type { LayoutInput, LayoutScalar } from "#layout/layout.ts";
 
 import type { CategoryData } from "./model-types.ts";
@@ -10,18 +11,21 @@ import { aChart } from "./settings-problems.ts";
 import type { ChartValue, SmallTable } from "./small-table.ts";
 
 /** A chart's settings beyond its kind and columns, such as `stacked`, `horizontal`, `donut` or `log_y`. */
-type ChartSettings = Omit<NonNullable<LayoutInput["chart"]>, "kind" | "x" | "y" | "series">;
+type ChartSettings<TRow extends AnyRow = AnyRow> = Omit<
+  NonNullable<LayoutFor<TRow>["chart"]>,
+  "kind" | "x" | "y" | "series"
+>;
 
 /** What a small chart draws: its kind, its x column, its y column or columns, and a column that splits it. */
-interface SmallChart {
+interface SmallChart<TColumn extends string = string> {
   /** What to draw, such as `line`, `bar` or `scatter`, as a layout's `chart.kind` names it. */
   readonly kind: LayoutChart["kind"];
   /** The column along the x axis, or of a bar chart's or a pie's categories. */
-  readonly x: string;
+  readonly x: TColumn;
   /** The column of values, or the columns, each a series; a grouped chart sums each by `x`. */
-  readonly y: string | readonly string[];
+  readonly y: TColumn | readonly TColumn[];
   /** The column whose values split the rows into series, each in its own colour. */
-  readonly series?: string;
+  readonly series?: TColumn;
 }
 
 /** The kinds that draw the layout's grouped view, whose x groups the rows, and whose groups are put in the rows'

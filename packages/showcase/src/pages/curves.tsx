@@ -1,8 +1,8 @@
 /* Curves: the Treasury curve on several dates, each point's change on the day in basis points in a pane beneath, and
  * the 10-year yield through the autumn on a reversed axis, so that up is a gain to a holder. */
 
-import { Chart } from "@basis/parallax";
-import type { LayoutFor } from "@basis/parallax";
+import { Chart } from "@basis/ui/analytics";
+import type { LayoutFor } from "@basis/ui/analytics";
 import { Card, CardContent, CardHeader, CardTitle, Page } from "@basis/ui";
 import type { ReactElement } from "react";
 

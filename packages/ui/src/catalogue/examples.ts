@@ -2,7 +2,7 @@
  * packages/consumer, the app configured exactly as the README says, and a probe module holds each prop the catalogue
  * lists to the component's own props, so a prop read wrongly from Base UI's declarations, or named in a doc comment,
  * fails as surely as an example that does not compile. Both are checked there with the app's TypeScript.
- * `@basis/parallax`, which the consumer app does not install, is read from its source through a path mapping. */
+ * `@basis/ui/analytics`, which the consumer app does not install, is read from its source through a path mapping. */
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -46,7 +46,7 @@ function probeModule(catalogue: Catalogue): { source: string; labels: string[] }
 }
 
 /** Writes each example and the probe module into the consumer app's scratch folder, with a tsconfig that extends the
- * app's and maps `@basis/parallax` to its source. */
+ * app's and maps `@basis/ui/analytics` to its source. */
 function writeExamples(catalogue: Catalogue): string[] {
   rmSync(folder, { force: true, recursive: true });
   mkdirSync(folder, { recursive: true });
@@ -58,7 +58,7 @@ function writeExamples(catalogue: Catalogue): string[] {
   const { labels, source } = probeModule(catalogue);
   writeFileSync(new URL(probeFile, folder), source);
   const tsconfig = {
-    compilerOptions: { paths: { "@basis/parallax": ["../../parallax/src/index.ts"] } },
+    compilerOptions: { paths: { "@basis/ui/analytics": ["../../parallax/src/index.ts"] } },
     extends: "../tsconfig.json",
     include: ["*.tsx"],
   };

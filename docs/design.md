@@ -1,7 +1,7 @@
 # The basis-ui design
 
 basis-ui is the TypeScript sibling of [basis](https://github.com/jacobragsdale/basis): the packages the firm's web UIs
-are built on, `@basis/ui` and `@basis/parallax`, shaped so that the agents that write nearly all of the firm's code
+are built on, `@basis/ui` and its `@basis/ui/analytics` entry, shaped so that the agents that write nearly all of the firm's code
 produce the same kind of UI repo every time, and checks, rather than people reading diffs, decide whether a change is
 right. A basis-ui app talks to a basis API through [the contract on basis's design
 page](https://github.com/jacobragsdale/basis/blob/main/docs/design.md#what-a-ui-can-rely-on). "basis-ui" is a

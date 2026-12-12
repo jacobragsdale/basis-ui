@@ -1,6 +1,6 @@
 /* The views the pages of one view open, as the Angular demo opened them. */
 
-import type { LayoutInput } from "@basis/parallax";
+import type { LayoutInput } from "@basis/ui/analytics";
 
 import type { DemoDataset } from "#api/datasets.ts";
 

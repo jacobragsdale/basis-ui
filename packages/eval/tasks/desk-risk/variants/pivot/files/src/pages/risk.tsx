@@ -2,8 +2,8 @@
  * for each sector, the engine summing the positions dataset. A double click on a value, or Enter on it where parallax
  * takes Enter there, opens the positions behind it in a grid below the pivot, which says how many rows it holds. */
 
-import { ParallaxProvider, Pivot } from "@basis/parallax";
-import type { LayoutFor } from "@basis/parallax";
+import { ParallaxProvider, Pivot } from "@basis/ui/analytics";
+import type { LayoutFor } from "@basis/ui/analytics";
 import { Page } from "@basis/ui";
 import { useState } from "react";
 import type { ReactElement } from "react";
