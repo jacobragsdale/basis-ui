@@ -91,10 +91,16 @@ function shadowDeclaration(name: string, shadow: string): string {
   return [`  --shadow-${name}:`, ...wrapped(pieces)].join("\n");
 }
 
-/** A theme's two shadows in a mode, as declarations. */
+/** A theme's shadows in a mode, as declarations. */
 function shadowDeclarations(theme: ThemeInputs, inMode: Mode): string {
-  const { floating, raised } = theme.shadows[inMode];
-  return [shadowDeclaration("raised", raised), shadowDeclaration("floating", floating)].join("\n");
+  const { floating, raised, button, pressed, field } = theme.shadows[inMode];
+  return [
+    shadowDeclaration("raised", raised),
+    shadowDeclaration("floating", floating),
+    shadowDeclaration("button", button ?? "var(--shadow-raised)"),
+    shadowDeclaration("pressed", pressed ?? "var(--shadow-button)"),
+    shadowDeclaration("field", field ?? "0 0 #0000"),
+  ].join("\n");
 }
 
 /** The type scale's steps, from the smallest. */

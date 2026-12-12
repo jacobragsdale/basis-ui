@@ -133,7 +133,7 @@ describe(optionsOf, () => {
       ],
       [
         ["/", "--theme", "ocean"],
-        "ERROR --theme takes the name of a theme @basis/ui ships (default, desk, high-contrast or editorial), such as --theme default.",
+        "ERROR --theme takes the name of a theme @basis/ui ships (default, desk, high-contrast, editorial or ink), such as --theme default.",
       ],
       [
         ["/", "--selector"],

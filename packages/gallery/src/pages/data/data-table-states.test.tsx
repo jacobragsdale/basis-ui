@@ -25,7 +25,7 @@ function Capped({ rowCap }: { readonly rowCap: number }): ReactElement {
 }
 
 describe("DataTable's row cap", () => {
-  test("past the cap it draws no table, and one error sends the data to parallax's Grid", async () => {
+  test("past the cap it draws no table, and one error suggests narrowing the results", async () => {
     const screen = await render(
       <DataTable
         label="All positions"
@@ -34,12 +34,14 @@ describe("DataTable's row cap", () => {
         getRowId={(row) => row.id}
       />,
     );
-    const alert = screen.getByRole("alert", { name: "Too many rows for this table" });
+    const alert = screen.getByRole("alert", { name: "Too many rows to display here" });
     await expect
-      .element(alert.getByText("All positions has 2,001 rows, past DataTable's cap of 2,000."))
+      .element(
+        alert.getByText("All positions returned 2,001 rows, above the 2,000-row table limit."),
+      )
       .toBeVisible();
     await expect
-      .element(alert.getByText(/^Show data this size in parallax's <Grid>, from @basis\/parallax/u))
+      .element(alert.getByText(/^Narrow your filters to view fewer rows, or contact support/u))
       .toBeVisible();
     await expect.element(page.getByRole("table")).not.toBeInTheDocument();
     await expect.element(page.getByRole("searchbox")).not.toBeInTheDocument();
@@ -47,7 +49,7 @@ describe("DataTable's row cap", () => {
 
   test("a table sets its own cap, and draws its rows up to it", async () => {
     const screen = await render(<Capped rowCap={11} />);
-    await expect.element(screen.getByText(/12 rows, past DataTable's cap of 11/u)).toBeVisible();
+    await expect.element(screen.getByText(/12 rows, above the 11-row table limit/u)).toBeVisible();
     await screen.rerender(<Capped rowCap={12} />);
     await expect.element(screen.getByRole("table", { name: "Positions" })).toBeVisible();
     expect(columnText(screen.getByRole("table"), 0)).toHaveLength(12);

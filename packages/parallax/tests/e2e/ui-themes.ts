@@ -3,9 +3,9 @@
  * @basis/ui's `themeNames`. */
 
 /** @basis/ui's themes other than the default, in its order. */
-const otherThemes = ["desk", "high-contrast"] as const;
+const otherThemes = ["desk", "high-contrast", "editorial", "ink"] as const;
 
-/** The one screenshot each suite takes in each of the other themes, to show the theme is followed: desk in light mode,
+/** The two screenshots each suite takes outside the default theme, to show the theme is followed: desk in light mode,
  * and high-contrast in dark. Everything else is screenshotted in the default theme alone, as the maintainer decided on
  * 2026-11-11. */
 const themeProbes = [

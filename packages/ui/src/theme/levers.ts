@@ -6,7 +6,7 @@ import type { Color, Oklch } from "culori";
 
 import { resolve } from "./colours.ts";
 import type { Hue, Mode, Surfaces, ThemeInputs } from "./inputs.ts";
-import { tone } from "./ramps.ts";
+import { chromaShare, tone } from "./ramps.ts";
 import { tokensOf } from "./tokens.ts";
 import type { Source } from "./tokens.ts";
 
@@ -150,7 +150,7 @@ function stepLever({ mode, source, theme }: Origin): Lever | undefined {
     ? undefined
     : onHue(hue, `hues.${source.hue}'s step ${String(source.step)} ${mode}`, {
         lightness: row[mode],
-        share: row.chromaShare,
+        share: chromaShare(row, mode),
       });
 }
 

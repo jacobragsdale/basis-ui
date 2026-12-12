@@ -62,7 +62,7 @@ const tableCellVariants = cva(
     variants: {
       variant: {
         default: "",
-        numeric: "text-right tabular-nums",
+        numeric: "text-right font-(family-name:--font-num) tabular-nums",
         prose: "align-top whitespace-normal",
       },
     },
@@ -78,7 +78,7 @@ const tableCellVariants = cva(
 const tableCellClasses = {
   checkbox: `${rowHeight} ${cellPadding} pr-0 align-middle whitespace-nowrap`,
   default: `${rowHeight} ${cellPadding} align-middle whitespace-nowrap`,
-  numeric: `${rowHeight} ${cellPadding} align-middle whitespace-nowrap text-right tabular-nums`,
+  numeric: `${rowHeight} ${cellPadding} align-middle whitespace-nowrap text-right font-(family-name:--font-num) tabular-nums`,
 } as const;
 
 /** A row's classes: a rule under it, every other one on the page's background in a striped table, the muted fill

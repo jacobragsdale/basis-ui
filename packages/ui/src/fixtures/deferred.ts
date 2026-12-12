@@ -28,8 +28,8 @@ function servedBodyFiles(base: string): BodyFiles {
 /** orval's generated handlers, either already loaded or loaded on first fallback when no fixture answers. */
 type GeneratedHandlers = readonly RequestHandler[] | (() => Promise<readonly RequestHandler[]>);
 
-/** A fixture held in memory by its request metadata alone; its full JSON record is read on demand from `bodyFiles` when
- * matched, keeping large fixture folders out of `vp dev`'s startup module. */
+/** Request metadata and the path to the full JSON record. The dev server reads the file on demand so even a large
+ * collection adds only the index to the startup module. */
 interface DeferredFixture {
   readonly source: FixtureSource;
   readonly file: string;

@@ -31,8 +31,8 @@ const TitleIdContext = createContext<Dispatch<SetStateAction<string | undefined>
 );
 
 /** A callout: an optional icon first, then an AlertTitle, an AlertDescription and an AlertAction. A status variant
- * pairs its colour with an icon, such as `CircleCheckIcon` for `success`. `appearance="quiet"` sets it on the card's
- * surface, with only its icon, title and a rule along its start in the status's colour.
+ * pairs its colour with an icon, such as `CircleCheckIcon` for `success`. `appearance="quiet"` leaves the background
+ * clear and uses the status colour for the icon, title and a rule along the start.
  *
  * @use For a message that stays on the page, such as a warning about late data. Give a notice beside others, or one
  * that does not block the work, `appearance="quiet"`; keep the tinted default for an error that stops it. For an API's error, use ErrorAlert; for

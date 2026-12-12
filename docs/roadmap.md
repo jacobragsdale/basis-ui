@@ -1342,3 +1342,8 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
     for fields of the same name and kind, so a field renamed between the record and the body starts empty. `drillLayout` kept the pivot's `titles`, so a title of a
     measure, as `sum(market_value)`, named a header the flat view lacks and the engine refused the drill, as a trial
     found and worked around; it now leaves out the titles of the pivot's measures.
+27. **9.27 Ink.** A light and dark desktop theme with blue actions, separate shadows for buttons and fields,
+    and monospaced numeric cells. The picker, gallery, contrast checks and theme generator include it. Built on
+    2026-12-11.
+28. **9.28 Remote development.** Prebundle browser dependencies for `vp dev`, negotiate response compression,
+    load fixture records and fallback handlers on demand, and cancel abandoned requests. Built on 2026-12-11.

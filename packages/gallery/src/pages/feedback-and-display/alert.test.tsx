@@ -106,7 +106,7 @@ describe("Alert", () => {
   );
 
   test.each(statuses)(
-    "quiet, the %s variant sits on the card with the border, its icon, title and start rule in its status",
+    "quiet, the %s variant has a transparent background and a single rule matching its icon and title",
     async (status) => {
       const screen = await render(
         <SettledAlert variant={status} appearance="quiet" data-testid="alert" />,
@@ -120,14 +120,14 @@ describe("Alert", () => {
       ].map((part) => getComputedStyle(part).color);
       expect([
         alert.backgroundColor,
-        alert.borderTopColor,
+        alert.borderTopWidth,
         alert.borderInlineStartColor,
         alert.borderInlineStartWidth,
         ...colours,
       ]).toStrictEqual([
-        computedColour("var(--card)"),
-        computedColour("var(--border)"),
-        computedColour(`var(--${status}-edge)`),
+        computedColour("transparent"),
+        "0px",
+        computedColour(`var(--${status})`),
         "2px",
         computedColour(`var(--${status})`),
         computedColour(`var(--${status})`),

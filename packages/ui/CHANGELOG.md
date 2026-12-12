@@ -9,6 +9,10 @@ anything of an app.
 
 ## Unreleased
 
+- Added `ink` to the theme picker in light and dark modes. Ink uses stepped navy or cool grey surfaces, blue
+  actions, Barlow headings, monospaced numeric cells and distinct shadows for buttons, pressed controls and
+  fields. Existing preferences and the default theme stay in place.
+
 - Fixture mode no longer holds a second copy of each response in the browser's memory: it cancels the copy MSW's
   worker makes for its life-cycle events. A dataset answered from a fixture's `body_file` takes about half the memory
   to load, and a request the page aborts stops downloading. What to do: nothing.

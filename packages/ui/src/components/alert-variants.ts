@@ -9,7 +9,7 @@ import { cva } from "#vendor/cva/cva.ts";
 
 /** Alert's look. In the `tinted` appearance, the default, the status variants sit on their status's `-subtle` tint
  * with the status colour as text, a pair the theme holds to 5.5:1, and their description takes the status colour too,
- * since muted text on a tint does not. In the `quiet` one an alert sits on the card's surface with the page's border,
+ * since muted text on a tint does not. In the `quiet` one an alert leaves the background clear,
  * and only its icon, its title and a 2 px rule along its start take the status's colours, so several on a page read
  * as notices rather than slabs. Show the status with an icon as well as the colour. */
 const alertVariants = cva(

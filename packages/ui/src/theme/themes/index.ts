@@ -8,6 +8,7 @@ import { theme as defaultTheme } from "./default.ts";
 import { theme as desk } from "./desk.ts";
 import { theme as editorial } from "./editorial.ts";
 import { theme as highContrast } from "./high-contrast.ts";
+import { theme as ink } from "./ink.ts";
 
 /** Every shipped theme, the default first. */
 const themes: readonly [ThemeInputs, ...ThemeInputs[]] = [
@@ -15,6 +16,7 @@ const themes: readonly [ThemeInputs, ...ThemeInputs[]] = [
   desk,
   highContrast,
   editorial,
+  ink,
 ];
 
 export { themes };

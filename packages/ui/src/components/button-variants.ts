@@ -5,7 +5,7 @@
 
 import { cva } from "#vendor/cva/cva.ts";
 
-/** Button's look (`variant`) and height (`size`). `default` and `outline` sit raised by the theme's raised shadow, the
+/** Button's look (`variant`) and height (`size`). `default` and `outline` sit raised by the theme's button shadow, the
  * outline on the card's white with its border; `destructive` is the quiet red, for an action in a row, and
  * `destructive-solid` the full red, as weighty as the primary, for the confirmation of something that cannot be
  * undone. Each size takes the theme's control lengths for its density, in whole pixels; `xs` and `sm` also carry `min-h-target` and `min-w-target`, so a button stays at least 24 px across, WCAG
@@ -17,9 +17,9 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-sm hover:bg-primary-hover active:bg-primary-active",
+          "bg-primary text-primary-foreground shadow-control active:shadow-depressed hover:bg-primary-hover active:bg-primary-active",
         outline:
-          "border-border bg-card shadow-sm hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
+          "border-border bg-card shadow-control active:shadow-depressed hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary-hover active:bg-secondary-active aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
@@ -27,7 +27,7 @@ const buttonVariants = cva(
         destructive:
           "bg-destructive-subtle text-destructive hover:bg-destructive-subtle-hover active:bg-destructive-subtle focus-visible:border-destructive focus-visible:outline-destructive",
         "destructive-solid":
-          "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive-hover active:bg-destructive-active focus-visible:outline-destructive",
+          "bg-destructive text-destructive-foreground shadow-control active:shadow-depressed hover:bg-destructive-hover active:bg-destructive-active focus-visible:outline-destructive",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

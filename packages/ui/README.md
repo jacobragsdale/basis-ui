@@ -132,7 +132,7 @@ To set the app up:
    import { defineConfig } from "vite-plus";
 
    export default defineConfig({
-     ...basisPreset({ budget: { "/": { css: 30, js: 180 } } }),
+     ...basisPreset({ budget: { "/": { css: 32, js: 180 } } }),
      plugins: basisPlugins(),
      test: await basisTest(),
    });
@@ -302,7 +302,8 @@ them (`followPreferences`), and gives `apiFetch` the adapter's token, so every r
   menu writes and the head script reads before the first paint. A first visit, before the user has chosen, starts in the app's
   declared defaults where it declares them, on the root element of its `index.html`, in the cookie's form: `<html
   lang="en" data-default-preferences="dark.comfortable.full.desk">` starts dark, comfortable, with full motion, in
-  the desk theme. A part left out, as in `"dark"`, is the library's default. They are in the HTML rather than a
+  the desk theme. Use `dark.compact.full.ink` or `light.compact.full.ink` for the Ink theme.
+  A part left out, as in `"dark"`, is the library's default. They are in the HTML rather than a
   prop of `BasisApp` so that the head script applies them before the first paint, with no flash and nothing written
   from the app's code; the user's own choice, once made, wins. Without `preferencesDomain` the cookie is the app's
   alone. With it, as `<BasisApp preferencesDomain="apps.example.com" ...>`, the cookie sits on that domain, so a choice
@@ -1387,11 +1388,13 @@ Text takes its look from the Typography components (`TypographyH1` to `Typograph
 `TypographyMuted`, `TypographyInlineCode` and `TypographyList`), never from classes on a plain element. `render`
 changes a heading's level and keeps its look, as in `<TypographyH2 render={<h3>Risk</h3>} />`. Headings take the
 theme's heading face, weight and letter spacing, `font-display`, `font-(--font-weight-heading)` and `tracking-heading`,
-the sans at 600, tracked at -0.025em, in every shipped theme; the titles of `Card`, `Dialog`, `AlertDialog`, `Sheet`,
+Inter at 600 with -0.025em tracking by default and Barlow at 600 with -0.018em tracking in Ink.
+The titles of `Card`, `Dialog`, `AlertDialog`, `Sheet`,
 `Drawer`, `Popover` and `Empty`, and `StatCard`'s figure, take the same face and weight, so a theme that gives headings
 a look of its own gives it to them. `TypographyEyebrow` is the small label over a title, such as its desk or its kind,
 in capitals at the theme's `tracking-caps`. In a `Table`, a column
 of numbers takes `variant="numeric"` on its `TableHead` and each `TableCell`, which aligns it right in tabular figures.
+Numeric cells use the theme’s `--font-num`, JetBrains Mono in Ink.
 
 ## Building a form
 
@@ -2213,8 +2216,8 @@ const columns: readonly DataTableColumn<Position>[] = [
   rows it still holds, as when a refetch fails, or alone while there are no rows; an empty table says so, in `empty`'s
   words when set.
 - **The row cap.** A DataTable draws its page's rows into the page. Past its cap, 2,000 rows unless `rowCap` says
-  otherwise, it draws nothing, shows one error that names the cap and says to use parallax's `<Grid>`, and reports
-  the error to telemetry. Data that size belongs in the grid, which draws only the rows on screen. At the cap, with the
+  otherwise, it shows an error that names the limit and suggests narrowing the filters. It also reports the error
+  to telemetry. Use parallax's `<Grid>` for larger datasets. It draws only the rows on screen. At the cap, with the
   CPU slowed four times as on a Citrix desktop, its first page takes about 300 ms of the main thread, a key in its
   filter and a change of mode under 200 ms; `pageSize={2000}`, every row on one page, takes about 3 s.
 

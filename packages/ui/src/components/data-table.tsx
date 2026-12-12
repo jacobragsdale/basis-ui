@@ -13,7 +13,7 @@
  * with a padding of the heading row's height, so a row the focus moves to is never under it.
  *
  * It is for small data. Past its row cap, 2,000 rows unless the table sets its own, it draws nothing and shows one
- * error that sends the data to parallax's `<Grid>`, which draws only the rows on screen. At the cap, a page, a key in
+ * error suggesting narrower filters. Use parallax's `<Grid>` for larger datasets. At the cap, a page, a key in
  * the filter and a change of mode each take under 200 ms of the main thread with the CPU slowed four times, as the
  * gallery's main-thread test holds it: the rows are memoised, the filter waits for typing to pause, a row's checkbox is
  * the browser's own and its menu is made when it opens.

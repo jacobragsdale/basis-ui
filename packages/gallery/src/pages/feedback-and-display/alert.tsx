@@ -53,7 +53,7 @@ function AlertSection(): ReactElement {
   return (
     <Section
       title="Alert"
-      description="A callout for a status the page is in. Destructive and warning alerts interrupt a screen reader; the rest wait their turn. appearance=quiet sets a notice on the card's surface, its status in its icon, title and start rule."
+      description="A callout for a status the page is in. Destructive and warning alerts interrupt a screen reader; the rest wait their turn. appearance=quiet keeps the background clear and marks the status with an icon, title and start rule."
     >
       <div className="grid gap-3 md:grid-cols-2">
         {examples.map(({ variant, Icon, title, description }) => (

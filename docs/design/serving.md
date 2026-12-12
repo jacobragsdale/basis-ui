@@ -35,9 +35,10 @@ since `@basis/ui/styles.css` points Tailwind at their built modules, whether the
 themes' variables. Tailwind scanned the whole build until step 9.8 (2026-12-04), the preset's Node code, the testing
 helpers and the declarations' doc comments included; scanning only `dist/components` and `dist/shell` took the card's
 stylesheet from 161.4 kB, 27.2 kB gzipped, to 160.2 kB, 27.0 kB gzipped, against a budget of 30, and dropped only
-classes that no component draws. The rest is the components' classes, about 120 kB, and the three themes' variables,
-about 34 kB: an `@source` line for each module the app reaches, which the preset could write, is what would shrink it
-further.
+classes that no component draws. With Ink, the fifth theme, the example's stylesheet grew from 29.5 to
+30.9 kB gzipped and the consumer's measures 30.8 kB. Both allow 32 kB. The template and showcase also include
+parallax and allow 33 kB, with the showcase at 32.3 kB. The whole palette ships together so changing themes never
+requires a network request. The consumer's JavaScript already weighed 191.5 kB before Ink, over its 180 kB target.
 
 ## Deploying
 

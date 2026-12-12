@@ -1,9 +1,11 @@
 import "#styles.css";
 /* Button's raised looks and its solid destructive variant. */
 
-import { Button } from "@basis/ui";
+import { Button, Input } from "@basis/ui";
 import { describe, expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";
+
+import { inCompactDensity } from "#pages/feedback-and-display/test-support.ts";
 
 /** The computed box shadow and colour of an element with `className` and the text colour `color`, such as the
  * theme's `shadow-sm` or `var(--card)`. */
@@ -45,6 +47,26 @@ describe("Button's looks", () => {
     ]);
     expect(styles[1]?.backgroundColor).toBe(probed("", "var(--card)").color);
   });
+
+  test.each(["light", "dark"])("Ink in %s mode raises buttons and recesses fields", async (mode) =>
+    inCompactDensity(async () => {
+      const screen = await render(
+        <div data-theme="ink" className={mode}>
+          <Button>Apply</Button>
+          <Button variant="ghost">Cancel</Button>
+          <Input aria-label="Issuer" />
+        </div>,
+      );
+      const apply = getComputedStyle(screen.getByRole("button", { name: "Apply" }).element());
+      const cancel = getComputedStyle(screen.getByRole("button", { name: "Cancel" }).element());
+      const field = getComputedStyle(screen.getByRole("textbox").element());
+      expect(apply.height).toBe("32px");
+      expect(apply.boxShadow).toContain("inset");
+      expect(field.boxShadow).toContain("inset");
+      expect(field.boxShadow).not.toBe(apply.boxShadow);
+      expect(cancel.boxShadow).toBe("none");
+    }),
+  );
 
   test("destructive-solid is the destructive colour, with its foreground on it", async () => {
     const screen = await render(

@@ -50,7 +50,7 @@ describe("the data page", () => {
       .element(screen.getByRole("alert", { name: "Positions are unavailable" }))
       .toBeVisible();
     await expect
-      .element(screen.getByRole("alert", { name: "Too many rows for this table" }))
+      .element(screen.getByRole("alert", { name: "Too many rows to display here" }))
       .toBeVisible();
     await expect.element(screen.getByRole("combobox", { name: "Issuer" }).first()).toBeVisible();
     await expect.element(screen.getByRole("combobox", { name: "Security" })).toBeVisible();

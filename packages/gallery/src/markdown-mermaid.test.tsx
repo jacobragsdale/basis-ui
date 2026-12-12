@@ -87,6 +87,7 @@ describe("Markdown Mermaid & CodeView in Chromium", () => {
     await screen.getByRole("button", { name: "Expand diagram" }).first().click();
     await expect.element(screen.getByRole("dialog")).toBeVisible();
     await screen.getByRole("button", { name: "Close" }).click();
+    await expect.element(screen.getByRole("dialog")).not.toBeInTheDocument();
 
     const results = await axe.run(document.body);
     expect(results.violations).toStrictEqual([]);

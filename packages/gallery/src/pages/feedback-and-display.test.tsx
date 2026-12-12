@@ -2,6 +2,7 @@ import "#styles.css";
 
 import { Badge, CircleCheckIcon } from "@basis/ui";
 import { describe, expect, test } from "vite-plus/test";
+import { page } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";
 
 import { FeedbackAndDisplay } from "./feedback-and-display.tsx";
@@ -186,21 +187,25 @@ describe("the feedback and display page", () => {
     }
   });
 
-  test("its Toast buttons raise a toast of each variant", async () => {
+  test.each([
+    ["Default", "Report queued"],
+    ["Success", "Trade booked"],
+    ["Warning", "Prices are stale"],
+    ["Info", "Market closes early"],
+    ["Destructive", "Order rejected"],
+  ] as const)("its %s button raises the corresponding notification", async (label, title) => {
     const screen = await render(<FeedbackAndDisplay />);
-    const labels = ["Default", "Success", "Warning", "Info", "Destructive"] as const;
-    for (const label of labels) {
-      const button = screen.getByRole("button", { name: label, exact: true }).element();
-      if (button instanceof HTMLElement) {
-        button.click();
-      }
+    await screen.getByRole("button", { name: label, exact: true }).click();
+    const notifications = page.getByRole("region", { name: "Notifications" });
+    if (label === "Destructive") {
+      await expect.element(page.getByRole("alert").filter({ hasText: title })).toBeVisible();
+      const notice = notifications.getByText(title).element().closest('[data-slot="toast"]');
+      expect(notice?.getAttribute("role")).toBe("alertdialog");
+      expect(notice instanceof HTMLElement && notice.dataset["variant"]).toBe("destructive");
+      return;
     }
     await expect
-      .element(screen.getByRole("dialog", { name: "Order rejected" }))
-      .toHaveAttribute("data-variant", "destructive");
-    const raised = shown(document.body, "toast", "data-variant");
-    for (const variant of ["default", ...statuses]) {
-      expect(raised, variant).toContain(variant);
-    }
+      .element(notifications.getByRole("dialog", { name: title }))
+      .toHaveAttribute("data-variant", label.toLowerCase());
   });
 });

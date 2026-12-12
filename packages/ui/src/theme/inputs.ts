@@ -30,6 +30,8 @@ interface StepTone {
   readonly light: number;
   readonly dark: number;
   readonly chromaShare: number;
+  /** Light surfaces can take a smaller share of the tint than dark surfaces at the same step. */
+  readonly lightChromaShare?: number;
 }
 
 /** The text on a solid fill: white, or the page's darkest neutral. */
@@ -203,9 +205,19 @@ interface ThemeInputs {
   readonly controls: Readonly<Record<Density, Readonly<Record<ControlSizeName, ControlSize>>>>;
   /** Each density's table row heights, in whole pixels. A row holds a checkbox's 24-pixel target, so none is less. */
   readonly tableRows: Readonly<Record<Density, Readonly<Record<TableRowName, number>>>>;
-  /** The two shadows in each mode: a control raised off its surface, such as an active tab, and a popup floating over
-   * the page. */
-  readonly shadows: Readonly<Record<Mode, { readonly raised: string; readonly floating: string }>>;
+  /** Buttons can catch the light at rest and sit flush when pressed. Other themes use the raised shadow for both. */
+  readonly shadows: Readonly<
+    Record<
+      Mode,
+      {
+        readonly raised: string;
+        readonly floating: string;
+        readonly button?: string;
+        readonly pressed?: string;
+        readonly field?: string;
+      }
+    >
+  >;
   /** The focus ring, an outline in the `ring` colour: its width, and its gap from the control's edge. */
   readonly focus: { readonly width: string; readonly offset: string };
   /** How long a transition runs: a control's colours, a popup's fade and scale, and a panel that slides. Reduced

@@ -6,6 +6,10 @@ of the design it concerns, which says what is true now.
 
 ## Decided
 
+- 2026-12-11, [The theme](design/theme.md#the-theme). Ink ships as a selectable theme for dense desktop work.
+  Light and dark share the same measurements so a mode change keeps the table and its controls in place.
+  The public package uses bundled fonts and carries no firm logo.
+
 - 2026-12-07, [Components](design/components.md#components): Read-only Markdown and CodeView on `@basis/ui/markdown`,
   with 7 OKLCH syntax tokens derived from the existing ramps and `Accept`-driven binary `Blob` support in `apiFetch` and
   Orval. Putting Markdown on its own subpath adds 0 bytes to apps that do not import it; `mermaid` stays an app-side

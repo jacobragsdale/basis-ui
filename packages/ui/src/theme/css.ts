@@ -185,6 +185,9 @@ ${scaleDeclarations(theme)}
   --default-ring-width: var(--focus-width);
   --shadow-sm: var(--shadow-raised);
   --shadow-md: var(--shadow-floating);
+  --shadow-control: var(--shadow-button);
+  --shadow-depressed: var(--shadow-pressed);
+  --shadow-inset: var(--shadow-field);
 ${colourMappings}
 }`;
 }

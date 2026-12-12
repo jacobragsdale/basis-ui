@@ -5,7 +5,7 @@ import { defineConfig } from "vite-plus";
 export default defineConfig({
   // Every page is in the one chunk, about 376 kB gzipped, so each route loads it all; the routes the budget does not
   // name are held to `/`'s, the largest it gives.
-  ...basisPreset({ budget: { "/": { css: 30, js: 390 } } }),
+  ...basisPreset({ budget: { "/": { css: 32, js: 390 } } }),
   plugins: basisPlugins(),
   test: await basisTest(),
 });

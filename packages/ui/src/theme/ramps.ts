@@ -20,10 +20,15 @@ function tone({ chroma, hue }: Hue, lightness: number, share = 1): Oklch {
   return clampChroma(wanted, "oklch", "rgb");
 }
 
+/** The renderer and the contrast check's suggested fixes must use the same tint. */
+function chromaShare(row: StepTone, mode: Mode): number {
+  return mode === "light" ? (row.lightChromaShare ?? row.chromaShare) : row.chromaShare;
+}
+
 /** One step of a hue's ramp in a mode. */
 function rampStep(hue: Hue, mode: Mode, step: Step): Oklch {
   const row = stepTone(hue, step);
-  return tone(hue, row[mode], row.chromaShare);
+  return tone(hue, row[mode], chromaShare(row, mode));
 }
 
 /** A hue's whole ramp in a mode, step 1 first. */
@@ -31,4 +36,4 @@ function ramp(hue: Hue, mode: Mode): readonly Oklch[] {
   return hue.curve.map(({ step }) => rampStep(hue, mode, step));
 }
 
-export { ramp, rampStep, tone };
+export { chromaShare, ramp, rampStep, tone };

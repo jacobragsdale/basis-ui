@@ -6,14 +6,17 @@ Part of [the basis-ui design](../design.md). [The decisions](../decisions.md) gi
 
 The library defines the themes, each in a light mode and a dark mode, and the user picks one as they pick a mode and a
 density. The firm's brand is ported onto the generator's inputs later, when the maintainer has its guidelines, and its
-values stay out of this public repo. Three themes ship (step 6.5.7, 2026-11-11). The default is a grey with a faint cool
+values stay out of this public repo. Five themes ship. The default is a grey with a faint cool
 tint, its light page a clear step below white cards that an edge and a layered shadow lift, its sidebar on the page's
 grey so the content comes first, its brand an ink blue that in dark mode is vivid with dark text on it, and its amber
 the colour of amber where a banner fills with it. `desk` is dense and dark-first, for desks that live in the grid: a
 graphite near-black page, a teal brand, type a step smaller, tighter corners and shorter controls, and a dim grey light
 mode. `high-contrast` sets text near black on white and near white on black, edges and outlines dark enough to tell each
-surface by its line, and a wider focus ring set off its control. A fourth, `gallery`, for picture-led apps, left with
-them in step 9.1. The choices of look await the maintainer's review.
+surface by its line, and a wider focus ring set off its control. `editorial` pairs a strong heading face with
+a restrained palette. `ink` (step 9.27) uses navy surfaces and sky-blue actions in dark mode, white panels on cool
+grey with deeper blue actions in light mode. Both modes use Barlow for headings, Inter for text and JetBrains Mono
+for numeric table cells. Compact buttons measure 24, 28, 32 and 36 pixels from smallest to largest. A theme can set
+`lightChromaShare` on a step to vary the tint in light mode while keeping the dark surface saturated.
 
 A theme is one file of values and no code: `packages/ui/src/theme/themes/NAME.ts` exports a typed `ThemeInputs`
 through `defineTheme`, which checks what the type cannot, and the generator, pure functions of those inputs, writes
@@ -22,7 +25,7 @@ produce. The inputs are each hue's angle, chroma and curve (each step's lightnes
 chroma, so a bright hue need not sit at a dark one's lightness), the neutral's tint, the step each surface takes in each
 mode (the elevation steps), the pressed primary, the veil's alpha, `gain` and `loss`, the chart palettes (categorical,
 sequential and diverging), the fonts for text, code, numbers and headings with the headings' weight and letter spacing, and the letter spacing of small capitals, the type scale with each step's tracking, the radius and its multiples, the
-spacing unit, the control lengths and the table row heights of each density, the two shadows in each mode, the focus ring and the durations.
+spacing unit, the control lengths and the table row heights of each density, the shadows in each mode, the focus ring and the durations.
 Which ramp step each token takes, the step's job, is the library's, the same in every theme; so are WCAG 2.2's target
 size, the stacking order, the pill's radius, the bundled faces, and reduced motion, which stops every transition in
 every theme. The default theme sits at `:root`, with `.dark` for its dark mode and `:root[data-density="comfortable"]`
@@ -102,9 +105,10 @@ theme.
    as its text, 18 pixels), and `min-h-target` and `min-w-target` hold it on a control that could be shorter, such as
    Button's `xs`, and on a control drawn smaller, such as Checkbox's box. Type runs down to `text-2xs`, for axes and
    dense labels, and number components use tabular figures, as does the body, so that any number above another lines up
-   by place (step 6.5.7). There are two shadows, both subtle and each in layers, `shadow-sm` for a card or a control
-   raised off its surface and `shadow-md` for a popup, each a variable (`--shadow-raised`, `--shadow-floating`) rather
-   than a value written into the utility, so a theme can change it. The focus ring is an outline in `ring`, drawn whole,
+   by place (step 6.5.7). Cards use `shadow-sm` and popups use `shadow-md`. A theme can give buttons a separate
+   shadow at rest and while pressed and give fields an inset shadow. Without those inputs buttons keep the card
+   shadow and fields stay flat. In Ink a highlight marks the top edge of a raised button and the pressed state
+   moves the shadow inside the edge. The focus ring is an outline in `ring`, drawn whole,
    whose width and gap are the variables `--focus-width` (2 pixels in the default) and `--focus-offset` (1 pixel;
    `high-contrast` has 3 and 2): `focus-visible:outline-solid focus-visible:outline
    focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring`. An outline rather than a ring, since an
@@ -133,7 +137,7 @@ theme.
    at 24 pixels and up takes Inter's display cut, tighter and finer, with no face of its own to name, and each step of
    the type scale takes Inter's own tracking, open below 12 pixels and tighter as the size grows. A heading takes the
    theme's `tracking-heading` in its size's place, and small text set apart in capitals, an eyebrow or a menu's
-   shortcut, `tracking-caps`: -0.025em and 0.1em in every shipped theme, Tailwind's `tracking-tight` and
+   shortcut, `tracking-caps`: -0.025em and 0.1em in the default theme, Tailwind's `tracking-tight` and
    `tracking-widest`, which the components wrote until step 9.8 (2026-12-04) made them inputs. They are the only letter
    spacings a component sets: the theme removes Tailwind's, so a `tracking-*` class is unknown, and
    `basis/theme-classes` refuses one in app code, sending a heading to its Typography component. The titles that are
