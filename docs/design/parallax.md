@@ -108,6 +108,10 @@ and if a chart-only page proves too slow there, Recharts behind a cap on its poi
 
 ## Rust and WebAssembly
 
+The [250,000-row TypeScript experiment](../spikes/typescript-worker.md) runs Grid and Pivot through the same
+provider and worker protocol. Try it with `vp run @basis/parallax#prototype`. The worker lives under
+`src/prototype` and only the harness and tests import it. Apps continue to use the production engine.
+
 Rust runs in the browser only where it wins, measured on a Citrix desktop's CPU or in memory, and always in a Web
 Worker, prebuilt inside a package, so no app compiles Rust. It already wins in parallax: the pivot engine with its exact
 sums, the chart reduction, and Excel export. Reading uploaded spreadsheets was the next candidate, and lost: calamine

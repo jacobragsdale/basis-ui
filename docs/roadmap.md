@@ -1350,3 +1350,6 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
 29. **9.29 Analytics and component contracts.** Ship `@basis/ui/analytics` with the worker, keep the legacy
     imports, separate page filters from grid edits, type dataset keys and chart fields, protect form drafts,
     and count worker WebAssembly in route budgets. Built on 2026-12-11.
+30. **9.30 TypeScript grid and pivot prototype.** Run the same canvas components over a TypeScript worker
+    and compare both engines on 250,000 rows. The [experiment](spikes/typescript-worker.md) includes
+    an interactive preview, checks against the production engine and the decision. Built on 2026-12-12.

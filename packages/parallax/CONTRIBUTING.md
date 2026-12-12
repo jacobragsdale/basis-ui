@@ -142,6 +142,16 @@ again at both ratios too. Chromium is started at the ratio, since emulating one 
 `devicePixelRatio` but not the device pixels a box covers. Look at the scaled
 screenshots at full size: every rule must be crisp, whole device pixels.
 
+## TypeScript grid and pivot prototype
+
+Run `vp run @basis/parallax#prototype` for a local grid and pivot with 250,000 synthetic rows each.
+The task prints both links. It builds the UI and worker from TypeScript and needs no Rust toolchain.
+Only the scale harness and tests use this worker. The preview's data stays separate from benchmark data.
+
+The [experiment](../../docs/spikes/typescript-worker.md) gives the feature boundary, the measured results,
+and the commands to compare both engines with `--engine ts` and `--engine wasm`. Run
+`node tests/perf/parity.ts` from this package after generating both 250,000-row benchmark files.
+
 ## The scale harness
 
 `bench` measures the package's build at scale, as `docs/spikes/scale-1m.md`

@@ -16,6 +16,15 @@ Reflect.set(globalThis, Symbol.for("@basis/parallax/load-limits"), {
 
 /** The package's worker, wrapped so that the bench can read the engine's WebAssembly memory. */
 function startWorker(): Worker {
+  if (
+    import.meta.env.MODE === "typescript" ||
+    new URLSearchParams(location.search).get("engine") === "ts"
+  ) {
+    return new Worker(new URL("../../../src/prototype/typescript-worker.ts", import.meta.url), {
+      name: "parallax-ts",
+      type: "module",
+    });
+  }
   return new Worker(new URL("worker.ts", import.meta.url), { name: "parallax", type: "module" });
 }
 

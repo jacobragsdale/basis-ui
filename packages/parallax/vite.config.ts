@@ -87,6 +87,11 @@ export default defineConfig({
       /* The scale harness (tests/perf/bench.ts): trades and positions at 150,000, 1,000,000 and 2,000,000 rows in
        * headless Chromium, plain and under a CPU quota, against tests/perf/budgets.json. Arguments go to the bench,
        * such as --sizes 150000 --modes plain. Never cached: it measures this machine as it is now. */
+      prototype: {
+        cache: false,
+        command: ["vp build tests/perf/harness --mode typescript", "node tests/perf/preview.ts"],
+        dependsOn: ["@basis/ui#build"],
+      },
       bench: { cache: false, command: "node tests/perf/bench.ts", dependsOn: ["build"] },
       build: {
         cache: false,

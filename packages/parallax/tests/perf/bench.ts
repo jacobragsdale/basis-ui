@@ -61,6 +61,7 @@ async function measureAll(chosen: Options, executable: string): Promise<readonly
   const plans = chosen.sizes.flatMap((rows) =>
     chosen.datasets.flatMap((dataset) =>
       chosen.modes.map((mode) => ({
+        engine: chosen.engine,
         dataset,
         mode,
         ratios: chosen.ratios,
@@ -91,6 +92,7 @@ async function meta(
 ): Promise<Readonly<Record<string, unknown>>> {
   return {
     ...settings,
+    engine: chosen.engine,
     browser: `Chromium ${await browserVersion()}, headless, ${executable}`,
     commit: output("git", ["rev-parse", "HEAD"]),
     cpu: `${cpus()[0]?.model ?? "unknown"}, ${String(cpus().length)} logical cores`,

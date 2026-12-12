@@ -24,6 +24,7 @@ const megabyte = 1_000_000;
 
 /** What a run measures. */
 interface Plan {
+  readonly engine: "wasm" | "ts";
   readonly dataset: BenchDataset;
   readonly rows: number;
   readonly mode: Run["mode"];
@@ -66,6 +67,15 @@ async function rounds(page: Page, plan: Plan, samples: Samples): Promise<void> {
   }
 }
 
+async function afterChanges(page: Page, samples: Samples): Promise<void> {
+  const after = resident();
+  samples.add("pssAfterChangesMB", after.pssMB);
+  samples.add("rssAfterChangesMB", after.rssMB);
+  await collectGarbage(page);
+  samples.add("pssAfterGcMB", resident().pssMB);
+  samples.add("wasmPeakMB", await wasmMB(page));
+}
+
 /** Reads the memory at rest, after the rest, runs the rounds, and reads the engine's memory at its peak. */
 async function atRest(page: Page, plan: Plan, samples: Samples): Promise<void> {
   const rest = resident();
@@ -73,12 +83,13 @@ async function atRest(page: Page, plan: Plan, samples: Samples): Promise<void> {
   samples.add("pssAtRestMB", rest.pssMB);
   samples.add("wasmLoadedMB", await wasmMB(page));
   await rounds(page, plan, samples);
-  samples.add("wasmPeakMB", await wasmMB(page));
+  await afterChanges(page, samples);
 }
-
 /** Opens the page and waits for its load, adding its times to `samples`. */
 async function openPage(page: Page, plan: Plan, samples: Samples): Promise<void> {
-  await page.goto(`${plan.url}/?dataset=${plan.dataset}&rows=${String(plan.rows)}`);
+  await page.goto(
+    `${plan.url}/?engine=${plan.engine}&dataset=${plan.dataset}&rows=${String(plan.rows)}`,
+  );
   const state = await loaded(page);
   if (state.status === "failed" || state.firstRowsMs === null || state.loadedMs === null) {
     throw new Error(state.error ?? "the page failed to load.");
