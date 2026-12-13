@@ -1,8 +1,19 @@
+import { globSync } from "node:fs";
+
 import babel from "@rolldown/plugin-babel";
 import { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
 
 export default defineConfig({
+  run: {
+    tasks: {
+      "check-pack": {
+        cache: false,
+        command: "node scripts/check-pack.ts",
+        dependsOn: ["build"],
+      },
+    },
+  },
   pack: {
     /* One module out for each module in, so an app's bundler drops every component it does not import: the package's
      * `sideEffects` names only its stylesheets, and `cva` is declared free of side effects. Bundled into one
@@ -33,8 +44,9 @@ export default defineConfig({
       "src/testing/fixtures-setup.ts",
       "src/testing/warning-setup.ts",
       "src/testing/browser-warning-setup.ts",
-      // vp run upgrade imports each release's codemods by their paths (src/preset/codemods.ts).
-      "src/codemods/*/*.ts",
+      /* A single wildcard makes tsdown glob the whole list in directory traversal order. Rolldown uses entry
+       * order to place imports, so expand only the codemods here and give it a fixed list. */
+      ...globSync("src/codemods/*/*.ts", { cwd: import.meta.dirname }).toSorted(),
     ],
     /* The fixture-mode plugin makes this module in an app's vp test; the package never holds it. culori, a dev
      * dependency, is the one package bundled into dist/, and its licence ships beside it, in licenses/culori/: the

@@ -38,6 +38,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       ui: ${{ steps.filter.outputs.ui }}
+      uiTests: ${{ steps.filter.outputs.uiTests }}
       parallax: ${{ steps.filter.outputs.parallax }}
       template: ${{ steps.filter.outputs.template }}
     steps:
@@ -66,6 +67,11 @@ jobs:
               - "vite.config.ts"
               - ".node-version"
               - ".github/workflows/ci.yml"
+            # Run the UI tests for these inputs without triggering every job that watches the UI package.
+            uiTests:
+              - "packages/create/bin/**"
+              - "packages/create/templates/**"
+              - "packages/parallax/crates/parallax-engine/tests/fixtures/calendar.json"
             parallax:
               - "packages/parallax/**"
               - "packages/parallax-demo/**"
@@ -77,15 +83,29 @@ jobs:
             # The app made from the template is installed from both packages' tarballs.
             template:
               - "packages/ui/**"
-              - "packages/parallax/src/**"
               - "packages/create/**"
-              # The catalog names the versions @basis/ui's tarball depends on.
+              # The UI prepack hook builds and stages analytics, including its Rust engine.
+              - "packages/parallax/src/**"
+              - "packages/parallax/crates/**"
+              - "packages/parallax/.cargo/**"
+              - "packages/parallax/scripts/**"
+              - "packages/parallax/*.toml"
+              - "packages/parallax/Cargo.lock"
+              - "packages/parallax/*.json"
+              - "packages/parallax/vite.config.ts"
+              - "packages/parallax/LICENSE"
+              - "packages/parallax/README.md"
+              - "package.json"
+              - "pnpm-lock.yaml"
               - "pnpm-workspace.yaml"
+              - "tsconfig*.json"
+              - "vite.config.ts"
+              - ".node-version"
               - ".github/workflows/ci.yml"
 
   ui:
     needs: changes
-    if: needs.changes.outputs.ui == 'true'
+    if: needs.changes.outputs.ui == 'true' || needs.changes.outputs.uiTests == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -93,7 +113,8 @@ jobs:
         with:
           node-version-file: .node-version
           cache: true
-      - run: vp run @basis/ui#build
+      # Builds the core twice and leaves dist for the tests.
+      - run: vp run @basis/ui#check-pack
       # Browser tests run in the Chromium that the preset's Playwright version pins: the gallery's and the example's,
       # and @basis/ui's own tests of shot, which pictures a page, and of budget, which weighs one; its tree-shaking test
       # bundles its build.
@@ -150,12 +171,10 @@ jobs:
         working-directory: packages/parallax
         run: |
           version=$(cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
-          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          archive="wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --retry 2 --max-time 45 -o "$RUNNER_TEMP/$archive" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/$archive"
+          tar xzf "$RUNNER_TEMP/$archive"
           sudo install -m 755 "wasm-bindgen-${version}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
-      - run: vp run @basis/ui#build
-        timeout-minutes: 5
-      - run: vp run @basis/parallax#build
-        timeout-minutes: 10
       # The app's tests and shots run in the Chromium the preset's Playwright pins, as the workspace's do.
       - name: Install Playwright's Chromium
         timeout-minutes: 7
@@ -163,8 +182,9 @@ jobs:
           timeout 3m vp exec --filter @basis/ui playwright install --with-deps chromium ||
             timeout 3m vp exec --filter @basis/ui playwright install --with-deps chromium
       # The three packages as a release ships them, and the Playwright version @basis/ui pins, for the Windows job.
+      # Packing the UI builds both the core and analytics, including a cold WebAssembly build.
       - name: Pack @basis/ui, @basis/parallax and @basis/create
-        timeout-minutes: 3
+        timeout-minutes: 13
         run: |
           mkdir -p "$RUNNER_TEMP/tarballs"
           for name in ui parallax create; do
@@ -264,7 +284,9 @@ jobs:
         working-directory: packages/parallax
         run: |
           version=$(cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
-          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          archive="wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --retry 2 --max-time 45 -o "$RUNNER_TEMP/$archive" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/$archive"
+          tar xzf "$RUNNER_TEMP/$archive"
           sudo install -m 755 "wasm-bindgen-${version}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
       # The committed protocol code must be what buf generates from crates/parallax-protocol/proto/parallax.proto.
       - run: vp run @basis/parallax#proto && git diff --exit-code -- packages/parallax/src/proto
@@ -327,7 +349,9 @@ jobs:
         working-directory: packages/parallax
         run: |
           version=$(cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
-          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          archive="wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --retry 2 --max-time 45 -o "$RUNNER_TEMP/$archive" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/$archive"
+          tar xzf "$RUNNER_TEMP/$archive"
           sudo install -m 755 "wasm-bindgen-${version}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
       - run: vp run @basis/ui#build
       # Builds the engine, writes the datasets, builds the harness, and runs every spec in the image.
@@ -362,7 +386,9 @@ jobs:
         working-directory: packages/parallax
         run: |
           version=$(cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
-          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          archive="wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --retry 2 --max-time 45 -o "$RUNNER_TEMP/$archive" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/$archive"
+          tar xzf "$RUNNER_TEMP/$archive"
           sudo install -m 755 "wasm-bindgen-${version}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
       - run: vp run @basis/ui#build
       # Builds the engine, writes the datasets, builds the harness, and runs every spec in the image.
@@ -397,7 +423,9 @@ jobs:
         working-directory: packages/parallax
         run: |
           version=$(cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
-          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          archive="wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --retry 2 --max-time 45 -o "$RUNNER_TEMP/$archive" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/$archive"
+          tar xzf "$RUNNER_TEMP/$archive"
           sudo install -m 755 "wasm-bindgen-${version}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
       - run: vp run @basis/ui#build
       # Builds the engine, writes the dataset, builds the harness, and runs every spec in the image.
@@ -432,7 +460,9 @@ jobs:
         working-directory: packages/parallax
         run: |
           version=$(cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
-          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          archive="wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --retry 2 --max-time 45 -o "$RUNNER_TEMP/$archive" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/$archive"
+          tar xzf "$RUNNER_TEMP/$archive"
           sudo install -m 755 "wasm-bindgen-${version}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
       - run: vp run @basis/ui#build
       # Builds the package, writes the datasets, builds the demo, and runs every spec in the image.
@@ -487,7 +517,9 @@ jobs:
       - name: Install wasm-bindgen-test-runner
         run: |
           version=$(cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
-          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          archive="wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --retry 2 --max-time 45 -o "$RUNNER_TEMP/$archive" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/$archive"
+          tar xzf "$RUNNER_TEMP/$archive"
           sudo install -m 755 "wasm-bindgen-${version}-x86_64-unknown-linux-musl/wasm-bindgen-test-runner" /usr/local/bin/
       - run: cargo test -p parallax-wasm --target wasm32-unknown-unknown --locked
 

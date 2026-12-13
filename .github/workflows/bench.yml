@@ -37,12 +37,18 @@ jobs:
         working-directory: packages/parallax
         run: |
           version=$(cargo metadata --format-version 1 --locked | jq -r '.packages[] | select(.name == "wasm-bindgen") | .version')
-          curl -sSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz" | tar xz
+          archive="wasm-bindgen-${version}-x86_64-unknown-linux-musl.tar.gz"
+          curl -fsSL --retry 2 --max-time 45 -o "$RUNNER_TEMP/$archive" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/$archive"
+          tar xzf "$RUNNER_TEMP/$archive"
           sudo install -m 755 "wasm-bindgen-${version}-x86_64-unknown-linux-musl/wasm-bindgen" /usr/local/bin/
       - run: vp run @basis/ui#build
       # The bench launches the headless shell of parallax's own @playwright/test, which can pin another browser than
       # @basis/ui's playwright: installing @basis/ui's left the one it launches missing (runs 42817708470, 43015569673).
-      - run: vp exec --filter @basis/parallax playwright install --with-deps chromium
+      - name: Install Playwright's Chromium
+        timeout-minutes: 7
+        run: |
+          timeout 3m vp exec --filter @basis/parallax playwright install --with-deps chromium ||
+            timeout 3m vp exec --filter @basis/parallax playwright install --with-deps chromium
       # Builds the package, writes the datasets, builds the harness and measures, failing on a figure over its budget.
       - run: vp run @basis/parallax#bench --modes plain --rounds 1 --budgets nightly
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
