@@ -9,6 +9,18 @@ anything of an app.
 
 ## Unreleased
 
+- `windowsSignIn` follows a renewal that answers a different person: `useUser()` updates, cached responses are
+  dropped and `basis:sessionchange` is raised. A refusal at startup shows "Could not sign in" with the reason,
+  told apart for a 401 and a 403. What to do: nothing, unless the app has its own `SignIn` adapter that can change
+  user on renewal, which then implements the optional `onUserChange`.
+- The shell sends one `sign-in.large-token` telemetry event when a token makes the `Authorization` header longer
+  than 8,192 bytes, and explains a 431 response. What to do: if the event appears, ask the token endpoint's owner to
+  send application roles in place of every directory group.
+- The user menu truncates a long name and shows the full name and email when open. Blank and repeated roles are
+  dropped, and a local storage that fails no longer ends sign-in. What to do: nothing.
+- `@basis/ui/testing` adds `syntheticDirectory` and `simulatedTokenEndpoint`, for tests of sign-in without a
+  directory. What to do: nothing.
+
 - Grid, Pivot, Chart and their worker now ship in `@basis/ui/analytics`. The existing `@basis/parallax` package
   forwards to the same entry. Use `defaultLayout` for grid-owned edits and `externalFilters` for page filters.
   Check keys and chart columns against your row types. What to do: run `vp run sync` after changing imports

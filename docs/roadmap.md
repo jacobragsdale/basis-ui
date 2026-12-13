@@ -1353,3 +1353,17 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
 30. **9.30 TypeScript grid and pivot prototype.** Run the same canvas components over a TypeScript worker
     and compare both engines on 250,000 rows. The [experiment](spikes/typescript-worker.md) includes
     an interactive preview, checks against the production engine and the decision. Built on 2026-12-12.
+31. **9.32 Windows sign-in against a synthetic directory.** `@basis/ui/testing` gains `syntheticDirectory`, 4,000
+    invented people in one org chart with 343 nested groups and one person in 286 of them, and
+    `simulatedTokenEndpoint`, which answers `windowsSignIn` as a token endpoint would. The tests sign in every person
+    and the edge accounts: no groups, no name, no email, a long name, a disabled account and an unknown one. They found
+    and fixed a refusal at startup shown as "Something went wrong", a renewal that answers another person leaving the
+    old name and cached data on screen, a 431 with no explanation, blank and repeated roles, a token answer that is
+    not JSON, a failing local storage ending sign-in, `fakeSignIn` overflowing the stack on a large payload, and a
+    long name overflowing the sidebar. The user menu shows the full name and email when open. A token naming 286
+    groups makes a 9,484-byte `Authorization` header, over the 8 kB many proxies allow, so the shell reports
+    `sign-in.large-token` once, and the token endpoint should send application roles. All of this is simulated. In an
+    isolated test domain, Edge on a joined Windows client sent Kerberos on the adapter's own request without a prompt.
+    Built on 2026-12-12. Not yet, each **(work)**: the firm's token endpoint and its claims, its proxies' header
+    limits, a real user in 275 or more groups, and a Citrix desktop, as [the facts page](design/facts.md#not-yet-verified)
+    lists.

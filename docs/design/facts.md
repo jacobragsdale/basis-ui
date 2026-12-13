@@ -34,6 +34,8 @@ Each fact was checked on 2026-11-06 against the source named, unless it says sec
 | The grid parallax replaces, DevExpress's, manages about 200,000 rows                                                                                                                                                                                                                                                              | The review of 2026-11-09, secondhand                            |
 | A Citrix session has about 4 virtual CPUs and 16 GB                                                                                                                                                                                                                                                                               | The maintainer on 2026-11-09, secondhand                        |
 | On a canvas, Inter's digits are proportional: `1111111111` is 50 pixels wide and `0000000000` 80, where the DOM's `tabular-nums` gives 80 for both                                                                                                                                                                                | Measured here on 2026-11-09                                     |
+| On a Windows client joined to an isolated test domain, Edge 157 answered Negotiate with Kerberos on a same-origin `fetch` with `credentials: "include"`, unprompted, in 22 to 28 ms, once the `AuthServerAllowlist` policy named the server; with `credentials: "omit"` it got a 401. The server answered the identity, no JWT    | Measured in a test lab on 2026-12-12                            |
+| A simulated JWT naming 286 directory groups is 9,462 bytes and its `Authorization` header line 9,484, over the 8,192 bytes many proxies allow a request header; with the groups mapped to 2 application roles the line is 280 bytes                                                                                               | Measured here on 2026-12-12, simulated                          |
 
 ## Not yet verified
 
@@ -60,10 +62,13 @@ Citrix repeat on the new engine:
 - that a desktop reaches Playwright's download site for its Chromium, or a mirror `PLAYWRIGHT_DOWNLOAD_HOST` names:
   without one, `vp test` runs in a Node DOM with `BASIS_TEST_DOM=node`, and on Windows `vp run shot` and the budget use
   Edge;
-- the real Negotiate (Kerberos) handshake against the firm's token endpoint in Chrome and Edge on a Citrix desktop
-  (tests here use `simulatedTokenEndpoint`, which runs no Kerberos);
-- the size of a real Kerberos ticket and issued JWT for a user in 275+ nested Active Directory groups;
-- the firm's real token endpoint address, response format, and JWT claim names (`defaultClaims` holds defaults until
-  verified against the firm's endpoint);
-- the firm's real ingress and proxy request-header size limits (whether 8 kB or another limit returns 400 or 431 when a
-  token carries raw directory groups).
+- that Chrome and Edge on a Citrix desktop answer the token endpoint's Negotiate challenge without a prompt, which
+  needs the endpoint's host in the intranet zone or in `AuthServerAllowlist`, and CORS with credentials when the
+  endpoint is on another origin than the app. A test domain showed that Edge does on the page's own origin, the fact
+  above; the tests here use `simulatedTokenEndpoint`, which runs no Kerberos;
+- how large the Kerberos ticket and the JWT are for a user in 275 or more groups, and that the token endpoint, the APIs
+  and every proxy before them accept headers that size: an estimate puts that user's `Authorization: Negotiate` header
+  between 4.5 and 16 kB;
+- the token endpoint's address, its answer's format and its claims' names, which are `windowsSignIn`'s options and hold
+  defaults until then;
+- whether the firm's proxies answer 400 or 431 to a header past their limit, and what the limit is.

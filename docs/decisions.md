@@ -6,6 +6,16 @@ of the design it concerns, which says what is true now.
 
 ## Decided
 
+- 2026-12-12, [The app shell](design/shell.md#the-app-shell-and-sign-in). A sign-in adapter tells the shell when
+  the user changes, through the optional `SignIn.onUserChange`. A renewal can answer another person, and the shell
+  then kept the old name and cached data. The shell reports a token over 8 kB to telemetry and sends it unchanged,
+  since which roles a user holds is the token endpoint's to decide. The user menu shows the full name and email,
+  since its trigger now truncates.
+
+- 2026-12-12, [Seeing the UI](design/testing.md#seeing-the-ui). The synthetic directory and the simulated token
+  endpoint ship in `@basis/ui/testing`, so the library's tests and an app's sign in the same people. No
+  production bundle holds them. A copy in each app would drift.
+
 - 2026-12-11, [Analytics](design/parallax.md#analytics-in-basisui). Apps install one UI package and import
   the grid, pivot and charts from its analytics entry. The Rust build stays separate so UI checks can run
   without Rust. The compatibility package shares the same provider and worker code.
