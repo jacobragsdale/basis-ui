@@ -75,12 +75,11 @@ function guardedStorage(storage: TokenStorage): TokenStorage {
   let fallback = false;
   return {
     getItem: (key) => {
+      if (fallback) {
+        return memory;
+      }
       try {
-        const stored = storage.getItem(key);
-        if (stored !== null) {
-          return stored;
-        }
-        return fallback ? memory : null;
+        return storage.getItem(key);
       } catch {
         return memory;
       }
@@ -103,6 +102,11 @@ function guardedStorage(storage: TokenStorage): TokenStorage {
         // QuotaExceededError or read-only storage; keep the token in memory for this tab until storage recovers.
         memory = value;
         fallback = true;
+        try {
+          storage.removeItem(key);
+        } catch {
+          // Storage unavailable; fallback holds the fresh token in memory.
+        }
       }
     },
   };

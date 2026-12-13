@@ -199,7 +199,7 @@ describe("token payload, role sanitization, and storage edge cases (simulated)",
     expect(userFromFull?.id).toBe(directory.edgeUsers.noDisplayName.account);
     expect(await signInFull.token()).toBeTruthy();
     expect(endpoint.calls.length).toBe(callsBefore + 1);
-    expect(removals).toBe(0);
+    expect(removals).toBe(1);
   });
 
   test("two adapters sharing one storage: when one drops the token, the other asks the endpoint again", async () => {
@@ -224,5 +224,49 @@ describe("token payload, role sanitization, and storage edge cases (simulated)",
     expect(secondToken).toBeTruthy();
     expect(secondToken).not.toBe(firstToken);
     expect(endpoint.calls).toHaveLength(2);
+  });
+
+  test("when storage holds an expired token and setItem throws, subsequent token() calls serve the in-memory renewed token without hitting the endpoint again", async () => {
+    const directory = syntheticDirectory();
+    const endpoint = simulatedTokenEndpoint(directory, {
+      account: directory.edgeUsers.fewGroups.account,
+    });
+    const expiredPayload = btoa(
+      JSON.stringify({ exp: 1, name: "Expired User", sub: directory.edgeUsers.fewGroups.account }),
+    )
+      .replaceAll("+", "-")
+      .replaceAll("/", "_")
+      .replaceAll("=", "");
+    const expiredToken = `eyJhbGciOiJub25lIn0.${expiredPayload}.sig`;
+
+    let removeAttempts = 0;
+    const quotaFullWithStale: Pick<Storage, "getItem" | "removeItem" | "setItem"> = {
+      getItem: (): string | null => expiredToken,
+      removeItem: (): void => {
+        removeAttempts += 1;
+        throw new DOMException("Read-only storage", "SecurityError");
+      },
+      setItem: (): void => {
+        throw new DOMException("Quota exceeded", "QuotaExceededError");
+      },
+    };
+
+    const signIn = windowsSignIn({
+      fetch: endpoint.fetch,
+      storage: quotaFullWithStale,
+      tokenUrl,
+    });
+    const renewed = await signIn.token();
+    expect(renewed).toBeTruthy();
+    expect(renewed).not.toBe(expiredToken);
+    expect(endpoint.calls).toHaveLength(1);
+    expect(removeAttempts).toBe(1);
+
+    for (let call = 0; call < 10; call += 1) {
+      // oxlint-disable-next-line no-await-in-loop -- ten sequential token() calls must not renew again.
+      const next = await signIn.token();
+      expect(next).toBe(renewed);
+    }
+    expect(endpoint.calls).toHaveLength(1);
   });
 });
