@@ -39,7 +39,7 @@ function checkName(name: string): void {
   }
 }
 
-/** Writes `themes/NAME.ts` from the default's inputs file, with its name and its opening comment replaced. */
+/** Writes `themes/NAME.ts` from the default's inputs file, Ink's, with its name and its opening comment replaced. */
 function startThemeFile(name: string): string {
   checkName(name);
   const target = new URL(`${name}.ts`, themesFolder);
@@ -48,7 +48,7 @@ function startThemeFile(name: string): string {
       `ERROR a theme named "${name}" exists already, at ${target.pathname}: name the new one otherwise, as vp run @basis/ui#theme new NAME.`,
     );
   }
-  const source = readFileSync(new URL("default.ts", themesFolder), "utf8");
+  const source = readFileSync(new URL(`${defaultTheme.name}.ts`, themesFolder), "utf8");
   writeFileSync(target, startTheme(source, defaultTheme.name, name));
   return `Wrote ${target.pathname}\nAdd it to \`themes\` in ${new URL("index.ts", themesFolder).pathname}, then run vp run @basis/ui#theme.`;
 }

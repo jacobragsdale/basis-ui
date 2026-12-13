@@ -18,7 +18,7 @@ describe(optionsOf, () => {
       routes: ["/positions?book=rates"],
       selector: undefined,
       steps: [],
-      theme: "default",
+      theme: "ink",
       wait: 500,
       width: 1280,
       zoom: 100,
@@ -30,7 +30,7 @@ describe(optionsOf, () => {
         "dark",
         "--density=comfortable",
         "--theme",
-        "default",
+        "ink",
         "--width",
         "390",
         "--wait",
@@ -132,8 +132,12 @@ describe(optionsOf, () => {
         "ERROR --density takes compact or comfortable, such as --density comfortable.",
       ],
       [
+        ["/", "--theme", "desk"],
+        "ERROR --theme takes the name of a theme @basis/ui ships (ink), such as --theme ink.",
+      ],
+      [
         ["/", "--theme", "ocean"],
-        "ERROR --theme takes the name of a theme @basis/ui ships (default, desk, high-contrast, editorial or ink), such as --theme default.",
+        "ERROR --theme takes the name of a theme @basis/ui ships (ink), such as --theme ink.",
       ],
       [
         ["/", "--selector"],
@@ -192,9 +196,9 @@ describe(nameOf, () => {
 
   test("adds a theme other than the default after the route, and the default adds none", () => {
     const options = { density: "compact", mode: "dark", selector: undefined } as const;
-    expect(nameOf("/positions", { ...options, theme: "default" })).toBe("positions-dark");
-    expect(nameOf("/positions", { ...options, theme: "high-contrast" })).toBe(
-      "positions-high-contrast-dark",
+    expect(nameOf("/positions", { ...options, theme: "ink" })).toBe("positions-dark");
+    expect(nameOf("/positions", { ...options, theme: "sea-glass" })).toBe(
+      "positions-sea-glass-dark",
     );
   });
 });

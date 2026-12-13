@@ -48,8 +48,8 @@ describe("every row is whole device pixels at Windows' scalings", () => {
 
   test("checkTheme refuses a row that is not a multiple of 4, naming the nearest that is", () => {
     expect(messagesOf(rowsOf("compact", 26, 27))).toStrictEqual([
-      "ERROR the default theme's compact md control, which a grid's row takes, is 26 px tall, not whole device pixels at Windows' 125% and 175% scaling, so a grid paints every row again as it scrolls: set controls.compact.md.height to 24 or 28, a multiple of 4.",
-      "ERROR the default theme's compact condensed table row is 27 px tall, not whole device pixels at Windows' 125% and 175% scaling: set tableRows.compact.condensed to 28, a multiple of 4.",
+      "ERROR the ink theme's compact md control, which a grid's row takes, is 26 px tall, not whole device pixels at Windows' 125% and 175% scaling, so a grid paints every row again as it scrolls: set controls.compact.md.height to 24 or 28, a multiple of 4.",
+      "ERROR the ink theme's compact condensed table row is 27 px tall, not whole device pixels at Windows' 125% and 175% scaling: set tableRows.compact.condensed to 28, a multiple of 4.",
     ]);
   });
 
@@ -59,22 +59,22 @@ describe("every row is whole device pixels at Windows' scalings", () => {
         density: "comfortable",
         input: "controls.comfortable.md.height",
         message:
-          "ERROR the default theme's comfortable md control, which a grid's row takes, is 30 px tall, not whole device pixels at Windows' 125% and 175% scaling, so a grid paints every row again as it scrolls: set controls.comfortable.md.height to 28 or 32, a multiple of 4.",
-        theme: "default",
+          "ERROR the ink theme's comfortable md control, which a grid's row takes, is 30 px tall, not whole device pixels at Windows' 125% and 175% scaling, so a grid paints every row again as it scrolls: set controls.comfortable.md.height to 28 or 32, a multiple of 4.",
+        theme: "ink",
       },
       {
         density: "comfortable",
         input: "tableRows.comfortable.condensed",
         message:
-          "ERROR the default theme's comfortable condensed table row is 22 px tall, not whole device pixels at Windows' 125% and 175% scaling: set tableRows.comfortable.condensed to 24, a multiple of 4.",
-        theme: "default",
+          "ERROR the ink theme's comfortable condensed table row is 22 px tall, not whole device pixels at Windows' 125% and 175% scaling: set tableRows.comfortable.condensed to 24, a multiple of 4.",
+        theme: "ink",
       },
     ]);
   });
 
   test("vp check reports a theme file's rows with its colours", () => {
-    expect(themeFileProblems("/themes/default.ts", [rowsOf("compact", 25, 24)])).toStrictEqual([
-      "ERROR the default theme's compact md control, which a grid's row takes, is 25 px tall, not whole device pixels at Windows' 125% and 175% scaling, so a grid paints every row again as it scrolls: set controls.compact.md.height to 24, a multiple of 4.",
+    expect(themeFileProblems("/themes/ink.ts", [rowsOf("compact", 25, 24)])).toStrictEqual([
+      "ERROR the ink theme's compact md control, which a grid's row takes, is 25 px tall, not whole device pixels at Windows' 125% and 175% scaling, so a grid paints every row again as it scrolls: set controls.compact.md.height to 24, a multiple of 4.",
     ]);
   });
 });

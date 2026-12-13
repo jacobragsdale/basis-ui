@@ -204,16 +204,18 @@ To add one:
 ## Making a theme
 
 A theme is a file of values, typed by `ThemeInputs` in `src/theme/inputs.ts`; the generator in `src/theme` turns the
-shipped themes into `src/styles/theme.css`, the one stylesheet apps import, and no component changes. The default
-theme is `src/theme/themes/default.ts`, which sits at `:root`; every other theme sits under `[data-theme="NAME"]`.
+shipped themes into `src/styles/theme.css`, the one stylesheet apps import, and no component changes. One theme ships,
+Ink, by the maintainer's decision of 2026-12-13: `src/theme/themes/ink.ts`, which sits at `:root`. The generator still
+writes any other theme in the list under `[data-theme="NAME"]`, as the theme studio writes its theme, but a new
+shipped theme is the maintainer's decision, recorded in `docs/decisions.md`.
 
 To try values by eye first, open the gallery's **Theme studio** page (`vp dev` in `packages/gallery`, then
-`?page=theme-studio`): it starts from any shipped theme, changes each hue's angle and chroma, the radius and the focus
+`?page=theme-studio`): it starts from Ink, changes each hue's angle and chroma, the radius and the focus
 ring, draws a preview of the components with them as they change, runs `checkTheme` on every change, and downloads the
 inputs file, which takes the place of steps 1 and 3.
 
-1. Start the file from the default's: `vp run @basis/ui#theme new NAME`, where `NAME` is lower case words joined by
-   hyphens, such as `high-contrast`. It writes `src/theme/themes/NAME.ts`, the default's inputs under the new name,
+1. Start the file from Ink's: `vp run @basis/ui#theme new NAME`, where `NAME` is lower case words joined by
+   hyphens, such as `sea-glass`. It writes `src/theme/themes/NAME.ts`, Ink's inputs under the new name,
    with a comment saying what to change.
 2. Add the theme to `themes` in `src/theme/themes/index.ts`, after the default.
 3. Change its values: each hue's angle, chroma and curve, the surfaces' steps in each mode, the fonts with the

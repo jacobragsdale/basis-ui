@@ -113,7 +113,7 @@ describe("Typography", () => {
     );
   });
 
-  test("every heading is set in the body's face at weight 600", async () => {
+  test("every heading is set in the display face, Barlow before the body's face, at weight 600", async () => {
     const screen = await render(
       <>
         <TypographyH1>Morning note</TypographyH1>
@@ -127,7 +127,7 @@ describe("Typography", () => {
     const headings = screen.getByRole("heading").elements();
     expect(headings).toHaveLength(4);
     for (const heading of headings) {
-      expect(getComputedStyle(heading).fontFamily).toBe(body);
+      expect(getComputedStyle(heading).fontFamily).toBe(`Barlow, ${body}`);
       expect(getComputedStyle(heading).fontWeight).toBe("600");
     }
   });

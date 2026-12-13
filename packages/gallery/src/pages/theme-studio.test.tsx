@@ -51,12 +51,18 @@ describe("the theme studio", () => {
     expect(previewVariable("--focus-width")).toBe(themes[0].focus.width);
   });
 
-  test("starts again from another shipped theme, and the preview follows at once", async () => {
+  test("starts again from Ink, the shipped theme, after a change, and the preview follows at once", async () => {
     const screen = await render(<ThemeStudio />);
-    const last = themes.at(-1) ?? themes[0];
-    await userEvent.selectOptions(screen.getByLabelText("Start from").element(), last.name);
-    expect(previewVariable("--focus-width")).toBe(last.focus.width);
-    expect(previewVariable("--radius")).toBe(last.radius.base);
+    const [ink] = themes;
+    const radius = screen.getByRole("slider", { name: "Radius" }).element();
+    if (radius instanceof HTMLElement) {
+      radius.focus();
+    }
+    await userEvent.keyboard("{End}");
+    expect(previewVariable("--radius")).not.toBe(ink.radius.base);
+    await userEvent.selectOptions(screen.getByLabelText("Start from").element(), ink.name);
+    expect(previewVariable("--focus-width")).toBe(ink.focus.width);
+    expect(previewVariable("--radius")).toBe(ink.radius.base);
   });
 
   test("exports under the name given, as defineTheme asks for it", async () => {

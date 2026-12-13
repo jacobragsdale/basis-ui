@@ -12,7 +12,7 @@ const light: Preferences = {
   density: "comfortable",
   mode: "light",
   motion: "full",
-  theme: "default",
+  theme: "ink",
 };
 
 test(`a change dispatches ${themeChangeEvent} on the root, which canvases read their tokens again on; applying what is shown dispatches none`, () => {

@@ -170,7 +170,7 @@ test("does not count a style written on the root or the body, as a dialog's scro
 });
 
 test.each([
-  ["a theme", "data-theme", "high-contrast"],
+  ["a theme", "data-theme", "studio"],
   ["a density", "data-density", "comfortable"],
   ["a motion", "data-motion", "reduced"],
   ["a mode", "class", "dark"],

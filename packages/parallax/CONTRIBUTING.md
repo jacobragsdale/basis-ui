@@ -114,9 +114,8 @@ at new screenshots before committing them.
 
 What gets a screenshot: the maintainer decided on 2026-11-11 that screenshots cost too much to take one of
 everything in every theme. The canvas's pixels are the product, so parallax keeps
-baselines, but in the default theme alone, light and dark, with at most one more
-for each of `@basis/ui`'s other themes in each suite (grid, pivot, charts, demo),
-to show the theme is followed (`tests/e2e/ui-themes.ts`'s `themeProbes`). A new
+baselines, but in `@basis/ui`'s one theme, Ink, alone, light and dark: the
+screenshots of its other themes went with them on 2026-12-13. A new
 feature gets a new baseline only where a test of the paint model or of the DOM
 cannot hold it; a menu, a dialog or any of `@basis/ui`'s components is held by a
 DOM test, not a picture. A step records only the specs its change touches, never

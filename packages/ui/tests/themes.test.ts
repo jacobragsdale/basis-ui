@@ -54,7 +54,7 @@ test("the committed theme-names.ts names the shipped themes in their order (run 
     themeNamesModule(themes),
   );
   expect(themeNamesModule([defaultTheme, sea])).toContain(
-    'const themeNames = ["default", "sea"] as const;',
+    'const themeNames = ["ink", "sea"] as const;',
   );
 });
 
@@ -145,7 +145,7 @@ function withoutName(text: string): string {
 }
 
 test("a new theme's inputs file is the default's, with its name and its opening comment replaced", () => {
-  const source = readFileSync(new URL("../src/theme/themes/default.ts", import.meta.url), "utf8");
+  const source = readFileSync(new URL("../src/theme/themes/ink.ts", import.meta.url), "utf8");
   const started = startTheme(source, defaultTheme.name, "sea");
   expect(started).toMatch(/^\/\/ The sea theme, under data-theme="sea"\. It starts as a copy/u);
   expect(started).toContain('  name: "sea",\n');

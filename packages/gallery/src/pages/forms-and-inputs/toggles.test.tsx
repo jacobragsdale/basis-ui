@@ -9,9 +9,9 @@ import { ToggleGroupSection, ToggleSection } from "./toggles.tsx";
 import { inCompactDensity, lookOf, sizeOf } from "./test-helpers.ts";
 
 const sizes = [
-  ["sm", 28],
-  ["default", 32],
-  ["lg", 36],
+  ["sm", 30],
+  ["default", 36],
+  ["lg", 40],
 ] as const;
 
 describe("Toggle", () => {
@@ -160,6 +160,6 @@ describe("ToggleGroup", () => {
     );
     const item = screen.getByRole("button", { name: "Buy" });
     await expect.element(item).toHaveAttribute("data-variant", "outline");
-    expect(sizeOf(item.element())[1]).toBe(28);
+    expect(sizeOf(item.element())[1]).toBe(30);
   });
 });

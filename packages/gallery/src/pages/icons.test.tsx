@@ -59,7 +59,7 @@ describe("an icon", () => {
       return [box.width, box.height];
     });
     expect(inButton).toStrictEqual([14, 14]);
-    expect(inBadge).toStrictEqual([12, 12]);
+    expect(inBadge).toStrictEqual([14, 14]);
   });
 });
 

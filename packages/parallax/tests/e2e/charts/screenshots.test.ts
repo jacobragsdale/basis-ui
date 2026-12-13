@@ -7,8 +7,6 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-// oxlint-disable-next-line import/no-relative-parent-imports -- the grid, pivot and charts suites share the list of themes, which is no part of the package to import by name.
-import { themeProbes } from "../ui-themes.ts";
 import { inTurn } from "./gestures.ts";
 import { chartCount, errorsOf, open } from "./pages.ts";
 
@@ -133,25 +131,6 @@ for (const theme of ["light", "dark"] as const) {
       page.locator('[data-slot="technical-chart"]'),
       `technical-page-${theme}.png`,
     );
-    expect(errors).toStrictEqual([]);
-  });
-}
-
-/* @basis/ui's other themes: the charts page's first chart, once in each, to show its colours, ink and type follow the
- * theme. */
-for (const { ui, mode } of themeProbes) {
-  test(`a chart draws as in its screenshot in @basis/ui's ${ui} theme, ${mode} mode`, async ({
-    page,
-  }) => {
-    const errors = errorsOf(page);
-    await open(page, `/?page=charts&theme=${mode}&ui=${ui}`, chartCount);
-    const cards = page.locator("section[data-card]");
-    await expect(cards).toHaveCount(chartCount);
-    await allMatch(page, cards.first(), {
-      attribute: "data-card",
-      prefix: "",
-      theme: `${mode}-${ui}`,
-    });
     expect(errors).toStrictEqual([]);
   });
 }

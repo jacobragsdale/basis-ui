@@ -9,7 +9,7 @@ import { themeIds } from "./manifest.ts";
 import { pageFor, pages } from "./pages.ts";
 import { queryPreferences } from "./preferences.ts";
 
-const stored = { density: "compact", mode: "light", motion: "full", theme: "default" } as const;
+const stored = { density: "compact", mode: "light", motion: "full", theme: "ink" } as const;
 
 describe(queryPreferences, () => {
   test("is null when the query names neither the mode nor the density", () => {
@@ -21,7 +21,7 @@ describe(queryPreferences, () => {
       density: "comfortable",
       mode: "dark",
       motion: "full",
-      theme: "default",
+      theme: "ink",
     });
   });
 
@@ -30,18 +30,18 @@ describe(queryPreferences, () => {
       density: "compact",
       mode: "dark",
       motion: "full",
-      theme: "default",
+      theme: "ink",
     });
     expect(queryPreferences("?density=comfortable", defaultPreferences)).toStrictEqual({
       density: "comfortable",
       mode: "system",
       motion: "full",
-      theme: "default",
+      theme: "ink",
     });
   });
 
   test("takes the theme the query names, among the shipped themes", () => {
-    const theme = themeNames.at(-1) ?? "default";
+    const theme = themeNames.at(-1) ?? "ink";
     expect(queryPreferences(`?theme=${theme}`, stored)).toStrictEqual({ ...stored, theme });
   });
 
@@ -73,7 +73,7 @@ describe("the gallery", () => {
   test("links to every family's page, and marks the current one", async () => {
     const page = pageFor(search);
     const screen = await render(
-      <Gallery page={page} search={search} mode="dark" density="comfortable" theme="default" />,
+      <Gallery page={page} search={search} mode="dark" density="comfortable" theme="ink" />,
     );
     const families = screen.getByRole("navigation", { name: "Component families" });
     const titles = families
@@ -94,7 +94,7 @@ describe("the gallery", () => {
         search={search}
         mode="dark"
         density="comfortable"
-        theme="default"
+        theme="ink"
       />,
     );
     const density = screen.getByRole("navigation", { name: "Density" });

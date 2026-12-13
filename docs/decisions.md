@@ -6,6 +6,13 @@ of the design it concerns, which says what is true now.
 
 ## Decided
 
+- 2026-12-13, [The theme](design/theme.md#the-theme). Ink is the only theme. The maintainer decided that
+  `@basis/ui` ships exactly one theme, so `default`, `desk`, `high-contrast` and `editorial` were removed and Ink
+  sits at `:root`, with `.dark` for its dark mode. `themeNames` is `["ink"]`, so the user menu offers no choice of
+  theme; light and dark, the density and the motion stay the user's. A cookie or an app's declared default that
+  names a removed theme reads as Ink. This replaces the decision of 2026-12-11 to ship Ink as a selectable theme and
+  that of 2026-11-09 to ship several themes.
+
 - 2026-12-11, [Analytics](design/parallax.md#analytics-in-basisui). Apps install one UI package and import
   the grid, pivot and charts from its analytics entry. The Rust build stays separate so UI checks can run
   without Rust. The compatibility package shares the same provider and worker code.

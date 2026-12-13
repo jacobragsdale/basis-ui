@@ -8,8 +8,6 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-// oxlint-disable-next-line import/no-relative-parent-imports -- the grid, pivot and charts suites share the list of themes, which is no part of the package to import by name.
-import { themeProbes } from "../ui-themes.ts";
 import { canvasOf, filterBy, firstFund, listNamed, open, valuesOf } from "./helpers.ts";
 
 test.skip(
@@ -139,16 +137,5 @@ for (const theme of ["light", "dark"] as const) {
       timeout: 30_000,
     });
     await shot(rows, `pivot-drill-${theme}.png`);
-  });
-}
-
-/* @basis/ui's other themes: the pivot with its settings, once in each, to show the canvas follows the theme. */
-for (const { ui, mode } of themeProbes) {
-  test(`the pivot draws as in its screenshot in @basis/ui's ${ui} theme, ${mode} scheme`, async ({
-    page,
-  }) => {
-    await open(page, `preset=pivot&theme=${mode}&look=basis&ui=${ui}`);
-    await page.mouse.move(0, 0);
-    await shot(page.locator("main"), `pivot-${mode}-${ui}.png`);
   });
 }

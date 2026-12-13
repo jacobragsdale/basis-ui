@@ -178,7 +178,7 @@ async function check(
       search={`?${query.toString()}`}
       mode="light"
       density={density}
-      theme="default"
+      theme="ink"
       section={section}
     />,
   );
@@ -208,10 +208,10 @@ async function inTurn(
   return [...found, ...(await inTurn(page, density, rest))];
 }
 
-/** Button's heights, `xs`, `sm`, the default and `lg`, in each density. */
+/** Button's heights, `xs`, `sm`, the default and `lg`, in each density: Ink's. */
 const buttonHeights = {
-  comfortable: [24, 28, 32, 36],
-  compact: [24, 26, 28, 30],
+  comfortable: [26, 30, 36, 40],
+  compact: [24, 28, 32, 36],
 } as const satisfies Record<Density, readonly number[]>;
 
 afterEach(async () => {

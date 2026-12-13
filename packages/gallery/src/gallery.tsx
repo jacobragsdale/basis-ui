@@ -57,7 +57,8 @@ function Choice({ label, parameter, options, current, search }: ChoiceProps): Re
   );
 }
 
-/** The links to each theme, mode and density. */
+/** The links to each theme, mode and density; the themes only once more than one ships, as the user menu offers
+ * them. */
 function Choices({
   search,
   theme,
@@ -66,13 +67,15 @@ function Choices({
 }: Pick<GalleryProps, "search" | "theme" | "mode" | "density">): ReactElement {
   return (
     <div className="flex flex-wrap gap-6">
-      <Choice
-        label="Theme"
-        parameter="theme"
-        options={themeNames}
-        current={theme}
-        search={search}
-      />
+      {themeNames.length > 1 && (
+        <Choice
+          label="Theme"
+          parameter="theme"
+          options={themeNames}
+          current={theme}
+          search={search}
+        />
+      )}
       <Choice
         label="Mode"
         parameter="mode"

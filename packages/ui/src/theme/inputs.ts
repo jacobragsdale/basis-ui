@@ -235,7 +235,7 @@ const namePattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/u;
 function defineTheme(inputs: ThemeInputs): ThemeInputs {
   if (!namePattern.test(inputs.name)) {
     throw new TypeError(
-      `The theme name "${inputs.name}" must be lower case words joined by hyphens, such as "high-contrast": it becomes a data-theme value and a file name.`,
+      `The theme name "${inputs.name}" must be lower case words joined by hyphens, such as "sea-glass": it becomes a data-theme value and a file name.`,
     );
   }
   const stepCount = Object.keys(stepJobs).length;

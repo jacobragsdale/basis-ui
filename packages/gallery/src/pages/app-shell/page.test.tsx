@@ -142,10 +142,10 @@ describe(Page, () => {
     await expect.element(header.getByRole("button", { name: "Export" })).toBeVisible();
   });
 
-  test("its title is 24 px, its eyebrow over it and its meta beside it", async () => {
+  test("its title is 30 px, Ink's 2xl, its eyebrow over it and its meta beside it", async () => {
     const screen = await render(<App path="/trades" />);
     const title = screen.getByRole("heading", { level: 1, name: "Trades" }).element();
-    expect(getComputedStyle(title).fontSize).toBe("24px");
+    expect(getComputedStyle(title).fontSize).toBe("30px");
     const eyebrow = screen.getByText("Rates desk").element().getBoundingClientRect();
     const meta = screen.getByText("Live").element().getBoundingClientRect();
     const box = title.getBoundingClientRect();

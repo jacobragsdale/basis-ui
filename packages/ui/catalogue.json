@@ -20013,7 +20013,7 @@
       "kind": "constant",
       "module": "@basis/ui",
       "name": "defaultPreferencesAttribute",
-      "purpose": "The attribute on the page's root element, written in the app's `index.html`, that names the preferences a first visit starts in, in the cookie's form: `<html data-default-preferences=\"dark.comfortable.full.desk\">`. A part left out or unknown is the library's default, so `\"dark\"` alone starts a visit dark. The user's own choice, once made, wins. It is in the page's HTML, rather than a prop, so that the head script reads it before the first paint.",
+      "purpose": "The attribute on the page's root element, written in the app's `index.html`, that names the preferences a first visit starts in, in the cookie's form: `<html data-default-preferences=\"dark.comfortable.full.ink\">`. A part left out or unknown is the library's default, so `\"dark\"` alone starts a visit dark. The user's own choice, once made, wins. It is in the page's HTML, rather than a prop, so that the head script reads it before the first paint.",
       "signature": "const defaultPreferencesAttribute = \"data-default-preferences\""
     },
     {
@@ -20041,7 +20041,7 @@
       "kind": "constant",
       "module": "@basis/ui",
       "name": "preferencesCookie",
-      "purpose": "The cookie's name. Its value is the mode, the density, the motion and the theme joined by dots, such as `dark.compact.full.default`, and `.host` after them in the cookie an app keeps for itself. A value written before the motion or the theme was reads them as the default's, and so does a theme no longer shipped, since a user's cookie can outlive a theme.",
+      "purpose": "The cookie's name. Its value is the mode, the density, the motion and the theme joined by dots, such as `dark.compact.full.ink`, and `.host` after them in the cookie an app keeps for itself. A value written before the motion or the theme was reads them as the default's, and so does a theme no longer shipped, such as `desk`, `high-contrast`, `editorial` or the old `default`, since a user's cookie can outlive a theme: it reads as Ink.",
       "signature": "const preferencesCookie = \"basis-ui-preferences\""
     },
     {
@@ -20097,7 +20097,7 @@
       "module": "@basis/ui",
       "name": "themeNames",
       "purpose": "Every shipped theme's name, the default first.",
-      "signature": "const themeNames = [\"default\", \"desk\", \"high-contrast\", \"editorial\", \"ink\"] as const"
+      "signature": "const themeNames = [\"ink\"] as const"
     },
     {
       "kind": "constant",
@@ -27609,7 +27609,7 @@
       "exported": true,
       "module": "@basis/ui",
       "name": "ThemeName",
-      "purpose": "A theme `@basis/ui` ships, by its name: `default`, until more ship."
+      "purpose": "A theme `@basis/ui` ships, by its name: `ink`, the one theme since 2026-12-13."
     },
     {
       "fields": [

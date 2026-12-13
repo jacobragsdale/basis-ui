@@ -80,8 +80,8 @@ describe("the control lengths", () => {
       expect(block).toContain("--control-md-height:");
       expect(block).toContain("--control-md-indent:");
     }
-    // 8 + 16 + 6 pixels in the comfortable density; 6 + 14 + 4 in the compact.
-    expect(comfortable).toContain("--control-md-indent: 1.875rem;");
-    expect(compact).toContain("--control-md-indent: 1.5rem;");
+    // 11 + 17 + 8 pixels in the comfortable density; 10 + 16 + 7 in the compact.
+    expect(comfortable).toContain("--control-md-indent: 2.25rem;");
+    expect(compact).toContain("--control-md-indent: 2.0625rem;");
   });
 });

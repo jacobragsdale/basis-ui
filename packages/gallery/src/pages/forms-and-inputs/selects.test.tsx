@@ -78,11 +78,11 @@ describe("Select", () => {
     await expect.element(trigger).toHaveTextContent("10Y");
   });
 
-  test("its sizes differ in height: 32 px and 28 px", async () => {
+  test("its sizes differ in height: 36 px and 30 px", async () => {
     const screen = await render(<SelectSection />);
-    expect(sizeOf(screen.getByRole("combobox", { name: "Tenor" }).first().element())[1]).toBe(32);
+    expect(sizeOf(screen.getByRole("combobox", { name: "Tenor" }).first().element())[1]).toBe(36);
     const small = screen.container.querySelector('[data-slot="select-trigger"][data-size="sm"]');
-    expect(small === null ? 0 : sizeOf(small)[1]).toBe(28);
+    expect(small === null ? 0 : sizeOf(small)[1]).toBe(30);
   });
 
   test.each(["default", "sm"] as const)(
@@ -147,10 +147,10 @@ describe("NativeSelect", () => {
     await expect.element(select).toHaveValue("eur");
   });
 
-  test("its sizes differ in height: 32 px and 28 px", async () => {
+  test("its sizes differ in height: 36 px and 30 px", async () => {
     const screen = await render(<NativeSelectPair />);
-    expect(sizeOf(screen.getByRole("combobox", { name: "Default" }).element())[1]).toBe(32);
-    expect(sizeOf(screen.getByRole("combobox", { name: "Small" }).element())[1]).toBe(28);
+    expect(sizeOf(screen.getByRole("combobox", { name: "Default" }).element())[1]).toBe(36);
+    expect(sizeOf(screen.getByRole("combobox", { name: "Small" }).element())[1]).toBe(30);
   });
 
   test("both sizes stay at least 24 px across in the compact density", async () => {

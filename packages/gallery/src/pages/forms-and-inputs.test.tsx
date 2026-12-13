@@ -20,16 +20,16 @@ const variants = [
 
 // Each size's height on the comfortable density's 4 px spacing unit. The icon sizes are squares of the same side.
 const textSizes = [
-  ["xs", 24],
-  ["sm", 28],
-  ["default", 32],
-  ["lg", 36],
+  ["xs", 26],
+  ["sm", 30],
+  ["default", 36],
+  ["lg", 40],
 ] as const;
 const iconSizes = [
-  ["icon-xs", 24],
-  ["icon-sm", 28],
-  ["icon", 32],
-  ["icon-lg", 36],
+  ["icon-xs", 26],
+  ["icon-sm", 30],
+  ["icon", 36],
+  ["icon-lg", 40],
 ] as const;
 const allSizes = [...textSizes, ...iconSizes].map(([size]) => size);
 

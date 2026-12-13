@@ -63,19 +63,19 @@ describe("Checkbox", () => {
     expect(getComputedStyle(box).borderTopColor).toBe(computedColour("var(--destructive)"));
   });
 
-  test("is a 24 px target around a 16 px box in the comfortable density", async () => {
+  test("is a 24 px target around a 17 px box in the comfortable density", async () => {
     const screen = await render(<Checkbox aria-label="Target" />);
     const checkbox = screen.getByRole("checkbox", { name: "Target" }).element();
     expect(sizeOf(checkbox)).toStrictEqual([24, 24]);
-    expect(sizeOf(only(checkbox, '[data-slot="checkbox-box"]'))).toStrictEqual([16, 16]);
+    expect(sizeOf(only(checkbox, '[data-slot="checkbox-box"]'))).toStrictEqual([17, 17]);
   });
 
-  test("stays a 24 px target around a 14 px box in the compact density, WCAG 2.2's minimum", async () => {
+  test("stays a 24 px target around a 16 px box in the compact density, WCAG 2.2's minimum", async () => {
     await inCompactDensity(async () => {
       const screen = await render(<Checkbox aria-label="Target" />);
       const checkbox = screen.getByRole("checkbox", { name: "Target" }).element();
       expect(sizeOf(checkbox)).toStrictEqual([24, 24]);
-      expect(sizeOf(only(checkbox, '[data-slot="checkbox-box"]'))).toStrictEqual([14, 14]);
+      expect(sizeOf(only(checkbox, '[data-slot="checkbox-box"]'))).toStrictEqual([16, 16]);
     });
   });
 });

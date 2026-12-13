@@ -1,8 +1,8 @@
 /* The gallery's visual and accessibility checks, as the maintainer cut them on 2026-11-11: a small set of whole-page
- * screenshots, a few busy pages in the default theme, light and dark, and one page in each other theme, compared pixel
+ * screenshots, a few busy pages in Ink, the one theme since 2026-12-13, light and dark, compared pixel
  * for pixel with those in `screenshots/`; and the axe check on every section of every page, alone, with its overlays
  * open and its hovered, focused and pressed examples, marked with `data-pictured`, forced through Chromium's DevTools
- * protocol, in the default theme, light and dark, at the compact density, recording no picture. `checkTheme` is the
+ * protocol, in Ink, light and dark, at the compact density, recording no picture. `checkTheme` is the
  * check that every theme passes; a new component, state or feature is proved by unit and DOM tests, not a baseline.
  *
  * Text renders differently from one machine to the next, so these run only in the pinned Playwright image: run them
@@ -218,8 +218,8 @@ function errorsOf(page: Page): string[] {
   return errors;
 }
 
-/** The pages compared whole, each in one theme and mode, at the compact density: the busiest pages in the default
- * theme, light and dark, the theme's tokens, and one page in each other theme. */
+/** The pages compared whole, each in one theme and mode, at the compact density: the busiest pages in Ink, the one
+ * theme, light and dark, and the theme's tokens. */
 const baselines: readonly Omit<View, "density" | "section">[] = [
   ...(["light", "dark"] as const).flatMap((mode) =>
     (["forms-and-inputs", "data", "feedback-and-display", "app-in-shell"] as const).map((id) => ({
@@ -229,22 +229,17 @@ const baselines: readonly Omit<View, "density" | "section">[] = [
     })),
   ),
   { id: "tokens", mode: "light", theme: themeIds[0] },
-  { id: "data", mode: "dark", theme: "desk" },
-  { id: "data", mode: "light", theme: "editorial" },
-  { id: "forms-and-inputs", mode: "dark", theme: "ink" },
-  { id: "forms-and-inputs", mode: "light", theme: "high-contrast" },
 ];
 
 for (const view of baselines) {
-  // The default theme's screenshots carry no theme in their names, as `vp run shot` names them.
-  const theme = view.theme === themeIds[0] ? "" : `-${view.theme}`;
+  // The default theme's screenshots carry no theme in their names, as `vp run shot` names them, and Ink is the one.
   test(`${view.id} draws as in its screenshot, ${view.theme}, ${view.mode}`, async ({ page }) => {
     await page.clock.setFixedTime(now);
     await open(page, { ...view, density: "compact" });
     await page.mouse.move(0, 0);
     await settled(page);
     await paintAfresh(page);
-    await expect(page).toHaveScreenshot(`${view.id}-${view.mode}${theme}.png`, {
+    await expect(page).toHaveScreenshot(`${view.id}-${view.mode}.png`, {
       ...exactly,
       fullPage: true,
     });

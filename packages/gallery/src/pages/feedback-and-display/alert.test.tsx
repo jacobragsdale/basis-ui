@@ -146,7 +146,7 @@ describe("Alert", () => {
     const icon = boxOf("icon");
     const title = boxOf("title");
     const description = boxOf("description");
-    expect(icon.width).toBe(16);
+    expect(icon.width).toBe(17);
     expect(title.left).toBeGreaterThan(icon.right);
     expect(description.left).toBe(title.left);
     expect(description.top).toBeGreaterThanOrEqual(title.bottom);

@@ -94,7 +94,7 @@ async function sectionsIn(container: HTMLElement, section: string | null): Promi
 async function shown({ page, mode, density, section = null }: View): Promise<Shown> {
   applyPreferences(
     document.documentElement,
-    { density, mode, motion: "full", theme: "default" },
+    { density, mode, motion: "full", theme: "ink" },
     false,
   );
   const query = new URLSearchParams({ density, mode, page: page.id });
@@ -104,7 +104,7 @@ async function shown({ page, mode, density, section = null }: View): Promise<Sho
       search={`?${query.toString()}`}
       mode={mode}
       density={density}
-      theme="default"
+      theme="ink"
       section={section}
     />,
   );

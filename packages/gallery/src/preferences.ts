@@ -1,5 +1,5 @@
 /* The gallery takes its mode, density and theme from the page's query when the query names them, so a screenshot can
- * ask for one combination, as in `?mode=dark&density=compact&theme=desk`, without touching the stored choice. Without them the page
+ * ask for one combination, as in `?mode=dark&density=compact&theme=ink`, without touching the stored choice. Without them the page
  * follows the stored preferences, as an app does. */
 
 import { themeNames } from "@basis/ui";

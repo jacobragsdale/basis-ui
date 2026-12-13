@@ -32,7 +32,8 @@ const densities: readonly (readonly [Density, string])[] = [
   ["compact", "Compact"],
 ];
 
-/** The themes @basis/ui ships, each under its name with its first letter raised and its hyphens spaced. */
+/** The themes @basis/ui ships, each under its name with its first letter raised and its hyphens spaced. The menu
+ * offers them only once more than one ships, as @basis/ui's user menu does: Ink alone ships since 2026-12-13. */
 const themes: readonly (readonly [ThemeName, string])[] = themeNames.map((name) => [
   name,
   `${name.charAt(0).toUpperCase()}${name.slice(1).replaceAll("-", " ")}`,
@@ -79,6 +80,28 @@ function Choices<TValue extends string>(props: {
   );
 }
 
+/** The themes to choose from, under a separator, or nothing while one ships, since a choice of one is no choice. */
+function ThemeChoices(props: {
+  readonly value: ThemeName;
+  readonly choose: (theme: ThemeName) => void;
+}): ReactNode {
+  if (themes.length < 2) {
+    return null;
+  }
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <Choices
+        label="Theme"
+        choices={themes}
+        value={props.value}
+        is={isTheme}
+        choose={props.choose}
+      />
+    </>
+  );
+}
+
 /** The menu that sets the mode, the density and the theme, for this app and every app that shares its cookie. */
 function AppearanceMenu(): ReactNode {
   const [preferences, setPreferences] = useState<Preferences>(readPreferences);
@@ -113,12 +136,8 @@ function AppearanceMenu(): ReactNode {
               choose({ ...preferences, density });
             }}
           />
-          <DropdownMenuSeparator />
-          <Choices
-            label="Theme"
-            choices={themes}
+          <ThemeChoices
             value={preferences.theme}
-            is={isTheme}
             choose={(theme) => {
               choose({ ...preferences, theme });
             }}

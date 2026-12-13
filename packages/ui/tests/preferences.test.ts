@@ -37,7 +37,7 @@ const every: readonly Preferences[] = modes.flatMap((mode) =>
   ),
 );
 
-/** Each preferences' name in a test title: the cookie's value, such as `dark.compact.full.default`. */
+/** Each preferences' name in a test title: the cookie's value, such as `dark.compact.full.ink`. */
 const named = every.map(
   (preferences) =>
     [
@@ -65,7 +65,7 @@ describe("the cookie", () => {
       density: "compact",
       mode: "system",
       motion: "full",
-      theme: "default",
+      theme: "ink",
     });
   });
 
@@ -74,13 +74,13 @@ describe("the cookie", () => {
       density: "comfortable",
       mode: "light",
       motion: "full",
-      theme: "default",
+      theme: "ink",
     });
     expect(parsePreferences(`${preferencesCookie}=dark.compact.reduced`)).toEqual({
       density: "compact",
       mode: "dark",
       motion: "reduced",
-      theme: "default",
+      theme: "ink",
     });
   });
 
@@ -89,7 +89,7 @@ describe("the cookie", () => {
       density: "comfortable",
       mode: "dark",
       motion: "reduced",
-      theme: "default",
+      theme: "ink",
     });
   });
 
@@ -147,7 +147,7 @@ describe("the head script agrees with applyPreferences", () => {
       dark: false,
       density: "compact",
       motion: undefined,
-      theme: "default",
+      theme: "ink",
     });
   });
 
@@ -161,13 +161,13 @@ describe("the head script agrees with applyPreferences", () => {
     `${preferencesCookie}=dark`,
     `${preferencesCookie}=sepia.huge.still.neon`,
     `${preferencesCookie}=`,
-    `${preferencesCookie}=..reduced.default`,
+    `${preferencesCookie}=..reduced.ink`,
     `x${preferencesCookie}=dark.comfortable; other=1`,
-    `other=1; ${preferencesCookie}=dark.comfortable.reduced.default; more=2`,
+    `other=1; ${preferencesCookie}=dark.comfortable.reduced.ink; more=2`,
     `${preferencesCookie}=light.comfortable; ${preferencesCookie}=dark.compact`,
-    `${preferencesCookie}=dark.compact.full.default; ${preferencesCookie}=light.comfortable.reduced.default.host`,
-    `${preferencesCookie}=light.comfortable.reduced.default.host; ${preferencesCookie}=dark.compact`,
-    `${preferencesCookie}=dark.compact.full.default.shared`,
+    `${preferencesCookie}=dark.compact.full.ink; ${preferencesCookie}=light.comfortable.reduced.ink.host`,
+    `${preferencesCookie}=light.comfortable.reduced.ink.host; ${preferencesCookie}=dark.compact`,
+    `${preferencesCookie}=dark.compact.full.ink.shared`,
   ];
   const oddCases = odd.flatMap((cookie) =>
     [true, false].map((systemDark) => [cookie, systemDark] as const),
@@ -226,7 +226,7 @@ const light: Preferences = {
   density: "comfortable",
   mode: "light",
   motion: "full",
-  theme: "default",
+  theme: "ink",
 };
 
 describe("a change of preferences holds transitions off until it is drawn", () => {
@@ -240,13 +240,13 @@ describe("a change of preferences holds transitions off until it is drawn", () =
 
   test("a change of theme, from one the page shows, sets data-switching for two frames", () => {
     const { root, frame } = rootInWindow();
-    root.dataset["theme"] = "high-contrast";
+    root.dataset["theme"] = "studio";
     applyPreferences(root, light, false);
     const held = [root.dataset["switching"]];
     frame();
     frame();
     held.push(root.dataset["switching"]);
-    expect([held, root.dataset["theme"]]).toStrictEqual([["1", undefined], "default"]);
+    expect([held, root.dataset["theme"]]).toStrictEqual([["1", undefined], "ink"]);
   });
 
   test("applying what is already shown holds nothing, so a running transition, such as the sidebar's, carries on", () => {
@@ -277,13 +277,15 @@ describe("the theme on the page", () => {
   test("data-theme always names the theme, the default's too, as data-density names the density", () => {
     const root = fakeRoot();
     applyPreferences(root, light, false);
-    expect(root.dataset["theme"]).toBe("default");
+    expect(root.dataset["theme"]).toBe("ink");
   });
 });
 
 describe("the user menu's themes", () => {
   test("hides the choice while one theme ships, since a choice of one is no choice", () => {
-    expect(themeChoices(["default"])).toStrictEqual([]);
+    expect(themeChoices(["ink"])).toStrictEqual([]);
+    expect(themeNames).toStrictEqual(["ink"]);
+    expect(themeChoices(themeNames)).toStrictEqual([]);
   });
 
   test("offers every theme in the generator's order, by its name in words", () => {

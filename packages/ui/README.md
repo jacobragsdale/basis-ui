@@ -306,9 +306,10 @@ them (`followPreferences`), and gives `apiFetch` the adapter's token, so every r
 - **Preferences.** The user's mode, density, motion and theme live in the `basis-ui-preferences` cookie, which the user
   menu writes and the head script reads before the first paint. A first visit, before the user has chosen, starts in the app's
   declared defaults where it declares them, on the root element of its `index.html`, in the cookie's form: `<html
-  lang="en" data-default-preferences="dark.comfortable.full.desk">` starts dark, comfortable, with full motion, in
-  the desk theme. Use `dark.compact.full.ink` or `light.compact.full.ink` for the Ink theme.
-  A part left out, as in `"dark"`, is the library's default. They are in the HTML rather than a
+  lang="en" data-default-preferences="dark.comfortable.full.ink">` starts dark, comfortable, with full motion, in
+  Ink, the one theme. A part left out, as in `"dark"`, is the library's default, and so is a part it does not know,
+  such as a theme no longer shipped: a cookie or an `index.html` that still names `default`, `desk`, `high-contrast`
+  or `editorial` shows Ink. They are in the HTML rather than a
   prop of `BasisApp` so that the head script applies them before the first paint, with no flash and nothing written
   from the app's code; the user's own choice, once made, wins. Without `preferencesDomain` the cookie is the app's
   alone. With it, as `<BasisApp preferencesDomain="apps.example.com" ...>`, the cookie sits on that domain, so a choice
@@ -317,7 +318,7 @@ them (`followPreferences`), and gives `apiFetch` the adapter's token, so every r
   app kept for itself before is moved onto the domain. On a host outside the domain, such as `localhost` in
   development, the cookie stays the app's alone, since the browser would refuse it. Give the same domain in every app.
   An app without it, on a host under another's domain, is sent that app's shared cookie too; the cookie it keeps for
-  itself ends in `.host`, as `dark.compact.full.default.host`, and is read first, so its own choice holds.
+  itself ends in `.host`, as `dark.compact.full.ink.host`, and is read first, so its own choice holds.
 
 - **Queries.** `createQueryClient()` keeps data fresh for 30 seconds and retries a query twice, but only after a
   network failure, a `NetworkError` that `fetch` itself threw, or a 502, 503 or 504, which basis's contract says may pass; a 4xx, a 500 or a response its schema
@@ -1318,7 +1319,7 @@ the form fields, beside `Select`, `NativeSelect`, `MultiSelect`, `DateRangePicke
 triggers; each stands as tall as a select of its size, so a filter row lines up.
 
 The components keep WCAG 2.2's 24 px minimum target in either density: no control is shorter, and those that can be,
-such as Button's `xs` and `sm` under another theme, carry `min-h-target` and `min-w-target`. A control drawn smaller
+such as Button's `xs`, carry `min-h-target` and `min-w-target`. A control drawn smaller
 than that, such as Checkbox's box, Switch's track or Slider's thumb, is a 24 px target with its shape drawn inside it,
 so it keeps shadcn's look.
 
@@ -1392,8 +1393,8 @@ function's result are refused, since no check can read them, so write them in th
 Text takes its look from the Typography components (`TypographyH1` to `TypographyH4`, `TypographyP`, `TypographyLead`,
 `TypographyMuted`, `TypographyInlineCode` and `TypographyList`), never from classes on a plain element. `render`
 changes a heading's level and keeps its look, as in `<TypographyH2 render={<h3>Risk</h3>} />`. Headings take the
-theme's heading face, weight and letter spacing, `font-display`, `font-(--font-weight-heading)` and `tracking-heading`,
-Inter at 600 with -0.025em tracking by default and Barlow at 600 with -0.018em tracking in Ink.
+theme's heading face, weight and letter spacing, `font-display`, `font-(--font-weight-heading)` and `tracking-heading`:
+in Ink, Barlow at 600 with -0.018em tracking.
 The titles of `Card`, `Dialog`, `AlertDialog`, `Sheet`,
 `Drawer`, `Popover` and `Empty`, and `StatCard`'s figure, take the same face and weight, so a theme that gives headings
 a look of its own gives it to them. `TypographyEyebrow` is the small label over a title, such as its desk or its kind,
@@ -2751,7 +2752,7 @@ vp run shot /bonds/US91282CRF04 --all --compare baselines --json
 | `--all`                          | Every route of the app's router as well; a route with a parameter only through a ROUTE of it |
 | `--mode light\|dark`             | The mode, light by default; `--dark` is the same as `--mode dark`                            |
 | `--density compact\|comfortable` | The density, compact by default; `--comfortable` is the same as `--density comfortable`      |
-| `--theme NAME`                   | The theme, one of `themeNames`; `default` by default                                         |
+| `--theme NAME`                   | The theme, one of `themeNames`; `ink`, the one theme, by default                             |
 | `--width N`, `--height N`        | The viewport, 1280 by 800 by default                                                         |
 | `--wait MS`                      | How long to let the page settle, after it loads and its network is quiet, 500 by default     |
 | `--selector CSS`                 | Picture the one element the selector picks, rather than the whole page                       |
@@ -2761,7 +2762,7 @@ vp run shot /bonds/US91282CRF04 --all --compare baselines --json
 
 - **The mode, density and theme** are set through the preferences cookie the head script reads, as the user menu sets
   them, so the page is never edited. Their names join the files', as `positions-dark-comfortable.png`, a theme other
-  than the default's before them, as `positions-high-contrast-dark.png`, and a selector's
+  than the default's before them, were more than Ink to ship, and a selector's
   joins after two dashes, as `positions--exposure.png`.
 - **The network file** has a line for each request to `/api`, with its status and what answered it, which fixture mode
   names in the `x-basis-fixture-source` and `x-basis-fixture-file` headers: `record` from `.fixtures/`, `fixture` from

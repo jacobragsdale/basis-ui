@@ -19,7 +19,7 @@ async function open(
   {
     mode = "light",
     density = "comfortable",
-    theme = "default",
+    theme = "ink",
   }: { readonly mode?: Mode; readonly density?: Density; readonly theme?: string } = {},
 ): Promise<void> {
   await page.context().addCookies([

@@ -21,8 +21,8 @@ const pageIds = [
 type PageId = (typeof pageIds)[number];
 
 /** The themes @basis/ui ships, the default first, which the whole-page baselines name; a test holds them to the
- * library's `themeNames`. */
-const themeIds = ["default", "desk", "high-contrast", "editorial", "ink"] as const;
+ * library's `themeNames`. Ink alone ships since 2026-12-13. */
+const themeIds = ["ink"] as const;
 
 type ThemeId = (typeof themeIds)[number];
 

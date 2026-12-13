@@ -30,6 +30,7 @@ describe("an app's declared defaults", () => {
   /* An app's declared defaults, `data-default-preferences` on the root, with and without a cookie: the cookie's
    * parts win where it holds them, the declared ones fill the rest, and the library's anything neither names. */
   const declared = [
+    "dark.comfortable.full.ink",
     "dark.comfortable.full.desk",
     "dark",
     "light.comfortable",
@@ -38,7 +39,7 @@ describe("an app's declared defaults", () => {
   ];
   const declaredCookies = [
     "",
-    `${preferencesCookie}=light.compact.full.default`,
+    `${preferencesCookie}=light.compact.full.ink`,
     `${preferencesCookie}=system`,
   ];
   const declaredCases = declared.flatMap((defaults) =>
@@ -59,11 +60,17 @@ describe("an app's declared defaults", () => {
   );
 
   test("a first visit starts in them, a part left out being the library's", () => {
-    expect(declaredDefaults("dark.comfortable.full.desk")).toStrictEqual({
+    expect(declaredDefaults("dark.comfortable.full.ink")).toStrictEqual({
       density: "comfortable",
       mode: "dark",
       motion: "full",
-      theme: "desk",
+      theme: "ink",
+    });
+    // A theme no longer shipped, such as desk, which an app's index.html may still name, reads as the library's.
+    expect(declaredDefaults("dark.comfortable.full.desk")).toStrictEqual({
+      ...defaultPreferences,
+      density: "comfortable",
+      mode: "dark",
     });
     expect(declaredDefaults("dark")).toStrictEqual({ ...defaultPreferences, mode: "dark" });
     expect(declaredDefaults(null)).toStrictEqual(defaultPreferences);

@@ -17,7 +17,7 @@ This page is a map. Read it, then the page for the area you are changing:
 | [Components](design/components.md)                    | Which components ship and why apps cannot restyle them; the data components                                  |
 | [Numbers, dates and forms](design/numbers.md)         | Numbers as doubles, display formats, the inputs, the form fields and the utilities                           |
 | [The app shell](design/shell.md)                      | Errors, sign-in, the sidebar, shortcuts and focus, and the user's preferences cookie                         |
-| [The theme](design/theme.md)                          | The themes, their generator, tokens and scales, motion, type, and `checkTheme`                               |
+| [The theme](design/theme.md)                          | Ink, the one theme, its generator, tokens and scales, motion, type, and `checkTheme`                         |
 | [Seeing the UI and testing](design/testing.md)        | Fixture mode, `vp dev`, `vp run shot`, route tests, axe, screenshots and the gallery                         |
 | [Serving and deploying](design/serving.md)            | Precompression, the per-route budget, the bundle's size, and an app's own deploy                             |
 | [Parallax, charts and Rust](design/parallax.md)       | Parallax in the browser, its limits, every chart, and where Rust runs                                        |

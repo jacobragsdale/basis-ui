@@ -4,19 +4,16 @@ Part of [the basis-ui design](../design.md). [The decisions](../decisions.md) gi
 
 ## The theme
 
-The library defines the themes, each in a light mode and a dark mode, and the user picks one as they pick a mode and a
-density. The firm's brand is ported onto the generator's inputs later, when the maintainer has its guidelines, and its
-values stay out of this public repo. Five themes ship. The default is a grey with a faint cool
-tint, its light page a clear step below white cards that an edge and a layered shadow lift, its sidebar on the page's
-grey so the content comes first, its brand an ink blue that in dark mode is vivid with dark text on it, and its amber
-the colour of amber where a banner fills with it. `desk` is dense and dark-first, for desks that live in the grid: a
-graphite near-black page, a teal brand, type a step smaller, tighter corners and shorter controls, and a dim grey light
-mode. `high-contrast` sets text near black on white and near white on black, edges and outlines dark enough to tell each
-surface by its line, and a wider focus ring set off its control. `editorial` pairs a strong heading face with
-a restrained palette. `ink` (step 9.27) uses navy surfaces and sky-blue actions in dark mode, white panels on cool
-grey with deeper blue actions in light mode. Both modes use Barlow for headings, Inter for text and JetBrains Mono
-for numeric table cells. Compact buttons measure 24, 28, 32 and 36 pixels from smallest to largest. A theme can set
-`lightChromaShare` on a step to vary the tint in light mode while keeping the dark surface saturated.
+The library defines the theme, in a light mode and a dark mode, and the user picks the mode as they pick a density and
+a motion. The firm's brand is ported onto the generator's inputs later, when the maintainer has its guidelines, and its
+values stay out of this public repo. One theme ships, Ink, by the maintainer's decision of
+[2026-12-13](../decisions.md#decided), which removed the four that shipped beside it, `default`, `desk`,
+`high-contrast` and `editorial`, so the user menu offers no choice of theme. Ink (step 9.27) uses navy surfaces and
+sky-blue actions in dark mode, white panels and a white sidebar on cool grey with deeper blue actions in light mode, and
+an amber the colour of amber where a banner fills with it. Both modes use Barlow for headings, Inter for text and
+JetBrains Mono for numeric table cells and the canvases' numbers. Compact buttons measure 24, 28, 32 and 36 pixels from
+smallest to largest. A theme can set `lightChromaShare` on a step to vary the tint in light mode while keeping the dark
+surface saturated.
 
 A theme is one file of values and no code: `packages/ui/src/theme/themes/NAME.ts` exports a typed `ThemeInputs`
 through `defineTheme`, which checks what the type cannot, and the generator, pure functions of those inputs, writes
@@ -28,9 +25,11 @@ sequential and diverging), the fonts for text, code, numbers and headings with t
 spacing unit, the control lengths and the table row heights of each density, the shadows in each mode, the focus ring and the durations.
 Which ramp step each token takes, the step's job, is the library's, the same in every theme; so are WCAG 2.2's target
 size, the stacking order, the pill's radius, the bundled faces, and reduced motion, which stops every transition in
-every theme. The default theme sits at `:root`, with `.dark` for its dark mode and `:root[data-density="comfortable"]`
-for its other density. Every other theme sits under `[data-theme="NAME"]`, on the root or on a wrapper, and declares
-again every value the default declares, so that a theme on a wrapper shows whole. Its dark mode is
+every theme. The default theme, the first in the list and now the only one shipped, Ink, sits at `:root`, with `.dark` for
+its dark mode and `:root[data-density="comfortable"]` for its other density, whatever `data-theme` says, so a cookie
+that names a removed theme shows Ink. The generator still takes a list: every other theme in it sits under
+`[data-theme="NAME"]`, on the root or on a wrapper, and declares again every value the default declares, so that a
+theme on a wrapper shows whole, as the studio's does. Its dark mode is
 `[data-theme="NAME"].dark`, `.dark [data-theme="NAME"]` and `:where([data-theme="NAME"]) .dark`: the theme and the
 mode's class on one element, a theme inside a dark page, and a dark panel inside a theme, where `:where` keeps a theme
 on the dark element itself above a theme around it. A test with two dummy themes holds each case. `ThemeInputs`, the
@@ -54,7 +53,7 @@ theme.
    fills its environment banner, so amber's can be amber with dark text on it rather than brown with white. A hue's
    `ink` names the text on its solid in each mode, white or the neutral's darkest (step 6.5.7, 2026-11-11). `vp run @basis/ui#theme` generates the ramps from each theme's hues and
    curves and commits the CSS. Porting the firm's existing theme means a theme's file of inputs, which
-   `vp run @basis/ui#theme new NAME` starts from the default's.
+   `vp run @basis/ui#theme new NAME` starts from Ink's.
 2. **Semantic tokens.** These are the only colours Tailwind exposes, and each one is a ramp step in each mode.
    Tailwind's own palette is removed, and `no-raw-colors` rejects a class such as `bg-pink-500`. A colour is drawn whole
    from its token, never faded with an opacity modifier such as `bg-primary/80`: a faded colour changes with whatever
@@ -83,20 +82,18 @@ theme.
    pixels gave half pixels of padding, icons and checks of 12 pixels beside 14-pixel text, and Button's `xs`, `sm` and
    default all 24 pixels tall. So each density has control lengths of its own, in whole pixels, for four sizes, `xs` to
    `lg`: a height, a horizontal padding, a smaller padding on an icon's side, an icon and a gap, from which an item's
-   indent past an icon follows (step 6.5.2, 2026-11-09). The heights are 24, 26, 28 and 30 pixels compact and 24, 28, 32
-   and 36 comfortable; a table's rows take heights of their own, which its `density` picks rather than the page's, 24,
-   32 and 40 pixels compact and 28, 36 and 44 comfortable (step 8.1, 2026-11-28), since compact suits the rows of data
-   more than the cards and forms around them; an icon is 12 pixels beside `text-xs` and 14 or 16 beside `text-sm`. The
+   indent past an icon follows (step 6.5.2, 2026-11-09). Ink's heights are 24, 28, 32 and 36 pixels compact and 26, 30,
+   36 and 40 comfortable; a table's rows take heights of their own, which its `density` picks rather than the page's,
+   28, 36 and 44 pixels compact and 32, 40 and 48 comfortable (step 8.1, 2026-11-28, and Ink's own since 2026-12-13),
+   since compact suits the rows of data more than the cards and forms around them; an icon is 12 or 14 pixels beside
+   `text-xs` and 14 to 18 beside `text-sm`. The
    rule for an icon or a check is that its glyph reaches the capitals beside it: lucide draws in 20 of its 24 units and
    Inter's capitals are 0.727 em, so the box is at least 0.873 em; its stroke is 1.75 units, where lucide's 2 reads
-   heavier than the text (step 6.5.7). The heights are the default's: `desk`'s are 24, 24, 24 and 28 compact and 24, 26,
-   28 and 32 comfortable. A row's height, the `md` control's, which parallax's grid takes for its rows, and each of a
+   heavier than the text (step 6.5.7). A row's height, the `md` control's, which parallax's grid takes for its rows, and each of a
    table's, is a multiple of 4 pixels in every theme and density, so that it is whole device pixels at Windows' 125 %,
    150 % and 175 % scaling: the grid scrolls by copying its canvas only then, and paints every row again otherwise,
-   which a desktop that draws on the CPU feels on every frame (step 9.8, 2026-12-04). `desk`'s compact row was 26 and is
-   24, the target, which its 12-pixel icon and 4-pixel gap already suited, a step below its comfortable 28 and the
-   default's compact 28, so its grid stays the denser; its `xs` and `sm`, which cannot be shorter, share the 24 and
-   differ by their text and padding. They are variables, read as `h-(--control-md-height)` and
+   which a desktop that draws on the CPU feels on every frame (step 9.8, 2026-12-04): Ink's `md` is 32 compact and 36
+   comfortable. They are variables, read as `h-(--control-md-height)` and
    `size-(--control-md-icon)`, rather than named utilities, because `cn` merges an app's `h-9` over a variable and would
    keep both of two named classes; a gallery test measures every control in both densities for whole pixels and the
    rule. The stylesheet's base is the compact density, the default, and `data-density="comfortable"` widens it, so a
@@ -109,8 +106,8 @@ theme.
    shadow at rest and while pressed and give fields an inset shadow. Without those inputs buttons keep the card
    shadow and fields stay flat. In Ink a highlight marks the top edge of a raised button and the pressed state
    moves the shadow inside the edge. The focus ring is an outline in `ring`, drawn whole,
-   whose width and gap are the variables `--focus-width` (2 pixels in the default) and `--focus-offset` (1 pixel;
-   `high-contrast` has 3 and 2): `focus-visible:outline-solid focus-visible:outline
+   whose width and gap are the variables `--focus-width` (2 pixels in Ink) and `--focus-offset` (1 pixel):
+   `focus-visible:outline-solid focus-visible:outline
    focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring`. An outline rather than a ring, since an
    outline's gap is transparent on any surface where a ring's would need the surface's colour, and Windows' forced
    colours keep an outline and drop a ring; a field that is invalid takes `outline-destructive` for it. The other scales
@@ -132,21 +129,21 @@ theme.
    with every transition held off until it is, as the canvases change. `Resizable` resizes a pane that holds a canvas
    once, on release, with only its line following the pointer. A gallery test holds `DataTable` at its row cap, a dialog
    opening, a key in the table's filter and a change of mode to a budget of long animation frames with the CPU slowed
-   four times. Fonts are bundled, so screenshots match on every desktop: Inter for text and JetBrains Mono for code,
-   until the firm's fonts replace them. Inter is bundled with its optical size axis (step 8.1, 2026-11-28), so a heading
+   four times. Fonts are bundled, so screenshots match on every desktop: Inter for text, Barlow for headings and
+   JetBrains Mono for code and numeric cells, until the firm's fonts replace them. Inter is bundled with its optical size axis (step 8.1, 2026-11-28), so a heading
    at 24 pixels and up takes Inter's display cut, tighter and finer, with no face of its own to name, and each step of
    the type scale takes Inter's own tracking, open below 12 pixels and tighter as the size grows. A heading takes the
    theme's `tracking-heading` in its size's place, and small text set apart in capitals, an eyebrow or a menu's
-   shortcut, `tracking-caps`: -0.025em and 0.1em in the default theme, Tailwind's `tracking-tight` and
-   `tracking-widest`, which the components wrote until step 9.8 (2026-12-04) made them inputs. They are the only letter
+   shortcut, `tracking-caps`: -0.018em and 0.08em in Ink, whose Barlow is already tight, where the components wrote
+   Tailwind's `tracking-tight` and `tracking-widest` until step 9.8 (2026-12-04) made them inputs. They are the only letter
    spacings a component sets: the theme removes Tailwind's, so a `tracking-*` class is unknown, and
    `basis/theme-classes` refuses one in app code, sending a heading to its Typography component. The titles that are
    headings in all but their element, a card's, a dialog's, an alert dialog's, a sheet's, a drawer's, a popover's, an
    empty state's and a section's, take the headings' face and weight, as do the figures of `StatCard` and `MetricStrip`.
-   A canvas's font cannot ask for tabular figures, so `--font-num` names Inter declared again with them on, which
-   parallax's canvases draw in. It is the same Latin file, with the optical size axis, that the text's face loads,
-   copied beside the stylesheet, so a page loads one Latin Inter; until step 9.8 it was a second file without the axis,
-   48 kB more, whose digits are the same as the text cut's at a canvas's sizes.
+   A canvas's font cannot ask for tabular figures, so `--font-num` names a face whose figures are tabular already, which
+   parallax's canvases draw in: JetBrains Mono in Ink. The stylesheet still declares `Inter Tabular`, Inter with
+   tabular figures on, from the same Latin file, with the optical size axis, that the text's face loads, copied beside
+   the stylesheet, for a theme that draws its numbers in Inter.
 
 No app can change the theme, so this repo holds every shipped theme to `checkTheme` (step 6.5.4, 2026-11-09), a pure
 function of a theme's inputs with no Node API, so that the studio of step 6.5.8 can run it in the page. Vite+'s
@@ -173,7 +170,7 @@ In both modes it holds:
   severity 1, as culori implements it, and the floors are those of the validator that came with the reference palette
   the series start from, calibrated to that simulation; its 6 is the floor for series that something besides colour
   tells apart, as parallax's legend and tooltip do, while a scatter or a heatmap puts any two side by side. That
-  validator finds no order of its eight colours that keeps every pair apart, so the default's are re-stepped: each
+  validator finds no order of its eight colours that keeps every pair apart, so Ink's are re-stepped: each
   moved by the least that passes, which takes light yellow to a dark gold;
 - `gain` and `loss` 0.1 apart in lightness, and 8 apart under each simulation;
 - sequential heat ramps (`seq-1` to `seq-9`) monotonic in OKLCH lightness, and diverging ramps (`div-1` vs `div-11`) at
@@ -188,7 +185,7 @@ Tests hold the rest:
 - every token is defined in both modes, and nothing outside the theme defines one;
 - in either density, controls stay at least 24 pixels tall, WCAG 2.2's minimum target size, and their heights,
   paddings, gaps and icons are whole pixels, with icons no shorter than the capitals beside them;
-- the gallery's screenshots, in every theme, light and dark, comfortable and compact, match their baselines.
+- the gallery's screenshots, in Ink, light and dark, at the compact density, match their baselines.
 
 Apps' routes are screenshotted in light and dark, at the compact density, with `vp run shot` (including `--zoom` and
 `--forced-colors` for desktop reflow and High Contrast checks), and compared with baselines in WSL with its `--compare`.

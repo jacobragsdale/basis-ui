@@ -1,5 +1,5 @@
 /* The demo's linked views and its themes: a slice clicked on the dashboard filters its table's grid, a breakdown
- * clicked narrows the other charts of its dataset, and a theme chosen in the appearance menu reaches every canvas. */
+ * clicked narrows the other charts of its dataset, and a mode chosen in the appearance menu reaches every canvas. */
 
 import { readFileSync } from "node:fs";
 
@@ -132,12 +132,12 @@ test("another breakdown's pick replaces the first, which is narrowed in its turn
   await expect(breakdown(page, "positions-by-fund")).toHaveAttribute("data-filtered", "false");
 });
 
-test("a theme chosen in the appearance menu reaches every canvas at once", async ({ page }) => {
+test("a mode chosen in the appearance menu reaches every canvas at once", async ({ page }) => {
   await open(page, "/small-tables");
   await gridsDrawn(page, [300, 500]);
   const theirs = await accent(page);
   await page.getByRole("button", { name: "Appearance" }).click();
-  await page.getByRole("menuitemradio", { name: "Desk" }).click();
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "desk");
+  await page.getByRole("menuitemradio", { name: "Dark" }).click();
+  await expect(page.locator("html")).toHaveClass(/\bdark\b/u);
   await expect.poll(async () => accent(page)).not.toBe(theirs);
 });

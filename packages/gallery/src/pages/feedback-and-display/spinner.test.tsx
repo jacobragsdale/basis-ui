@@ -54,7 +54,7 @@ describe("Spinner", () => {
     }
   });
 
-  test("is 16 px square, and className sizes it", async () => {
+  test("is 17 px square, Ink's md icon, and className sizes it", async () => {
     const screen = await render(
       <>
         <Spinner />
@@ -63,7 +63,7 @@ describe("Spinner", () => {
     );
     const small = screen.getByRole("status", { name: "Loading", exact: true }).element();
     const large = screen.getByRole("status", { name: "Loading positions" }).element();
-    expect(iconOf(small).getBoundingClientRect().width).toBe(16);
+    expect(iconOf(small).getBoundingClientRect().width).toBe(17);
     expect(iconOf(large).getBoundingClientRect().width).toBe(24);
   });
 
@@ -75,6 +75,6 @@ describe("Spinner", () => {
       </Button>,
     );
     const icon = screen.getByRole("button", { name: "Saving" }).element().querySelector("svg");
-    expect(icon?.getBoundingClientRect().width).toBe(16);
+    expect(icon?.getBoundingClientRect().width).toBe(17);
   });
 });

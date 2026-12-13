@@ -1,6 +1,6 @@
 /* The end-to-end harness: the React chart's pages, which the Playwright specs beside it drive. `?page=` picks the
  * page (`charts`, `technical`, `breakdowns` or `fixed-income`), `?theme=` the mode (`light` or `dark`), `?ui=` one of
- * @basis/ui's other themes. The charts draw in parallax's basis theme, the one every app has. */
+ * @basis/ui's `themeNames`, Ink by default. The charts draw in parallax's basis theme, the one every app has. */
 
 import { themeNames } from "@basis/ui";
 import "./styles.css";

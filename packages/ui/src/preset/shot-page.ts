@@ -73,7 +73,7 @@ async function pageFor(
       width: Math.max(1, Math.round(options.width / scale)),
     },
   });
-  // The cookie as the user menu writes it, `dark.compact.full.default.host`, without its attributes.
+  // The cookie as the user menu writes it, `dark.compact.full.ink.host`, without its attributes.
   const [cookie = ""] = serializePreferences({
     density: options.density,
     mode: options.mode,

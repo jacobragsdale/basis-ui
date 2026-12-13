@@ -51,12 +51,12 @@ describe("Input", () => {
     expect(getComputedStyle(valid).borderTopColor).not.toBe(computedColour("var(--destructive)"));
   });
 
-  test("is 32 px tall, and 28 px in the compact density", async () => {
+  test("is 36 px tall, and 32 px in the compact density", async () => {
     const screen = await render(<Input aria-label="Price" />);
-    expect(sizeOf(screen.getByRole("textbox", { name: "Price" }).element())[1]).toBe(32);
+    expect(sizeOf(screen.getByRole("textbox", { name: "Price" }).element())[1]).toBe(36);
     await inCompactDensity(async () => {
       const compact = await render(<Input aria-label="Yield" />);
-      expect(sizeOf(compact.getByRole("textbox", { name: "Yield" }).element())[1]).toBe(28);
+      expect(sizeOf(compact.getByRole("textbox", { name: "Yield" }).element())[1]).toBe(32);
     });
   });
 });
@@ -152,10 +152,10 @@ describe("InputGroup", () => {
   });
 
   test.each([
-    ["xs", 24],
-    ["sm", 32],
-    ["icon-xs", 24],
-    ["icon-sm", 32],
+    ["xs", 26],
+    ["sm", 36],
+    ["icon-xs", 26],
+    ["icon-sm", 36],
   ] as const)("the %s button size is %i px tall", async (size, height) => {
     const screen = await render(
       <InputGroupButton size={size} aria-label="Copy">

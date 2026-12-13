@@ -20,7 +20,7 @@ const light: Preferences = {
   density: "comfortable",
   mode: "light",
   motion: "full",
-  theme: "default",
+  theme: "ink",
 };
 
 /** A cookie in `CookieJar`: host-only when `domain` is `null`. */
@@ -179,7 +179,7 @@ describe("followPreferences follows a change made in another app on the shared d
   test("through the cookie store's change event, which reaches a window left open in view", () => {
     const fake = fakePage();
     const stop = followPreferences();
-    fake.otherApp("dark.comfortable.full.default");
+    fake.otherApp("dark.comfortable.full.ink");
     fake.events.fire("store", "change");
     expect(state(fake.root)).toMatchObject({ dark: true, density: "comfortable" });
     stop();
@@ -189,7 +189,7 @@ describe("followPreferences follows a change made in another app on the shared d
     const fake = fakePage(false);
     const stop = followPreferences();
     expect(state(fake.root)).toMatchObject({ dark: false, density: "compact" });
-    fake.otherApp("dark.comfortable.full.default");
+    fake.otherApp("dark.comfortable.full.ink");
     fake.events.fire("window", "focus");
     expect(state(fake.root)).toMatchObject({ dark: true, density: "comfortable" });
     stop();
@@ -198,7 +198,7 @@ describe("followPreferences follows a change made in another app on the shared d
   test("without a cookie store, when the page is shown again, and not while it is hidden", () => {
     const fake = fakePage(false);
     const stop = followPreferences();
-    fake.otherApp("dark.compact.reduced.default");
+    fake.otherApp("dark.compact.reduced.ink");
     fake.hide(true);
     fake.events.fire("document", "visibilitychange");
     const hidden = state(fake.root);
@@ -215,7 +215,7 @@ describe("followPreferences follows a change made in another app on the shared d
     const fake = fakePage();
     followPreferences()();
     expect(fake.events.listening()).toBe(0);
-    fake.otherApp("dark.comfortable.full.default");
+    fake.otherApp("dark.comfortable.full.ink");
     fake.events.fire("window", "focus");
     expect(state(fake.root)).toMatchObject({ dark: false });
   });
@@ -223,7 +223,7 @@ describe("followPreferences follows a change made in another app on the shared d
   test("but not a page given the preferences to show, which follows only the operating system", () => {
     const fake = fakePage();
     const stop = followPreferences(light);
-    fake.otherApp("dark.compact.full.default");
+    fake.otherApp("dark.compact.full.ink");
     fake.events.fire("store", "change");
     fake.events.fire("window", "focus");
     expect(state(fake.root)).toMatchObject({ dark: false, density: "comfortable" });
@@ -239,7 +239,7 @@ describe("the shared domain", () => {
 
   test("writePreferences stores the choice on it, removing the one this app kept for itself", () => {
     const fake = fakePage();
-    fake.jar.cookie = `${preferencesCookie}=light.compact.full.default; Path=/`;
+    fake.jar.cookie = `${preferencesCookie}=light.compact.full.ink; Path=/`;
     writePreferences({ ...light, mode: "dark" }, { domain: shared });
     expect(domainOf(fake.jar)).toStrictEqual([shared]);
     expect(parsePreferences(fake.jar.cookie)).toStrictEqual({ ...light, mode: "dark" });
@@ -253,7 +253,7 @@ describe("the shared domain", () => {
 
   test("followPreferences moves a choice this app kept for itself onto it", () => {
     const fake = fakePage();
-    fake.jar.cookie = `${preferencesCookie}=dark.comfortable.reduced.default; Path=/`;
+    fake.jar.cookie = `${preferencesCookie}=dark.comfortable.reduced.ink; Path=/`;
     const stop = followPreferences(undefined, { domain: shared });
     expect(domainOf(fake.jar)).toStrictEqual([shared]);
     expect(parsePreferences(fake.jar.cookie)).toMatchObject({ mode: "dark", motion: "reduced" });
@@ -262,8 +262,8 @@ describe("the shared domain", () => {
 
   test("followPreferences lets no older choice of this app's alone hide the shared one, which the browser lists after it", () => {
     const fake = fakePage();
-    fake.jar.cookie = `${preferencesCookie}=light.compact.full.default; Path=/`;
-    fake.otherApp("dark.comfortable.full.default");
+    fake.jar.cookie = `${preferencesCookie}=light.compact.full.ink; Path=/`;
+    fake.otherApp("dark.comfortable.full.ink");
     const stop = followPreferences(undefined, { domain: shared });
     expect(state(fake.root)).toMatchObject({ dark: true, density: "comfortable" });
     expect(domainOf(fake.jar)).toStrictEqual([shared]);
@@ -280,7 +280,7 @@ describe("the shared domain", () => {
     if (order === "own first") {
       writePreferences({ ...light, density: "compact" });
     }
-    fake.otherApp("dark.compact.reduced.default");
+    fake.otherApp("dark.compact.reduced.ink");
     writePreferences(light);
     const stop = followPreferences();
     fake.events.fire("window", "focus");

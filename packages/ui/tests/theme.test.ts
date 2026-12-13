@@ -83,12 +83,12 @@ describe("checkTheme", () => {
       signed: { ...signed, loss: { ...signed.loss, dark: 0.7 } },
     }));
     expect(messagesOf(theme)).toStrictEqual([
-      "ERROR the default theme's dark loss on muted is 5.27:1, under the 5.5:1 text needs: set signed.loss.dark to 0.711 (5.52:1).",
-      "ERROR the default theme's dark loss on accent is 4.78:1, under the 5.5:1 text needs: set signed.loss.dark to 0.734 (5.50:1).",
-      "ERROR the default theme's dark loss on secondary is 4.78:1, under the 5.5:1 text needs: set signed.loss.dark to 0.734 (5.50:1).",
-      "ERROR the default theme's dark loss on selection is 4.84:1, under the 5.5:1 text needs: set signed.loss.dark to 0.731 (5.51:1).",
-      "ERROR the default theme's dark loss on highlight is 4.89:1, under the 5.5:1 text needs: set signed.loss.dark to 0.729 (5.51:1).",
-      "ERROR the default theme's dark loss on sidebar-accent is 5.27:1, under the 5.5:1 text needs: set signed.loss.dark to 0.711 (5.52:1).",
+      "ERROR the ink theme's dark loss on muted is 5.12:1, under the 5.5:1 text needs: set signed.loss.dark to 0.717 (5.50:1).",
+      "ERROR the ink theme's dark loss on accent is 4.54:1, under the 5.5:1 text needs: set signed.loss.dark to 0.747 (5.51:1).",
+      "ERROR the ink theme's dark loss on secondary is 4.54:1, under the 5.5:1 text needs: set signed.loss.dark to 0.747 (5.51:1).",
+      "ERROR the ink theme's dark loss on selection is 4.51:1, under the 5.5:1 text needs: set signed.loss.dark to 0.748 (5.50:1).",
+      "ERROR the ink theme's dark loss on highlight is 4.89:1, under the 5.5:1 text needs: set signed.loss.dark to 0.729 (5.51:1).",
+      "ERROR the ink theme's dark loss on sidebar-accent is 5.12:1, under the 5.5:1 text needs: set signed.loss.dark to 0.717 (5.50:1).",
     ]);
   });
 
@@ -97,7 +97,8 @@ describe("checkTheme", () => {
       hues: { ...hues, brand: { ...hues.brand, curve: curveWith(hues.brand, 8, 0.56) } },
     }));
     expect(messagesOf(theme)).toStrictEqual([
-      "ERROR the default theme's dark ring on accent is 2.98:1, under the 3:1 a focus ring needs: set hues.brand's step 8 dark to 0.562 (3.00:1).",
+      "ERROR the ink theme's dark ring on accent is 2.89:1, under the 3:1 a focus ring needs: set hues.brand's step 8 dark to 0.569 (3.00:1).",
+      "ERROR the ink theme's dark ring on selection is 2.87:1, under the 3:1 a focus ring needs: set hues.brand's step 8 dark to 0.571 (3.01:1).",
     ]);
   });
 
@@ -109,9 +110,9 @@ describe("checkTheme", () => {
       },
     }));
     expect(messagesOf(theme)).toStrictEqual([
-      "ERROR the default theme's light chart-4 on background is 1.93:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #bd8000 (3.00:1).",
-      "ERROR the default theme's light chart-4 on card is 2.16:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #c88800 (3.00:1).",
-      "ERROR the default theme's light chart-4 on popover is 2.16:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #c88800 (3.00:1).",
+      "ERROR the ink theme's light chart-4 on background is 1.94:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #be8000 (3.00:1).",
+      "ERROR the ink theme's light chart-4 on card is 2.16:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #c88800 (3.00:1).",
+      "ERROR the ink theme's light chart-4 on popover is 2.16:1, under the 3:1 a chart's marks need: set charts.categorical[3].light to #c88800 (3.00:1).",
     ]);
   });
 
@@ -123,8 +124,8 @@ describe("checkTheme", () => {
       },
     }));
     expect(messagesOf(theme)).toStrictEqual([
-      "ERROR the default theme's dark chart-2 and chart-6 are 5.6 apart in OKLab ×100 under tritanopia, under the 6 any two series need: set charts.categorical[5].dark to #d14e7e (6.0).",
-      "ERROR the default theme's dark chart-3 and chart-6 are 3.2 apart in OKLab ×100 under deuteranopia, under the 6 any two series need: set charts.categorical[5].dark to #cb4778 (6.1).",
+      "ERROR the ink theme's dark chart-2 and chart-6 are 5.6 apart in OKLab ×100 under tritanopia, under the 6 any two series need: set charts.categorical[5].dark to #d14e7e (6.0).",
+      "ERROR the ink theme's dark chart-3 and chart-6 are 3.2 apart in OKLab ×100 under deuteranopia, under the 6 any two series need: set charts.categorical[5].dark to #cb4778 (6.1).",
     ]);
   });
 
@@ -133,8 +134,8 @@ describe("checkTheme", () => {
       signed: { ...signed, gain: { ...signed.gain, dark: 0.8 } },
     }));
     expect(messagesOf(theme)).toStrictEqual([
-      "ERROR the default theme's dark gain and loss differ by 0.05 in lightness, under the 0.1 that tells them apart without hue: set signed.loss.dark to 0.699 (0.10).",
-      "ERROR the default theme's dark gain and loss are 4.5 apart in OKLab ×100 under deuteranopia, under the 8 signed values need: set signed.loss.dark to 0.725 (8.1).",
+      "ERROR the ink theme's dark gain and loss differ by 0.05 in lightness, under the 0.1 that tells them apart without hue: set signed.loss.dark to 0.699 (0.10).",
+      "ERROR the ink theme's dark gain and loss are 4.5 apart in OKLab ×100 under deuteranopia, under the 8 signed values need: set signed.loss.dark to 0.725 (8.1).",
     ]);
   });
 
@@ -143,7 +144,7 @@ describe("checkTheme", () => {
       surfaces: { ...surfaces, light: { ...surfaces.light, secondaryHover: 4 } },
     }));
     expect(messagesOf(theme)).toStrictEqual([
-      "ERROR the default theme's light secondary-hover and secondary are 0.0 apart in OKLab ×100, under the 2 a hovered fill needs to show: set surfaces.light.secondaryHover to 3 (2.2).",
+      "ERROR the ink theme's light secondary-hover and secondary are 0.0 apart in OKLab ×100, under the 2 a hovered fill needs to show: set surfaces.light.secondaryHover to 5 (2.8).",
     ]);
   });
 
@@ -157,7 +158,10 @@ describe("checkTheme", () => {
           ? { mode: problem.mode, name: problem.theme, tokens: problem.tokens }
           : problem,
       ),
-    ).toStrictEqual([{ mode: "dark", name: "default", tokens: ["ring", "accent"] }]);
+    ).toStrictEqual([
+      { mode: "dark", name: "ink", tokens: ["ring", "accent"] },
+      { mode: "dark", name: "ink", tokens: ["ring", "selection"] },
+    ]);
   });
 });
 
@@ -166,8 +170,8 @@ describe("vp check holds every shipped theme to checkTheme", () => {
     const broken = changed(({ signed }) => ({
       signed: { ...signed, loss: { ...signed.loss, dark: 0.7 } },
     }));
-    expect(themeFileProblems("/themes/default.ts", [broken])).toStrictEqual(messagesOf(broken));
-    expect(themeFileProblems("/themes/default.ts", themes)).toStrictEqual([]);
+    expect(themeFileProblems("/themes/ink.ts", [broken])).toStrictEqual(messagesOf(broken));
+    expect(themeFileProblems("/themes/ink.ts", themes)).toStrictEqual([]);
     expect(themeFileProblems(String.raw`C:\themes\sea.ts`, themes)).toStrictEqual([
       "ERROR sea.ts defines a theme that `themes` in src/theme/themes/index.ts does not list, so it is in no stylesheet and no check: add it there, or name the theme after its file.",
     ]);
@@ -247,11 +251,11 @@ describe("the theme under Tailwind", () => {
     }
   });
 
-  test("a heading's letter spacing is the theme's, defaulting to -0.025em as tracking-tight was", async () => {
+  test("a heading's letter spacing is the theme's, Ink's -0.018em for Barlow", async () => {
     const css = await build(["tracking-heading"]);
     expect(css).toContain("letter-spacing: var(--tracking-heading);");
-    expect(themes[0].fonts.headingTracking).toBe("-0.025em");
-    expect(themes[0].fonts.capsTracking).toBe("0.1em");
+    expect(themes[0].fonts.headingTracking).toBe("-0.018em");
+    expect(themes[0].fonts.capsTracking).toBe("0.08em");
     for (const theme of themes) {
       expect(theme.fonts.headingTracking, theme.name).toMatch(/^-?\d+(?:\.\d+)?em$/u);
       expect(theme.fonts.capsTracking, theme.name).toMatch(/^\d+(?:\.\d+)?em$/u);

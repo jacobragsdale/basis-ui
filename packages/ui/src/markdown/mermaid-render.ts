@@ -1,6 +1,7 @@
 /* Serialized Mermaid rendering queue, hardened config, theme palette resolution, and byte-bounded SVG template cache. */
 
 import type { Mode } from "#theme/inputs.ts";
+import { themeNames } from "#theme/theme-names.ts";
 import { sleep } from "#utils/index.ts";
 
 import { createByteCache } from "./lru.ts";
@@ -66,18 +67,22 @@ function supportsSvgLayout(): boolean {
   );
 }
 
+/** The theme at `:root`, whose palette a page without `data-theme`, or with a theme no longer shipped, takes. */
+const [defaultThemeName] = themeNames;
+
 /** Resolves the theme name and mode governing `element` (supports scoped `[data-theme]` wrappers and `.dark`). */
 function themeKeyOf(element: HTMLElement | null): { readonly theme: string; readonly mode: Mode } {
   const themed = element?.closest<HTMLElement>("[data-theme]");
-  const theme = themed?.dataset["theme"] ?? "default";
+  const theme = themed?.dataset["theme"] ?? defaultThemeName;
   const isDark =
     element?.closest(".dark") !== null || document.documentElement.classList.contains("dark");
   return { mode: isDark ? "dark" : "light", theme };
 }
 
-/** Resolves the build-time hex palette for `(theme, mode)`. */
+/** Resolves the build-time hex palette for `(theme, mode)`: the default theme's for a name no theme ships, such as a
+ * removed theme's or the studio's. */
 function paletteFor(theme: string, mode: Mode): MermaidPalette {
-  const byTheme = mermaidPalettes[theme] ?? mermaidPalettes["default"];
+  const byTheme = mermaidPalettes[theme] ?? mermaidPalettes[defaultThemeName];
   if (byTheme === undefined) {
     throw new Error("Missing default Mermaid palette.");
   }

@@ -34,7 +34,7 @@ const shown: Preferences = {
   density: "comfortable",
   mode: "light",
   motion: "full",
-  theme: "default",
+  theme: "ink",
 };
 
 afterEach(() => {

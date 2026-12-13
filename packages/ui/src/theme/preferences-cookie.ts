@@ -7,7 +7,7 @@ type Density = "comfortable" | "compact";
 /** `full` moves as the operating system allows; `reduced` stops every transition and animation as
  * `prefers-reduced-motion` does, for a desktop whose Windows setting is not the user's to change. */
 type Motion = "full" | "reduced";
-/** A theme `@basis/ui` ships, by its name: `default`, until more ship. */
+/** A theme `@basis/ui` ships, by its name: `ink`, the one theme since 2026-12-13. */
 type ThemeName = (typeof themeNames)[number];
 
 interface Preferences {
@@ -36,8 +36,9 @@ const defaultPreferences: Preferences = {
 };
 
 /** The cookie's name. Its value is the mode, the density, the motion and the theme joined by dots, such as
- * `dark.compact.full.default`, and `.host` after them in the cookie an app keeps for itself. A value written before the motion or the theme was reads them as the default's, and so
- * does a theme no longer shipped, since a user's cookie can outlive a theme. */
+ * `dark.compact.full.ink`, and `.host` after them in the cookie an app keeps for itself. A value written before the motion or the theme was reads them as the default's, and so
+ * does a theme no longer shipped, such as `desk`, `high-contrast`, `editorial` or the old `default`, since a user's
+ * cookie can outlive a theme: it reads as Ink. */
 const preferencesCookie = "basis-ui-preferences";
 
 const secondsPerDay = 86_400;
@@ -60,7 +61,7 @@ function isTheme(value: string | undefined): value is ThemeName {
   return themeNames.some((name) => name === value);
 }
 
-/** The last part of the value of the cookie an app keeps for itself, `dark.compact.full.default.host`. A page may be
+/** The last part of the value of the cookie an app keeps for itself, `dark.compact.full.ink.host`. A page may be
  * sent two cookies of the name, its own and the one apps on the shared domain write, and a browser lists cookies of one
  * path oldest first (RFC 6265, 5.4), keeping a cookie's first creation time when it is written again, so their order
  * says nothing of which is the app's: the mark does. */
@@ -84,7 +85,7 @@ function cookieValues(cookies: string): string[][] {
   });
 }
 
-/** The preferences a value's parts name, as `["dark", "compact", "full", "default"]`, each part missing or unknown
+/** The preferences a value's parts name, as `["dark", "compact", "full", "ink"]`, each part missing or unknown
  * taken from `fallback`. */
 function preferencesOf(parts: readonly (string | undefined)[], fallback: Preferences): Preferences {
   const [mode, density, motion, theme] = parts;
@@ -97,7 +98,7 @@ function preferencesOf(parts: readonly (string | undefined)[], fallback: Prefere
 }
 
 /** The attribute on the page's root element, written in the app's `index.html`, that names the preferences a first
- * visit starts in, in the cookie's form: `<html data-default-preferences="dark.comfortable.full.desk">`. A part
+ * visit starts in, in the cookie's form: `<html data-default-preferences="dark.comfortable.full.ink">`. A part
  * left out or unknown is the library's default, so `"dark"` alone starts a visit dark. The user's own choice, once made,
  * wins. It is in the page's HTML, rather than a prop, so that the head script reads it before the first paint. */
 const defaultPreferencesAttribute = "data-default-preferences";

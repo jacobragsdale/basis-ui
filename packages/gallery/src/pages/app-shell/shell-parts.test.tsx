@@ -62,7 +62,7 @@ describe("the app shell's parts", () => {
     await cookieStore.set(preferencesCookie, "light.comfortable");
     const screen = await render(
       <AppShellSection
-        preferences={{ density: "compact", mode: "dark", motion: "full", theme: "default" }}
+        preferences={{ density: "compact", mode: "dark", motion: "full", theme: "ink" }}
       />,
     );
     const app = screen.getByRole("region", { name: "An app on the shell" });
@@ -79,19 +79,32 @@ describe("the app shell's parts", () => {
     const app = screen.getByRole("region", { name: "An app on the shell" });
     await expect.element(app.getByRole("heading", { level: 1 })).toBeVisible();
     // Another app on the shared domain changes the mode after this page has rendered its menu.
-    await cookieStore.set(preferencesCookie, "dark.comfortable.full.default");
+    await cookieStore.set(preferencesCookie, "dark.comfortable.full.ink");
     await app.getByRole("button", { name: "Dev User" }).click();
     await expect.element(page.getByRole("menuitemradio", { name: "Dark" })).toBeChecked();
     await page.getByRole("menuitemradio", { name: "Compact" }).click();
-    await expect.poll(storedValue).toBe("dark.compact.full.default.host");
-    expect(document.documentElement.dataset["theme"]).toBe("default");
+    await expect.poll(storedValue).toBe("dark.compact.full.ink.host");
+    expect(document.documentElement.dataset["theme"]).toBe("ink");
   });
 
-  test("the user menu offers the choice of theme, as more than one ships", async () => {
+  test("the user menu offers no choice of theme, as Ink alone ships", async () => {
     const screen = await render(<AppShellSection />);
     const app = screen.getByRole("region", { name: "An app on the shell" });
     await app.getByRole("button", { name: "Dev User" }).click();
-    await expect.element(page.getByRole("group", { name: "Theme" })).toBeVisible();
+    await expect.element(page.getByRole("group", { name: "Density" })).toBeVisible();
+    expect(page.getByRole("group", { name: "Theme" }).query()).toBeNull();
+  });
+
+  test("a stored theme no longer shipped, such as desk, shows Ink and breaks nothing", async () => {
+    await cookieStore.set(preferencesCookie, "dark.comfortable.full.desk");
+    const screen = await render(<AppShellSection />);
+    const app = screen.getByRole("region", { name: "An app on the shell" });
+    await expect.element(app.getByRole("heading", { level: 1 })).toBeVisible();
+    await app.getByRole("button", { name: "Dev User" }).click();
+    await expect.element(page.getByRole("menuitemradio", { name: "Dark" })).toBeChecked();
+    await page.getByRole("menuitemradio", { name: "Compact" }).click();
+    await expect.poll(storedValue).toBe("dark.compact.full.ink.host");
+    expect(document.documentElement.dataset["theme"]).toBe("ink");
   });
 
   test("for QA, the shell draws a stripe named for assistive technology, and the sidebar's header a badge", async () => {

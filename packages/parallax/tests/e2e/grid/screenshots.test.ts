@@ -7,8 +7,6 @@
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
 
-// oxlint-disable-next-line import/no-relative-parent-imports -- the grid, pivot and charts suites share the list of themes, which is no part of the package to import by name.
-import { themeProbes } from "../ui-themes.ts";
 import { bookRows, openMenu } from "./helpers.ts";
 
 test.skip(
@@ -138,16 +136,6 @@ for (const theme of ["light", "dark"] as const) {
     await page.mouse.move(0, 0);
     await paintAfresh(page);
     await sectionShot(blotter, `grid-detail-groups-${theme}.png`);
-  });
-}
-
-/* @basis/ui's other themes: the book in @basis/ui's look, once in each, to show the canvas follows the theme. */
-for (const { ui, mode } of themeProbes) {
-  test(`the book's grid draws as in its screenshot in @basis/ui's ${ui} theme, ${mode} scheme`, async ({
-    page,
-  }) => {
-    const section = await book(page, `theme=${mode}&look=basis&ui=${ui}`);
-    await sectionShot(section, `grid-book-basis-${mode}-${ui}.png`);
   });
 }
 

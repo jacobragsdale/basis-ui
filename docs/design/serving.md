@@ -42,8 +42,9 @@ helpers and the declarations' doc comments included; scanning only `dist/compone
 stylesheet from 161.4 kB, 27.2 kB gzipped, to 160.2 kB, 27.0 kB gzipped, against a budget of 30, and dropped only
 classes that no component draws. With Ink, the fifth theme, the example's stylesheet grew from 29.5 to
 30.9 kB gzipped and the consumer's measures 30.8 kB. Both allow 32 kB. The template and showcase also include
-parallax and allow 33 kB, with the showcase at 32.3 kB. The whole palette ships together so changing themes never
-requires a network request. The consumer's JavaScript already weighed 191.5 kB before Ink, over its 180 kB target.
+parallax and allow 33 kB, with the showcase at 32.3 kB. The whole palette shipped together so changing themes never
+required a network request. Since [2026-12-13](../decisions.md#decided) Ink is the only theme, and the committed
+`theme.css` fell from 69.5 kB to 21.5 kB before compression; the budgets above were not measured again. The consumer's JavaScript already weighed 191.5 kB before Ink, over its 180 kB target.
 
 ## Deploying
 

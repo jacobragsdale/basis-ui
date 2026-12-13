@@ -31,7 +31,7 @@ variable.
 ## The shell's parts
 
 **The shell's parts.** A sidebar built from the route tree, its pages in their groups, breadcrumbs that a page's data
-can title, a user menu holding the mode, density, motion and theme, a banner naming the environment, a command palette
+can title, a user menu holding the mode, density, motion and, once more than one ships, the theme, a banner naming the environment, a command palette
 (Ctrl+K) filled from the routes and the app's commands, each with its keywords, group, icon and shortcut, a shortcut
 registry with a `?` overlay, and one tooltip delay. `AppShell` takes slots for its header and the sidebar's header
 and footer, so an app adds its own parts without leaving the shell, and each page is a `Page`, a header of its title
@@ -56,11 +56,15 @@ its rule; a section within it is a `SectionHeader`.
 
 ## The user's preferences
 
-The user chooses a mode (system, light or dark), a density (compact, the default by the maintainer's choice of [2026-11-07](../decisions.md#decided), or comfortable), a motion (full, the default, or reduced), and a theme (step 6.5.5, 2026-11-09). Reduced
+The user chooses a mode (system, light or dark), a density (compact, the default by the maintainer's choice of [2026-11-07](../decisions.md#decided), or comfortable), a motion (full, the default, or reduced), and a theme (step 6.5.5, 2026-11-09), of which one ships, Ink, since
+[2026-12-13](../decisions.md#decided). Reduced
 motion stops every transition and animation as `prefers-reduced-motion` does, for a desktop whose Windows setting is
 not the user's to change; either one stops them. They live in one cookie, `basis-ui-preferences`, whose value is the
-four joined by dots, as `dark.compact.full.default`; a value written before the motion or the theme was, or naming a
-theme no longer shipped, since a cookie can outlive a theme, reads the missing or unknown part as the default's. The
+four joined by dots, as `dark.compact.full.ink`; a value written before the motion or the theme was, or naming a
+theme no longer shipped, since a cookie can outlive a theme, reads the missing or unknown part as the default's: a
+cookie or a declared default naming `default`, `desk`, `high-contrast` or `editorial`, the themes removed on
+2026-12-13, keeps its mode, density and motion and shows Ink, and the cookie is written with `ink` at the user's next
+change. The
 cookie sits on the parent domain the firm's apps share, which an app names in `BasisApp`'s `preferencesDomain`, so
 that every app follows one choice, and a page left open changes when another app changes it. A page on a host outside
 that domain, such as `localhost` in development, keeps the cookie for itself, since a browser refuses it otherwise,
@@ -71,7 +75,7 @@ without the option, on a host under another app's shared domain, is sent both co
 apart: the cookie an app keeps for itself carries `.host` after the four parts, and both readers take it first. An app
 declares the preferences a first visit starts in, in the cookie's form, on its `index.html`'s root,
 `data-default-preferences`, which the head script applies before the first paint (2026-11-27): an app for one desk can
-open in `desk` without a flash of the default. It is the HTML, not a prop, because only the HTML is read before the
+open dark and comfortable without a flash of the light, compact base. It is the HTML, not a prop, because only the HTML is read before the
 page draws; the user's choice, once made, wins.
 
 No event tells a page that another origin changed a cookie they share: `storage` and `BroadcastChannel` stay within
@@ -86,8 +90,8 @@ TypeScript twin for every value and for cookies older, garbled or among others. 
 `data-theme` on the root, the default's too, as `data-density` always names the density, so that whatever reads it
 need not know which theme sits at `:root`. The names come from the generator: `vp run @basis/ui#theme` writes them
 into `theme-names.ts`, which a test compares with the themes, so the head script, the user menu and `vp run shot
---theme` know the themes without an app shipping their inputs. The user menu offers the themes only once more than one ships, since a choice of one is no choice and would lengthen
-every app's menu.
+--theme` know the themes without an app shipping their inputs. The user menu offers the themes only once more than one
+ships, since a choice of one is no choice and would lengthen every app's menu, so with Ink alone it offers none.
 
 In `AppShell`, a collapsed sidebar in `dev` or `qa` keeps the environment badge visible in the header, and
 `document.title` tracks the active page breadcrumb with a `[DEV]` / `[QA]` prefix. `CommandPalette` merges page-scoped

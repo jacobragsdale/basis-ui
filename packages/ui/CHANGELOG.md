@@ -18,9 +18,16 @@ anything of an app.
 - Restoring a draft keeps a checkpoint. Discard cancels pending saves. What to do: call `discard()` after a
   successful submission, and leave the checkpoint intact when validation fails.
 
-- Added `ink` to the theme picker in light and dark modes. Ink uses stepped navy or cool grey surfaces, blue
-  actions, Barlow headings, monospaced numeric cells and distinct shadows for buttons, pressed controls and
-  fields. Existing preferences and the default theme stay in place.
+- Ink is the only theme. The `default`, `desk`, `high-contrast` and `editorial` themes are removed, and Ink now sits
+  at `:root`, with `.dark` for its dark mode. Ink uses stepped navy or cool grey surfaces, blue actions, Barlow
+  headings, monospaced numeric cells and distinct shadows for buttons, pressed controls and fields; its controls are
+  taller than the old default's (24, 28, 32 and 36 px compact; 26, 30, 36 and 40 px comfortable). `themeNames` is
+  `["ink"]`, so the user menu no longer offers a theme. A preferences cookie or `data-default-preferences` that names a
+  removed theme, such as `dark.compact.full.desk`, keeps its mode, density and motion and shows Ink; the cookie is
+  written with `ink` the next time the user changes a preference. `vp run shot --theme` takes only `ink`. What to do:
+  replace a removed theme's name in `index.html`'s `data-default-preferences` and in any `Preferences` the app builds
+  (`theme: "default"` becomes `theme: "ink"`, or `defaultPreferences.theme`); drop `--theme desk` and the like from
+  scripts; record the app's `vp run shot` baselines again, since every page changes look.
 
 - Fixture mode no longer holds a second copy of each response in the browser's memory: it cancels the copy MSW's
   worker makes for its life-cycle events. A dataset answered from a fixture's `body_file` takes about half the memory

@@ -56,7 +56,7 @@ const basisTheme: ParallaxTheme = defineTheme({
     info: "var(--info)",
     infoSubtle: "var(--info-subtle)",
     iconSize: "var(--control-md-icon)",
-    // A ratio of `text-xs`, as the default theme gives it, or a length, as the desk theme does.
+    // A ratio of `text-xs`, as Ink gives it, or a length, as a theme may.
     lineHeightSmall: "var(--text-xs--line-height)",
     middle: "var(--div-6)",
     muted: "var(--muted-foreground)",

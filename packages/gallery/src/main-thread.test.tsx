@@ -151,7 +151,7 @@ const light: Preferences = {
   density: "comfortable",
   mode: "light",
   motion: "full",
-  theme: "default",
+  theme: "ink",
 };
 
 /** `spent`, with each figure over its budget replaced by a line that names the figure and the budget, so a failure

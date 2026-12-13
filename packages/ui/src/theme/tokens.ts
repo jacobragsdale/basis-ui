@@ -13,7 +13,7 @@ import type {
   Surfaces,
   ThemeInputs,
 } from "./inputs.ts";
-import { theme as defaultTheme } from "./themes/default.ts";
+import { theme as defaultTheme } from "./themes/ink.ts";
 
 /** Where a token's colour comes from in one mode. A step may carry an alpha, for the veil behind a dialog, which must
  * let the page show through. */

@@ -1344,7 +1344,8 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
     found and worked around; it now leaves out the titles of the pivot's measures.
 27. **9.27 Ink.** A light and dark desktop theme with blue actions, separate shadows for buttons and fields,
     and monospaced numeric cells. The picker, gallery, contrast checks and theme generator include it. Built on
-    2026-12-11.
+    2026-12-11. On 2026-12-13 the maintainer made Ink the only theme: the other four were removed and Ink sits at
+    `:root`, so the user menu offers no theme.
 28. **9.28 Remote development.** Prebundle browser dependencies for `vp dev`, negotiate response compression,
     load fixture records and fallback handlers on demand, and cancel abandoned requests. Built on 2026-12-11.
 29. **9.29 Analytics and component contracts.** Ship `@basis/ui/analytics` with the worker, keep the legacy
