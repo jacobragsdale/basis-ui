@@ -45,8 +45,11 @@ export default defineConfig({
       "src/testing/warning-setup.ts",
       "src/testing/browser-warning-setup.ts",
       /* A single wildcard makes tsdown glob the whole list in directory traversal order. Rolldown uses entry
-       * order to place imports, so expand only the codemods here and give it a fixed list. */
-      ...globSync("src/codemods/*/*.ts", { cwd: import.meta.dirname }).toSorted(),
+       * order to place imports, so expand only the codemods here. Convert Windows paths to forward slashes
+       * before sorting so every platform passes the same list. */
+      ...globSync("src/codemods/*/*.ts", { cwd: import.meta.dirname })
+        .map((file) => file.replaceAll("\\", "/"))
+        .toSorted(),
     ],
     /* The fixture-mode plugin makes this module in an app's vp test; the package never holds it. culori, a dev
      * dependency, is the one package bundled into dist/, and its licence ships beside it, in licenses/culori/: the
