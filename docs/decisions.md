@@ -6,6 +6,11 @@ of the design it concerns, which says what is true now.
 
 ## Decided
 
+- 2026-12-12, [Packing @basis/ui](design/toolchain.md#packing-basisui). The configuration expands and sorts the
+  codemods before tsdown sees the entry list, and the UI job builds the core twice and compares every file.
+  Rewriting the imports after the build could change the order side effects run in and would miss the next module
+  that varies. Packing the tarball twice in the ordinary tests would add Rust and an analytics build to them.
+
 - 2026-12-12, [The app shell](design/shell.md#the-app-shell-and-sign-in). A sign-in adapter tells the shell when
   the user changes, through the optional `SignIn.onUserChange`. A renewal can answer another person, and the shell
   then kept the old name and cached data. The shell reports a token over 8 kB to telemetry and sends it unchanged,

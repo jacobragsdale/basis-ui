@@ -9,6 +9,10 @@ anything of an app.
 
 ## Unreleased
 
+- Packing `@basis/ui` twice from one checkout with one toolchain now gives the same files: the order of the imports
+  in `dist/preset` no longer varies between builds. What to do: nothing in an app. A repo that packs `@basis/ui`
+  from source at a pinned commit removes any step that reorders imports, packs on a machine with parallax's Rust
+  toolchain and records the new tarball's integrity hash.
 - `windowsSignIn` follows a renewal that answers a different person: `useUser()` updates, cached responses are
   dropped and `basis:sessionchange` is raised. A refusal at startup shows "Could not sign in" with the reason,
   told apart for a 401 and a 403. What to do: nothing, unless the app has its own `SignIn` adapter that can change
