@@ -1353,3 +1353,13 @@ The phase closed on 2026-12-05, and its plan is removed: the items below hold wh
 30. **9.30 TypeScript grid and pivot prototype.** Run the same canvas components over a TypeScript worker
     and compare both engines on 250,000 rows. The [experiment](spikes/typescript-worker.md) includes
     an interactive preview, checks against the production engine and the decision. Built on 2026-12-12.
+31. **9.31 A reproducible pack and a green cold CI.** Two packs of one checkout gave `@basis/ui`'s tarball different
+    hashes: one wildcard among the entry points made tsdown expand the whole list in the order the directories
+    answered, and Rolldown places imports by that order. The configuration now expands and sorts the codemods itself, a
+    test refuses a wildcard among the entries, and the UI job's `vp run @basis/ui#check-pack` builds twice and compares
+    every file. CI on `main` had failed four pushes running. The example's synced files are put back, with a test
+    that checks them as committed. Parallax's Serde pins move past three advisories and the yanked releases. The grid's
+    and the demo's screenshots are recorded again for the zero line on a signed data bar and the page's new header.
+    The template's jobs now run when the engine changes, and CI's downloads retry and time out. Built on 2026-12-12.
+    Not yet: the workflow changes have run on no hosted runner; six jobs still build the engine each; and a tarball
+    made from a clean checkout needs the Rust toolchain, since packing builds analytics.

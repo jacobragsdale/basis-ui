@@ -9,6 +9,11 @@ anything of an app.
 
 ## Unreleased
 
+- Packing `@basis/ui` twice from one checkout with one toolchain now gives the same files: the order of the imports
+  in `dist/preset` no longer varies between builds. What to do: nothing in an app. A repo that packs `@basis/ui`
+  from source at a pinned commit removes any step that reorders imports, packs on a machine with parallax's Rust
+  toolchain and records the new tarball's integrity hash.
+
 - Grid, Pivot, Chart and their worker now ship in `@basis/ui/analytics`. The existing `@basis/parallax` package
   forwards to the same entry. Use `defaultLayout` for grid-owned edits and `externalFilters` for page filters.
   Check keys and chart columns against your row types. What to do: run `vp run sync` after changing imports

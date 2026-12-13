@@ -6,6 +6,11 @@ of the design it concerns, which says what is true now.
 
 ## Decided
 
+- 2026-12-12, [Packing @basis/ui](design/toolchain.md#packing-basisui). The configuration expands and sorts the
+  codemods before tsdown sees the entry list, and the UI job builds the core twice and compares every file.
+  Rewriting the imports after the build could change the order side effects run in and would miss the next module
+  that varies. Packing the tarball twice in the ordinary tests would add Rust and an analytics build to them.
+
 - 2026-12-11, [Analytics](design/parallax.md#analytics-in-basisui). Apps install one UI package and import
   the grid, pivot and charts from its analytics entry. The Rust build stays separate so UI checks can run
   without Rust. The compatibility package shares the same provider and worker code.
