@@ -59,13 +59,38 @@ interface PromptState {
   ending: boolean;
 }
 
-/** Runs `signIn` from a toast action: closes the toast on success, or calls `onFailure` on rejection. */
-async function attemptSignIn(signIn: () => Promise<void>, onFailure: () => void): Promise<void> {
+/** Runs `signIn` from a toast action: closes the toast on success, or raises a retryable error toast on rejection. */
+async function attemptSignIn(
+  problem: SignInProblem,
+  state: PromptState,
+  signIn: () => Promise<void>,
+): Promise<void> {
   try {
     await signIn();
     toast.close(promptId);
-  } catch {
-    onFailure();
+  } catch (error) {
+    state.shown = problem;
+    const description =
+      error instanceof SessionEndedError && error.message !== ""
+        ? error.message
+        : "Check the network connection or Windows sign-in, then try again.";
+    toast.add({
+      actionProps: {
+        children: "Try again",
+        onClick: () => {
+          attemptSignIn(problem, state, signIn).catch(reportError);
+        },
+      },
+      description,
+      id: promptId,
+      onRemove: () => {
+        state.shown = null;
+      },
+      priority: "high",
+      timeout: 0,
+      title: "Could not sign in",
+      type: "error",
+    });
   }
 }
 
@@ -78,21 +103,7 @@ function raisePrompt(
 ): void {
   state.shown = problem;
   const retry = (): void => {
-    attemptSignIn(signIn, () => {
-      state.shown = problem;
-      toast.add({
-        actionProps: { children: "Try again", onClick: retry },
-        description: "Check the network connection or Windows sign-in, then try again.",
-        id: promptId,
-        onRemove: () => {
-          state.shown = null;
-        },
-        priority: "high",
-        timeout: 0,
-        title: "Could not sign in",
-        type: "error",
-      });
-    }).catch(reportError);
+    attemptSignIn(problem, state, signIn).catch(reportError);
   };
   toast.add({
     ...prompts[problem],

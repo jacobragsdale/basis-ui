@@ -59,4 +59,11 @@ Citrix repeat on the new engine:
 - that the firm's apps share a parent domain, for the cookie that holds the mode, density, motion and theme.
 - that a desktop reaches Playwright's download site for its Chromium, or a mirror `PLAYWRIGHT_DOWNLOAD_HOST` names:
   without one, `vp test` runs in a Node DOM with `BASIS_TEST_DOM=node`, and on Windows `vp run shot` and the budget use
-  Edge.
+  Edge;
+- the real Negotiate (Kerberos) handshake against the firm's token endpoint in Chrome and Edge on a Citrix desktop
+  (tests here use `simulatedTokenEndpoint`, which runs no Kerberos);
+- the size of a real Kerberos ticket and issued JWT for a user in 275+ nested Active Directory groups;
+- the firm's real token endpoint address, response format, and JWT claim names (`defaultClaims` holds defaults until
+  verified against the firm's endpoint);
+- the firm's real ingress and proxy request-header size limits (whether 8 kB or another limit returns 400 or 431 when a
+  token carries raw directory groups).

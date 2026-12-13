@@ -2,7 +2,8 @@
  * laptop with no browser (docs/design/scope.md, Consumers). It is Testing Library's API, `renderApp` for the app at an
  * address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer
  * it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures
- * at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for
+ * at once, `expectAccessible` for axe's check of what a test rendered, and `syntheticDirectory` with
+ * `simulatedTokenEndpoint` for simulated Windows sign-in tests (no production bundle holds them). A test that needs a real browser, for
  * layout, focus or pixels, is named `*.browser.test.ts`, or `*.browser.test.tsx` when it holds JSX, and may use Vitest's
  * browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })`
  * runs every test but those. */
@@ -115,5 +116,20 @@ export { mockApi, type MockApi } from "./mock-api.ts";
 export type { RouteParams } from "./route-samples.ts";
 export type { AppRouterOptions, TestRouterOptions } from "./test-router.ts";
 export { renderApp };
+export {
+  simulatedTokenEndpoint,
+  type SimulatedTokenCall,
+  type SimulatedTokenEndpoint,
+  type SimulatedTokenEndpointOptions,
+} from "./simulated-token-endpoint.ts";
+export {
+  syntheticDirectory,
+  type DirectoryGroup,
+  type DirectoryGroupKind,
+  type DirectoryPerson,
+  type SyntheticDirectory,
+  type SyntheticDirectoryEdgeUsers,
+  type SyntheticDirectoryOptions,
+} from "./synthetic-directory.ts";
 export { workbookFile, type WorkbookCell, type WorkbookFileOptions } from "./workbook-file.ts";
 export type { AppReports, RenderAppOptions, RenderedApp };
