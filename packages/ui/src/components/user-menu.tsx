@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 
 import { usePreferencesDomain } from "#shell/preferences-domain.ts";
 import { useSession } from "#shell/session.ts";
+import type { User } from "#shell/sign-in.ts";
 import { useTelemetry } from "#shell/telemetry.ts";
 import { readPreferences, writePreferences } from "#theme/preferences.ts";
 import type {
@@ -179,6 +180,24 @@ function SessionItem(): ReactElement | null {
   );
 }
 
+/** Signed-in identity at the top of the menu, wrapping long display names or `DOMAIN\account` ids cleanly and
+ * omitting the email line when the token carries none. */
+function UserIdentity({ user }: { readonly user: User }): ReactElement {
+  return (
+    <>
+      <DropdownMenuGroup>
+        <DropdownMenuLabel>
+          <span className="block break-words text-foreground">{user.name}</span>
+          {user.email === undefined ? null : (
+            <span className="block break-all font-normal">{user.email}</span>
+          )}
+        </DropdownMenuLabel>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+    </>
+  );
+}
+
 /** The signed-in user's menu: the mode (system, light or dark), density (comfortable or compact), motion (full, or
  * reduced, which stops every transition as the operating system's setting does) and, once more than one ships, the
  * theme every app shows, and signing in or out. A choice is stored on `BasisApp`'s `preferencesDomain`, when it names
@@ -198,6 +217,7 @@ function UserMenu(): ReactElement {
   const { user, offersSignIn } = useSession();
   const [preferences, change, reread] = usePreferences();
   const absent = offersSignIn ? "Signed out" : "Guest";
+  const label = user?.name ?? absent;
   return (
     <DropdownMenu
       onOpenChange={(open: boolean) => {
@@ -206,11 +226,14 @@ function UserMenu(): ReactElement {
         }
       }}
     >
-      <DropdownMenuTrigger render={<Button variant="ghost" size="sm" />}>
-        {user?.name ?? absent}
+      <DropdownMenuTrigger
+        render={<Button variant="ghost" size="sm" className="max-w-full min-w-0" />}
+      >
+        <span className="min-w-0 truncate">{label}</span>
         <ChevronDownIcon data-icon="inline-end" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
+        {user === null ? null : <UserIdentity user={user} />}
         <PreferenceChoices preferences={preferences} change={change} />
         <SessionItem />
       </DropdownMenuContent>

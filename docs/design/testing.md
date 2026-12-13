@@ -76,6 +76,18 @@ empty tooltip waiting to show is hidden in both. What a test
 checks is the most of WCAG an agent breaks: names, labels, roles, ARIA, landmarks, headings, lists, tables, ids and
 focus.
 
+For testing `windowsSignIn` and shell identity handling without Active Directory or Kerberos, `@basis/ui/testing`
+exports `syntheticDirectory` and `simulatedTokenEndpoint` (test support only; no production bundle holds them).
+`syntheticDirectory` builds a deterministic 4,000-person corporate org chart (`CONTOSO\first.last`, `contoso.test`)
+from a seed, with one firm head, 6 to 9 levels, uneven spans of control, several hundred nested domain groups expanded
+transitively, and named edge accounts (a user in 275+ transitive groups, a 3-group baseline user, no groups, no display
+name, no email, non-ASCII name, very long name and account, disabled account, two accounts differing only in case, and
+an absent account). `simulatedTokenEndpoint(directory, options)` provides a simulated `fetch` for
+`windowsSignIn({ fetch })` that answers `200` with a simulated JWT (carrying raw directory groups or server-mapped roles
+via `mapRoles`), `401` with `WWW-Authenticate: Negotiate` for nobody or an unknown account, or `403` for a disabled
+account, with `setAccount` and `setTtl` to simulate user switches and expiry between requests. It is a simulation: no
+Kerberos or Negotiate exchange runs.
+
 Screenshots differ between operating systems, as Playwright's docs warn, and the desktops run no Docker to pin a Linux
 image in. So visual baselines are made and compared only in WSL, with the Chromium build Playwright pins and the fonts
 `@basis/ui` bundles, and on Windows `vp run verify` says it skipped the comparison and to run it in WSL. An agent on

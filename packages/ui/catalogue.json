@@ -20382,7 +20382,7 @@
       "kind": "function",
       "module": "@basis/ui",
       "name": "windowsSignIn",
-      "purpose": "The sign-in adapter for Windows authentication: the browser signs the user in to `tokenUrl` with their Windows account (the request goes with `credentials: \"include\"`, so the browser answers the endpoint's Negotiate or NTLM challenge), and the JWT it answers with is kept in local storage and carried by every API request. Its payload is read, never verified, for the user's id, name, email and roles, and its `exp`. `token()` answers the stored token until `renewBefore` seconds before it expires, then asks the endpoint again, once for however many requests wait. When an API answers `invalid-token`, the token is dropped and the endpoint asked again without a word to the user, and the request is sent once more. Only when the endpoint itself refuses does the shell say the session has ended. The user menu offers no sign-out, since the adapter would sign the user in again at once.",
+      "purpose": "The sign-in adapter for Windows authentication: the browser signs the user in to `tokenUrl` with their Windows account (the request goes with `credentials: \"include\"`, so the browser answers the endpoint's Negotiate or NTLM challenge), and the JWT it answers with is kept in local storage and carried by every API request. Its payload is read, never verified, for the user's id, name, email and roles, and its `exp`. `token()` answers the stored token until `renewBefore` seconds before it expires, then asks the endpoint again, once for however many requests wait. When an API answers `invalid-token`, the token is dropped and the endpoint asked again without a word to the user, and the request is sent once more. If a renewal answers a different person, the shell updates `useUser()`, drops cached queries, and raises `basis:sessionchange`. Only when the endpoint itself refuses does the shell say the session has ended. The user menu offers no sign-out, since the adapter would sign the user in again at once.",
       "signature": "windowsSignIn(options: WindowsSignInOptions): SignIn",
       "use": "For an app's production entry, with the firm's endpoint; `fakeSignIn()` in `vp dev` and a fixture build.",
       "with": [
@@ -21134,6 +21134,30 @@
         "checkRoutes"
       ],
       "example": "import { fakeSignIn } from \"@basis/ui\";\nimport { renderApp, screen, userEvent, within } from \"@basis/ui/testing\";\nimport { expect, test } from \"vite-plus/test\";\n\nimport { routeTree } from \"#routes.ts\";\n\ntest(\"a trader ticks a trade and cancels it\", async () => {\n  renderApp(routeTree, \"/trades?desk=Rates\", { signIn: fakeSignIn() });\n  const table = await screen.findByRole(\"table\", { name: \"Trades\" });\n  // A DataTable names each row's checkbox after its rowLabel: vp run docs DataTable lists the names.\n  await userEvent.click(within(table).getByRole(\"checkbox\", { name: \"Select 1001\" }));\n  await userEvent.click(screen.getByRole(\"button\", { name: \"Cancel\" }));\n  expect(await screen.findByText(\"1 of 8 selected\")).toBeTruthy();\n});\n"
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/testing",
+      "name": "simulatedTokenEndpoint",
+      "purpose": "A simulated Windows sign-in token endpoint over a `SyntheticDirectory`, for tests only. No Kerberos runs: pass `endpoint.fetch` to `windowsSignIn({ fetch: endpoint.fetch, tokenUrl })`, change the active keyboard user with `setAccount`, and adjust expiry with `setTtl`. Answers `200` with a simulated JWT for a known enabled account, `401` with `WWW-Authenticate: Negotiate` for nobody or an unknown account, and `403` for a disabled account.",
+      "signature": "simulatedTokenEndpoint(directory: SyntheticDirectory, options: SimulatedTokenEndpointOptions = {}): SimulatedTokenEndpoint",
+      "use": "In unit or browser tests of `windowsSignIn` against synthetic directory identities.",
+      "with": [
+        "syntheticDirectory",
+        "windowsSignIn"
+      ]
+    },
+    {
+      "kind": "function",
+      "module": "@basis/ui/testing",
+      "name": "syntheticDirectory",
+      "purpose": "Generates a deterministic synthetic corporate directory of 4,000 invented people in one org chart, with several hundred nested domain groups and named edge-case accounts (including a user in at least 275 transitive groups). Test support only: no real corporate accounts or Active Directory access.",
+      "signature": "syntheticDirectory(options: SyntheticDirectoryOptions = {}): SyntheticDirectory",
+      "use": "In unit or browser tests of `windowsSignIn` and shell identity handling, paired with `simulatedTokenEndpoint`.",
+      "with": [
+        "simulatedTokenEndpoint",
+        "windowsSignIn"
+      ]
     },
     {
       "kind": "function",
@@ -22107,7 +22131,7 @@
     },
     {
       "name": "@basis/ui/testing",
-      "purpose": "`@basis/ui/testing`: the test helpers an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design/scope.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.ts`, or `*.browser.test.tsx` when it holds JSX, and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
+      "purpose": "`@basis/ui/testing`: the test helpers an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a laptop with no browser (docs/design/scope.md, Consumers). It is Testing Library's API, `renderApp` for the app at an address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures at once, `expectAccessible` for axe's check of what a test rendered, and `syntheticDirectory` with `simulatedTokenEndpoint` for simulated Windows sign-in tests (no production bundle holds them). A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.ts`, or `*.browser.test.tsx` when it holds JSX, and may use Vitest's browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })` runs every test but those."
     },
     {
       "name": "@basis/ui/fixtures",
@@ -27193,6 +27217,12 @@
           "name": "renew",
           "optional": true,
           "type": "(refused: string) => Promise<boolean>"
+        },
+        {
+          "description": "Subscribes to identity changes discovered outside explicit `signIn`/`signOut` calls, such as a token renewal that answers a different Windows account. Returns the unsubscribe function.",
+          "name": "onUserChange",
+          "optional": true,
+          "type": "(listener: (user: User | null) => void) => () => void"
         }
       ],
       "exported": true,
@@ -34372,6 +34402,125 @@
     {
       "fields": [
         {
+          "description": "The group's Windows name, such as `App-Trading-Read` or `Desk-Rates-Cash`.",
+          "name": "name",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Which kind of corporate group it represents.",
+          "name": "kind",
+          "optional": false,
+          "type": "DirectoryGroupKind"
+        },
+        {
+          "description": "Direct parent groups this group is a member of; membership propagates upward transitively.",
+          "name": "parents",
+          "optional": false,
+          "type": "readonly string[]"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/testing",
+      "name": "DirectoryGroup",
+      "purpose": "One group in the synthetic directory, with the parent groups it nests into."
+    },
+    {
+      "definition": "| \"firm\" | \"division\" | \"department\" | \"desk\" | \"location\" | \"distribution\" | \"project\" | \"application\"",
+      "exported": true,
+      "module": "@basis/ui/testing",
+      "name": "DirectoryGroupKind",
+      "purpose": "The kind of directory group."
+    },
+    {
+      "fields": [
+        {
+          "description": "Windows domain account (`CONTOSO\\first.last`), unique within the directory.",
+          "name": "account",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "User principal name (`first.last@contoso.test`).",
+          "name": "upn",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Email address at `contoso.test`, or `undefined` for an account with no email.",
+          "name": "email",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "description": "Human display name, or `undefined` for an account with no display name.",
+          "name": "displayName",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "description": "Job title matching the person's level in the org chart.",
+          "name": "title",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Department name.",
+          "name": "department",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Desk name within the department.",
+          "name": "desk",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Office location name.",
+          "name": "location",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "Manager's `account`, or `null` for the one head of the firm.",
+          "name": "manager",
+          "optional": false,
+          "type": "string | null"
+        },
+        {
+          "description": "Zero-based depth in the org chart (`0` is the head of the firm).",
+          "name": "depth",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "Whether the directory account is enabled (`false` for disabled accounts).",
+          "name": "enabled",
+          "optional": false,
+          "type": "boolean"
+        },
+        {
+          "description": "Direct group memberships before nesting expansion.",
+          "name": "directGroups",
+          "optional": false,
+          "type": "readonly string[]"
+        },
+        {
+          "description": "All groups the person belongs to transitively through group nesting.",
+          "name": "groups",
+          "optional": false,
+          "type": "readonly string[]"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/testing",
+      "name": "DirectoryPerson",
+      "purpose": "One person in the synthetic directory."
+    },
+    {
+      "fields": [
+        {
           "description": "",
           "name": "use",
           "optional": false,
@@ -34444,6 +34593,264 @@
       "module": "@basis/ui/testing",
       "name": "RouteParams",
       "purpose": "Each route's sample, by its path as the router writes it, such as `{ \"/bonds/$security\": { security: \"US91282CRF04\" } }`. A splat, `$`, takes its value as `_splat`."
+    },
+    {
+      "fields": [
+        {
+          "description": "The request URL passed to `fetch`.",
+          "name": "url",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The HTTP method passed to `fetch`.",
+          "name": "method",
+          "optional": false,
+          "type": "string"
+        },
+        {
+          "description": "The keyboard account active when the call arrived, or `null`.",
+          "name": "account",
+          "optional": false,
+          "type": "string | null"
+        },
+        {
+          "description": "The HTTP status returned (`200`, `401`, or `403`).",
+          "name": "status",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "The issued token's byte length, or `0` when refused.",
+          "name": "tokenBytes",
+          "optional": false,
+          "type": "number"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/testing",
+      "name": "SimulatedTokenCall",
+      "purpose": "One recorded call to the simulated token endpoint."
+    },
+    {
+      "fields": [
+        {
+          "description": "Pass to `windowsSignIn({ fetch: endpoint.fetch, tokenUrl })`.",
+          "name": "fetch",
+          "optional": false,
+          "type": "Fetch"
+        },
+        {
+          "description": "Changes who is at the keyboard for subsequent requests (`null` for nobody).",
+          "name": "setAccount",
+          "optional": false,
+          "type": "(account: string | null) => void"
+        },
+        {
+          "description": "Changes the token TTL in seconds for subsequent requests (`null` omits `exp`).",
+          "name": "setTtl",
+          "optional": false,
+          "type": "(ttlSeconds: number | null) => void"
+        },
+        {
+          "description": "Every call received by the endpoint, in order.",
+          "name": "calls",
+          "optional": false,
+          "type": "readonly SimulatedTokenCall[]"
+        },
+        {
+          "description": "Every JWT issued by the endpoint, in order.",
+          "name": "issued",
+          "optional": false,
+          "type": "readonly string[]"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/testing",
+      "name": "SimulatedTokenEndpoint",
+      "purpose": "Handle to a simulated Windows token endpoint for `windowsSignIn({ fetch })`."
+    },
+    {
+      "fields": [
+        {
+          "description": "Initial account at the keyboard (`CONTOSO\\first.last`), or `null` for nobody.",
+          "name": "account",
+          "optional": true,
+          "type": "string | null"
+        },
+        {
+          "description": "Initial token lifetime in seconds (`3600` by default), or `null` to omit `exp`.",
+          "name": "ttlSeconds",
+          "optional": true,
+          "type": "number | null"
+        },
+        {
+          "description": "Response format: `\"text\"` (default) returns the JWT as `text/plain`; `\"json\"` wraps it under `tokenField`.",
+          "name": "format",
+          "optional": true,
+          "type": "\"text\" | \"json\""
+        },
+        {
+          "description": "JSON property holding the token when `format` is `\"json\"` (`\"token\"` by default).",
+          "name": "tokenField",
+          "optional": true,
+          "type": "string"
+        },
+        {
+          "description": "Claim names in issued JWTs, defaulting to `sub`, `name`, `email`, and `roles`.",
+          "name": "claims",
+          "optional": true,
+          "type": "WindowsClaims"
+        },
+        {
+          "description": "Optional server-side role mapper: replaces raw directory groups in the roles claim with app roles.",
+          "name": "mapRoles",
+          "optional": true,
+          "type": "(groups: readonly string[], person: DirectoryPerson) => readonly string[]"
+        },
+        {
+          "description": "Clock in milliseconds (`Date.now` by default).",
+          "name": "now",
+          "optional": true,
+          "type": "() => number"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/testing",
+      "name": "SimulatedTokenEndpointOptions",
+      "purpose": "Options for `simulatedTokenEndpoint`."
+    },
+    {
+      "fields": [
+        {
+          "description": "The seed used to build this directory.",
+          "name": "seed",
+          "optional": false,
+          "type": "number"
+        },
+        {
+          "description": "All 4,000 people in the firm's org chart.",
+          "name": "people",
+          "optional": false,
+          "type": "readonly DirectoryPerson[]"
+        },
+        {
+          "description": "All nested domain groups in the directory.",
+          "name": "groups",
+          "optional": false,
+          "type": "readonly DirectoryGroup[]"
+        },
+        {
+          "description": "The one head of the firm (`manager === null`, `depth === 0`).",
+          "name": "head",
+          "optional": false,
+          "type": "DirectoryPerson"
+        },
+        {
+          "description": "Named edge-case and benchmark people, each also present in `people` (except `unknownAccount`).",
+          "name": "edgeUsers",
+          "optional": false,
+          "type": "SyntheticDirectoryEdgeUsers"
+        },
+        {
+          "description": "Finds a person by exact Windows account (`CONTOSO\\first.last`).",
+          "name": "findByAccount",
+          "optional": false,
+          "type": "(account: string) => DirectoryPerson | undefined"
+        },
+        {
+          "description": "Finds people matching a display name or account substring (case-insensitive).",
+          "name": "findByName",
+          "optional": false,
+          "type": "(query: string) => readonly DirectoryPerson[]"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/testing",
+      "name": "SyntheticDirectory",
+      "purpose": "A deterministic synthetic directory of 4,000 invented people and nested domain groups."
+    },
+    {
+      "fields": [
+        {
+          "description": "Named user belonging to at least 275 groups counted transitively.",
+          "name": "heavyGroups",
+          "optional": false,
+          "type": "DirectoryPerson"
+        },
+        {
+          "description": "Named baseline user belonging to exactly 3 groups counted transitively.",
+          "name": "fewGroups",
+          "optional": false,
+          "type": "DirectoryPerson"
+        },
+        {
+          "description": "Named user with no groups at all.",
+          "name": "noGroups",
+          "optional": false,
+          "type": "DirectoryPerson"
+        },
+        {
+          "description": "Named user with no display name (`displayName` is `undefined`).",
+          "name": "noDisplayName",
+          "optional": false,
+          "type": "DirectoryPerson"
+        },
+        {
+          "description": "Named user with no email address (`email` is `undefined`).",
+          "name": "noEmail",
+          "optional": false,
+          "type": "DirectoryPerson"
+        },
+        {
+          "description": "Named user whose display name contains non-ASCII letters.",
+          "name": "nonAscii",
+          "optional": false,
+          "type": "DirectoryPerson"
+        },
+        {
+          "description": "Named user with a very long display name and very long account.",
+          "name": "veryLong",
+          "optional": false,
+          "type": "DirectoryPerson"
+        },
+        {
+          "description": "Named user whose account is disabled (`enabled: false`).",
+          "name": "disabled",
+          "optional": false,
+          "type": "DirectoryPerson"
+        },
+        {
+          "description": "Two distinct accounts that differ only in letter case.",
+          "name": "casePair",
+          "optional": false,
+          "type": "readonly [DirectoryPerson, DirectoryPerson]"
+        },
+        {
+          "description": "An account guaranteed not to exist in the directory.",
+          "name": "unknownAccount",
+          "optional": false,
+          "type": "string"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/testing",
+      "name": "SyntheticDirectoryEdgeUsers",
+      "purpose": "Named edge-case and benchmark accounts inside the synthetic directory."
+    },
+    {
+      "fields": [
+        {
+          "description": "Seed for deterministic generation (`20_261_212` by default).",
+          "name": "seed",
+          "optional": true,
+          "type": "number"
+        }
+      ],
+      "exported": true,
+      "module": "@basis/ui/testing",
+      "name": "SyntheticDirectoryOptions",
+      "purpose": "Options for `syntheticDirectory`."
     },
     {
       "definition": "AppRouterOptions | ((queryClient: QueryClient) => AppRouterOptions)",
