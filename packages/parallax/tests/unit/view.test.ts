@@ -5,7 +5,7 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 import { decodeChartFrame } from "#frame/chart-frame.ts";
 import { ServerMessageSchema } from "#proto/parallax_pb.ts";
 
-import { clock, decoded, emptyFrame, ignore, open, recorded, rows, summary } from "./channel.ts";
+import { clock, decoded, emptyFrame, open, recorded, rows, summary } from "./channel.ts";
 import { chartFrame } from "./chart-arrow.ts";
 
 /** The engine's message, encoded. */
@@ -57,60 +57,6 @@ describe("a connection", () => {
       }),
     );
     expect(errors).toStrictEqual(["unknown view"]);
-  });
-});
-
-describe("a view's measurements", () => {
-  test("name the series and the y column they measure", () => {
-    const { connection, sent } = recorded();
-    const view = connection.open("prices", "{}", { frame: ignore });
-    view.measure(10, 20, { series: "BCN", y: "open" }).catch(() => null);
-    const [named] = decoded(sent.slice(-1));
-    expect(named?.body.case === "measureChart" && named.body.value).toMatchObject({
-      series: "BCN",
-      y: "open",
-    });
-  });
-
-  test("are what the engine wrote", async () => {
-    const { connection, sent } = recorded();
-    const view = connection.open("prices", "{}", { frame: ignore });
-    const asked = view.measure(10, 20);
-    const [request] = decoded(sent.slice(-1));
-    expect(request?.body.case === "measureChart" && request.body.value).toMatchObject({
-      from: 10,
-      series: "",
-      to: 20,
-      y: "",
-    });
-    const value = {
-      change: "10.00",
-      found: true,
-      fromValue: "100.00",
-      percent: "10.00%",
-      rows: 10n,
-      toValue: "110.00",
-      viewId: view.id,
-    };
-    connection.receive(
-      reply({ body: { case: "chartMeasure", value }, requestId: request?.requestId ?? 0n }),
-    );
-    await expect(asked).resolves.toMatchObject({ change: "10.00", percent: "10.00%", rows: 10 });
-  });
-
-  test("are null when the engine found nothing, and fail when the view closes first", async () => {
-    const { connection, sent } = recorded();
-    const view = connection.open("prices", "{}", { frame: ignore });
-    const nothing = view.measure(1, 2);
-    const [request] = decoded(sent.slice(-1));
-    const value = { found: false, viewId: view.id };
-    connection.receive(
-      reply({ body: { case: "chartMeasure", value }, requestId: request?.requestId ?? 0n }),
-    );
-    await expect(nothing).resolves.toBeNull();
-    const waiting = view.measure(1, 2);
-    view.close();
-    await expect(waiting).rejects.toThrow("closed");
   });
 });
 

@@ -14,31 +14,23 @@
 //!   counts in cells of a few pixels. A fit column, a curve the API fitted, is
 //!   reduced like a line in either form.
 //! - [`ChartKind::Histogram`] counts values in bins with stated edges.
-//! - [`ChartKind::Candlestick`] and [`ChartKind::Ohlc`] bucket rows by a calendar
-//!   interval cut in New York time, chosen so that candles stay a few pixels
-//!   wide, and keep each bucket's first open, highest high, lowest low and last
-//!   close.
 //!
-//! Bar charts and categorical heatmaps are grouped views, which already arrive
-//! aggregated.
+//! Bar charts, waterfalls, pies and categorical heatmaps are grouped views,
+//! which already arrive aggregated.
 //!
-//! The x axis is either the x values themselves or trading time, where closed
-//! days and the hours outside the session take no space. Each reduced value
-//! carries the slot of the row it came from, so callers can show its exact
-//! value, and the x axis's ticks come with their labels.
+//! The x axis is either the x values themselves or tenors (`3M` to `30Y`). Each
+//! reduced value carries the slot of the row it came from, so callers can show
+//! its exact value, and the x axis's ticks come with their labels.
 
 use std::collections::BTreeMap;
-use std::ops::Range;
+use std::ops::{Range, RangeInclusive};
 
 use jiff::civil::{Date, DateTime};
 use jiff::tz::TimeZone;
 
-use crate::calendar::{Market, Session, TradingCalendar, epoch_days, from_epoch_days};
 use crate::column::Column;
 use crate::error::ConfigError;
-use crate::exact::ExactSum;
 use crate::filter::{CompiledFilter, Filter};
-use crate::indicator::{Indicator, Inputs};
 use crate::order::{Order, Orders, tenor_years};
 use crate::table::Table;
 use crate::types::{ColumnType, Key, Scalar};
@@ -55,10 +47,6 @@ pub enum ChartKind {
     Scatter,
     /// Counts of the x values in bins.
     Histogram,
-    /// Candles of each bucket's open, high, low and close.
-    Candlestick,
-    /// Bars of each bucket's open, high, low and close.
-    Ohlc,
 }
 
 /// How x values are placed along the axis.
@@ -67,9 +55,6 @@ pub enum XAxis {
     /// By value: an instant, a date or a number.
     #[default]
     Value,
-    /// By trading time on the chart's market's calendar, NYSE's unless it names
-    /// another: closed days and the hours outside the session take no space.
-    Trading,
     /// By tenor: text such as `3M` and `10Y`, or a number of years.
     Tenor(TenorSpacing),
 }
@@ -126,19 +111,6 @@ pub fn tenor_position(years: f64, spacing: TenorSpacing) -> f64 {
     }
 }
 
-/// The price columns of a candlestick or OHLC chart.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct OhlcColumns {
-    /// The opening price.
-    pub open: String,
-    /// The highest price.
-    pub high: String,
-    /// The lowest price.
-    pub low: String,
-    /// The closing price.
-    pub close: String,
-}
-
 /// The columns a scatter plot draws its dots with, beside its x and y.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct PointColumns {
@@ -166,7 +138,7 @@ impl PointColumns {
 pub struct ChartConfig {
     /// What it draws.
     pub kind: ChartKind,
-    /// The x column: an instant, a date or a number. A histogram bins it.
+    /// The x column: an instant, a date, a tenor or a number. A histogram bins it.
     pub x: String,
     /// The plotted columns of line, area and scatter charts; a scatter plot uses
     /// the first.
@@ -174,16 +146,10 @@ pub struct ChartConfig {
     /// A column whose values split every plotted column into series, such as the
     /// ticker.
     pub series: Option<String>,
-    /// The price columns of candlestick and OHLC charts.
-    pub ohlc: Option<OhlcColumns>,
     /// Row filters.
     pub filters: Vec<Filter>,
     /// How x values are placed.
     pub axis: XAxis,
-    /// Indicators computed over every row of each series before reduction.
-    pub indicators: Vec<Indicator>,
-    /// The volume column, which a VWAP and volume read.
-    pub volume: Option<String>,
     /// Each series as its percentage change from its first value in the range
     /// shown, so that series of different prices can be compared.
     pub compare: bool,
@@ -193,22 +159,6 @@ pub struct ChartConfig {
     pub points: PointColumns,
     /// Orders of text columns, which the series follow.
     pub orders: BTreeMap<String, Order>,
-    /// The market a trading-time axis follows.
-    pub market: Market,
-    /// A trading-time axis's session, the market's regular session if `None`.
-    pub session: Option<Session>,
-}
-
-impl ChartConfig {
-    /// The column price indicators read: a candle's close, or a line's first
-    /// plotted column.
-    #[must_use]
-    pub fn indicator_price(&self) -> Option<&str> {
-        self.ohlc
-            .as_ref()
-            .map(|o| o.close.as_str())
-            .or_else(|| self.y.first().map(String::as_str))
-    }
 }
 
 /// The part of a chart to reduce, and the pixels it fills.
@@ -229,9 +179,6 @@ pub const DENSITY_CELL: u32 = 4;
 /// The most rows a scatter plot sends as dots, in the range shown; past this it
 /// becomes a density.
 pub const MAX_POINTS: usize = 5_000;
-/// The narrowest candle, in pixels: the bucket interval grows until candles are
-/// at least this wide.
-pub const MIN_CANDLE: u32 = 4;
 /// Pixels per histogram bin.
 pub const BIN_WIDTH: u32 = 8;
 /// Pixels between x-axis ticks, roughly.
@@ -273,51 +220,15 @@ pub struct Dot {
     pub size: Option<f64>,
 }
 
-/// One calendar bucket of a candlestick or OHLC chart, by the rows that give its
-/// prices. A price no row of the bucket has is `None`.
+/// A tick step for time axes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Candle {
-    /// The first row with an open, by time and then insertion order.
-    pub open: Option<usize>,
-    /// The row with the highest high; the first such on ties.
-    pub high: Option<usize>,
-    /// The row with the lowest low; the first such on ties.
-    pub low: Option<usize>,
-    /// The last row with a close.
-    pub close: Option<usize>,
-}
-
-/// A calendar bucket and where it spans on the axis.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Bucket {
-    /// The bucket's start as an x value: days since the epoch for dates,
-    /// microseconds for instants.
-    pub start: i64,
-    /// The next bucket's start, which this bucket stops short of, as an x value.
-    pub end: i64,
-    /// The axis position of the bucket's start.
-    pub from: f64,
-    /// The axis position of the next bucket's start.
-    pub to: f64,
-}
-
-/// A bucket interval for candles.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Interval {
-    /// Minutes, for instants.
+enum Interval {
     Minutes(u32),
-    /// Days.
     Day,
-    /// Weeks starting on Monday.
     Week,
-    /// Calendar months.
     Month,
-    /// Calendar quarters.
     Quarter,
-    /// Calendar years.
     Year,
-    /// A number of calendar years, starting in years divisible by it, for ticks
-    /// over long ranges.
     Years(u16),
 }
 
@@ -365,28 +276,6 @@ pub enum ChartData {
         /// Counts per series, one per bin.
         counts: Vec<(Option<Scalar>, Vec<u64>)>,
     },
-    /// Candles in x order.
-    Candles {
-        /// The bucket interval chosen.
-        interval: Interval,
-        /// Each bucket's span and the rows giving its prices.
-        candles: Vec<(Bucket, Candle)>,
-        /// Each bucket's total volume when the chart shows volume, one per
-        /// candle; empty otherwise.
-        volumes: Vec<BucketVolume>,
-    },
-}
-
-/// A candle bucket's total volume, summed exactly.
-#[derive(Clone, Debug, PartialEq)]
-pub enum BucketVolume {
-    /// No row of the bucket has a volume.
-    None,
-    /// The total, in the volume column's type.
-    Total(Scalar),
-    /// The exact total does not fit the column's type: beyond 64 bits for
-    /// integers, 38 digits for decimals, or the largest double.
-    Overflow,
 }
 
 /// The change from `base` to `value` as a percentage of the base's size, so that
@@ -410,36 +299,6 @@ pub struct EventPoint {
     pub key: Option<Scalar>,
 }
 
-/// Two rows of a series, measured: the rows nearest two places on the axis that
-/// have a price, earlier first, and the rows from one to the other.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Measured {
-    /// The earlier row.
-    pub from: usize,
-    /// The later row.
-    pub to: usize,
-    /// Their axis positions.
-    pub from_x: f64,
-    /// The later row's axis position.
-    pub to_x: f64,
-    /// The price column.
-    pub price: usize,
-    /// Rows with a price after the earlier, up to and including the later.
-    pub rows: usize,
-}
-
-/// An indicator's lines for one series, reduced like the series themselves.
-#[derive(Clone, Debug, PartialEq)]
-pub struct IndicatorLines {
-    /// The indicator, by index in [`ChartConfig::indicators`].
-    pub indicator: usize,
-    /// The series column's value, or `None` without a series column.
-    pub key: Option<Scalar>,
-    /// Each line, named as in [`Indicator::lines`]. A point's slot is the row
-    /// the value was computed at.
-    pub lines: Vec<(&'static str, Vec<Point>)>,
-}
-
 /// A reduced chart and its x axis.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Reduced {
@@ -452,9 +311,6 @@ pub struct Reduced {
     pub extent: (f64, f64),
     /// The x axis's ticks.
     pub ticks: Vec<Tick>,
-    /// The indicators' lines, per series, in the order of
-    /// [`ChartConfig::indicators`]. Volume is in [`ChartData::Candles`] instead.
-    pub indicators: Vec<IndicatorLines>,
     /// The rows the events column marks in the range shown, in x order, at most
     /// [`MAX_EVENTS`] of them.
     pub events: Vec<EventPoint>,
@@ -474,10 +330,6 @@ enum Placement {
     Date,
     /// Microseconds since the epoch.
     Instant,
-    /// Trading days on the calendar.
-    TradingDate(TradingCalendar),
-    /// Microseconds of open market on the calendar.
-    TradingInstant(TradingCalendar),
     /// Tenors, from a number of years or text such as `3M`: each dictionary
     /// code's place, NaN for text that is not a tenor, refreshed as loads add
     /// strings.
@@ -492,11 +344,9 @@ enum Placement {
 impl Placement {
     fn new(ty: &ColumnType, config: &ChartConfig) -> Result<Self, ConfigError> {
         let (axis, column) = (config.axis, config.x.as_str());
-        let calendar = || TradingCalendar::new(config.market, config.session);
         let wrong = || ConfigError::ChartColumn {
             role: match axis {
                 XAxis::Value => "x axis".into(),
-                XAxis::Trading => "trading-time x axis".into(),
                 XAxis::Tenor(_) => "tenor x axis, which takes text such as 3M or years".into(),
             },
             column: column.to_owned(),
@@ -509,8 +359,6 @@ impl Placement {
             },
             (ColumnType::Date32, XAxis::Value) => Self::Date,
             (ColumnType::Timestamp { .. }, XAxis::Value) => Self::Instant,
-            (ColumnType::Date32, XAxis::Trading) => Self::TradingDate(calendar()),
-            (ColumnType::Timestamp { .. }, XAxis::Trading) => Self::TradingInstant(calendar()),
             (ColumnType::Utf8, XAxis::Tenor(spacing)) => Self::Tenor {
                 spacing,
                 scale: None,
@@ -565,8 +413,6 @@ impl Placement {
             }
             (Self::Date, Key::Date(d)) => f64::from(d),
             (Self::Instant, Key::Ts(t)) => t as f64,
-            (Self::TradingDate(c), Key::Date(d)) => c.date_position(d),
-            (Self::TradingInstant(c), Key::Ts(t)) => c.instant_position(t),
             (Self::Tenor { places, .. }, Key::Str(code)) => {
                 places.get(code as usize).copied().unwrap_or(f64::NAN)
             }
@@ -582,10 +428,30 @@ impl Placement {
     }
 }
 
-/// The days a chart places a date or instant on, those of a trading calendar,
-/// years 1232 to 4707: inside jiff's range with room to spare, so that a
-/// bucket, a tick or a session around any of them is a date jiff can hold.
-const CHART_DAYS: std::ops::RangeInclusive<i32> = crate::calendar::TRADING_DAYS;
+/// The days a chart places a date or instant on, years 1232 to 4707: inside
+/// jiff's range with room to spare, so that a tick around any of them is a
+/// date jiff can hold.
+const CHART_DAYS: RangeInclusive<i32> = -269_550..=1_000_000;
+
+fn epoch_days(date: Date) -> i32 {
+    date.since(jiff::civil::date(1970, 1, 1))
+        .expect("date within chart range")
+        .get_days()
+}
+
+fn from_epoch_days(days: i32) -> Date {
+    const MIN_DAYS: i32 = -4_371_587;
+    const MAX_DAYS: i32 = 2_932_896;
+    if days <= MIN_DAYS {
+        return Date::MIN;
+    }
+    if days >= MAX_DAYS {
+        return Date::MAX;
+    }
+    jiff::civil::date(1970, 1, 1)
+        .checked_add(jiff::Span::new().days(i64::from(days)))
+        .unwrap_or(if days < 0 { Date::MIN } else { Date::MAX })
+}
 
 /// The UTC day an instant falls on, in days since the epoch.
 fn utc_day(micros: i64) -> i32 {
@@ -609,8 +475,7 @@ fn y_value(column: &Column, slot: usize) -> Option<f64> {
     value.is_finite().then_some(value)
 }
 
-/// An x key's own value, which orders rows that share an axis position: instants
-/// outside the session all take its edge on a trading-time axis.
+/// An x key's own value, which orders rows that share an axis position.
 fn x_order(key: Key) -> i128 {
     match key {
         Key::Int(v) | Key::Ts(v) => i128::from(v),
@@ -621,41 +486,7 @@ fn x_order(key: Key) -> i128 {
     }
 }
 
-/// Checks that a chart can compute its indicators: their parameters, that it is
-/// a kind that draws them, and that it has the columns they read.
-fn check_indicators(config: &ChartConfig, has_volume: bool) -> Result<(), ConfigError> {
-    let candles = matches!(config.kind, ChartKind::Candlestick | ChartKind::Ohlc);
-    let lines = matches!(config.kind, ChartKind::Line | ChartKind::Area);
-    for indicator in &config.indicators {
-        indicator.check()?;
-        let fits = match indicator.inputs() {
-            Inputs::Price => candles || lines,
-            Inputs::Range | Inputs::RangeAndVolume | Inputs::Volume => candles,
-        };
-        if !fits {
-            let needs = if indicator.inputs() == Inputs::Price {
-                "a line, area, candlestick or OHLC chart"
-            } else {
-                "a candlestick or OHLC chart, which has the high, low and close"
-            };
-            return Err(ConfigError::Chart(format!(
-                "{} needs {needs}",
-                indicator.name()
-            )));
-        }
-        if matches!(indicator.inputs(), Inputs::RangeAndVolume | Inputs::Volume) && !has_volume {
-            return Err(ConfigError::MissingChartColumns(format!(
-                "volume, which {} reads",
-                indicator.name()
-            )));
-        }
-    }
-    Ok(())
-}
-
-/// Checks that compare mode is on a line or area chart without averages or
-/// bands, which are in prices, and that events are on a kind drawn along an x
-/// axis.
+/// Checks that compare mode and events are used on line or area charts.
 fn check_compare_and_events(config: &ChartConfig) -> Result<(), ConfigError> {
     let lines = matches!(config.kind, ChartKind::Line | ChartKind::Area);
     if config.compare && !lines {
@@ -663,25 +494,9 @@ fn check_compare_and_events(config: &ChartConfig) -> Result<(), ConfigError> {
             "compare mode puts series on a line or area chart as percentage changes".into(),
         ));
     }
-    let priced = config.indicators.iter().find(|i| {
-        matches!(
-            i,
-            Indicator::Sma { .. }
-                | Indicator::Ema { .. }
-                | Indicator::Wma { .. }
-                | Indicator::Bollinger { .. }
-        )
-    });
-    if let Some(indicator) = priced.filter(|_| config.compare) {
-        return Err(ConfigError::Chart(format!(
-            "compare mode shows percentage changes, so {} in prices would not match its axis",
-            indicator.name()
-        )));
-    }
-    let along_x = lines || matches!(config.kind, ChartKind::Candlestick | ChartKind::Ohlc);
-    if config.events.is_some() && !along_x {
+    if config.events.is_some() && !lines {
         return Err(ConfigError::Chart(
-            "events mark line, area, candlestick and OHLC charts".into(),
+            "events mark line and area charts".into(),
         ));
     }
     Ok(())
@@ -715,92 +530,6 @@ impl Ordered {
     }
 }
 
-/// One series' inputs of one kind: the rows that have all of them, by place in
-/// the series, their values, and for a VWAP where its sessions start.
-#[derive(Clone, Debug)]
-struct Gathered {
-    inputs: Inputs,
-    rows: Vec<usize>,
-    columns: Vec<Vec<f64>>,
-    sessions: Vec<usize>,
-}
-
-impl Gathered {
-    fn series(&self) -> crate::indicator::Series<'_> {
-        match self.inputs {
-            Inputs::Price => crate::indicator::Series {
-                price: &self.columns[0],
-                ..Default::default()
-            },
-            _ => crate::indicator::Series {
-                high: &self.columns[0],
-                low: &self.columns[1],
-                close: &self.columns[2],
-                volume: self.columns.get(3).map_or(&[][..], Vec::as_slice),
-                sessions: &self.sessions,
-                ..Default::default()
-            },
-        }
-    }
-}
-
-/// An indicator's lines for one series, one value per row of the inputs it
-/// read, NaN where it has none.
-#[derive(Clone, Debug, Default)]
-struct Computed {
-    /// The inputs, by index among the series' [`Gathered`].
-    gathered: usize,
-    lines: Vec<Vec<f64>>,
-}
-
-/// A bucket's total volume, summed exactly in the column's own type.
-#[derive(Clone, Debug, Default)]
-struct VolumeSum {
-    integers: Option<i128>,
-    floats: ExactSum,
-    any: bool,
-}
-
-impl VolumeSum {
-    fn add(&mut self, column: &Column, slot: usize) {
-        match column.key(slot) {
-            Key::Int(v) => self.add_integer(i128::from(v)),
-            Key::Decimal(v) => self.add_integer(v),
-            _ => match y_value(column, slot) {
-                Some(v) => self.floats.add(v),
-                None => return,
-            },
-        }
-        self.any = true;
-    }
-
-    fn add_integer(&mut self, v: i128) {
-        // None once the total has overflowed, and from then on.
-        let total = if self.any { self.integers } else { Some(0) };
-        self.integers = total.and_then(|t| t.checked_add(v));
-    }
-
-    fn total(&self, column: &Column) -> BucketVolume {
-        if !self.any {
-            return BucketVolume::None;
-        }
-        let total = match column.column_type() {
-            ColumnType::Int64 => self
-                .integers
-                .and_then(|t| i64::try_from(t).ok())
-                .map(Scalar::Int64),
-            ColumnType::Decimal { .. } => self
-                .integers
-                .filter(|t| t.abs() <= crate::aggregate::MAX_DECIMAL_38)
-                .map(Scalar::Decimal),
-            _ => Some(self.floats.value())
-                .filter(|v| v.is_finite())
-                .map(Scalar::Float64),
-        };
-        total.map_or(BucketVolume::Overflow, BucketVolume::Total)
-    }
-}
-
 /// A chart of a table.
 #[derive(Clone, Debug)]
 pub struct ChartView {
@@ -810,8 +539,6 @@ pub struct ChartView {
     placement: Placement,
     y: Vec<usize>,
     series: Option<usize>,
-    ohlc: Option<[usize; 4]>,
-    volume: Option<usize>,
     events: Option<usize>,
     /// A scatter's size and fit columns.
     size: Option<usize>,
@@ -823,10 +550,6 @@ pub struct ChartView {
     orders: Orders,
     /// Rows by series key, each in x order.
     rows: Vec<(Option<Key>, Ordered)>,
-    /// Each series' inputs to its indicators, gathered once per kind.
-    gathered: Vec<Vec<Gathered>>,
-    /// Each series' indicators, in the order of the configuration's.
-    computed: Vec<Vec<Computed>>,
     load_version: u64,
 }
 
@@ -869,49 +592,12 @@ impl ChartView {
             .iter()
             .map(|c| numeric_column(c, "y axis"))
             .collect::<Result<Vec<_>, _>>()?;
-        let ohlc = match &config.ohlc {
-            Some(o) => Some([
-                numeric_column(&o.open, "open price")?,
-                numeric_column(&o.high, "high price")?,
-                numeric_column(&o.low, "low price")?,
-                numeric_column(&o.close, "close price")?,
-            ]),
-            None => None,
-        };
         let needs_y = matches!(
             config.kind,
             ChartKind::Line | ChartKind::Area | ChartKind::Scatter
         );
         if needs_y && y.is_empty() {
             return Err(ConfigError::MissingChartColumns("y".into()));
-        }
-        if matches!(config.kind, ChartKind::Candlestick | ChartKind::Ohlc) && ohlc.is_none() {
-            return Err(ConfigError::MissingChartColumns(
-                "open, high, low and close".into(),
-            ));
-        }
-        let candles = matches!(config.kind, ChartKind::Candlestick | ChartKind::Ohlc);
-        if candles
-            && matches!(
-                placement,
-                Placement::Number { .. } | Placement::Tenor { .. }
-            )
-        {
-            return Err(ConfigError::ChartColumn {
-                role: "x axis of a candlestick or OHLC chart, which buckets by calendar".into(),
-                column: config.x.clone(),
-                data_type: table.column(x).column_type().to_arrow().to_string(),
-            });
-        }
-        if candles && !config.y.is_empty() {
-            return Err(ConfigError::Chart(
-                "a candlestick or OHLC chart draws its prices only; plot other columns in a chart of their own".into(),
-            ));
-        }
-        if candles && config.series.is_some() {
-            return Err(ConfigError::Chart(
-                "a candlestick or OHLC chart shows one instrument; filter to it instead of splitting by a series column".into(),
-            ));
         }
         if config.kind == ChartKind::Histogram && !matches!(placement, Placement::Number { .. }) {
             return Err(ConfigError::ChartColumn {
@@ -921,12 +607,6 @@ impl ChartView {
             });
         }
         let series = config.series.as_deref().map(index).transpose()?;
-        let volume = config
-            .volume
-            .as_deref()
-            .map(|c| numeric_column(c, "volume"))
-            .transpose()?;
-        check_indicators(&config, volume.is_some())?;
         let events = config.events.as_deref().map(index).transpose()?;
         let points = &config.points;
         if points.any() && config.kind != ChartKind::Scatter {
@@ -955,16 +635,12 @@ impl ChartView {
             placement,
             y,
             series,
-            ohlc,
-            volume,
             events,
             size,
             fit,
             size_max: 0.0,
             orders,
             rows: Vec::new(),
-            gathered: Vec::new(),
-            computed: Vec::new(),
             load_version: table.load_version(),
         };
         view.rebuild(table);
@@ -1042,107 +718,6 @@ impl ChartView {
                 .filter_map(|&slot| y_value(column, slot))
                 .fold(0.0, |most: f64, v| most.max(v.abs()))
         });
-        let (gathered, computed) = self
-            .rows
-            .iter()
-            .map(|(_, ordered)| self.compute_series(table, ordered))
-            .unzip();
-        self.gathered = gathered;
-        self.computed = computed;
-    }
-
-    /// One series' indicators, each kind of input gathered once and shared.
-    fn compute_series(&self, table: &Table, ordered: &Ordered) -> (Vec<Gathered>, Vec<Computed>) {
-        let mut gathered: Vec<Gathered> = Vec::new();
-        let mut computed = Vec::new();
-        for indicator in &self.config.indicators {
-            let inputs = indicator.inputs();
-            // Volume is summed per candle instead.
-            if inputs == Inputs::Volume {
-                computed.push(Computed::default());
-                continue;
-            }
-            let index = match gathered.iter().position(|g| g.inputs == inputs) {
-                Some(index) => index,
-                None => {
-                    gathered.push(self.gather(table, ordered, inputs));
-                    gathered.len() - 1
-                }
-            };
-            computed.push(Computed {
-                gathered: index,
-                lines: indicator.compute(&gathered[index].series()),
-            });
-        }
-        (gathered, computed)
-    }
-
-    /// One series' rows that have every input of a kind, and their values.
-    fn gather(&self, table: &Table, ordered: &Ordered, inputs: Inputs) -> Gathered {
-        let price = self
-            .config
-            .indicator_price()
-            .and_then(|c| table.column_index(c));
-        let columns: Vec<usize> = match (inputs, self.ohlc) {
-            (Inputs::Price, _) => price.into_iter().collect(),
-            (Inputs::Range, Some([_, high, low, close])) => vec![high, low, close],
-            (Inputs::RangeAndVolume, Some([_, high, low, close])) => {
-                [high, low, close].into_iter().chain(self.volume).collect()
-            }
-            // The configuration was checked: this does not happen.
-            _ => Vec::new(),
-        };
-        let mut rows = Vec::new();
-        let mut values: Vec<Vec<f64>> = vec![Vec::new(); columns.len()];
-        let mut row = Vec::with_capacity(columns.len());
-        for (r, &slot) in ordered.slots.iter().enumerate() {
-            row.clear();
-            row.extend(
-                columns
-                    .iter()
-                    .map_while(|&c| y_value(table.column(c), slot)),
-            );
-            if row.len() == columns.len() && !columns.is_empty() {
-                rows.push(r);
-                for (column, &value) in values.iter_mut().zip(&row) {
-                    column.push(value);
-                }
-            }
-        }
-        let sessions = if inputs == Inputs::RangeAndVolume {
-            self.sessions(table, ordered, &rows)
-        } else {
-            Vec::new()
-        };
-        Gathered {
-            inputs,
-            rows,
-            columns: values,
-            sessions,
-        }
-    }
-
-    /// Where VWAP sessions start among `rows`: each New York trading day for
-    /// instants, and only the first row for dates.
-    fn sessions(&self, table: &Table, ordered: &Ordered, rows: &[usize]) -> Vec<usize> {
-        if !matches!(
-            self.placement,
-            Placement::Instant | Placement::TradingInstant(_)
-        ) {
-            return vec![0];
-        }
-        let x = table.column(self.x);
-        let cut = Cut::of(&self.placement);
-        let mut starts = Vec::new();
-        let mut previous = None;
-        for (i, &r) in rows.iter().enumerate() {
-            let day = bucket_start(x.key(ordered.slots[r]), Interval::Day, &cut);
-            if i == 0 || day != previous {
-                starts.push(i);
-                previous = day;
-            }
-        }
-        starts
     }
 
     /// The values of the series column, one per series, in the series' order;
@@ -1155,8 +730,8 @@ impl ChartView {
             .collect()
     }
 
-    /// The axis position of a value of the x column, such as a drawing's anchor,
-    /// or `None` for a value of another type, a null or a NaN.
+    /// The axis position of a value of the x column, or `None` for a value of
+    /// another type, a null or a NaN.
     #[must_use]
     pub fn position(&self, value: &Scalar) -> Option<f64> {
         let key = match *value {
@@ -1214,10 +789,8 @@ impl ChartView {
             }
             ChartKind::Scatter => self.scatter(table, from, to, request),
             ChartKind::Histogram => self.histogram(table, from, to, request),
-            ChartKind::Candlestick | ChartKind::Ohlc => self.candles(table, from, to, width),
         };
         let ticks = self.ticks(from, to, width);
-        let indicators = self.reduce_indicators(table, from, to, width);
         let (events, events_total) = self.reduce_events(table, from, to);
         let fits = self.fit.map_or_else(Vec::new, |f| {
             let column = table.column(f);
@@ -1237,7 +810,6 @@ impl ChartView {
             x: (from, to),
             extent,
             ticks,
-            indicators,
             events,
             events_total,
             fits,
@@ -1250,13 +822,8 @@ impl ChartView {
         let Some(column) = self.events.map(|e| table.column(e)) else {
             return (Vec::new(), 0);
         };
-        let candles = matches!(self.config.kind, ChartKind::Candlestick | ChartKind::Ohlc);
-        let series = if candles {
-            &self.rows[..self.rows.len().min(1)]
-        } else {
-            &self.rows[..]
-        };
-        let mut all: Vec<EventPoint> = series
+        let mut all: Vec<EventPoint> = self
+            .rows
             .iter()
             .flat_map(|(key, o)| {
                 o.within(from, to)
@@ -1280,122 +847,6 @@ impl ChartView {
         (kept, total)
     }
 
-    /// Measures a series between two axis positions: the rows nearest each with
-    /// a price, and the rows from one to the other. The series is the one whose
-    /// key is `series`, or the first; `None` if it has no row with a price. The
-    /// price is the chart's first y column, or an OHLC chart's close.
-    #[must_use]
-    pub fn measure(
-        &self,
-        table: &Table,
-        from: f64,
-        to: f64,
-        series: Option<&Scalar>,
-    ) -> Option<Measured> {
-        self.measure_y(table, from, to, series, self.config.indicator_price()?)
-    }
-
-    /// Measures as [`ChartView::measure`] does, the price being the y column
-    /// `y`, which must be one the chart draws, its close among them; `None` for
-    /// any other.
-    #[must_use]
-    pub fn measure_y(
-        &self,
-        table: &Table,
-        from: f64,
-        to: f64,
-        series: Option<&Scalar>,
-        y: &str,
-    ) -> Option<Measured> {
-        let drawn = self.config.y.iter().any(|c| c == y)
-            || self.config.ohlc.as_ref().is_some_and(|o| o.close == y);
-        if !drawn {
-            return None;
-        }
-        let price = table.column_index(y)?;
-        let column = table.column(price);
-        let ordered = series
-            .and_then(|wanted| {
-                self.rows
-                    .iter()
-                    .find(|(key, _)| self.scalar(table, *key).as_ref() == Some(wanted))
-            })
-            .or_else(|| self.rows.first())
-            .map(|(_, o)| o)?;
-        // The rows with a price, by place in the series.
-        let priced: Vec<usize> = (0..ordered.slots.len())
-            .filter(|&r| y_value(column, ordered.slots[r]).is_some())
-            .collect();
-        let nearest = |at: f64| {
-            let i = priced.partition_point(|&r| ordered.x[r] < at);
-            [i.checked_sub(1), (i < priced.len()).then_some(i)]
-                .into_iter()
-                .flatten()
-                .min_by(|&a, &b| {
-                    (ordered.x[priced[a]] - at)
-                        .abs()
-                        .total_cmp(&(ordered.x[priced[b]] - at).abs())
-                })
-        };
-        let (a, b) = (nearest(from.min(to))?, nearest(from.max(to))?);
-        Some(Measured {
-            from: ordered.slots[priced[a]],
-            to: ordered.slots[priced[b]],
-            from_x: ordered.x[priced[a]],
-            to_x: ordered.x[priced[b]],
-            price,
-            rows: b - a,
-        })
-    }
-
-    /// Each series' indicator lines in `from..=to`, reduced with M4 like the
-    /// series, from the values computed over every row.
-    fn reduce_indicators(
-        &self,
-        table: &Table,
-        from: f64,
-        to: f64,
-        width: u32,
-    ) -> Vec<IndicatorLines> {
-        let mut out = Vec::new();
-        let series = self.rows.iter().zip(&self.gathered).zip(&self.computed);
-        for (((key, ordered), gathered), computed) in series {
-            for (index, (indicator, c)) in self.config.indicators.iter().zip(computed).enumerate() {
-                if c.lines.is_empty() {
-                    continue;
-                }
-                // The computed rows inside the range, plus one on each side.
-                let rows = &gathered[c.gathered].rows;
-                let start = rows.partition_point(|&r| ordered.x[r] < from);
-                let end = rows.partition_point(|&r| ordered.x[r] <= to);
-                let range = start.saturating_sub(1)..(end + 1).min(rows.len());
-                let lines = indicator
-                    .lines()
-                    .iter()
-                    .zip(&c.lines)
-                    .map(|(&name, values)| {
-                        let points = range.clone().map(|i| {
-                            let r = rows[i];
-                            let value = values[i];
-                            (
-                                ordered.x[r],
-                                (!value.is_nan()).then_some(value),
-                                ordered.slots[r],
-                            )
-                        });
-                        (name, m4(points, from, to, width))
-                    })
-                    .collect();
-                out.push(IndicatorLines {
-                    indicator: index,
-                    key: self.scalar(table, *key),
-                    lines,
-                });
-            }
-        }
-        out
-    }
-
     fn series_m4(
         &self,
         table: &Table,
@@ -1408,9 +859,6 @@ impl ChartView {
             let range = ordered.around(from, to);
             for (i, &y) in self.y.iter().enumerate() {
                 let column = table.column(y);
-                // In compare mode, each value as a percentage of the series' first
-                // value in the range shown; a first value of zero leaves nothing to
-                // compare with.
                 // The base: the series' first value in the range shown, or, with no
                 // row inside it, the value where its line enters the range.
                 let base = if self.config.compare {
@@ -1549,197 +997,6 @@ impl ChartView {
             })
             .collect();
         ChartData::Histogram { edges, counts }
-    }
-
-    fn candles(&self, table: &Table, from: f64, to: f64, width: u32) -> ChartData {
-        let instants = matches!(
-            self.placement,
-            Placement::Instant | Placement::TradingInstant(_)
-        );
-        let interval = self.interval(from, to, width, instants);
-        let (Some([open, high, low, close]), Some((_, rows))) = (self.ohlc, self.rows.first())
-        else {
-            return ChartData::Candles {
-                interval,
-                candles: Vec::new(),
-                volumes: Vec::new(),
-            };
-        };
-        let x = table.column(self.x);
-        let cut = Cut::of(&self.placement);
-        let bucket_of = |r: usize| bucket_start(x.key(rows.slots[r]), interval, &cut);
-        // Buckets crossing either edge of the range keep all their rows, so an
-        // edge candle shows its whole bucket however the chart is panned.
-        let within = rows.within(from, to);
-        let mut start = within.start;
-        if let Some(first) = (start < within.end).then(|| bucket_of(start)).flatten() {
-            while start > 0 && bucket_of(start - 1) == Some(first) {
-                start -= 1;
-            }
-        }
-        let mut end = within.end;
-        if let Some(last) = (end > start).then(|| bucket_of(end - 1)).flatten() {
-            while end < rows.slots.len() && bucket_of(end) == Some(last) {
-                end += 1;
-            }
-        }
-        let (o, h, l, c) = (
-            table.column(open),
-            table.column(high),
-            table.column(low),
-            table.column(close),
-        );
-        // Volume, when the chart shows it, summed exactly per bucket.
-        let volume = self
-            .volume
-            .filter(|_| self.config.indicators.contains(&Indicator::Volume))
-            .map(|v| table.column(v));
-        let mut volumes: Vec<BucketVolume> = Vec::new();
-        let mut sum = VolumeSum::default();
-        let mut candles: Vec<(Bucket, Candle)> = Vec::new();
-        let mut current: Option<(i64, Bucket, Candle, f64, f64)> = None;
-        for r in start..end {
-            let slot = rows.slots[r];
-            let Some(bucket) = bucket_of(r) else { continue };
-            if current.as_ref().is_none_or(|(key, ..)| *key != bucket) {
-                if let Some((_, span, candle, _, _)) = current.take() {
-                    candles.push((span, candle));
-                    if let Some(v) = volume {
-                        volumes.push(std::mem::take(&mut sum).total(v));
-                    }
-                }
-                let span = Bucket {
-                    start: bucket,
-                    end: advance(bucket, interval, instants, &cut),
-                    from: self.bucket_position(bucket, interval, instants, &cut, false),
-                    to: self.bucket_position(bucket, interval, instants, &cut, true),
-                };
-                let empty = Candle {
-                    open: None,
-                    high: None,
-                    low: None,
-                    close: None,
-                };
-                current = Some((bucket, span, empty, f64::NEG_INFINITY, f64::INFINITY));
-            }
-            let Some((_, _, candle, highest, lowest)) = current.as_mut() else {
-                continue;
-            };
-            // Each price comes from a row that has it.
-            if candle.open.is_none() && y_value(o, slot).is_some() {
-                candle.open = Some(slot);
-            }
-            if let Some(v) = y_value(h, slot)
-                && v > *highest
-            {
-                *highest = v;
-                candle.high = Some(slot);
-            }
-            if let Some(v) = y_value(l, slot)
-                && v < *lowest
-            {
-                *lowest = v;
-                candle.low = Some(slot);
-            }
-            if y_value(c, slot).is_some() {
-                candle.close = Some(slot);
-            }
-            if let Some(v) = volume {
-                sum.add(v, slot);
-            }
-        }
-        if let Some((_, span, candle, _, _)) = current {
-            candles.push((span, candle));
-            if let Some(v) = volume {
-                volumes.push(sum.total(v));
-            }
-        }
-        ChartData::Candles {
-            interval,
-            candles,
-            volumes,
-        }
-    }
-
-    /// The smallest interval whose buckets in `from..to` are at least
-    /// [`MIN_CANDLE`] pixels wide.
-    fn interval(&self, from: f64, to: f64, width: u32, instants: bool) -> Interval {
-        let fits = |buckets: f64| buckets * f64::from(MIN_CANDLE) <= f64::from(width);
-        let span = to - from;
-        let candidates: &[Interval] = if instants {
-            &[
-                Interval::Minutes(1),
-                Interval::Minutes(5),
-                Interval::Minutes(15),
-                Interval::Minutes(30),
-                Interval::Minutes(60),
-                Interval::Day,
-                Interval::Week,
-                Interval::Month,
-                Interval::Quarter,
-                Interval::Year,
-            ]
-        } else {
-            &[
-                Interval::Day,
-                Interval::Week,
-                Interval::Month,
-                Interval::Quarter,
-                Interval::Year,
-            ]
-        };
-        // An interval's length in axis units: trading time gives a day 6.5 hours
-        // and a week five days.
-        let length = |interval: Interval| -> f64 {
-            let day = match &self.placement {
-                Placement::TradingInstant(c) => c.session_micros() as f64,
-                Placement::Instant => 86_400_000_000.0,
-                _ => 1.0,
-            };
-            let trading = matches!(
-                self.placement,
-                Placement::TradingDate(_) | Placement::TradingInstant(_)
-            );
-            let week = if trading { 5.0 } else { 7.0 };
-            let year = if trading { 252.0 } else { 365.25 };
-            match interval {
-                Interval::Minutes(m) => f64::from(m) * 60_000_000.0,
-                Interval::Day => day,
-                Interval::Week => day * week,
-                Interval::Month => day * year / 12.0,
-                Interval::Quarter => day * year / 4.0,
-                Interval::Year => day * year,
-                Interval::Years(n) => day * year * f64::from(n),
-            }
-        };
-        candidates
-            .iter()
-            .copied()
-            .find(|&i| fits(span / length(i)))
-            .unwrap_or(Interval::Year)
-    }
-
-    /// The axis position of a bucket's start, or with `next`, of the next
-    /// bucket's start.
-    fn bucket_position(
-        &self,
-        start: i64,
-        interval: Interval,
-        instants: bool,
-        cut: &Cut,
-        next: bool,
-    ) -> f64 {
-        let start = if next {
-            advance(start, interval, instants, cut)
-        } else {
-            start
-        };
-        let key = if instants {
-            Key::Ts(start)
-        } else {
-            Key::Date(i32::try_from(start).unwrap_or(i32::MAX))
-        };
-        self.placement.position(key).unwrap_or(f64::NAN)
     }
 
     /// Ticks for the x axis between `from` and `to`, about [`TICK_SPACING`]
@@ -1912,59 +1169,9 @@ fn m4(
     out
 }
 
-/// Where buckets of a day or longer are cut: at midnight in a zone, or, on a
-/// trading-time axis whose session opens the evening before, at that session's
-/// open, so a day's bucket is the session that trades for it.
-#[derive(Clone, Debug)]
-struct Cut {
-    zone: TimeZone,
-    /// How far before midnight a day's bucket starts, in microseconds of the
-    /// clock.
-    evening: i64,
-}
-
-impl Cut {
-    /// Cuts at midnight in New York, or at an evening session's open on a
-    /// trading-time axis of instants.
-    fn of(placement: &Placement) -> Self {
-        let zone = TimeZone::get(crate::format::DEFAULT_ZONE).unwrap_or(TimeZone::UTC);
-        let evening = match placement {
-            Placement::TradingInstant(c) => c.evening_micros(),
-            _ => 0,
-        };
-        Self { zone, evening }
-    }
-
-    /// Cuts at midnight in `zone`.
-    fn midnight(zone: TimeZone) -> Self {
-        Self { zone, evening: 0 }
-    }
-
-    /// The date a local time's bucket of a day or longer belongs to.
-    fn date_of(&self, local: DateTime) -> Option<Date> {
-        Some(
-            local
-                .checked_add(jiff::Span::new().microseconds(self.evening))
-                .ok()?
-                .date(),
-        )
-    }
-
-    /// The instant a bucket of a day or longer that starts on `day` starts.
-    fn start_of(&self, day: Date) -> Option<i64> {
-        DateTime::from(day)
-            .checked_sub(jiff::Span::new().microseconds(self.evening))
-            .ok()?
-            .to_zoned(self.zone.clone())
-            .ok()
-            .map(|z| z.timestamp().as_microsecond())
-    }
-}
-
-/// The start of the bucket holding an x key: microseconds for instants, days for
-/// dates, cut as `cut` says.
-fn bucket_start(key: Key, interval: Interval, cut: &Cut) -> Option<i64> {
-    let zone = &cut.zone;
+/// The start of the tick step holding an x key: microseconds for instants, days
+/// for dates, cut at midnight in `zone`.
+fn bucket_start(key: Key, interval: Interval, zone: &TimeZone) -> Option<i64> {
     match key {
         Key::Date(d) => Some(i64::from(epoch_days(truncate_date(
             from_epoch_days(d),
@@ -1976,14 +1183,15 @@ fn bucket_start(key: Key, interval: Interval, cut: &Cut) -> Option<i64> {
                 .to_zoned(zone.clone());
             match interval {
                 Interval::Minutes(m) => {
-                    // Cut on local time by the instant's own offset, so the
-                    // repeated autumn hour keeps its own buckets.
                     let offset = i64::from(zoned.offset().seconds()) * 1_000_000;
                     let step = i64::from(m) * 60_000_000;
                     let local = t + offset;
                     Some(local - local.rem_euclid(step) - offset)
                 }
-                other => cut.start_of(truncate_date(cut.date_of(zoned.datetime())?, other)),
+                other => DateTime::from(truncate_date(zoned.datetime().date(), other))
+                    .to_zoned(zone.clone())
+                    .ok()
+                    .map(|z| z.timestamp().as_microsecond()),
             }
         }
         _ => None,
@@ -2010,8 +1218,8 @@ fn truncate_date(day: Date, interval: Interval) -> Date {
     }
 }
 
-/// The start of the bucket after the one starting at `start`.
-fn advance(start: i64, interval: Interval, instants: bool, cut: &Cut) -> i64 {
+/// The start of the step after the one starting at `start`.
+fn advance(start: i64, interval: Interval, instants: bool, zone: &TimeZone) -> i64 {
     let span = match interval {
         Interval::Minutes(m) => jiff::Span::new().minutes(i64::from(m)),
         Interval::Day => jiff::Span::new().days(1),
@@ -2024,18 +1232,15 @@ fn advance(start: i64, interval: Interval, instants: bool, cut: &Cut) -> i64 {
     if instants && matches!(interval, Interval::Minutes(_)) {
         jiff::Timestamp::from_microsecond(start)
             .ok()
-            .and_then(|t| t.to_zoned(cut.zone.clone()).checked_add(span).ok())
+            .and_then(|t| t.to_zoned(zone.clone()).checked_add(span).ok())
             .map_or(start, |z| z.timestamp().as_microsecond())
     } else if instants {
-        // A day or longer moves by the date the bucket belongs to, so months
-        // keep their ends and an evening session's buckets keep its open.
         jiff::Timestamp::from_microsecond(start)
             .ok()
-            .map(|t| t.to_zoned(cut.zone.clone()).datetime())
-            .and_then(|local| cut.date_of(local))
+            .map(|t| t.to_zoned(zone.clone()).datetime().date())
             .and_then(|day| day.checked_add(span).ok())
-            .and_then(|day| cut.start_of(day))
-            .unwrap_or(start)
+            .and_then(|day| DateTime::from(day).to_zoned(zone.clone()).ok())
+            .map_or(start, |z| z.timestamp().as_microsecond())
     } else {
         let day = from_epoch_days(i32::try_from(start).unwrap_or(0));
         day.checked_add(span)
@@ -2121,74 +1326,23 @@ fn day_label(day: Date, step: Interval) -> String {
     }
 }
 
-/// Ticks on a trading-time axis of instants at a step of a day or more: at the
-/// opens of the trading days that start each step, each labelled with the day it
-/// trades for, so the open of a session that opens the evening before is labelled
-/// with the next day.
-fn session_ticks(calendar: &TradingCalendar, from: f64, to: f64, step: Interval) -> Vec<Tick> {
-    let first = calendar.trading_date(calendar.instant_at(from));
-    let last = i64::from(calendar.trading_date(calendar.instant_at(to)));
-    let mut ticks: Vec<Tick> = Vec::new();
-    let mut at = i64::from(epoch_days(truncate_date(from_epoch_days(first), step)));
-    let mut guard = 0;
-    while at <= last && guard < 1_000 {
-        guard += 1;
-        let day = i32::try_from(at).unwrap_or(0);
-        let x = calendar.session_position(day);
-        if x >= from && x <= to && ticks.last().is_none_or(|t| t.x < x) {
-            let trades = calendar.day_at(calendar.day_index(day));
-            ticks.push(Tick {
-                x,
-                label: day_label(from_epoch_days(trades), step),
-            });
-        }
-        let next = advance(at, step, false, &Cut::midnight(TimeZone::UTC));
-        if next <= at {
-            break;
-        }
-        at = next;
-    }
-    ticks
-}
-
 /// Ticks on a date or instant axis at a calendar step, labelled in New York.
 fn time_ticks(placement: &Placement, from: f64, to: f64, wanted: f64) -> Vec<Tick> {
     let zone = TimeZone::get(crate::format::DEFAULT_ZONE).unwrap_or(TimeZone::UTC);
-    let (instants, calendar) = match placement {
-        Placement::Instant => (true, None),
-        Placement::TradingInstant(c) => (true, Some(c)),
-        Placement::Date => (false, None),
-        Placement::TradingDate(c) => (false, Some(c)),
+    let instants = match placement {
+        Placement::Instant => true,
+        Placement::Date => false,
         Placement::Number { .. } | Placement::Tenor { .. } => return Vec::new(),
     };
-    // The x value at a position; on a trading axis, the open moment there.
-    let value_at = |position: f64| -> i64 {
-        match (calendar, instants) {
-            (Some(c), true) => c.instant_at(position),
-            (Some(c), false) => i64::from(c.day_at(position.floor() as i64)),
-            (None, _) => position as i64,
-        }
-    };
-    // A step's length in axis units: trading time gives a day the session and a
-    // year 252 trading days.
-    let day = match calendar {
-        Some(c) if instants => c.session_micros() as f64,
-        None if instants => 86_400_000_000.0,
-        _ => 1.0,
-    };
-    let (week, month, year) = if calendar.is_some() {
-        (5.0, 21.0, 252.0)
-    } else {
-        (7.0, 30.44, 365.25)
-    };
+    let day = if instants { 86_400_000_000.0 } else { 1.0 };
     let length = |i: Interval| match i {
         Interval::Minutes(m) => f64::from(m) * 60_000_000.0,
         Interval::Day => day,
-        Interval::Week => day * week,
-        Interval::Month => day * month,
-        Interval::Quarter => day * month * 3.0,
-        Interval::Year => day * year,
-        Interval::Years(n) => day * year * f64::from(n),
+        Interval::Week => day * 7.0,
+        Interval::Month => day * 30.44,
+        Interval::Quarter => day * 30.44 * 3.0,
+        Interval::Year => day * 365.25,
+        Interval::Years(n) => day * 365.25 * f64::from(n),
     };
     let steps = [
         Interval::Minutes(1),
@@ -2213,11 +1367,6 @@ fn time_ticks(placement: &Placement, from: f64, to: f64, wanted: f64) -> Vec<Tic
         .filter(|i| instants || !matches!(i, Interval::Minutes(_)))
         .find(|&i| (to - from) / length(i) <= wanted)
         .unwrap_or(Interval::Years(100));
-    if let (Some(c), true) = (calendar, instants)
-        && !matches!(step, Interval::Minutes(_))
-    {
-        return session_ticks(c, from, to, step);
-    }
     let label = |value: i64| -> String {
         if instants {
             let Ok(t) = jiff::Timestamp::from_microsecond(value) else {
@@ -2239,10 +1388,9 @@ fn time_ticks(placement: &Placement, from: f64, to: f64, wanted: f64) -> Vec<Tic
             Key::Date(i32::try_from(value).unwrap_or(0))
         }
     };
-    let (start, end) = (value_at(from), value_at(to));
+    let (start, end) = (from as i64, to as i64);
     let mut ticks = Vec::new();
-    let cut = Cut::midnight(zone.clone());
-    let Some(mut at) = bucket_start(key(start), step, &cut) else {
+    let Some(mut at) = bucket_start(key(start), step, &zone) else {
         return ticks;
     };
     let mut guard = 0;
@@ -2253,15 +1401,12 @@ fn time_ticks(placement: &Placement, from: f64, to: f64, wanted: f64) -> Vec<Tic
             && x <= to
             && ticks.last().is_none_or(|t: &Tick| t.x < x)
         {
-            // On a trading axis a closed moment sits where the market next opens,
-            // so the tick there is labelled with that moment.
-            let shown = if calendar.is_some() { value_at(x) } else { at };
             ticks.push(Tick {
                 x,
-                label: label(shown),
+                label: label(at),
             });
         }
-        let next = advance(at, step, instants, &cut);
+        let next = advance(at, step, instants, &zone);
         if next <= at {
             break;
         }

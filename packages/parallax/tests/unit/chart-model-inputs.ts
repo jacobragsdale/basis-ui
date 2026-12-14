@@ -30,15 +30,13 @@ function chartOf(chart: NonNullable<LayoutInput["chart"]>): LayoutChart {
 /** A chart frame of `content` over x from `xFrom` to `xTo`, its only tick in the middle. */
 function frameOf(content: ChartContent, { xFrom = 0, xTo = lastX } = {}): ChartFrameData {
   return {
-    anchors: new Map(),
     configVersion: 0n,
     content,
     events: [],
     eventsTotal: 0,
-    fits: [],
     extentFrom: xFrom,
     extentTo: xTo,
-    indicators: [],
+    fits: [],
     loadVersion: 1n,
     pushed: false,
     sourceAsOfMicros: 0n,

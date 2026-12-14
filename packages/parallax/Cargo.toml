@@ -10,7 +10,6 @@ license = "Apache-2.0"
 repository = "https://github.com/jacobragsdale/basis-ui"
 
 [workspace.dependencies]
-parallax-datagen = { path = "crates/parallax-datagen", version = "0.1.0" }
 parallax-engine = { path = "crates/parallax-engine", version = "0.1.0" }
 parallax-export = { path = "crates/parallax-export", version = "0.1.0" }
 parallax-protocol = { path = "crates/parallax-protocol", version = "0.1.0" }
@@ -21,7 +20,6 @@ arrow-buffer = { version = "60.1", default-features = false }
 arrow-ipc = { version = "60.1", default-features = false }
 arrow-schema = { version = "60.1", default-features = false }
 arrow-select = { version = "60.1", default-features = false }
-clap = { version = "4.6", features = ["derive"] }
 jiff = { version = "0.2.39", default-features = false, features = ["std", "tzdb-bundle-always"] }
 libm = "0.2.16"
 rayon = "1.12"

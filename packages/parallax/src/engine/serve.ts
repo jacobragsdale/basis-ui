@@ -92,16 +92,11 @@ const loads = new WorkerLoads({
   trapped: (): boolean => trapped,
 });
 
-/** Writes an export: an xlsx's bytes move to the page whole, a CSV's in chunks as they are written. */
+/** Writes an export: CSV bytes stream back in chunks as they are written. */
 function exportView(engine: Engine, request: ExportRequest): void {
   run(
     () => {
       const loadVersion = request.loadVersion ?? undefined;
-      if (request.format === "xlsx") {
-        const bytes = engine.exportXlsx(request.layout, loadVersion, request.maxCells);
-        post({ bytes, id: request.id, kind: "exported" }, [bytes.buffer]);
-        return;
-      }
       engine.exportCsv(request.layout, loadVersion, (bytes: Uint8Array) => {
         post({ bytes, id: request.id, kind: "chunk" }, [bytes.buffer]);
       });

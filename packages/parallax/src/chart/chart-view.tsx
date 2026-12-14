@@ -11,42 +11,31 @@ import { MaximizeBefore, MaximizeButton } from "#react/maximize-parts.tsx";
 import type { Dataset } from "#react/use-dataset.ts";
 import { useErrorReport } from "#react/use-view.ts";
 
-import { ChartLegend, ChartStatus, ChartTools, CompactLegend } from "./chart-chrome.tsx";
+import { ChartLegend, ChartStatus, CompactLegend } from "./chart-chrome.tsx";
 import { ChartPlot } from "./chart-plot.tsx";
 import { describeChart } from "./describe.ts";
 import type { CategoryData } from "./model-types.ts";
-import { hasDrawingTools } from "./scene-inputs.ts";
+import type { ChartSelection } from "./scene.ts";
 import { settingsProblem } from "./settings-problems.ts";
 import { groupsProblem } from "./source.ts";
-import type { ChartSelection } from "./scene.ts";
 import { useChart } from "./use-chart.ts";
 import type { ChartState } from "./use-chart.ts";
 
-/** What every form of `<Chart>` takes besides its data. `TRow` is the dataset's rows' type, as `useDataset<Position>`
- * gives it, which the layout it gives back names the columns of. */
+/** What every form of `<Chart>` takes besides its data. */
 interface ChartOptions<TRow extends AnyRow = AnyRow> {
-  /** Called with the layout the chart changed, a series hidden or shown, a zoom, a drawing, as a whole `Layout` that
-   * names only the dataset's columns, so the setter of a `useState<LayoutFor<Row>>` takes it. Without it the chart
-   * keeps its own changes until its `layout` changes. */
+  /** Called with the layout the chart changed (a series hidden or shown, or a zoom). */
   readonly onLayoutChange?: (layout: ChangedLayout<TRow>) => void;
-  /** Takes the reason the chart shows in place of its data, or for a change the engine refused, whenever it changes, and
-   * null once it clears: a layout the engine cannot open, such as a saved one that names a column the API dropped,
-   * which the app may then reset. */
+  /** Takes the reason the chart shows in place of its data whenever it changes, and null once it clears. */
   readonly onError?: (error: string | null) => void;
   /** The filters a Shift-drag brush selects, for linked views; null once the brush is cleared. */
   readonly onBrush?: (filters: readonly LayoutFilter[] | null) => void;
-  /** The group whose bar or slice was clicked, or the scatter's dot by its id, for linked views; null once the
-   * selection is cleared. */
+  /** The group whose bar or slice was clicked, or the scatter's dot by its id; null once cleared. */
   readonly onSelect?: (selection: ChartSelection | null) => void;
-  /** The group whose crosshairs move together: by default charts of the same dataset, x column and axis; null keeps
-   * the crosshair to this chart. */
-  readonly sync?: string | null;
-  /** Whether the status line shows under the chart; a small tile can do without it. On by default. */
+  /** Whether the status line shows under the chart; on by default. */
   readonly status?: boolean;
   /** The chart's name for a screen reader; by default the chart says what it draws, of what and from where. */
   readonly label?: string;
-  /** Whether the chart has a Maximize button, and Alt+Enter, which make it fill the window until Escape or Restore.
-   * On by default. */
+  /** Whether the chart has a Maximize button, and Alt+Enter; on by default. */
   readonly maximize?: boolean;
   /** Placement classes, such as `flex-1` or `h-80`. */
   readonly className?: string;
@@ -60,14 +49,12 @@ interface ChartViewProps extends ChartOptions {
   readonly layout: LayoutInput;
   /** Puts the groups of a bar chart, heatmap or pie in another order than the engine's. */
   readonly order?: ((data: CategoryData) => CategoryData) | null;
-  /** Where the chart says its data comes from, in its status line and text alternative: the dataset's name by
-   * default. */
+  /** Where the chart says its data comes from, in its status line and text alternative. */
   readonly source?: string;
   /** What is wrong with the data before any view of it, such as rows the small-data form cannot type. */
   readonly problem?: string | null;
 }
 
-/** What the chart says is wrong, or null: its data, its layout, what a grouped chart lacks, or the view's error. */
 function problemOf({ checked, layout, view }: ChartState, given: string | null): string | null {
   if (given !== null) {
     return given;
@@ -81,8 +68,6 @@ function problemOf({ checked, layout, view }: ChartState, given: string | null):
   return groupsProblem(layout) ?? settingsProblem(layout) ?? view.error;
 }
 
-/** The chart's head: its legend, and the drawing tools on charts that take drawings and keep their tools on. With
- * Maximize in the corner it leaves room there: at its end in a row, at its top in a pie's column beside it. */
 function ChartHead({
   chart,
   maximize,
@@ -90,12 +75,10 @@ function ChartHead({
   readonly chart: ChartState;
   readonly maximize: boolean;
 }): ReactNode {
-  const { scene, legend, editor, beside, compact } = chart;
-  // A small chart names its marks too, where they need it: a pie's slices, or more than one series.
+  const { scene, legend, beside, compact } = chart;
   const named = chart.layout?.chart?.kind === "pie" || legend.length > 1;
   const shown = legend.length > 0 && (!compact || named);
-  const drawable = hasDrawingTools(chart.layout?.chart ?? null);
-  if (!shown && !drawable) {
+  if (!shown) {
     return null;
   }
   return (
@@ -107,8 +90,9 @@ function ChartHead({
         maximize && (beside ? "pt-9" : "pr-9"),
       )}
     >
-      {shown && compact ? <CompactLegend entries={legend} /> : null}
-      {shown && !compact ? (
+      {compact ? (
+        <CompactLegend entries={legend} />
+      ) : (
         <ChartLegend
           entries={legend}
           beside={beside}
@@ -116,25 +100,11 @@ function ChartHead({
             scene.toggle(entry);
           }}
         />
-      ) : null}
-      {drawable ? (
-        <ChartTools
-          tool={editor.tool}
-          selected={editor.selected !== null}
-          onPick={(tool) => {
-            scene.editor.pick(tool);
-          }}
-          onRemove={() => {
-            scene.removeDrawing();
-          }}
-        />
-      ) : null}
+      )}
     </div>
   );
 }
 
-/** Maximize, in the chart's top right corner: shown while the pointer is over the chart or the button has focus, so it
- * hides no data until it is wanted, and always while the chart fills the window. */
 function CornerMaximize(): ReactNode {
   return (
     <div
@@ -152,7 +122,6 @@ function ChartView(props: ChartViewProps): ReactNode {
   const { layout, scene } = chart;
   const { root, summary, asOf, words } = scene.parts.mount;
   const source = props.source ?? props.dataset.name;
-  // A chart with a problem says it in place of the plot, with no legend of what it cannot draw.
   const problem = problemOf(chart, props.problem ?? null);
   useErrorReport(problem, props.onError);
   const description =
@@ -168,7 +137,6 @@ function ChartView(props: ChartViewProps): ReactNode {
         ref={root}
         data-slot="chart"
         className={cn(
-          // It fills a parent of a set height, a block's as well as a flex column's, and is at least 120 px tall.
           "group/chart relative flex h-full min-h-30 flex-col bg-card text-xs text-card-foreground",
           "data-maximized:fixed data-maximized:inset-4 data-maximized:z-50 data-maximized:h-auto data-maximized:rounded-xl data-maximized:border data-maximized:p-2 data-maximized:shadow-md",
           props.className,
@@ -178,7 +146,6 @@ function ChartView(props: ChartViewProps): ReactNode {
           {problem === null ? <ChartHead chart={chart} maximize={maximize} /> : null}
           <ChartPlot
             scene={scene}
-            editor={chart.editor}
             description={description}
             wordsId={chart.wordsId}
             problem={problem}

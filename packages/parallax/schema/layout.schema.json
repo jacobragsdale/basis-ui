@@ -110,21 +110,6 @@
         }
       ]
     },
-    "CalendarName": {
-      "description": "The market calendar a trading-time axis follows, in a layout.",
-      "oneOf": [
-        {
-          "const": "nyse",
-          "description": "The New York Stock Exchange's, 09:30 to 16:00 by default.",
-          "type": "string"
-        },
-        {
-          "const": "sifma",
-          "description": "SIFMA's recommendations for the US bond market, which close on Columbus\nDay and Veterans Day as well and close early at 2 p.m. before some\nholidays, 08:00 to 17:00 by default.",
-          "type": "string"
-        }
-      ]
-    },
     "ChartKindName": {
       "description": "What a chart draws, in a layout.",
       "oneOf": [
@@ -156,16 +141,6 @@
         {
           "const": "histogram",
           "description": "Counts of the x values in bins.",
-          "type": "string"
-        },
-        {
-          "const": "candlestick",
-          "description": "Candles of each bucket's open, high, low and close.",
-          "type": "string"
-        },
-        {
-          "const": "ohlc",
-          "description": "Bars of each bucket's open, high, low and close.",
           "type": "string"
         },
         {
@@ -330,25 +305,6 @@
         }
       ]
     },
-    "LayoutAnchor": {
-      "additionalProperties": false,
-      "description": "A point a drawing is anchored to: a value of the chart's x column, as in a\nfilter, and a value on the price's axis. Drawings stay with the data however\nthe chart is zoomed or its axis placed.",
-      "properties": {
-        "x": {
-          "description": "The x value: a date, an instant or a number."
-        },
-        "y": {
-          "description": "The value on the price's axis.",
-          "format": "double",
-          "type": "number"
-        }
-      },
-      "required": [
-        "x",
-        "y"
-      ],
-      "type": "object"
-    },
     "LayoutCell": {
       "description": "How one column's cells draw.",
       "oneOf": [
@@ -451,17 +407,6 @@
           "default": "value",
           "description": "How x values are placed."
         },
-        "calendar": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/CalendarName"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "The market calendar a trading-time axis follows; NYSE's if absent."
-        },
         "compare": {
           "default": false,
           "description": "Each series as its percentage change from its first value in the range\nshown, on a line or area chart.",
@@ -471,18 +416,6 @@
           "default": true,
           "description": "Draws a pie chart as a ring, with the total in its centre.",
           "type": "boolean"
-        },
-        "drawing_tools": {
-          "description": "Shows the drawing tools above a chart that takes drawings. Off, a\nsmall overview chart carries no toolbar, and the drawings the layout\nholds are shown but not edited.",
-          "type": "boolean"
-        },
-        "drawings": {
-          "default": [],
-          "description": "Lines, levels, rectangles and notes drawn over the price.",
-          "items": {
-            "$ref": "#/$defs/LayoutDrawing"
-          },
-          "type": "array"
         },
         "events": {
           "default": null,
@@ -519,14 +452,6 @@
             "null"
           ]
         },
-        "indicators": {
-          "default": [],
-          "description": "Technical-analysis indicators, computed over every row before the chart\nis reduced.",
-          "items": {
-            "$ref": "#/$defs/LayoutIndicator"
-          },
-          "type": "array"
-        },
         "kind": {
           "$ref": "#/$defs/ChartKindName",
           "description": "What it draws."
@@ -540,25 +465,6 @@
           "default": false,
           "description": "A logarithmic y axis.",
           "type": "boolean"
-        },
-        "ohlc": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LayoutOhlc"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "default": null,
-          "description": "The price columns of candlestick and OHLC charts."
-        },
-        "panes": {
-          "description": "Panes under a line or area chart's plot, each with columns of its own.",
-          "items": {
-            "$ref": "#/$defs/LayoutPane"
-          },
-          "type": "array"
         },
         "range": {
           "anyOf": [
@@ -582,7 +488,7 @@
         },
         "rising": {
           "$ref": "#/$defs/RisingName",
-          "description": "Which colour a rise takes: candles, OHLC bars, volume, MACD's\nhistogram, a pane's bars and a waterfall's steps."
+          "description": "Which colour a rise takes on a waterfall's steps."
         },
         "series": {
           "default": null,
@@ -591,17 +497,6 @@
             "string",
             "null"
           ]
-        },
-        "session": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/LayoutSession"
-            },
-            {
-              "type": "null"
-            }
-          ],
-          "description": "A trading-time axis's session; the calendar's regular session if absent."
         },
         "size": {
           "description": "A scatter's numeric column whose magnitude sets each dot's area, such as\nDV01 or par.",
@@ -625,14 +520,6 @@
             "type": "string"
           },
           "type": "array"
-        },
-        "volume": {
-          "default": null,
-          "description": "The volume column, which a VWAP and volume read.",
-          "type": [
-            "string",
-            "null"
-          ]
         },
         "x": {
           "default": "",
@@ -660,128 +547,6 @@
         "kind"
       ],
       "type": "object"
-    },
-    "LayoutDrawing": {
-      "description": "A drawing on a chart, in a layout.",
-      "oneOf": [
-        {
-          "additionalProperties": false,
-          "description": "A line between two points.",
-          "properties": {
-            "from": {
-              "$ref": "#/$defs/LayoutAnchor",
-              "description": "One end."
-            },
-            "kind": {
-              "const": "trend",
-              "type": "string"
-            },
-            "to": {
-              "$ref": "#/$defs/LayoutAnchor",
-              "description": "The other end."
-            }
-          },
-          "required": [
-            "kind",
-            "from",
-            "to"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "A line across the chart at a value.",
-          "properties": {
-            "kind": {
-              "const": "horizontal",
-              "type": "string"
-            },
-            "y": {
-              "description": "The value on the price's axis.",
-              "format": "double",
-              "type": "number"
-            }
-          },
-          "required": [
-            "kind",
-            "y"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "Fibonacci retracement levels between two points: 0 %, 23.6 %, 38.2 %,\n50 %, 61.8 %, 78.6 % and 100 % of the way from one to the other.",
-          "properties": {
-            "from": {
-              "$ref": "#/$defs/LayoutAnchor",
-              "description": "Where the move starts."
-            },
-            "kind": {
-              "const": "fibonacci",
-              "type": "string"
-            },
-            "to": {
-              "$ref": "#/$defs/LayoutAnchor",
-              "description": "Where it ends."
-            }
-          },
-          "required": [
-            "kind",
-            "from",
-            "to"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "A rectangle between two corners.",
-          "properties": {
-            "from": {
-              "$ref": "#/$defs/LayoutAnchor",
-              "description": "One corner."
-            },
-            "kind": {
-              "const": "rectangle",
-              "type": "string"
-            },
-            "to": {
-              "$ref": "#/$defs/LayoutAnchor",
-              "description": "The opposite corner."
-            }
-          },
-          "required": [
-            "kind",
-            "from",
-            "to"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "A text note at a point.",
-          "properties": {
-            "at": {
-              "$ref": "#/$defs/LayoutAnchor",
-              "description": "Where it is."
-            },
-            "kind": {
-              "const": "note",
-              "type": "string"
-            },
-            "text": {
-              "description": "What it says.",
-              "maxLength": 500,
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind",
-            "at",
-            "text"
-          ],
-          "type": "object"
-        }
-      ]
     },
     "LayoutExpanded": {
       "additionalProperties": false,
@@ -964,254 +729,6 @@
       ],
       "type": "object"
     },
-    "LayoutIndicator": {
-      "description": "A technical-analysis indicator, in a layout, with TA-Lib's usual defaults.\nAverages, bands and VWAP are drawn over the price; the others in panes of\ntheir own.",
-      "oneOf": [
-        {
-          "additionalProperties": false,
-          "description": "The simple moving average of the price.",
-          "properties": {
-            "kind": {
-              "const": "sma",
-              "type": "string"
-            },
-            "period": {
-              "default": 20,
-              "description": "Rows averaged.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "The exponential moving average of the price.",
-          "properties": {
-            "kind": {
-              "const": "ema",
-              "type": "string"
-            },
-            "period": {
-              "default": 20,
-              "description": "Rows in the smoothing.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "The weighted moving average of the price.",
-          "properties": {
-            "kind": {
-              "const": "wma",
-              "type": "string"
-            },
-            "period": {
-              "default": 20,
-              "description": "Rows averaged.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "Bollinger Bands around the price's simple average.",
-          "properties": {
-            "deviations": {
-              "default": 2.0,
-              "description": "Standard deviations above and below.",
-              "exclusiveMinimum": 0,
-              "format": "double",
-              "type": "number"
-            },
-            "kind": {
-              "const": "bollinger",
-              "type": "string"
-            },
-            "period": {
-              "default": 20,
-              "description": "Rows averaged.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "The relative strength index of the price.",
-          "properties": {
-            "kind": {
-              "const": "rsi",
-              "type": "string"
-            },
-            "period": {
-              "default": 14,
-              "description": "Rows in Wilder's smoothing.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "MACD of the price.",
-          "properties": {
-            "fast": {
-              "default": 12,
-              "description": "Rows of the fast average.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            },
-            "kind": {
-              "const": "macd",
-              "type": "string"
-            },
-            "signal": {
-              "default": 9,
-              "description": "Rows of the signal line's average.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            },
-            "slow": {
-              "default": 26,
-              "description": "Rows of the slow average.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "The average true range.",
-          "properties": {
-            "kind": {
-              "const": "atr",
-              "type": "string"
-            },
-            "period": {
-              "default": 14,
-              "description": "Rows in Wilder's smoothing.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "The slow stochastic oscillator.",
-          "properties": {
-            "d": {
-              "default": 3,
-              "description": "Rows %D averages %K over.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            },
-            "k": {
-              "default": 14,
-              "description": "Rows whose range the close is placed in.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            },
-            "k_smooth": {
-              "default": 3,
-              "description": "Rows %K is averaged over.",
-              "format": "uint32",
-              "maximum": 100000,
-              "minimum": 1,
-              "type": "integer"
-            },
-            "kind": {
-              "const": "stochastic",
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "The volume-weighted average price.",
-          "properties": {
-            "kind": {
-              "const": "vwap",
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        },
-        {
-          "additionalProperties": false,
-          "description": "Volume, summed per candle.",
-          "properties": {
-            "kind": {
-              "const": "volume",
-              "type": "string"
-            }
-          },
-          "required": [
-            "kind"
-          ],
-          "type": "object"
-        }
-      ]
-    },
     "LayoutMeasure": {
       "additionalProperties": false,
       "description": "A measure in a layout.",
@@ -1276,35 +793,6 @@
       ],
       "type": "object"
     },
-    "LayoutOhlc": {
-      "additionalProperties": false,
-      "description": "The price columns of a candlestick or OHLC chart, in a layout.",
-      "properties": {
-        "close": {
-          "description": "The closing price.",
-          "type": "string"
-        },
-        "high": {
-          "description": "The highest price.",
-          "type": "string"
-        },
-        "low": {
-          "description": "The lowest price.",
-          "type": "string"
-        },
-        "open": {
-          "description": "The opening price.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "open",
-        "high",
-        "low",
-        "close"
-      ],
-      "type": "object"
-    },
     "LayoutOrder": {
       "description": "How a text column's values are ordered, in a layout.",
       "oneOf": [
@@ -1354,35 +842,6 @@
         }
       ]
     },
-    "LayoutPane": {
-      "additionalProperties": false,
-      "description": "A pane under a line or area chart's plot, in a layout: columns of its own on\na value axis of its own, on the chart's x axis, sharing its crosshair and\nzoom, as an indicator's pane does, such as the change in basis points under\ncurves.",
-      "properties": {
-        "columns": {
-          "description": "The numeric columns it draws, split into series as the plot's are; a\nseries with no values in the range shown is left out.",
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "kind": {
-          "$ref": "#/$defs/PaneKindName",
-          "description": "Lines or bars."
-        },
-        "reverse": {
-          "description": "Turns its value axis upside down.",
-          "type": "boolean"
-        },
-        "title": {
-          "description": "Its title; its columns' names if empty.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "columns"
-      ],
-      "type": "object"
-    },
     "LayoutRange": {
       "additionalProperties": false,
       "description": "An x range a chart was zoomed to, in axis positions.",
@@ -1420,25 +879,6 @@
       "required": [
         "when",
         "format"
-      ],
-      "type": "object"
-    },
-    "LayoutSession": {
-      "additionalProperties": false,
-      "description": "A trading day's session in New York time, in a layout: `HH:MM` times. A\nsession that opens later in the day than it closes opens the evening before\nits trading day.",
-      "properties": {
-        "closes": {
-          "description": "When it closes, such as `17:00`.",
-          "type": "string"
-        },
-        "opens": {
-          "description": "When it opens, such as `08:00`, or `18:00` the evening before.",
-          "type": "string"
-        }
-      },
-      "required": [
-        "opens",
-        "closes"
       ],
       "type": "object"
     },
@@ -1505,21 +945,6 @@
         {
           "const": "parentheses",
           "description": "`(1,234.50)`",
-          "type": "string"
-        }
-      ]
-    },
-    "PaneKindName": {
-      "description": "How a pane under a chart draws its columns, in a layout.",
-      "oneOf": [
-        {
-          "const": "line",
-          "description": "A line through each series.",
-          "type": "string"
-        },
-        {
-          "const": "bar",
-          "description": "A bar from zero at each point: in the up and down colours for one\nseries, side by side in the series' colours for several.",
           "type": "string"
         }
       ]
@@ -1738,11 +1163,6 @@
         {
           "const": "value",
           "description": "By value.",
-          "type": "string"
-        },
-        {
-          "const": "trading",
-          "description": "By trading time on the chart's `calendar`, NYSE's unless it says\notherwise, in its `session`.",
           "type": "string"
         },
         {

@@ -15,7 +15,13 @@ use arrow_array::types::Float64Type;
 use arrow_array::{Array, RecordBatch};
 use common::{Picker, duck, engine_table, fsum, number_at, positions, query, scalar_at};
 use duckdb::Connection;
-use parallax_datagen::calendar::from_epoch_days;
+use jiff::{Span, civil::date};
+
+fn from_epoch_days(days: i32) -> jiff::civil::Date {
+    date(1970, 1, 1)
+        .checked_add(Span::new().days(i64::from(days)))
+        .expect("valid epoch day")
+}
 use parallax_engine::view::{GroupOrder, GroupSort, Sort, TopN};
 use parallax_engine::{
     Aggregate, CellValue, ColumnType, Filter, FilterOp, GroupCell, Measure, Scalar, ShowAs, Table,

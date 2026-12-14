@@ -3,8 +3,8 @@ import "@basis/ui/styles.css";
 import { beforeEach, describe, expect, test } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
+import { parseLayout } from "#layout/layout.ts";
 import type { LayoutInput } from "#layout/layout.ts";
-import { decodeLayout, encodeLayout } from "#layout/share.ts";
 
 import { canvasOf, renderPivot } from "./pivot-helpers.tsx";
 
@@ -216,8 +216,8 @@ describe("Pivot's table", () => {
 
   test("a double click on a value opens the rows behind it, until the groups change", async () => {
     const { screen, grid } = await renderPivot();
-    // Atlas's row, the second, in the compact density: 24 px rows under a 30 px header.
-    await userEvent.dblClick(canvasOf(grid), { position: { x: 300, y: 66 } });
+    // Atlas's row, the second, in the compact density: 32 px rows under a 36 px header.
+    await userEvent.dblClick(canvasOf(grid), { position: { x: 300, y: 84 } });
     const rows = screen.getByRole("region", { name: "Rows behind Atlas" });
     await expect
       .element(rows.getByRole("grid", { name: "Rows behind Atlas" }))
@@ -241,15 +241,14 @@ describe("Pivot's table", () => {
       .toHaveAttribute("aria-rowcount", "3");
   });
 
-  test("an edited pivot comes back the same through a link", async () => {
+  test("an edited pivot round-trips cleanly through the layout schema", async () => {
     const { screen, last } = await renderPivot();
     await screen.getByRole("button", { name: "Add sector to" }).click();
     await screen.getByRole("menuitem", { name: "Add to Columns" }).click();
     await expect.poll(() => last()?.split_by).toStrictEqual(["sector"]);
     const edited = last();
     expect(edited).toBeDefined();
-    const link = await encodeLayout(edited ?? {});
-    await expect(decodeLayout(link)).resolves.toStrictEqual(edited);
+    expect(parseLayout(edited ?? {})).toStrictEqual(edited);
   });
 
   test("its options open fewer levels and keep the top groups by a value", async () => {

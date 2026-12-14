@@ -24,13 +24,7 @@ import {
 import { PricesChart } from "./charts.tsx";
 import { startWorker } from "./data.ts";
 
-const candles = {
-  chart: {
-    kind: "candlestick",
-    ohlc: { close: "close", high: "high", low: "low", open: "open" },
-    x: "date",
-  },
-} satisfies LayoutInput;
+const area = { chart: { kind: "area", x: "date", y: ["close"] } } satisfies LayoutInput;
 const line = { chart: { kind: "line", x: "date", y: ["close"] } } satisfies LayoutInput;
 /** How long a chart may take to draw first: the engine's worker starts with it, which a busy host slows. */
 const firstDraw = { timeout: 20_000 } as const;
@@ -222,14 +216,14 @@ describe("Chart over a dataset", () => {
   test("opens below the page that loads its data, and says what it draws", async () => {
     const screen = await render(
       <ParallaxProvider worker={startWorker}>
-        <PricesChart layout={candles} />
+        <PricesChart layout={area} />
       </ParallaxProvider>,
     );
-    await expect.poll(() => summaryOf(screen.container), firstDraw).toMatch(/candles$/u);
+    await expect.poll(() => summaryOf(screen.container), firstDraw).toMatch(/points drawn$/u);
     await expect
       .element(screen.getByRole("application"))
-      .toHaveAccessibleName("Candlestick chart of date from prices");
-    expect(wordsOf(screen.container)).toMatch(/Week of 2024-12-30: opens at [\d.]+/u);
+      .toHaveAccessibleName("Area chart of close from prices");
+    expect(wordsOf(screen.container)).toMatch(/close: from [\d.]+ at 2025-/u);
   });
 
   test("follows the pointer without rendering", async () => {

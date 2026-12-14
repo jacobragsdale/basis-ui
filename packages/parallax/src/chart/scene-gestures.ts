@@ -1,16 +1,14 @@
-/* What a scene does with the pointer: the hover it reads and shares with its group, panning, the Shift-drag brush and
+/* What a scene does with the pointer: the hover it reads, panning, the Shift-drag brush and
  * the filters it selects, and the bar or slice a click selects. It is the `PointerScene` the plot's listeners act on. */
 
-import type { DrawingEditor } from "./drawing-editor.ts";
 import type { ChartModel, Point } from "./model-types.ts";
 import { brushFilters } from "./range.ts";
 import type { Range } from "./range.ts";
 import type { SceneModel } from "./scene-model.ts";
-import { hiddenLabels } from "./series-keys.ts";
 import type { PointerScene } from "./scene-pointer.ts";
 import type { SceneView } from "./scene-view.ts";
 import type { SceneHost } from "./scene.ts";
-import { chartSync } from "./sync.ts";
+import { hiddenLabels } from "./series-keys.ts";
 import type { ChartZoom } from "./zoom.ts";
 
 /** The scene's parts the gestures act on. */
@@ -18,9 +16,6 @@ interface GestureParts {
   readonly model: SceneModel;
   readonly view: SceneView;
   readonly zoom: ChartZoom;
-  readonly editor: DrawingEditor;
-  /** The scene, which the shared pointer names while it is over this chart. */
-  readonly source: object;
   readonly schedule: () => void;
   readonly host: () => SceneHost | null;
 }
@@ -28,7 +23,6 @@ interface GestureParts {
 /** A scene's gestures, and the brush they make. */
 class SceneGestures implements PointerScene {
   public readonly zoom: ChartZoom;
-  public readonly editor: DrawingEditor;
   /** The brushed x range in axis positions, while dragging and after. */
   public brushed: Range | null = null;
   readonly #parts: GestureParts;
@@ -36,7 +30,6 @@ class SceneGestures implements PointerScene {
   public constructor(parts: GestureParts) {
     this.#parts = parts;
     this.zoom = parts.zoom;
-    this.editor = parts.editor;
   }
 
   /** The model as drawn now. */
@@ -50,16 +43,9 @@ class SceneGestures implements PointerScene {
     return frame === null ? null : [frame.extentFrom, frame.extentTo];
   }
 
-  /** The pointer over the plot, shared with the charts of the group, or null once it leaves. */
+  /** The pointer over the plot, or null once it leaves. */
   public hoverAt(at: Point | null): void {
-    const { view, model, source } = this.#parts;
-    view.hover = at;
-    const x = this.model()?.x ?? null;
-    if (at === null) {
-      chartSync.release(source);
-    } else if (x !== null && model.group !== null) {
-      chartSync.set({ group: model.group, source, x: x.invert(at.x) });
-    }
+    this.#parts.view.hover = at;
     this.#parts.schedule();
   }
 

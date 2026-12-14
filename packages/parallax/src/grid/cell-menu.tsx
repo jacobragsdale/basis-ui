@@ -188,12 +188,6 @@ function fitEntries(actions: GridActions, column: number | null): Entries {
 function exportEntries(onExport: (format: ExportFormat) => void): Entries {
   return [
     [
-      "Export to Excel",
-      () => {
-        onExport("xlsx");
-      },
-    ],
-    [
       "Export to CSV",
       () => {
         onExport("csv");

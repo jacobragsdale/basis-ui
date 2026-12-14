@@ -18,50 +18,47 @@ import { parseLayout } from "#layout/layout.ts";
 import { column, floats, frameMessage, text } from "./arrow.ts";
 import type { Column } from "./arrow.ts";
 
-const candles = parseLayout({
+const lines = parseLayout({
   chart: {
-    indicators: [{ kind: "sma" }, { kind: "rsi" }],
-    kind: "candlestick",
-    ohlc: { close: "c", high: "h", low: "l", open: "o" },
+    kind: "line",
     x: "date",
+    y: ["close"],
   },
   dataset: "prices",
 });
-const candleChart = candles.chart ?? parseLayout({ chart: { kind: "line" } }).chart;
+const lineChart = lines.chart ?? parseLayout({ chart: { kind: "line" } }).chart;
 
 describe(shapeOf, () => {
-  test("changes when the indicators or volume change, so an old frame's lines never meet a new list", () => {
-    // A frame names its indicator lines by their place in the list: after this change its line 0 would read as the RSI.
-    const fewer = {
-      ...candles,
-      chart: candleChart && { ...candleChart, indicators: candleChart.indicators.slice(1) },
+  test("changes when the plotted columns change", () => {
+    const other = {
+      ...lines,
+      chart: lineChart && { ...lineChart, y: ["open"] },
     };
-    const volume = { ...candles, chart: candleChart && { ...candleChart, volume: "volume" } };
-    expect([shapeOf(fewer), shapeOf(volume)].includes(shapeOf(candles))).toBe(false);
+    expect(shapeOf(other)).not.toBe(shapeOf(lines));
   });
 
   test("and what the engine computes stay the same when the chart is only zoomed or a series hidden", () => {
     const zoomed = {
-      ...candles,
-      chart: candleChart && { ...candleChart, hidden: ["SMA 20"], range: { from: 1, to: 2 } },
+      ...lines,
+      chart: lineChart && { ...lineChart, hidden: ["close"], range: { from: 1, to: 2 } },
     };
     expect([computedPart(zoomed), shapeOf(zoomed)]).toStrictEqual([
-      computedPart(candles),
-      shapeOf(candles),
+      computedPart(lines),
+      shapeOf(lines),
     ]);
   });
 });
 
 describe(rowsPart, () => {
-  test("changes with the filters and the series, not with the indicators", () => {
+  test("changes with the filters and the series, not with hidden series", () => {
     const filtered = {
-      ...candles,
+      ...lines,
       filters: [{ column: "ticker", columns: [], op: "eq" as const, value: "NV", values: [] }],
     };
-    const indicated = { ...candles, chart: candleChart && { ...candleChart, indicators: [] } };
+    const hidden = { ...lines, chart: lineChart && { ...lineChart, hidden: ["close"] } };
     expect([
-      rowsPart(filtered) === rowsPart(candles),
-      rowsPart(indicated) === rowsPart(candles),
+      rowsPart(filtered) === rowsPart(lines),
+      rowsPart(hidden) === rowsPart(lines),
     ]).toStrictEqual([false, true]);
   });
 });
@@ -95,7 +92,7 @@ describe(withPieLimit, () => {
 
 describe(drawsGroups, () => {
   test("is true for bars, heatmaps, pies and waterfalls, which draw the grouped view, and false for what the engine reduces", () => {
-    const kinds = ["bar", "heatmap", "pie", "waterfall", "line", "candlestick", "scatter"] as const;
+    const kinds = ["bar", "heatmap", "pie", "waterfall", "line", "area", "scatter"] as const;
     expect(kinds.map((kind) => drawsGroups(parseLayout({ chart: { kind } })))).toStrictEqual([
       true,
       true,

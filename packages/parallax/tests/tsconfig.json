@@ -9,5 +9,5 @@
       "@basis/parallax/worker": ["../src/worker.ts"]
     }
   },
-  "include": [".", "../src"]
+  "include": [".", "../src", "../vite.config.ts"]
 }

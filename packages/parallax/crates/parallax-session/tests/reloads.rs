@@ -5,15 +5,13 @@ use std::sync::{Arc, RwLock};
 use arrow_array::RecordBatch;
 use arrow_array::cast::AsArray;
 use arrow_array::types::Int64Type;
-use parallax_datagen::Dataset;
-use parallax_datagen::positions::{Positions, PositionsOptions};
 use parallax_engine::view::Sort;
 use parallax_engine::{Table, TableOptions, View, ViewConfig};
 use parallax_protocol::ipc::decode_batches;
 use parallax_protocol::v1::{
     ClientMessage, CloseView, Frame, OpenView, SetViewport, client_message, server_message::Body,
 };
-use parallax_session::{MemoryCatalog, Session, TableState};
+use parallax_session::{MemoryCatalog, Session, TableState, testing::sample_positions};
 
 const ROWS: u64 = 1_000;
 const LAYOUT: &str = r#"{"version":1,"sort":[{"column":"market_value_usd","descending":true}]}"#;
@@ -23,14 +21,7 @@ fn positions(seed: u64) -> RecordBatch {
 }
 
 fn first_positions(seed: u64, rows: u64) -> RecordBatch {
-    Positions::new(PositionsOptions {
-        rows: ROWS,
-        seed,
-        securities: 300,
-        ..PositionsOptions::default()
-    })
-    .unwrap()
-    .batch(0..rows)
+    sample_positions(rows, seed)
 }
 
 fn table(primary_key: Option<&str>) -> (Arc<MemoryCatalog>, Arc<RwLock<TableState>>) {

@@ -1,10 +1,10 @@
-/* Painting a chart's axes: hairline gridlines, value labels down the sides, category labels, indicator panes'
- * separators, guides and titles, and the x axis's labels and baseline. */
+/* Painting a chart's axes: hairline gridlines, value labels down the sides, category labels, and the x axis's labels
+ * and baseline. */
 
 import { hairline } from "#canvas/device-pixels.ts";
 
 import { plotBottom } from "./model.ts";
-import type { AxisTick, ChartModel, Pane, Rect, ValueAxis } from "./model-types.ts";
+import type { AxisTick, ChartModel, Rect, ValueAxis } from "./model-types.ts";
 import { strokeLine, style } from "./paint-canvas.ts";
 import type { Painting } from "./paint-canvas.ts";
 import { fitText } from "./text.ts";
@@ -18,13 +18,6 @@ const quarters = 4;
 const turned = -Math.PI / quarters;
 /** A turned label near the left edge is cut so that it stays on the canvas, this far from it. */
 const edgeRoom = 2;
-/** A pane's separator sits this far above it, and its title this far in from its corner. */
-const separatorGap = 5;
-const titleInsetX = 4;
-const titleInsetY = 2;
-/** The dashes of a pane's guides: as long as their gaps. */
-const guideDash = 3;
-const guideDashes = [guideDash, guideDash];
 
 /** Vertical gridlines, where values run across: one CSS pixel wide, on whole device pixels. */
 function vertical(
@@ -115,41 +108,6 @@ function labels({ ctx }: Painting, axis: ValueAxis, plot: Rect): void {
   }
 }
 
-/** A pane's guides, such as RSI's 30 and 70: dashed lines across it in the muted colour. */
-function paneGuides(painting: Painting, pane: Pane, across: readonly [number, number]): void {
-  const { ctx, theme } = painting;
-  ctx.setLineDash(guideDashes);
-  ctx.strokeStyle = theme.muted;
-  for (const guide of pane.guides) {
-    horizontal(painting, guide, across);
-  }
-  ctx.setLineDash([]);
-}
-
-/** A pane's separator and gridlines, in the border's colour, and its guides, dashed in the muted one. */
-function paneLines(painting: Painting, pane: Pane): void {
-  const { ctx, theme } = painting;
-  const { plot } = pane;
-  const across = [plot.x, plot.x + plot.width] as const;
-  style(ctx, { strokeStyle: theme.borderColor, lineWidth: 1 });
-  horizontal(painting, plot.y - separatorGap, [0, plot.x + plot.width]);
-  for (const tick of pane.axis.ticks) {
-    horizontal(painting, tick.px, across);
-  }
-  paneGuides(painting, pane, across);
-}
-
-/** A pane's separator, gridlines, guides, value labels and title. */
-function paneAxes(painting: Painting, pane: Pane): void {
-  const { ctx, theme } = painting;
-  const { plot } = pane;
-  paneLines(painting, pane);
-  style(ctx, { fillStyle: theme.muted, textBaseline: "middle" });
-  labels(painting, pane.axis, plot);
-  style(ctx, { textAlign: "left", textBaseline: "top" });
-  ctx.fillText(pane.title, plot.x + titleInsetX, plot.y + titleInsetY);
-}
-
 /** Gridlines: they follow the left axis only, or the values across, as hairlines, recessive. */
 function gridlines(painting: Painting, model: ChartModel): void {
   const { plot } = model;
@@ -174,16 +132,13 @@ function sideLabels({ ctx }: Painting, model: ChartModel): void {
   }
 }
 
-/** The value axes' labels, the category labels down the side, and each pane's axis. */
+/** The value axes' labels and the category labels down the side. */
 function valueLabels(painting: Painting, model: ChartModel): void {
   painting.ctx.textBaseline = "middle";
   for (const axis of model.yAxes) {
     labels(painting, axis, model.plot);
   }
   sideLabels(painting, model);
-  for (const pane of model.panes) {
-    paneAxes(painting, pane);
-  }
 }
 
 /** Every axis of a chart, its panes' included, and the x axis's baseline. */

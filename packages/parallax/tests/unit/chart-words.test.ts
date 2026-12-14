@@ -1,9 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { groupOf } from "#chart/scene-inputs.ts";
 import { chartWords } from "#chart/summary.ts";
 import type { ChartContent } from "#frame/chart-data.ts";
-import { parseLayout } from "#layout/layout.ts";
 import type { LayoutInput } from "#layout/layout.ts";
 
 import { chartOf, frameOf, seriesFrame, seriesOf } from "./chart-model-inputs.ts";
@@ -14,7 +12,6 @@ function wordsOf(chart: NonNullable<LayoutInput["chart"]>, content: ChartContent
     categories: null,
     chart: chartOf(chart),
     frame: frameOf(content),
-    unplaced: 0,
     zoomed: false,
   });
 }
@@ -60,30 +57,8 @@ describe("a chart's text alternative", () => {
       categories: null,
       chart: chartOf({ hidden: ["BCN"], kind: "line" }),
       frame,
-      unplaced: 0,
       zoomed: false,
     });
     expect([words.includes("ATLS:"), words.includes("BCN:")]).toStrictEqual([true, false]);
-  });
-});
-
-/** A layout's chart section. */
-type Chart = NonNullable<LayoutInput["chart"]>;
-
-/** The crosshair group of a chart of the prices, by default. */
-function group(chart: Chart): string | null {
-  return groupOf(parseLayout({ chart, dataset: "prices" }));
-}
-
-describe("a chart's crosshair group", () => {
-  test("is shared by charts whose axes place times alike, and not by those on another calendar or session", () => {
-    const trading = { axis: "trading", kind: "line", x: "date", y: ["close"] } satisfies Chart;
-    expect(group(trading)).toBe(group({ ...trading, calendar: "nyse" }));
-    expect(group(trading)).not.toBe(group({ ...trading, calendar: "sifma" }));
-    expect(group(trading)).not.toBe(
-      group({ ...trading, session: { closes: "13:00", opens: "09:30" } }),
-    );
-    const tenor = { axis: "tenor", kind: "line", x: "tenor", y: ["yield"] } satisfies Chart;
-    expect(group(tenor)).not.toBe(group({ ...tenor, tenor_spacing: "length" }));
   });
 });

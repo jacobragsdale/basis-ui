@@ -11,12 +11,7 @@
 
 import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { FrameData } from "#frame/frame.ts";
-import type {
-  ChartMeasure,
-  DistinctValuesResult,
-  TableStatus,
-  ViewOpened,
-} from "#proto/parallax_pb.ts";
+import type { DistinctValuesResult, TableStatus, ViewOpened } from "#proto/parallax_pb.ts";
 
 import { ViewRequests } from "./requests.ts";
 import { WindowSlot } from "./slot.ts";
@@ -26,8 +21,6 @@ import { chartWindowMessage, gridWindow, sameChartWindow, sameViewport } from ".
 import type {
   ChartWindow,
   DistinctValues,
-  MeasureOf,
-  Measurement,
   ViewChannel,
   ViewHandle,
   ViewListener,
@@ -113,14 +106,6 @@ class OpenView implements ViewHandle {
   ): Promise<DistinctValues> {
     this.#checkOpen();
     return this.#requests.distinctValues(column, search, limit);
-  }
-
-  /**
-   * Measures the series and y column `of` names between two axis positions: the rows nearest each with a price, the
-   * change and the bars between them, as the engine writes them. Null when the engine found no row to measure. */
-  public async measure(from: number, to: number, of: MeasureOf = {}): Promise<Measurement | null> {
-    this.#checkOpen();
-    return this.#requests.measure(from, to, { series: of.series ?? "", y: of.y ?? "" });
   }
 
   /**
@@ -212,11 +197,6 @@ class OpenView implements ViewHandle {
   /** @internal Called by the connection. */
   public receiveDistinct(result: DistinctValuesResult, requestId: bigint): void {
     this.#requests.listed(requestId, result);
-  }
-
-  /** @internal Called by the connection. */
-  public receiveMeasure(result: ChartMeasure, requestId: bigint): void {
-    this.#requests.measured(requestId, result);
   }
 
   /** @internal Called by the connection. */

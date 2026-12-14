@@ -15,21 +15,6 @@ const points = {
   y: new Float64Array([1, 2]),
   y_text: ["a", "b"],
 };
-const prices = {
-  close: new Float64Array([Number.NaN]),
-  close_text: [null],
-  end_json: ['"2026-11-09"'],
-  from: new Float64Array([0]),
-  high: new Float64Array([2]),
-  high_text: ["2.00"],
-  low: new Float64Array([0.5]),
-  low_text: ["0.50"],
-  open: new Float64Array([1]),
-  open_text: ["1.00"],
-  to: new Float64Array([7]),
-  x_json: ['"2026-11-02"'],
-  x_text: ["Nov 2"],
-};
 
 describe(decodeChartFrame, () => {
   test("splits points into their series, with the engine's text and breaks", () => {
@@ -118,75 +103,6 @@ describe(decodeChartFrame, () => {
     expect(density.content.kind === "density" && [...density.content.counts]).toStrictEqual([
       1, 0, 2, 5,
     ]);
-  });
-
-  test("reads candles, with volume only beside a volume indicator", () => {
-    const candles = decodeChartFrame(chartFrame(prices, { interval: "week" }));
-    const content = candles.content.kind === "candles" ? candles.content.candles : null;
-    expect([content?.interval, content?.closeText, content?.volume]).toStrictEqual([
-      "week",
-      [null],
-      null,
-    ]);
-    const withVolume = decodeChartFrame(
-      chartFrame(
-        { ...prices, volume: new Float64Array([Number.NaN]), volume_text: ["overflow"] },
-        { interval: "week" },
-      ),
-    );
-    expect(
-      withVolume.content.kind === "candles" && withVolume.content.candles.volumeText,
-    ).toStrictEqual(["overflow"]);
-    expect(withVolume.indicators).toStrictEqual([]);
-  });
-});
-
-describe("a chart frame's indicator lines", () => {
-  const lines = {
-    line: new Uint32Array([0, 0, 1]),
-    x: new Float64Array([1, 2, 2]),
-    x_text: [null, "b", "b"],
-    y: new Float64Array([Number.NaN, 10.5, 55]),
-    y_text: [null, "10.50", "55.00"],
-  };
-  const indicatorLines = [
-    { indicator: 0, line: "sma", series: "AAPL" },
-    { indicator: 1, line: "rsi", series: "AAPL" },
-  ];
-  const series = [{ column: "close", label: "close AAPL" }];
-  const plotted = { series: new Uint32Array([0, 0]), ...points };
-
-  test("come from their own batch, line by line", () => {
-    const frame = decodeChartFrame(
-      chartFrame(plotted, { indicatorBatch: batch(lines), indicatorLines, series }),
-    );
-    expect(
-      frame.indicators.map((line) => [
-        line.indicator,
-        line.line,
-        line.series,
-        [...line.x],
-        line.yText,
-      ]),
-    ).toStrictEqual([
-      [0, "sma", "AAPL", [1, 2], [null, "10.50"]],
-      [1, "rsi", "AAPL", [2], ["55.00"]],
-    ]);
-  });
-
-  test("are refused when the batch names a line the frame does not list, or lines out of order", () => {
-    const unlisted = {
-      indicatorBatch: batch(lines),
-      indicatorLines: indicatorLines.slice(0, 1),
-      series,
-    };
-    expect(() => decodeChartFrame(chartFrame(plotted, unlisted))).toThrow("does not list");
-    const backwards = { ...lines, line: new Uint32Array([1, 0, 0]) };
-    expect(() =>
-      decodeChartFrame(
-        chartFrame(plotted, { indicatorBatch: batch(backwards), indicatorLines, series }),
-      ),
-    ).toThrow("in order");
   });
 });
 

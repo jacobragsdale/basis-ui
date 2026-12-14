@@ -8,9 +8,8 @@ use std::sync::Arc;
 
 use arrow_array::{ArrayRef, Date32Array, Float64Array, RecordBatch, TimestampMicrosecondArray};
 use arrow_schema::{DataType, Field, Schema};
-use parallax_engine::calendar::{Market, epoch_days, from_epoch_days};
 use parallax_engine::chart::{
-    ChartConfig, ChartKind, ChartRequest, ChartView, OhlcColumns, PointColumns, XAxis,
+    ChartConfig, ChartKind, ChartRequest, ChartView, PointColumns, XAxis,
 };
 use parallax_engine::{Table, TableOptions};
 
@@ -31,33 +30,24 @@ fn table(x: ArrayRef) -> Table {
     table
 }
 
+fn epoch_days(date: jiff::civil::Date) -> i32 {
+    date.since(jiff::civil::date(1970, 1, 1))
+        .unwrap()
+        .get_days()
+}
+
 fn config(kind: ChartKind, axis: XAxis) -> ChartConfig {
-    let ohlc = matches!(kind, ChartKind::Candlestick | ChartKind::Ohlc).then(|| OhlcColumns {
-        open: "price".into(),
-        high: "price".into(),
-        low: "price".into(),
-        close: "price".into(),
-    });
     ChartConfig {
         kind,
         x: "x".into(),
-        y: if ohlc.is_some() {
-            Vec::new()
-        } else {
-            vec!["price".into()]
-        },
+        y: vec!["price".into()],
         series: None,
-        ohlc,
         filters: Vec::new(),
         axis,
-        indicators: Vec::new(),
-        volume: None,
         compare: false,
         events: None,
         points: PointColumns::default(),
         orders: std::collections::BTreeMap::new(),
-        market: Market::Nyse,
-        session: None,
     }
 }
 
@@ -91,19 +81,12 @@ fn dates() -> ArrayRef {
 #[test]
 fn dates_past_jiffs_range_are_left_out_of_every_kind_of_chart() {
     let table = table(dates());
-    for kind in [
-        ChartKind::Line,
-        ChartKind::Scatter,
-        ChartKind::Candlestick,
-        ChartKind::Ohlc,
-    ] {
-        for axis in [XAxis::Value, XAxis::Trading] {
-            let view = ChartView::new(&table, config(kind, axis)).unwrap();
-            let (from, to) = view.x_extent().unwrap();
-            assert!(to - from < 10.0, "{kind:?} {axis:?}: only 2026 is drawn");
-            let reduced = view.reduce(&table, &request(None));
-            assert!(!reduced.ticks.is_empty(), "{kind:?} {axis:?}");
-        }
+    for kind in [ChartKind::Line, ChartKind::Scatter] {
+        let view = ChartView::new(&table, config(kind, XAxis::Value)).unwrap();
+        let (from, to) = view.x_extent().unwrap();
+        assert!(to - from < 10.0, "{kind:?}: only 2026 is drawn");
+        let reduced = view.reduce(&table, &request(None));
+        assert!(!reduced.ticks.is_empty(), "{kind:?}");
     }
 }
 
@@ -128,50 +111,35 @@ fn instants_past_jiffs_range_are_left_out_of_a_chart() {
     ];
     let x: ArrayRef = Arc::new(TimestampMicrosecondArray::from(times).with_timezone("UTC"));
     let table = table(x);
-    for kind in [ChartKind::Line, ChartKind::Candlestick] {
-        for axis in [XAxis::Value, XAxis::Trading] {
-            let view = ChartView::new(&table, config(kind, axis)).unwrap();
-            let reduced = view.reduce(&table, &request(None));
-            assert!(!reduced.ticks.is_empty(), "{kind:?} {axis:?}");
-        }
-    }
+    let view = ChartView::new(&table, config(ChartKind::Line, XAxis::Value)).unwrap();
+    let reduced = view.reduce(&table, &request(None));
+    assert!(!reduced.ticks.is_empty());
 }
 
 #[test]
 fn a_zoom_past_the_calendar_draws_without_trapping() {
     let table = table(dates());
-    for axis in [XAxis::Value, XAxis::Trading] {
-        let view = ChartView::new(&table, config(ChartKind::Line, axis)).unwrap();
-        for x in [
-            (
-                f64::from(day("2026-01-01")),
-                f64::from(day("9999-12-31")) + 1e6,
-            ),
-            (-5_000_000.0, 0.0),
-            (-1e300, 1e300),
-            (f64::from(i32::MIN), f64::from(i32::MAX)),
-        ] {
-            let _ = view.reduce(&table, &request(Some(x)));
-        }
+    let view = ChartView::new(&table, config(ChartKind::Line, XAxis::Value)).unwrap();
+    for x in [
+        (
+            f64::from(day("2026-01-01")),
+            f64::from(day("9999-12-31")) + 1e6,
+        ),
+        (-5_000_000.0, 0.0),
+        (-1e300, 1e300),
+        (f64::from(i32::MIN), f64::from(i32::MAX)),
+    ] {
+        let _ = view.reduce(&table, &request(Some(x)));
     }
     let times: ArrayRef =
         Arc::new(TimestampMicrosecondArray::from(vec![0, 3_600_000_000]).with_timezone("UTC"));
     let instants = self::table(times);
-    for axis in [XAxis::Value, XAxis::Trading] {
-        let view = ChartView::new(&instants, config(ChartKind::Candlestick, axis)).unwrap();
-        for x in [
-            (-1e300, 1e300),
-            (i64::MIN as f64, i64::MAX as f64),
-            (0.0, 1e19),
-        ] {
-            let _ = view.reduce(&instants, &request(Some(x)));
-        }
+    let view = ChartView::new(&instants, config(ChartKind::Line, XAxis::Value)).unwrap();
+    for x in [
+        (-1e300, 1e300),
+        (i64::MIN as f64, i64::MAX as f64),
+        (0.0, 1e19),
+    ] {
+        let _ = view.reduce(&instants, &request(Some(x)));
     }
-}
-
-#[test]
-fn a_day_number_past_the_calendar_reads_as_its_last_day() {
-    assert_eq!(from_epoch_days(i32::MAX), "9999-12-31".parse().unwrap());
-    assert_eq!(from_epoch_days(i32::MIN), "-009999-01-01".parse().unwrap());
-    assert_eq!(epoch_days(from_epoch_days(20_759)), 20_759);
 }

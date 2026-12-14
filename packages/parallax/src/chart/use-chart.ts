@@ -1,6 +1,6 @@
 /* The hooks behind `<Chart>`: its layout, its view of the dataset, and its scene, kept up to date with both. */
 
-import { useEffect, useId, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 
 import { checkLayout } from "#layout/layout.ts";
 import type { Layout, LayoutCheck, LayoutFilter, LayoutInput } from "#layout/layout.ts";
@@ -12,7 +12,6 @@ import { useView } from "#react/use-view.ts";
 import type { View } from "#react/use-view.ts";
 
 import { declaredFormats } from "./axis-styles.ts";
-import type { EditorState } from "./drawing-editor.ts";
 import { engineLayout } from "./engine-layout.ts";
 import type { CategoryData, LegendEntry } from "./model-types.ts";
 import type { PlotSize } from "./scene-inputs.ts";
@@ -38,7 +37,6 @@ interface ChartCallbacks {
 interface ChartInput extends ChartCallbacks {
   readonly dataset: Dataset;
   readonly layout: LayoutInput;
-  readonly sync?: string | null | undefined;
   readonly order: ((data: CategoryData) => CategoryData) | null;
 }
 
@@ -56,7 +54,6 @@ interface ChartState {
   readonly layout: Layout | null;
   readonly view: View;
   readonly legend: readonly LegendEntry[];
-  readonly editor: EditorState;
   readonly attributes: ParallaxThemeAttributes;
   readonly wordsId: string;
   /** A small tile's chart: less padding, and no legend. */
@@ -162,18 +159,18 @@ function useSceneHost(
 /** Hands the scene the layout, the view's handle and groups, the plot's size and the theme as they change. */
 function useSceneInputs(
   scene: ChartScene,
-  inputs: Pick<ChartInput, "sync" | "order"> & {
+  inputs: Pick<ChartInput, "order"> & {
     readonly layout: Layout | null;
     readonly view: View;
     readonly plot: PlotSize;
     readonly compact: boolean;
   },
 ): ParallaxThemeAttributes {
-  const { layout, sync, view, order, plot, compact } = inputs;
+  const { layout, view, order, plot, compact } = inputs;
   const { attributes, read } = useParallaxTheme();
   useEffect(() => {
-    scene.setLayout(layout, sync);
-  }, [scene, layout, sync]);
+    scene.setLayout(layout);
+  }, [scene, layout]);
   const schema = view.opened?.tableSchema ?? null;
   useEffect(() => {
     scene.setDeclared(declaredFormats(schema));
@@ -209,7 +206,6 @@ function useChart(input: ChartInput): ChartState {
     beside: layout?.chart?.kind === "pie" && !compact && sizes.outer.width >= besideWidth,
     checked,
     compact,
-    editor: useSyncExternalStore(scene.subscribeEditor, scene.editorState),
     layout,
     legend,
     scene,

@@ -14,17 +14,12 @@ parallax-engine.workspace = true
 parallax-protocol.workspace = true
 prost = "0.14"
 serde_json.workspace = true
-parallax-datagen = { workspace = true, optional = true }
 
 [features]
-# A fixed protocol conversation over generated data, used to check that native and
-# WebAssembly builds answer byte for byte the same.
-testing = ["dep:parallax-datagen"]
+testing = []
 
 [dev-dependencies]
 arrow-select.workspace = true
-# Path only, so that publishing drops it: the generator depends on the engine.
-parallax-datagen = { path = "../parallax-datagen" }
 parallax-session = { path = "../parallax-session", features = ["testing"] }
 
 [lints]

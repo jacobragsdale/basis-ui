@@ -4,7 +4,7 @@ import { categoryAt, markAt, nearestIndex, readSeries } from "#chart/interaction
 import type { ChartContent } from "#frame/chart-data.ts";
 import { chartColors } from "#theme/charts.ts";
 
-import { chartOf, frameOf, modelOf, pointsOf, threeCandles } from "./chart-pointer-inputs.ts";
+import { chartOf, frameOf, modelOf, pointsOf } from "./chart-pointer-inputs.ts";
 
 const colors = chartColors.light;
 
@@ -131,29 +131,25 @@ describe(readSeries, () => {
   });
 
   test("reads nothing from a frame that is not series", () => {
-    const candles = frameOf({ candles: threeCandles, kind: "candles" }, { xTo: 3 });
-    const model = modelOf(chartOf({ kind: "candlestick" }), { frame: candles });
-    expect(readSeries(candles, model, { hidden: [], x: 1 })).toBeNull();
+    const histogram = frameOf({
+      kind: "histogram",
+      series: [
+        {
+          counts: [3, 1],
+          from: Float64Array.from([0, 5]),
+          fromText: ["0", "5"],
+          label: "Beta",
+          to: Float64Array.from([5, 10]),
+          toText: ["5", "10"],
+        },
+      ],
+    });
+    const model = modelOf(chartOf({ kind: "histogram" }), { frame: histogram });
+    expect(readSeries(histogram, model, { hidden: [], x: 1 })).toBeNull();
   });
 });
 
 describe(markAt, () => {
-  test("reads the candle nearest the pointer, within its hit area", () => {
-    const candles = frameOf({ candles: threeCandles, kind: "candles" }, { xTo: 3 });
-    const model = modelOf(chartOf({ kind: "candlestick" }), { frame: candles });
-    const [monday, tuesday] = model.marks.filter((mark) => mark.kind === "candle");
-    const reading = markAt(model, (monday?.x ?? 0) + 1, 10);
-    // Day candles are titled by their date alone; longer buckets name their period, which the model tests check.
-    expect([reading?.title, reading?.crosshair]).toStrictEqual(["Mon", monday?.x]);
-    expect(reading?.rows.map((row) => [row.label, row.value])).toStrictEqual([
-      ["Open", "10"],
-      ["High", "13"],
-      ["Low", "9"],
-      ["Close", "12"],
-    ]);
-    expect(markAt(model, (tuesday?.x ?? 0) - 1, 10)?.title).toBe("Tue");
-  });
-
   test("reads a bar a few pixels outside it, and nothing further away", () => {
     const bins = {
       from: Float64Array.from([0, 5]),

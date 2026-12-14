@@ -23,8 +23,6 @@ wasm-bindgen = "=0.2.130"
 
 [dev-dependencies]
 arrow-ipc.workspace = true
-# Path only, so that publishing drops it: the generator depends on the engine.
-parallax-datagen = { path = "../parallax-datagen" }
 parallax-session = { path = "../parallax-session", features = ["testing"] }
 wasm-bindgen-test = "0.3.80"
 

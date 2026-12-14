@@ -11,7 +11,6 @@ type PartName =
   | "crosshair"
   | "tip"
   | "band"
-  | "measureBand"
   | "words"
   | "summary"
   | "asOf";
@@ -36,7 +35,6 @@ class SceneParts {
       band: this.#refOf("band"),
       canvas: this.#refOf("canvas"),
       crosshair: this.#refOf("crosshair"),
-      measureBand: this.#refOf("measureBand"),
       plot: this.#refOf("plot"),
       root: this.#refOf("root"),
       summary: this.#refOf("summary"),
@@ -82,11 +80,7 @@ class SceneParts {
       this.get("crosshair"),
       this.get("tip"),
     ];
-    const [band, measureBand, words] = [
-      this.get("band"),
-      this.get("measureBand"),
-      this.get("words"),
-    ];
+    const [band, words] = [this.get("band"), this.get("words")];
     if (
       root === null ||
       plot === null ||
@@ -95,11 +89,11 @@ class SceneParts {
     ) {
       return null;
     }
-    if (tip === null || band === null || measureBand === null || words === null) {
+    if (tip === null || band === null || words === null) {
       return null;
     }
     const [asOf, summary] = [this.get("asOf"), this.get("summary")];
-    return { asOf, band, canvas, crosshair, measureBand, plot, root, summary, tip, words };
+    return { asOf, band, canvas, crosshair, plot, root, summary, tip, words };
   }
 }
 

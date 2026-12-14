@@ -592,7 +592,6 @@ fn build_view(
             layout: chart.clone(),
             formats: resolved.config.formats,
             titles: resolved.config.titles,
-            anchors: resolved.anchors,
             window: None,
         })));
     }
@@ -794,11 +793,10 @@ impl Session {
                         && chart.view.config() == config
                     {
                         // Only how the chart is drawn changed, such as hidden series,
-                        // scales, formats or drawings: the reduction stays.
+                        // scales or formats: the reduction stays.
                         chart.layout = new.clone();
                         chart.formats = resolved.config.formats;
                         chart.titles = resolved.config.titles;
-                        chart.anchors = resolved.anchors;
                     } else {
                         // A chart rebuilds and keeps the window it was asked for.
                         let window = match &open.view {
@@ -928,17 +926,8 @@ impl Session {
                 id,
                 server_message::Body::DistinctValues(self.distinct_values(&request)?),
             )],
-            client_message::Body::MeasureChart(request) => {
-                let open = self.view_mut(request.view_id)?;
-                let table = Arc::clone(&open.table);
-                let state = read_table(&table)?;
-                open.catch_up(&state)?;
-                let Computed::Chart(chart) = &open.view else {
-                    return Err("this view is a grid, which has nothing to measure".to_owned());
-                };
-                let mut measured = chart::measure(&state.table, chart, &request);
-                measured.view_id = request.view_id;
-                vec![reply(id, server_message::Body::ChartMeasure(measured))]
+            client_message::Body::MeasureChart(_) => {
+                return Err("chart measurement is not supported".to_owned());
             }
         })
     }

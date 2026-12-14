@@ -8,7 +8,6 @@
 
 import type {
   ChartModel,
-  IndicatorStyle,
   LegendEntry,
   ModelInput,
   Rect,
@@ -18,7 +17,7 @@ import type {
 } from "./model-types.ts";
 import { plain, styleOf, styledTicks } from "./axis-styles.ts";
 import type { AxisStyle } from "./axis-styles.ts";
-import { linearScale, logDomain, logScale, niceDomain, valueTicks } from "./scale.ts";
+import { linearScale, logDomain, logScale, niceDomain, pixel, valueTicks } from "./scale.ts";
 import { hiddenLabels } from "./series-keys.ts";
 
 /** The padding around the plot, and a compact chart's. */
@@ -80,15 +79,36 @@ function seriesColor(input: ModelInput, index: number): string {
   return input.colors.series[index] ?? input.muted;
 }
 
-/** Whether the series, group or overlay labelled `label` is hidden: by its key or its label, as `hiddenLabels`
- * reads the layout. */
+/** Whether the series or group labelled `label` is hidden: by its key or its label, as `hiddenLabels` reads the layout. */
 function hidden(input: ModelInput, label: string): boolean {
   return hiddenLabels(input.chart, input.frame).includes(label);
 }
 
-/** Whether an indicator line is shown: neither it nor the series it follows is hidden. */
-function shown(input: ModelInput, style: IndicatorStyle): boolean {
-  return !hidden(input, style.group) && !hidden(input, style.follows);
+/** A polyline's runs between breaks, as pixel pairs; values a scale cannot place, such as zero on a log axis, break it
+ * too. */
+function segmentsOf(
+  xs: Float64Array,
+  ys: Float64Array,
+  { x, y }: { readonly x: Scale; readonly y: Scale },
+): Float64Array[] {
+  const segments: Float64Array[] = [];
+  let current: number[] = [];
+  const close = (): void => {
+    if (current.length > 0) {
+      segments.push(Float64Array.from(current));
+    }
+    current = [];
+  };
+  for (let point = 0; point < xs.length; point += 1) {
+    const value = ys[point] ?? Number.NaN;
+    if (Number.isNaN(value) || (y.log && value <= 0)) {
+      close();
+    } else {
+      current.push(pixel(x, xs[point] ?? 0), pixel(y, value));
+    }
+  }
+  close();
+  return segments;
 }
 
 /** A series a legend names: its label, and the key `hidden` holds for it, if that is not the label. */
@@ -208,7 +228,7 @@ interface Gutters {
 /** The plot area once the value axes' labels have room, over an x axis `xAxis` pixels tall. */
 function plotFor(input: ModelInput, { left, right, xAxis = xAxisHeight }: Gutters): Rect {
   const padding = padOf(input);
-  const x = Math.max(gutter(input, left), input.minGutter ?? 0);
+  const x = gutter(input, left);
   const width = input.width - x - (right === null ? padding : gutter(input, right));
   return {
     height: Math.max(1, input.height - padding - xAxis),
@@ -236,10 +256,8 @@ function emptyModel(input: ModelInput, message: string): ChartModel {
     empty: message,
     events: [],
     height: input.height,
-    indicators: [],
     legend: [],
     marks: [],
-    panes: [],
     plot,
     width: input.width,
     x: null,
@@ -281,9 +299,9 @@ export {
   pad,
   plotFor,
   rampColor,
+  segmentsOf,
   seriesColor,
   seriesEntries,
-  shown,
   upward,
   valueScale,
   xAxisHeight,

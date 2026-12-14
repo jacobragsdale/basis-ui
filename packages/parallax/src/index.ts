@@ -3,7 +3,6 @@
 
 // The React layer.
 export { ParallaxProvider, type ParallaxProviderProps } from "./react/provider.tsx";
-export { PerformanceOverlay } from "./tools/performance-overlay.tsx";
 export type { ParallaxThemeState } from "./react/context.ts";
 export {
   useDataset,
@@ -53,17 +52,10 @@ export { drillLayout } from "./pivot/drill.ts";
 export type { WorkerSource } from "./engine/client.ts";
 export type { WorkerPort } from "./engine/port.ts";
 export type { ViewHandle } from "./engine/view.ts";
-export type {
-  ChartWindow,
-  DistinctValues,
-  MeasureOf,
-  Measurement,
-  Viewport,
-} from "./engine/view-types.ts";
+export type { ChartWindow, DistinctValues, Viewport } from "./engine/view-types.ts";
 export {
   maxArrowBytes,
   maxRows,
-  maxXlsxCells,
   type LoadCall,
   type LoadOptions,
   type LoadProgress,
@@ -98,18 +90,7 @@ export {
   type LayoutOrder,
   type LayoutScalar,
 } from "./layout/layout.ts";
-export {
-  chartKinds,
-  drawableKinds,
-  drawingKinds,
-  indicatorKinds,
-  maxNote,
-  type LayoutAnchor,
-  type LayoutChart,
-  type LayoutDrawing,
-  type LayoutIndicator,
-} from "./layout/chart.ts";
-export { decodeLayout, encodeLayout } from "./layout/share.ts";
+export { chartKinds, type LayoutChart } from "./layout/chart.ts";
 export type { LayoutCell, LayoutRule, Tone } from "./layout/cells.ts";
 export type { AnyRow, ChangedLayout, ColumnOf, LayoutFor } from "./layout/typed.ts";
 

@@ -2,7 +2,6 @@
  * reads in place of the canvas, with the values the chart shows, as the engine wrote them. */
 
 import type {
-  CandleData,
   ChartFrameData,
   HistogramSeries,
   PointSeries,
@@ -11,9 +10,8 @@ import type {
 import { groupedKinds } from "#layout/chart.ts";
 import type { LayoutChart } from "#layout/chart.ts";
 
-import { bucketTitle } from "./model-candles.ts";
-import type { CategoryData } from "./model-types.ts";
 import { unreadProblem } from "./group-limits.ts";
+import type { CategoryData } from "./model-types.ts";
 import { hiddenLabels } from "./series-keys.ts";
 
 const count = new Intl.NumberFormat("en-US");
@@ -27,8 +25,6 @@ interface SummaryInput {
   readonly frame: ChartFrameData | null;
   readonly categories: CategoryData | null;
   readonly zoomed: boolean;
-  /** Drawings whose anchors the axis cannot place, as after the x column changed. */
-  readonly unplaced: number;
 }
 
 function groupsKind(chart: LayoutChart): boolean {
@@ -65,9 +61,6 @@ function drawnOf(frame: ChartFrameData): string {
     case "density": {
       return `${count.format(sum(content.counts))} points`;
     }
-    case "candles": {
-      return `${count.format(content.candles.from.length)} ${content.candles.interval} candles`;
-    }
     default: {
       return content satisfies never;
     }
@@ -90,24 +83,19 @@ function drawn({ chart, frame, categories }: SummaryInput): string {
   return linear ? `${drawnOf(frame)}, on a linear axis` : drawnOf(frame);
 }
 
-/** The status line's summary: what the chart draws, whether it is zoomed, drawings it cannot place, and events past
- * those marked. */
+/** The status line's summary: what the chart draws, whether it is zoomed, and events past those marked. */
 function chartSummary(input: SummaryInput): string {
   const what = drawn(input);
   if (what === "loading…") {
     return what;
   }
   const zoomed = input.zoomed ? ", zoomed in" : "";
-  const { unplaced, frame } = input;
-  const note =
-    unplaced === 0
-      ? ""
-      : `, ${String(unplaced)} ${unplaced === 1 ? "drawing" : "drawings"} not placed`;
+  const { frame } = input;
   const events =
     frame === null || frame.eventsTotal <= frame.events.length
       ? ""
       : `, ${count.format(frame.events.length)} of ${count.format(frame.eventsTotal)} events marked`;
-  return `${what}${zoomed}${note}${events}`;
+  return `${what}${zoomed}${events}`;
 }
 
 /** The first and last value a series shows, with their x. */
@@ -175,17 +163,6 @@ function densityWords(frame: ChartFrameData, dotsShown: number): string {
   return `${dots(dotsShown)} drawn as a density${across}`;
 }
 
-/** A candle chart's first open and last close. */
-function candleWords(candles: CandleData): readonly string[] {
-  const last = candles.from.length - 1;
-  return last < 0
-    ? []
-    : [
-        `${bucketTitle(candles.interval, candles.xText[0] ?? "")}: opens at ${candles.openText[0] ?? ""}`,
-        `${bucketTitle(candles.interval, candles.xText[last] ?? "")}: closes at ${candles.closeText[last] ?? ""}`,
-      ];
-}
-
 /** The series of `all` shown, not hidden, as many as a text alternative lists. */
 function shownOf<TSeries extends { readonly label: string }>(
   all: readonly TSeries[],
@@ -212,9 +189,6 @@ function frameWords(frame: ChartFrameData | null, hidden: readonly string[]): re
     }
     case "density": {
       return [densityWords(frame, sum(content.counts))];
-    }
-    case "candles": {
-      return candleWords(content.candles);
     }
     default: {
       return content satisfies never;

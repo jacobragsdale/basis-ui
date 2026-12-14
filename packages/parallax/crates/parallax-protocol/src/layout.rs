@@ -11,15 +11,11 @@
 use std::collections::BTreeMap;
 
 use parallax_engine::aggregate::{Aggregate, Measure, ShowAs};
-use parallax_engine::calendar::{Market, Session};
-use parallax_engine::chart::{
-    ChartConfig, ChartKind, OhlcColumns, PointColumns, TenorSpacing, XAxis,
-};
+use parallax_engine::chart::{ChartConfig, ChartKind, PointColumns, TenorSpacing, XAxis};
 use parallax_engine::filter::{Filter, FilterOp};
 use parallax_engine::format::{
     Abbreviation, Format, Negative, Suffixes, ThirtySeconds, TimePrecision, exact_decimal,
 };
-use parallax_engine::indicator::Indicator;
 use parallax_engine::order::Order;
 use parallax_engine::view::{Comparison, GroupOrder, GroupSort, Having, Sort, TopN, ViewConfig};
 use parallax_engine::{ColumnType, Scalar, Table};
@@ -203,10 +199,6 @@ pub enum ChartKindName {
     Heatmap,
     /// Counts of the x values in bins.
     Histogram,
-    /// Candles of each bucket's open, high, low and close.
-    Candlestick,
-    /// Bars of each bucket's open, high, low and close.
-    Ohlc,
     /// Slices of the layout's grouped view, one per group, sized by its first
     /// measure, as a ring when `donut` is set.
     Pie,
@@ -217,15 +209,6 @@ pub enum ChartKindName {
 }
 
 impl ChartKindName {
-    /// Whether this kind takes drawings: kinds drawn along an x axis over a price.
-    #[must_use]
-    pub fn takes_drawings(self) -> bool {
-        matches!(
-            self,
-            Self::Line | Self::Area | Self::Candlestick | Self::Ohlc
-        )
-    }
-
     /// The engine's reduction for this kind, or `None` for kinds drawn from the
     /// layout's grouped view.
     #[must_use]
@@ -235,8 +218,6 @@ impl ChartKindName {
             Self::Area => ChartKind::Area,
             Self::Scatter => ChartKind::Scatter,
             Self::Histogram => ChartKind::Histogram,
-            Self::Candlestick => ChartKind::Candlestick,
-            Self::Ohlc => ChartKind::Ohlc,
             Self::Bar | Self::Heatmap | Self::Pie | Self::Waterfall => return None,
         })
     }
@@ -249,9 +230,6 @@ pub enum XAxisName {
     /// By value.
     #[default]
     Value,
-    /// By trading time on the chart's `calendar`, NYSE's unless it says
-    /// otherwise, in its `session`.
-    Trading,
     /// By tenor, labelled `3M` to `30Y`: the x column holds tenors as text,
     /// such as `3M` and `10Y`, or as years.
     Tenor,
@@ -276,30 +254,6 @@ impl TenorSpacingName {
     }
 }
 
-/// The market calendar a trading-time axis follows, in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum CalendarName {
-    /// The New York Stock Exchange's, 09:30 to 16:00 by default.
-    Nyse,
-    /// SIFMA's recommendations for the US bond market, which close on Columbus
-    /// Day and Veterans Day as well and close early at 2 p.m. before some
-    /// holidays, 08:00 to 17:00 by default.
-    Sifma,
-}
-
-/// A trading day's session in New York time, in a layout: `HH:MM` times. A
-/// session that opens later in the day than it closes opens the evening before
-/// its trading day.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LayoutSession {
-    /// When it opens, such as `08:00`, or `18:00` the evening before.
-    pub opens: String,
-    /// When it closes, such as `17:00`.
-    pub closes: String,
-}
-
 /// Which colour a rise takes on a chart, in a layout.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
@@ -317,59 +271,6 @@ impl RisingName {
     }
 }
 
-/// How a pane under a chart draws its columns, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum PaneKindName {
-    /// A line through each series.
-    #[default]
-    Line,
-    /// A bar from zero at each point: in the up and down colours for one
-    /// series, side by side in the series' colours for several.
-    Bar,
-}
-
-impl PaneKindName {
-    fn is_line(&self) -> bool {
-        *self == Self::Line
-    }
-}
-
-/// A pane under a line or area chart's plot, in a layout: columns of its own on
-/// a value axis of its own, on the chart's x axis, sharing its crosshair and
-/// zoom, as an indicator's pane does, such as the change in basis points under
-/// curves.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LayoutPane {
-    /// The numeric columns it draws, split into series as the plot's are; a
-    /// series with no values in the range shown is left out.
-    pub columns: Vec<String>,
-    /// Lines or bars.
-    #[serde(default, skip_serializing_if = "PaneKindName::is_line")]
-    pub kind: PaneKindName,
-    /// Its title; its columns' names if empty.
-    #[serde(default, skip_serializing_if = "String::is_empty")]
-    pub title: String,
-    /// Turns its value axis upside down.
-    #[serde(default, skip_serializing_if = "is_false")]
-    pub reverse: bool,
-}
-
-/// The price columns of a candlestick or OHLC chart, in a layout.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LayoutOhlc {
-    /// The opening price.
-    pub open: String,
-    /// The highest price.
-    pub high: String,
-    /// The lowest price.
-    pub low: String,
-    /// The closing price.
-    pub close: String,
-}
-
 /// An x range a chart was zoomed to, in axis positions.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -378,209 +279,6 @@ pub struct LayoutRange {
     pub from: f64,
     /// The right edge.
     pub to: f64,
-}
-
-const fn period_20() -> u32 {
-    20
-}
-const fn period_14() -> u32 {
-    14
-}
-const fn deviations_2() -> f64 {
-    2.0
-}
-const fn fast_12() -> u32 {
-    12
-}
-const fn slow_26() -> u32 {
-    26
-}
-const fn signal_9() -> u32 {
-    9
-}
-const fn smooth_3() -> u32 {
-    3
-}
-
-/// A technical-analysis indicator, in a layout, with TA-Lib's usual defaults.
-/// Averages, bands and VWAP are drawn over the price; the others in panes of
-/// their own.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub enum LayoutIndicator {
-    /// The simple moving average of the price.
-    Sma {
-        /// Rows averaged.
-        #[serde(default = "period_20")]
-        #[schemars(range(min = 1, max = 100_000))]
-        period: u32,
-    },
-    /// The exponential moving average of the price.
-    Ema {
-        /// Rows in the smoothing.
-        #[serde(default = "period_20")]
-        #[schemars(range(min = 1, max = 100_000))]
-        period: u32,
-    },
-    /// The weighted moving average of the price.
-    Wma {
-        /// Rows averaged.
-        #[serde(default = "period_20")]
-        #[schemars(range(min = 1, max = 100_000))]
-        period: u32,
-    },
-    /// Bollinger Bands around the price's simple average.
-    Bollinger {
-        /// Rows averaged.
-        #[serde(default = "period_20")]
-        #[schemars(range(min = 1, max = 100_000))]
-        period: u32,
-        /// Standard deviations above and below.
-        #[serde(default = "deviations_2")]
-        #[schemars(extend("exclusiveMinimum" = 0))]
-        deviations: f64,
-    },
-    /// The relative strength index of the price.
-    Rsi {
-        /// Rows in Wilder's smoothing.
-        #[serde(default = "period_14")]
-        #[schemars(range(min = 1, max = 100_000))]
-        period: u32,
-    },
-    /// MACD of the price.
-    Macd {
-        /// Rows of the fast average.
-        #[serde(default = "fast_12")]
-        #[schemars(range(min = 1, max = 100_000))]
-        fast: u32,
-        /// Rows of the slow average.
-        #[serde(default = "slow_26")]
-        #[schemars(range(min = 1, max = 100_000))]
-        slow: u32,
-        /// Rows of the signal line's average.
-        #[serde(default = "signal_9")]
-        #[schemars(range(min = 1, max = 100_000))]
-        signal: u32,
-    },
-    /// The average true range.
-    Atr {
-        /// Rows in Wilder's smoothing.
-        #[serde(default = "period_14")]
-        #[schemars(range(min = 1, max = 100_000))]
-        period: u32,
-    },
-    /// The slow stochastic oscillator.
-    Stochastic {
-        /// Rows whose range the close is placed in.
-        #[serde(default = "period_14")]
-        #[schemars(range(min = 1, max = 100_000))]
-        k: u32,
-        /// Rows %K is averaged over.
-        #[serde(default = "smooth_3")]
-        #[schemars(range(min = 1, max = 100_000))]
-        k_smooth: u32,
-        /// Rows %D averages %K over.
-        #[serde(default = "smooth_3")]
-        #[schemars(range(min = 1, max = 100_000))]
-        d: u32,
-    },
-    // Empty struct variants rather than unit ones: serde applies
-    // `deny_unknown_fields` only to struct variants of an internally tagged enum.
-    /// The volume-weighted average price.
-    Vwap {},
-    /// Volume, summed per candle.
-    Volume {},
-}
-
-impl LayoutIndicator {
-    /// The engine's indicator.
-    #[must_use]
-    pub fn to_engine(self) -> Indicator {
-        match self {
-            Self::Sma { period } => Indicator::Sma { period },
-            Self::Ema { period } => Indicator::Ema { period },
-            Self::Wma { period } => Indicator::Wma { period },
-            Self::Bollinger { period, deviations } => Indicator::Bollinger { period, deviations },
-            Self::Rsi { period } => Indicator::Rsi { period },
-            Self::Macd { fast, slow, signal } => Indicator::Macd { fast, slow, signal },
-            Self::Atr { period } => Indicator::Atr { period },
-            Self::Stochastic { k, k_smooth, d } => Indicator::Stochastic { k, k_smooth, d },
-            Self::Vwap {} => Indicator::Vwap,
-            Self::Volume {} => Indicator::Volume,
-        }
-    }
-}
-
-/// A point a drawing is anchored to: a value of the chart's x column, as in a
-/// filter, and a value on the price's axis. Drawings stay with the data however
-/// the chart is zoomed or its axis placed.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LayoutAnchor {
-    /// The x value: a date, an instant or a number.
-    pub x: Value,
-    /// The value on the price's axis.
-    pub y: f64,
-}
-
-/// The longest note a drawing holds, in characters.
-pub const MAX_NOTE: usize = 500;
-
-/// A drawing on a chart, in a layout.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
-pub enum LayoutDrawing {
-    /// A line between two points.
-    Trend {
-        /// One end.
-        from: LayoutAnchor,
-        /// The other end.
-        to: LayoutAnchor,
-    },
-    /// A line across the chart at a value.
-    Horizontal {
-        /// The value on the price's axis.
-        y: f64,
-    },
-    /// Fibonacci retracement levels between two points: 0 %, 23.6 %, 38.2 %,
-    /// 50 %, 61.8 %, 78.6 % and 100 % of the way from one to the other.
-    Fibonacci {
-        /// Where the move starts.
-        from: LayoutAnchor,
-        /// Where it ends.
-        to: LayoutAnchor,
-    },
-    /// A rectangle between two corners.
-    Rectangle {
-        /// One corner.
-        from: LayoutAnchor,
-        /// The opposite corner.
-        to: LayoutAnchor,
-    },
-    /// A text note at a point.
-    Note {
-        /// Where it is.
-        at: LayoutAnchor,
-        /// What it says.
-        #[schemars(length(max = MAX_NOTE))]
-        text: String,
-    },
-}
-
-impl LayoutDrawing {
-    /// Its anchors, in order.
-    #[must_use]
-    pub fn anchors(&self) -> Vec<&LayoutAnchor> {
-        match self {
-            Self::Trend { from, to }
-            | Self::Fibonacci { from, to }
-            | Self::Rectangle { from, to } => {
-                vec![from, to]
-            }
-            Self::Horizontal { .. } => Vec::new(),
-            Self::Note { at, .. } => vec![at],
-        }
-    }
 }
 
 /// A chart, in a layout. Bar charts, heatmaps, pies and waterfalls draw the
@@ -603,9 +301,6 @@ pub struct LayoutChart {
     /// A column whose values split each plotted column into series.
     #[serde(default)]
     pub series: Option<String>,
-    /// The price columns of candlestick and OHLC charts.
-    #[serde(default)]
-    pub ohlc: Option<LayoutOhlc>,
     /// How x values are placed.
     #[serde(default)]
     pub axis: XAxisName,
@@ -624,16 +319,6 @@ pub struct LayoutChart {
     /// Series hidden from the plot, by their legend labels.
     #[serde(default)]
     pub hidden: Vec<String>,
-    /// Technical-analysis indicators, computed over every row before the chart
-    /// is reduced.
-    #[serde(default)]
-    pub indicators: Vec<LayoutIndicator>,
-    /// The volume column, which a VWAP and volume read.
-    #[serde(default)]
-    pub volume: Option<String>,
-    /// Lines, levels, rectangles and notes drawn over the price.
-    #[serde(default)]
-    pub drawings: Vec<LayoutDrawing>,
     /// Each series as its percentage change from its first value in the range
     /// shown, on a line or area chart.
     #[serde(default)]
@@ -648,15 +333,6 @@ pub struct LayoutChart {
     /// where they fit.
     #[serde(default = "yes")]
     pub labels: bool,
-    /// The market calendar a trading-time axis follows; NYSE's if absent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub calendar: Option<CalendarName>,
-    /// A trading-time axis's session; the calendar's regular session if absent.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub session: Option<LayoutSession>,
-    /// Panes under a line or area chart's plot, each with columns of its own.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub panes: Vec<LayoutPane>,
     /// Turns the left value axis upside down, for yields, where a rise is a
     /// loss to a long position.
     #[serde(default, skip_serializing_if = "is_false")]
@@ -664,8 +340,7 @@ pub struct LayoutChart {
     /// Turns the right value axis upside down.
     #[serde(default, skip_serializing_if = "is_false")]
     pub reverse_y_right: bool,
-    /// Which colour a rise takes: candles, OHLC bars, volume, MACD's
-    /// histogram, a pane's bars and a waterfall's steps.
+    /// Which colour a rise takes on a waterfall's steps.
     #[serde(default, skip_serializing_if = "RisingName::is_gain")]
     pub rising: RisingName,
     /// A scatter's numeric column whose magnitude sets each dot's area, such as
@@ -687,11 +362,6 @@ pub struct LayoutChart {
     /// How a tenor axis spaces tenors.
     #[serde(default, skip_serializing_if = "TenorSpacingName::is_even")]
     pub tenor_spacing: TenorSpacingName,
-    /// Shows the drawing tools above a chart that takes drawings. Off, a
-    /// small overview chart carries no toolbar, and the drawings the layout
-    /// holds are shown but not edited.
-    #[serde(default = "yes", skip_serializing_if = "is_true")]
-    pub drawing_tools: bool,
 }
 
 impl LayoutChart {
@@ -706,32 +376,16 @@ impl LayoutChart {
         Some(ChartConfig {
             kind: self.kind.reduced()?,
             x: self.x.clone(),
-            // Panes' columns are reduced as the plot's are, after them.
-            y: self
-                .y
-                .iter()
-                .chain(&self.y_right)
-                .chain(self.panes.iter().flat_map(|p| &p.columns))
-                .cloned()
-                .collect(),
+            y: self.y.iter().chain(&self.y_right).cloned().collect(),
             series: self.series.clone(),
-            ohlc: self.ohlc.as_ref().map(|o| OhlcColumns {
-                open: o.open.clone(),
-                high: o.high.clone(),
-                low: o.low.clone(),
-                close: o.close.clone(),
-            }),
             filters: filters.to_vec(),
             axis: match self.axis {
                 XAxisName::Value => XAxis::Value,
-                XAxisName::Trading => XAxis::Trading,
                 XAxisName::Tenor => XAxis::Tenor(match self.tenor_spacing {
                     TenorSpacingName::Even => TenorSpacing::Even,
                     TenorSpacingName::Length => TenorSpacing::Length,
                 }),
             },
-            indicators: self.indicators.iter().map(|i| i.to_engine()).collect(),
-            volume: self.volume.clone(),
             compare: self.compare,
             events: self.events.clone(),
             points: PointColumns {
@@ -741,62 +395,12 @@ impl LayoutChart {
                 fit: self.fit.clone(),
             },
             orders: orders.clone(),
-            market: match self.calendar {
-                Some(CalendarName::Sifma) => Market::Sifma,
-                Some(CalendarName::Nyse) | None => Market::Nyse,
-            },
-            session: None,
         })
     }
 
-    /// Refuses panes the chart cannot draw: under a kind other than a line or
-    /// area chart, in compare mode, with no columns, or drawing a column the
-    /// plot or another pane draws.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error naming the column, or the x column for the chart as a
-    /// whole, and what to change.
-    pub fn check_panes(&self) -> Result<(), LayoutError> {
-        if self.panes.is_empty() {
-            return Ok(());
-        }
-        if !matches!(self.kind, ChartKindName::Line | ChartKindName::Area) {
-            return Err(value_error(
-                &self.x,
-                "panes go under a line or area chart's plot",
-            ));
-        }
-        if self.compare {
-            return Err(value_error(
-                &self.x,
-                "compare mode puts the plot's series on percentage changes, and panes keep their own values: use one or the other",
-            ));
-        }
-        let mut drawn: Vec<&String> = self.y.iter().chain(&self.y_right).collect();
-        for pane in &self.panes {
-            if pane.columns.is_empty() {
-                return Err(value_error(
-                    &self.x,
-                    "a pane needs at least one column to draw",
-                ));
-            }
-            for column in &pane.columns {
-                if drawn.contains(&column) {
-                    return Err(value_error(
-                        column,
-                        "a column is drawn once, in the plot or in one pane",
-                    ));
-                }
-                drawn.push(column);
-            }
-        }
-        Ok(())
-    }
-
     /// Refuses a reversed axis the chart does not have: the left axis of a
-    /// kind other than a line, area, scatter, candlestick or OHLC chart, or a
-    /// right axis with no columns on it.
+    /// kind other than a line, area or scatter chart, or a right axis with no
+    /// columns on it.
     ///
     /// # Errors
     ///
@@ -804,16 +408,12 @@ impl LayoutChart {
     pub fn check_reversed(&self) -> Result<(), LayoutError> {
         let along_x = matches!(
             self.kind,
-            ChartKindName::Line
-                | ChartKindName::Area
-                | ChartKindName::Scatter
-                | ChartKindName::Candlestick
-                | ChartKindName::Ohlc
+            ChartKindName::Line | ChartKindName::Area | ChartKindName::Scatter
         );
         if self.reverse_y && !along_x {
             return Err(value_error(
                 &self.x,
-                "reverse_y turns the value axis of a line, area, scatter, candlestick or OHLC chart",
+                "reverse_y turns the value axis of a line, area or scatter chart",
             ));
         }
         if self.reverse_y_right && self.y_right.is_empty() {
@@ -823,49 +423,6 @@ impl LayoutChart {
             ));
         }
         Ok(())
-    }
-
-    /// The session a trading-time axis keeps, read from its `HH:MM` times.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error for a time that does not read as `HH:MM`, a session of
-    /// no length, or a calendar or session on a chart that is not on a
-    /// trading-time axis.
-    pub fn trading_session(&self) -> Result<Option<Session>, LayoutError> {
-        if self.axis != XAxisName::Trading && (self.calendar.is_some() || self.session.is_some()) {
-            return Err(value_error(
-                &self.x,
-                "a calendar and a session place a trading-time axis: set axis to trading",
-            ));
-        }
-        let Some(session) = &self.session else {
-            return Ok(None);
-        };
-        let read = |text: &str| -> Result<jiff::civil::Time, LayoutError> {
-            let (hour, minute) = text
-                .split_once(':')
-                .filter(|(h, m)| {
-                    h.len() == 2
-                        && m.len() == 2
-                        && h.bytes().chain(m.bytes()).all(|b| b.is_ascii_digit())
-                })
-                .and_then(|(h, m)| Some((h.parse::<i8>().ok()?, m.parse::<i8>().ok()?)))
-                .ok_or_else(|| {
-                    value_error(
-                        &self.x,
-                        format!("the session's {text:?} is not an HH:MM time"),
-                    )
-                })?;
-            jiff::civil::Time::new(hour, minute, 0, 0).map_err(|_| {
-                value_error(
-                    &self.x,
-                    format!("the session's {text:?} is not a time of day"),
-                )
-            })
-        };
-        let (opens, closes) = (read(&session.opens)?, read(&session.closes)?);
-        Ok(Some(Session { opens, closes }))
     }
 }
 
@@ -1311,11 +868,6 @@ fn is_false(value: &bool) -> bool {
     !*value
 }
 
-#[allow(clippy::trivially_copy_pass_by_ref)]
-fn is_true(value: &bool) -> bool {
-    *value
-}
-
 fn yes() -> bool {
     true
 }
@@ -1554,9 +1106,6 @@ pub struct ResolvedLayout {
     pub chart: Option<ChartConfig>,
     /// Group paths and whether each is expanded.
     pub expanded: Vec<(Vec<Scalar>, bool)>,
-    /// The distinct x values the chart's drawings are anchored to: as the layout
-    /// gave them in JSON, and read as values of the x column.
-    pub anchors: Vec<(String, Scalar)>,
 }
 
 impl Layout {
@@ -1857,65 +1406,19 @@ impl Layout {
                 .collect(),
             domains: cells::domains_of(table, &self.cells, &self.rules)?,
         };
-        let session = match &self.chart {
-            Some(c) => {
-                c.check_panes()?;
-                c.check_reversed()?;
-                c.trading_session()?
-            }
-            None => None,
-        };
+        if let Some(c) = &self.chart {
+            c.check_reversed()?;
+        }
         let chart = self
             .chart
             .as_ref()
-            .and_then(|c| c.to_engine(&config.filters, &config.orders))
-            .map(|c| ChartConfig { session, ..c });
-        let anchors = match &self.chart {
-            Some(c) if !c.drawings.is_empty() => drawing_anchors(table, c)?,
-            _ => Vec::new(),
-        };
+            .and_then(|c| c.to_engine(&config.filters, &config.orders));
         Ok(ResolvedLayout {
             config,
             chart,
             expanded,
-            anchors,
         })
     }
-}
-
-/// A chart's drawings' distinct anchors, read as values of its x column and keyed
-/// by their exact JSON, as the frame's points carry theirs. Anchors that do not fit
-/// the column, as after the chart's x column changes, are left out: their drawings
-/// are not drawn, and the chart is not refused for them. Kinds that take no
-/// drawings keep theirs in the layout without placing them.
-fn drawing_anchors(
-    table: &Table,
-    chart: &LayoutChart,
-) -> Result<Vec<(String, Scalar)>, LayoutError> {
-    for drawing in &chart.drawings {
-        if let LayoutDrawing::Note { text, .. } = drawing {
-            let length = text.chars().count();
-            if length > MAX_NOTE {
-                return Err(value_error(
-                    &chart.x,
-                    format!("a drawing's note holds at most {MAX_NOTE} characters, not {length}"),
-                ));
-            }
-        }
-    }
-    if !chart.kind.takes_drawings() {
-        return Ok(Vec::new());
-    }
-    let ty = column_type(table, &chart.x)?;
-    let mut anchors = BTreeMap::new();
-    for anchor in chart.drawings.iter().flat_map(LayoutDrawing::anchors) {
-        if let Ok(value) = scalar(&chart.x, &ty, &anchor.x)
-            && value != Scalar::Null
-        {
-            anchors.insert(parallax_engine::format::scalar_json(&ty, &value), value);
-        }
-    }
-    Ok(anchors.into_iter().collect())
 }
 
 /// Converts one engine value of `column` to JSON. Decimals become strings so that no
@@ -2154,43 +1657,6 @@ mod tests {
     }
 
     #[test]
-    fn indicators_take_defaults_and_refuse_unknown_fields() {
-        let chart = |indicators: &str| {
-            Layout::from_json(&format!(
-                r#"{{"chart": {{"kind": "candlestick", "x": "date", "indicators": {indicators}}}}}"#
-            ))
-        };
-        let layout =
-            chart(r#"[{"kind": "macd"}, {"kind": "vwap"}, {"kind": "stochastic", "k": 9}]"#)
-                .unwrap();
-        assert_eq!(
-            layout.chart.unwrap().indicators,
-            vec![
-                LayoutIndicator::Macd {
-                    fast: 12,
-                    slow: 26,
-                    signal: 9
-                },
-                LayoutIndicator::Vwap {},
-                LayoutIndicator::Stochastic {
-                    k: 9,
-                    k_smooth: 3,
-                    d: 3
-                },
-            ]
-        );
-        // Unknown fields are errors in every variant, the fieldless ones too.
-        for wrong in [
-            r#"[{"kind": "vwap", "period": 5}]"#,
-            r#"[{"kind": "volume", "column": "vol"}]"#,
-            r#"[{"kind": "sma", "length": 5}]"#,
-            r#"[{"kind": "vortex"}]"#,
-        ] {
-            assert!(chart(wrong).is_err(), "{wrong}");
-        }
-    }
-
-    #[test]
     fn formats_round_trip_through_the_engine() {
         let mut formats = Vec::new();
         for decimals in [None, Some(0), Some(30)] {
@@ -2306,31 +1772,14 @@ mod tests {
         let chart = r#"{
             "dataset": "prices",
             "chart": {"kind": "line", "x": "date", "y": ["close"], "y_right": ["volume"],
-                      "series": "ticker", "axis": "trading", "log_y": true, "stacked": true,
+                      "series": "ticker", "log_y": true, "stacked": true,
                       "horizontal": true, "range": {"from": 1200.5, "to": 1450.0}, "compare": true, "events": "event",
                       "hidden": ["volume AAPL"]}
-        }"#;
-        let candles = r#"{
-            "dataset": "prices",
-            "filters": [{"column": "ticker", "op": "eq", "value": "AAPL"}],
-            "chart": {"kind": "candlestick", "x": "date",
-                      "ohlc": {"open": "open", "high": "high", "low": "low", "close": "close"},
-                      "volume": "volume",
-                      "indicators": [{"kind": "sma"}, {"kind": "bollinger", "period": 10, "deviations": 1.5},
-                                     {"kind": "rsi"}, {"kind": "macd", "fast": 5, "slow": 35, "signal": 5},
-                                     {"kind": "atr"}, {"kind": "stochastic", "k": 9}, {"kind": "vwap"},
-                                     {"kind": "volume"}, {"kind": "ema", "period": 50}, {"kind": "wma"}],
-                      "drawings": [{"kind": "trend", "from": {"x": "2026-01-05", "y": 101.25}, "to": {"x": "2026-03-02", "y": 118}},
-                                   {"kind": "horizontal", "y": 110.5},
-                                   {"kind": "fibonacci", "from": {"x": "2026-01-05", "y": 90}, "to": {"x": "2026-02-02", "y": 120}},
-                                   {"kind": "rectangle", "from": {"x": "2026-02-02", "y": 100}, "to": {"x": "2026-02-27", "y": 112}},
-                                   {"kind": "note", "at": {"x": "2026-02-13", "y": 115}, "text": "Earnings: \"beat\""}]}
         }"#;
         [
             Layout::default(),
             Layout::from_json(full).unwrap(),
             Layout::from_json(chart).unwrap(),
-            Layout::from_json(candles).unwrap(),
             Layout::from_json(r#"{"chart": {"kind": "bar"}}"#).unwrap(),
             Layout::from_json(r#"{"chart": {"kind": "pie", "donut": false}}"#).unwrap(),
             Layout::from_json(r#"{"chart": {"kind": "bar", "labels": false}}"#).unwrap(),
@@ -2400,29 +1849,15 @@ mod tests {
                       "issuer": {"kind": "link"}},
             "rules": {"price": [{"when": {"op": "lt", "value": 95}, "format": {"tone": "negative", "bold": true}}]}
         }"#;
-        let sifma = r#"{
-            "dataset": "yields",
-            "chart": {"kind": "line", "x": "time", "y": ["yield"], "axis": "trading",
-                      "calendar": "sifma", "session": {"opens": "18:00", "closes": "17:00"}}
-        }"#;
         let reversed = r#"{
             "dataset": "yields",
             "chart": {"kind": "line", "x": "time", "y": ["yield"], "y_right": ["spread"], "reverse_y": true,
-                      "reverse_y_right": true, "rising": "loss",
-                      "panes": [{"columns": ["change"], "kind": "bar", "reverse": true}]}
+                      "reverse_y_right": true, "rising": "loss"}
         }"#;
         let overview = r#"{
             "dataset": "pnl",
             "titles": {"cumulative_pnl": "Cumulative P&L"},
-            "chart": {"kind": "line", "x": "date", "y": ["cumulative_pnl"], "series": "portfolio",
-                      "drawing_tools": false}
-        }"#;
-        let panes = r#"{
-            "dataset": "curves",
-            "filters": [{"column": "curve_date", "op": "in", "values": ["2026-11-30", "2026-11-23"]}],
-            "formats": {"yield": {"percent": true, "decimals": 3}, "change": {"bps": true, "decimals": 1}},
-            "chart": {"kind": "line", "x": "tenor", "y": ["yield"], "series": "curve_date", "axis": "tenor",
-                      "panes": [{"columns": ["change"], "kind": "bar", "title": "Change"}]}
+            "chart": {"kind": "line", "x": "date", "y": ["cumulative_pnl"], "series": "portfolio"}
         }"#;
         [
             Layout::from_json(points).unwrap(),
@@ -2431,8 +1866,6 @@ mod tests {
             Layout::from_json(formats).unwrap(),
             Layout::from_json(waterfall).unwrap(),
             Layout::from_json(cells).unwrap(),
-            Layout::from_json(sifma).unwrap(),
-            Layout::from_json(panes).unwrap(),
             Layout::from_json(reversed).unwrap(),
             Layout::from_json(overview).unwrap(),
         ]
@@ -2452,24 +1885,7 @@ mod tests {
     }
 
     #[test]
-    fn drawing_tools_are_on_unless_turned_off() {
-        let chart = |json: &str| Layout::from_json(json).unwrap().chart.unwrap();
-        assert!(chart(r#"{"chart": {"kind": "line", "x": "a", "y": ["b"]}}"#).drawing_tools);
-        let off = Layout::from_json(
-            r#"{"chart": {"kind": "line", "x": "a", "y": ["b"], "drawing_tools": false}}"#,
-        )
-        .unwrap();
-        assert!(!off.chart.as_ref().unwrap().drawing_tools);
-        // Off is written, and read back the same.
-        let json = off.to_json();
-        assert!(json.contains("\"drawing_tools\":false"), "{json}");
-        assert_eq!(Layout::from_json(&json).unwrap(), off);
-    }
-
-    #[test]
     fn fields_left_unset_are_left_out() {
-        // A layout that sets none of step 2.8's fields is written as before, so
-        // a reader that predates them reads it.
         let json = Layout::from_json(r#"{"chart": {"kind": "scatter", "x": "a", "y": ["b"]}}"#)
             .unwrap()
             .to_json();
@@ -2478,14 +1894,9 @@ mod tests {
             "\"id\"",
             "\"tooltip\"",
             "\"fit\"",
-            "\"calendar\"",
-            "\"session\"",
-            "\"panes\"",
             "\"reverse_y\"",
             "\"reverse_y_right\"",
             "\"rising\"",
-            "\"reverse\"",
-            "\"drawing_tools\"",
         ] {
             assert!(!json.contains(field), "{field} in {json}");
         }
@@ -2529,83 +1940,6 @@ mod tests {
     }
 
     #[test]
-    fn a_session_reads_as_hh_mm_on_a_trading_axis_only() {
-        let chart = |extra: &str| {
-            Layout::from_json(&format!(
-                r#"{{"chart": {{"kind": "line", "x": "t", "y": ["y"], {extra}}}}}"#
-            ))
-            .unwrap()
-            .chart
-            .unwrap()
-        };
-        let session = chart(
-            r#""axis": "trading", "calendar": "sifma", "session": {"opens": "18:00", "closes": "17:30"}"#,
-        )
-        .trading_session()
-        .unwrap()
-        .unwrap();
-        assert!(session.overnight());
-        assert_eq!(session.micros(), 23 * 3_600_000_000 + 1_800_000_000);
-        for wrong in [
-            r#""axis": "trading", "session": {"opens": "8:00", "closes": "17:00"}"#,
-            r#""axis": "trading", "session": {"opens": "25:00", "closes": "17:00"}"#,
-            r#""axis": "trading", "session": {"opens": "08:00", "closes": "5pm"}"#,
-            r#""axis": "trading", "session": {"opens": "+8:00", "closes": "17:00"}"#,
-            r#""axis": "trading", "session": {"opens": "08:00", "closes": "17:60"}"#,
-            r#""calendar": "sifma""#,
-        ] {
-            assert!(chart(wrong).trading_session().is_err(), "{wrong}");
-        }
-    }
-
-    #[test]
-    fn panes_add_their_columns_and_refuse_what_they_cannot_draw() {
-        let chart = |extra: &str| {
-            Layout::from_json(&format!(
-                r#"{{"chart": {{"kind": "line", "x": "tenor", "y": ["yield"], {extra}}}}}"#
-            ))
-            .unwrap()
-            .chart
-            .unwrap()
-        };
-        let curves = chart(
-            r#""panes": [{"columns": ["change"], "kind": "bar"}, {"columns": ["spread", "basis"]}]"#,
-        );
-        curves.check_panes().unwrap();
-        let engine = curves.to_engine(&[], &BTreeMap::new()).unwrap();
-        assert_eq!(engine.y, ["yield", "change", "spread", "basis"]);
-        assert_eq!(curves.panes[1].kind, PaneKindName::Line);
-        let refused = |extra: &str, says: &str| {
-            let error = chart(extra).check_panes().unwrap_err().to_string();
-            assert!(error.contains(says), "{extra}: {error}");
-        };
-        refused(
-            r#""panes": [{"columns": ["yield"]}]"#,
-            "a column is drawn once",
-        );
-        refused(
-            r#""panes": [{"columns": ["a"]}, {"columns": ["a"]}]"#,
-            "a column is drawn once",
-        );
-        refused(r#""panes": [{"columns": []}]"#, "at least one column");
-        refused(
-            r#""compare": true, "panes": [{"columns": ["a"]}]"#,
-            "use one or the other",
-        );
-        let bars =
-            Layout::from_json(r#"{"chart": {"kind": "bar", "panes": [{"columns": ["a"]}]}}"#)
-                .unwrap()
-                .chart
-                .unwrap();
-        assert!(
-            bars.check_panes()
-                .unwrap_err()
-                .to_string()
-                .contains("line or area")
-        );
-    }
-
-    #[test]
     fn reversed_axes_are_refused_where_the_chart_has_none() {
         let chart = |json: &str| Layout::from_json(json).unwrap().chart.unwrap();
         let yields = chart(
@@ -2616,7 +1950,7 @@ mod tests {
         for (json, says) in [
             (
                 r#"{"chart": {"kind": "bar", "reverse_y": true}}"#,
-                "line, area, scatter",
+                "line, area or scatter",
             ),
             (
                 r#"{"chart": {"kind": "line", "x": "t", "y": ["a"], "reverse_y_right": true}}"#,

@@ -19,13 +19,6 @@ const maxArrowBytes = 500_000_000;
  */
 const maxRows = 10_000_000;
 
-/**
- * The most cells an Excel export in the browser writes, the header and group column included. The browser holds a
- * sheet in memory at about 190 bytes a cell, which WebAssembly never returns, so a larger view is refused with a reason
- * that says to export CSV, which streams.
- */
-const maxXlsxCells = 1_000_000;
-
 /** The limits a load is checked against. */
 interface LoadLimits {
   readonly maxArrowBytes: number;
@@ -64,7 +57,6 @@ function loadLimits(): LoadLimits {
 /** The media type of each export format. */
 const exportTypes: Readonly<Record<ExportFormat, string>> = {
   csv: "text/csv;charset=utf-8",
-  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 };
 
 /** How a load of the app's Arrow bytes is keyed and stamped. */
@@ -142,7 +134,6 @@ export {
   loadLimits,
   maxArrowBytes,
   maxRows,
-  maxXlsxCells,
   streamedTooManyBytes,
   tooManyBytes,
   trapReason,

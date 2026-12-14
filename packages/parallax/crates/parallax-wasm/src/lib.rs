@@ -19,7 +19,7 @@ use std::sync::{Arc, RwLock};
 use parallax_engine::Staging;
 use parallax_engine::format::Formatter;
 use parallax_engine::{Table, TableOptions};
-use parallax_export::{ExportSource, ReadTable, write_csv, write_xlsx};
+use parallax_export::{ExportSource, ReadTable, write_csv};
 use parallax_protocol::ipc::{Pieces, Step, StreamBatches, StreamSource, stream_rows_of};
 use parallax_protocol::layout::Layout;
 use parallax_session::{
@@ -383,36 +383,9 @@ impl Worker {
         self.abandon(name);
     }
 
-    /// Writes the layout's view as an Excel workbook, held in memory, and returns
-    /// its bytes. The layout names its dataset and parameters; `load_version` is
-    /// the load the screen shows, and an export of any other load is refused. A
-    /// view of more than `max_cells` cells is refused before anything is written,
-    /// since each costs about 190 bytes of memory that WebAssembly never returns.
-    ///
-    /// # Errors
-    ///
-    /// Returns the reason the export cannot be made.
-    #[wasm_bindgen(js_name = exportXlsx)]
-    pub fn export_xlsx(
-        &self,
-        layout_json: &str,
-        load_version: Option<f64>,
-        max_cells: u32,
-    ) -> Result<Vec<u8>, JsError> {
-        let mut out = std::io::Cursor::new(Vec::new());
-        self.write_xlsx_to(
-            layout_json,
-            load_version.map(|v| v as u64),
-            max_cells as usize,
-            &mut out,
-        )
-        .map_err(|e| JsError::new(&e))?;
-        Ok(out.into_inner())
-    }
-
     /// Writes the layout's view as CSV, handing `sink` the bytes in chunks of about
     /// [`CSV_CHUNK_BYTES`] as a `Uint8Array` each, and returns how many bytes it
-    /// wrote. The layout and `load_version` work as in [`Worker::export_xlsx`].
+    /// wrote.
     ///
     /// # Errors
     ///
@@ -792,24 +765,6 @@ impl Worker {
                 Ok(report.rows as u64)
             }
         }
-    }
-
-    /// Writes the layout's view as an Excel workbook to `out`, refusing a view of
-    /// more than `max_cells` cells.
-    ///
-    /// # Errors
-    ///
-    /// Returns the reason the export cannot be made.
-    pub fn write_xlsx_to<W: Write + std::io::Seek + Send>(
-        &self,
-        layout_json: &str,
-        load_version: Option<u64>,
-        max_cells: usize,
-        out: W,
-    ) -> Result<(), String> {
-        let (shared, layout, source) = self.export_source(layout_json, load_version)?;
-        write_xlsx(&shared, &layout, &source, Some(max_cells), out).map_err(|e| e.to_string())?;
-        Ok(())
     }
 
     /// Writes the layout's view as CSV to `out`, then flushes it.
@@ -1736,34 +1691,16 @@ mod tests {
         }
         assert_eq!(chunks.concat(), whole);
 
-        // 3,001 rows with the header by 3 columns, of the load the screen shows:
-        // the first load published its first batch, then at its end.
         let shown = read_table(&worker.catalog.get("app").unwrap())
             .unwrap()
             .table
             .load_version();
         assert_eq!(shown, 2);
-        let mut xlsx = std::io::Cursor::new(Vec::new());
-        worker
-            .write_xlsx_to(layout, Some(shown), 9_003, &mut xlsx)
-            .unwrap();
-        assert!(xlsx.into_inner().starts_with(b"PK"));
-        let error = worker
-            .write_xlsx_to(layout, None, 9_002, std::io::Cursor::new(Vec::new()))
-            .unwrap_err();
-        assert!(error.contains("9003 cells, more than the 9002"), "{error}");
-        assert!(error.ends_with("export it as CSV instead"), "{error}");
-        // The load the screen shows must be the table's.
         let stale = worker
-            .write_xlsx_to(
-                layout,
-                Some(shown - 1),
-                9_003,
-                std::io::Cursor::new(Vec::new()),
-            )
+            .write_csv_to(layout, Some(shown - 1), Vec::new())
             .unwrap_err();
         assert!(
-            stale.contains("reloaded since the screen showed it"),
+            stale.contains("reloaded since the view was drawn"),
             "{stale}"
         );
         assert!(

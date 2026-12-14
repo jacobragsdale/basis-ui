@@ -13,7 +13,7 @@ import type { GridHandle } from "#grid/use-grid-handles.ts";
 
 import { canvasOf, pressAt, renderGrid } from "./grid-helpers.tsx";
 
-const rowY = (row: number): number => 42 + row * 24;
+const rowY = (row: number): number => 52 + row * 32;
 /** A cell of the desk column, the first. */
 const x = 40;
 

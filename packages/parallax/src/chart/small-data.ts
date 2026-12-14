@@ -38,8 +38,6 @@ const axisKinds: ReadonlySet<LayoutChart["kind"]> = new Set([
   "area",
   "scatter",
   "histogram",
-  "candlestick",
-  "ohlc",
 ]);
 
 /** The columns a small chart reads: its x, y and series, and a scatter's size, id, tooltip and fit columns. */

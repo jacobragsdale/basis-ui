@@ -51,24 +51,9 @@ interface LineMark {
   readonly color: string;
   readonly segments: readonly Float64Array[];
   readonly baseline: number | null;
-  /** Pixels wide: 2 for series, thinner for indicators. */
+  /** Pixels wide: 2 for series. */
   readonly width: number;
   readonly dashed: boolean;
-}
-
-/** The fill between two lines, such as Bollinger Bands', at a light wash. */
-interface BandMark {
-  readonly kind: "band";
-  readonly color: string;
-  readonly upper: Float64Array;
-  readonly lower: Float64Array;
-}
-
-/** Thin bars from a baseline, as `x, y, w, h` quads, such as volume or MACD's histogram. */
-interface ColumnsMark {
-  readonly kind: "columns";
-  readonly color: string;
-  readonly rects: Float64Array;
 }
 
 /** A bar or a histogram's bin. */
@@ -113,31 +98,8 @@ interface CellMark {
   readonly hit: Hit | null;
 }
 
-/** A candle, or with `bars` an OHLC bar. */
-interface CandleMark {
-  readonly kind: "candle";
-  readonly color: string;
-  readonly hollow: boolean;
-  readonly bars: boolean;
-  readonly x: number;
-  readonly width: number;
-  readonly open: number;
-  readonly close: number;
-  readonly high: number;
-  readonly low: number;
-  readonly hit: Hit;
-}
-
 /** One painted shape. */
-type Mark =
-  | LineMark
-  | BandMark
-  | ColumnsMark
-  | RectMark
-  | SliceMark
-  | CellMark
-  | CandleMark
-  | DotsMark;
+type Mark = LineMark | RectMark | SliceMark | CellMark | DotsMark;
 
 /** A legend entry: the same shape as the series' mark. */
 interface LegendEntry {
@@ -167,44 +129,12 @@ interface AxisTick {
   readonly lines?: readonly string[];
 }
 
-/** A pane of its own under the price, for one indicator, on the same x axis. */
-interface Pane {
-  readonly title: string;
-  readonly plot: Rect;
-  readonly axis: ValueAxis;
-  readonly marks: readonly Mark[];
-  /** Lines across the pane, in pixels, such as RSI's 30 and 70. */
-  readonly guides: readonly number[];
-  /** A pane of the layout's own: the columns it draws, and the series drawn, by label, in their colours. */
-  readonly columns?: readonly string[];
-  readonly series?: readonly { readonly label: string; readonly color: string }[];
-}
-
 /** An event marker: where, and what its tooltip says. */
 interface EventMark {
   readonly px: number;
-  /** The axis position, for reading events under a candle. */
   readonly x: number;
   readonly text: string;
   readonly xText: string;
-}
-
-/** How one indicator line is drawn and named, in the order of the frame's lines. */
-interface IndicatorStyle {
-  /** Its label in a tooltip, such as "SMA 20", "BB 20 2 upper" or "%K". */
-  readonly label: string;
-  /** The legend entry or pane it belongs to: overlays share a legend entry per indicator and series. */
-  readonly group: string;
-  readonly color: string;
-  /** The pane it is drawn in, by index, or null over the price. */
-  readonly pane: number | null;
-  /** Bars from zero rather than a line, for MACD's histogram. */
-  readonly columns: boolean;
-  /** A dashed line: Bollinger Bands' middle, or a pane's second line when several series share its colours. */
-  readonly dashed: boolean;
-  /** The legend label the engine gave the series it follows, found by the series' key, which hides it too, or "" for
-   * none. */
-  readonly follows: string;
 }
 
 /** Everything a chart paints. */
@@ -222,11 +152,7 @@ interface ChartModel {
   readonly legend: readonly LegendEntry[];
   /** Said instead of a plot when there is nothing to draw. */
   readonly empty: string | null;
-  /** Indicator panes stacked under the plot. */
-  readonly panes: readonly Pane[];
-  /** The style of each of the frame's indicator lines, in its order. */
-  readonly indicators: readonly IndicatorStyle[];
-  /** Rows the layout's events column marks, along the bottom of the price's plot. */
+  /** Rows the layout's events column marks, along the bottom of the plot. */
   readonly events: readonly EventMark[];
   /** A donut's total, or the slice under the pointer, written in its hole. */
   readonly centre?: { readonly value: string; readonly label: string } | null;
@@ -252,8 +178,6 @@ interface ModelInput {
   readonly lineWidth?: number;
   readonly frame: ChartFrameData | null;
   readonly categories: CategoryData | null;
-  /** The narrowest left gutter, so that the price's axis lines up with its panes'. */
-  readonly minGutter?: number;
   /** A small tile's chart: less padding around the plot. */
   readonly compact?: boolean;
   /** The selected group, by its label, or a scatter's dot, by its id's text; the others' bars, slices and dots dim. */
@@ -267,19 +191,14 @@ interface ModelInput {
 
 export type {
   AxisTick,
-  BandMark,
-  CandleMark,
   CellMark,
   ChartModel,
-  ColumnsMark,
   EventMark,
   Hit,
-  IndicatorStyle,
   LegendEntry,
   LineMark,
   Mark,
   ModelInput,
-  Pane,
   Point,
   Rect,
   RectMark,

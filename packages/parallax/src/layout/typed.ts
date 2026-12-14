@@ -43,19 +43,7 @@ type MeasureOf<TColumn extends string> =
     : never;
 
 type ChartInput = NonNullable<LayoutInput["chart"]>;
-type SourceField =
-  | "x"
-  | "y"
-  | "y_right"
-  | "series"
-  | "ohlc"
-  | "volume"
-  | "events"
-  | "size"
-  | "id"
-  | "tooltip"
-  | "fit"
-  | "panes";
+type SourceField = "x" | "y" | "y_right" | "series" | "events" | "size" | "id" | "tooltip" | "fit";
 
 /** Retain the protocol's optional fields and defaults while checking source columns. */
 type ChartFor<TColumn extends string> = Omit<ChartInput, SourceField> & {
@@ -63,14 +51,11 @@ type ChartFor<TColumn extends string> = Omit<ChartInput, SourceField> & {
   y?: TColumn[];
   y_right?: TColumn[];
   series?: TColumn | null;
-  volume?: TColumn | null;
   events?: TColumn | null;
-  ohlc?: Record<"open" | "high" | "low" | "close", TColumn> | null;
   size?: TColumn;
   id?: TColumn;
   tooltip?: TColumn[];
   fit?: TColumn;
-  panes?: (Omit<NonNullable<ChartInput["panes"]>[number], "columns"> & { columns: TColumn[] })[];
 };
 
 /** The layout's fields that name columns. */

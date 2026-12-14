@@ -31,7 +31,7 @@ describe("the token stylesheet", () => {
       '@property --_px-font-size { syntax: "<length>"; inherits: true; initial-value: 13px; }',
     );
     expect(tokenStyles).toContain(
-      '@property --_px-series-1 { syntax: "<color>"; inherits: true; initial-value: #2a78d6; }',
+      '@property --_px-series-1 { syntax: "<color>"; inherits: true; initial-value: #007abb; }',
     );
     expect(tokenStyles).not.toContain("@property --_px-font-family");
     expect(tokenStyles).not.toContain("@property --_px-shadow");
@@ -75,7 +75,7 @@ describe("the token stylesheet", () => {
       "--_px-background: var(--px-background, var(--_px-theme-background, #16181d));",
     );
     expect(dark).toContain(
-      "--_px-series-1: var(--px-series-1, var(--_px-theme-series-1, #3c7dde));",
+      "--_px-series-1: var(--px-series-1, var(--_px-theme-series-1, #59b8eb));",
     );
     expect(dark).not.toContain("--_px-font-size:");
   });

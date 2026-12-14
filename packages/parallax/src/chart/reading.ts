@@ -1,12 +1,10 @@
-/* What the crosshair or the pointer reads, and where its tooltip goes: the pointer over this chart, or the x another
- * chart of its group points at. */
+/* What the crosshair or the pointer reads, and where its tooltip goes. */
 
 import type { ChartFrameData } from "#frame/chart-data.ts";
 
-import { eventRows, indicatorRows, markAt, readSeries } from "./interaction.ts";
+import { eventRows, markAt, readSeries } from "./interaction.ts";
 import type { Reading } from "./interaction.ts";
 import { plotBottom } from "./model.ts";
-import { pixel } from "./scale.ts";
 import type { ChartModel, Point } from "./model-types.ts";
 
 /** About how wide a tooltip is, to keep it on the plot's right edge. */
@@ -32,48 +30,24 @@ interface ReadingInput {
   readonly hidden: readonly string[];
   /** The pointer over this chart, or null. */
   readonly hover: Point | null;
-  /** The x, in axis positions, that another chart of the group points at, or null. */
-  readonly synced: number | null;
 }
 
-/** The x in axis positions the pointer over this chart is at, or another chart of its group points at. */
-function pointedX({ model, hover, synced }: ReadingInput): number | null {
-  if (model.x === null) {
+/** What the pointer over the chart reads; events read at the crosshair too, under the series rows. */
+function readingOf({ model, frame, hidden, hover }: ReadingInput): Reading | null {
+  if (hover === null) {
     return null;
   }
-  return hover === null ? synced : model.x.invert(hover.x);
-}
-
-/** The candle or other mark at axis position `x`, at the pointer's height or the plot's middle. */
-function markReading(input: ReadingInput, x: number): Reading | null {
-  const { model, hover } = input;
-  return model.x === null
-    ? null
-    : markAt(model, pixel(model.x, x), hover?.y ?? model.plot.y + model.plot.height / 2);
-}
-
-/** What the pointer over the chart reads, or another chart of its group points at; indicators and events read at the
- * crosshair too, under the price's rows. */
-function readingOf(input: ReadingInput): Reading | null {
-  const { model, frame, hidden, hover } = input;
-  const x = pointedX(input);
-  if (x === null) {
-    return hover === null ? null : markAt(model, hover.x, hover.y);
+  if (model.x === null) {
+    return markAt(model, hover.x, hover.y);
   }
+  const x = model.x.invert(hover.x);
   const reading =
     frame?.content.kind === "series"
       ? readSeries(frame, model, { hidden, x })
-      : markReading(input, x);
+      : markAt(model, hover.x, hover.y);
   return reading === null || frame === null
     ? reading
-    : {
-        ...reading,
-        rows: [
-          ...reading.rows,
-          ...indicatorRows(frame, model, { hidden, x }),
-          ...eventRows(frame, model, x),
-        ],
-      };
+    : { ...reading, rows: [...reading.rows, ...eventRows(frame, model, x)] };
 }
 
 /** A reading placed beside its crosshair or the pointer, flipped near the plot's right edge. */

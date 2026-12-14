@@ -1,11 +1,9 @@
 /* What the crosshair reads, worked out without the DOM so that tests can check it: the series' points at an axis
- * position, and the indicators and events read beside them. The mark under the pointer is in `marks-at.ts`. */
+ * position, and the events read beside them. The mark under the pointer is in `marks-at.ts`. */
 
-import type { ChartFrameData, IndicatorLineData, SeriesData } from "#frame/chart-data.ts";
+import type { ChartFrameData, SeriesData } from "#frame/chart-data.ts";
 
-import type { Range } from "./range.ts";
-import type { ChartModel, IndicatorStyle, Scale } from "./model-types.ts";
-import { seriesColors } from "./pane-series.ts";
+import type { ChartModel, Scale } from "./model-types.ts";
 import { pixel } from "./scale.ts";
 
 /** A row of a tooltip: the value leads, the label follows, the series' colour keys it. */
@@ -31,8 +29,6 @@ interface ReadAt {
 
 /** How far from the crosshair, in pixels, another series' point may be and still be read. */
 const near = 6;
-/** Under this many pixels from the crosshair, an indicator's point is the crosshair's own. */
-const samePixel = 0.5;
 
 /** The first index in `[0, high)` of sorted `xs` whose value `before` refuses, by bisection. */
 function bisect(xs: Float64Array, high: number, before: (value: number) => boolean): number {
@@ -60,7 +56,7 @@ function nearestIndex(xs: Float64Array, x: number): number {
     : low;
 }
 
-/** A line with text per point: a series or an indicator's line. */
+/** A line with text per point. */
 interface Points {
   readonly x: Float64Array;
   readonly yText: readonly (string | null)[];
@@ -95,7 +91,6 @@ function nearestDrawn(points: Points, x: number): number {
   if (i < 0) {
     return -1;
   }
-  // The nearest drawn point is the first one met going left from the nearest point, or going right.
   const [left, right] = [drawnLeftOf(points, i), drawnRightOf(points, i)];
   if (right >= points.x.length) {
     return left;
@@ -124,15 +119,10 @@ function shownSeries(
   model: ChartModel,
   hidden: readonly string[],
 ): Shown[] {
-  const { colors, paned } = seriesColors(model);
+  const colors = new Map(model.legend.map((entry) => [entry.label, entry.color]));
   return series
     .map((line): Shown => ({ color: colors.get(line.label) ?? null, series: line }))
-    .filter(
-      ({ series: line }) =>
-        !hidden.includes(line.label) &&
-        line.x.length > 0 &&
-        (!paned.has(line.column) || colors.has(line.label)),
-    );
+    .filter(({ series: line }) => !hidden.includes(line.label) && line.x.length > 0);
 }
 
 /** The drawn point nearest `x` of any shown series, and its title. */
@@ -172,13 +162,7 @@ function loneColor(model: ChartModel): string | null {
   return model.marks.find((mark) => mark.kind === "line")?.color ?? null;
 }
 
-/**
- * What the crosshair reads at axis position `x` on a line or area chart: it snaps to the nearest point of any shown
- * series, then lists every shown series' point nearest it, so the pointer never has to land on a line. Breaks between
- * segments are never snapped to or read. The engine keeps different points of each series when it reduces them to the
- * pixels, so a series' nearest point may be of another x than the crosshair's; its row then names that x too, and a
- * series with no point within a few pixels, or a gap there, says nothing.
- */
+/** What the crosshair reads at axis position `x` on a line or area chart. */
 function readSeries(
   frame: ChartFrameData,
   model: ChartModel,
@@ -202,98 +186,18 @@ function readSeries(
   };
 }
 
-/** The bucket holding axis position `x`, as its start and the next one's, or null outside every bucket or without candles. */
-function bucketAt(frame: ChartFrameData, x: number): Range | null {
-  if (frame.content.kind !== "candles") {
-    return null;
-  }
-  const { candles } = frame.content;
-  // The last bucket starting at or before `x`, if `x` is before its end.
-  const low = bisect(candles.from, candles.from.length, (value) => value <= x);
-  const [from, to] = [candles.from[low - 1], candles.to[low - 1]];
-  return from === undefined || to === undefined || x >= to ? null : [from, to];
-}
-
-/** The index of the last drawn point of `line` inside `[from, to)`, or -1 if none is. */
-function lastDrawnIn(line: Points, [from, to]: Range): number {
-  // The first point at or past `to`, by bisection; the one before it is the last inside.
-  const low = bisect(line.x, line.x.length, (value) => value < to);
-  const i = drawnLeftOf(line, low - 1);
-  return i >= 0 && (line.x[i] ?? Number.NaN) >= from ? i : -1;
-}
-
-/** An indicator line's value in a candle's bucket, at its last row, under that row's date. */
-function readBucket(line: IndicatorLineData, style: IndicatorStyle, bucket: Range): TipRow[] {
-  const at = lastDrawnIn(line, bucket);
-  const [point, value] = [line.x[at], line.yText[at]];
-  return point === undefined || value === null || value === undefined
-    ? []
-    : [{ color: style.color, label: `${style.label}, ${line.xText[at] ?? ""}`, value }];
-}
-
-/** An indicator line's value at its drawn point nearest `x`, within a few pixels, under its own x if that differs. */
-function readNear(
-  line: IndicatorLineData,
-  style: IndicatorStyle,
-  { scale, x }: { readonly scale: Scale; readonly x: number },
-): TipRow[] {
-  const at = nearestDrawn(line, x);
-  const [point, value] = [line.x[at], line.yText[at]];
-  if (
-    point === undefined ||
-    value === null ||
-    value === undefined ||
-    Math.abs(pixel(scale, point) - pixel(scale, x)) > near
-  ) {
-    return [];
-  }
-  const label =
-    Math.abs(pixel(scale, point) - pixel(scale, x)) < samePixel
-      ? style.label
-      : `${style.label}, ${line.xText[at] ?? ""}`;
-  return [{ color: style.color, label, value }];
-}
-
-/**
- * Each indicator line's value at axis position `x`: its drawn point nearest `x`, within a few pixels, under its own x
- * when that differs from the crosshair's, as for series. Hidden overlays read nothing.
- */
-function indicatorRows(frame: ChartFrameData, model: ChartModel, { hidden, x }: ReadAt): TipRow[] {
+/** The events within a few pixels of axis position `x`. */
+function eventRows(_frame: ChartFrameData, model: ChartModel, x: number): TipRow[] {
   const scale = model.x;
   if (scale === null) {
     return [];
   }
-  // On a candle, each indicator reads the last row inside the candle's bucket, the one its close comes from.
-  const bucket = bucketAt(frame, x);
-  return frame.indicators.flatMap((line, i): TipRow[] => {
-    const style = model.indicators[i];
-    if (style === undefined || hidden.includes(style.group) || hidden.includes(style.follows)) {
-      return [];
-    }
-    return bucket === null ? readNear(line, style, { scale, x }) : readBucket(line, style, bucket);
-  });
-}
-
-/**
- * The events at axis position `x`: on a candle, those in its bucket; otherwise those within a few pixels. The event
- * leads and its date follows, as values and labels do in other rows.
- */
-function eventRows(frame: ChartFrameData, model: ChartModel, x: number): TipRow[] {
-  const scale = model.x;
-  if (scale === null) {
-    return [];
-  }
-  const bucket = bucketAt(frame, x);
   const px = pixel(scale, x);
   return model.events
-    .filter((event) =>
-      bucket === null
-        ? Math.abs(event.px - px) <= near
-        : event.x >= bucket[0] && event.x < bucket[1],
-    )
+    .filter((event) => Math.abs(event.px - px) <= near)
     .map((event) => ({ color: null, label: event.xText, value: event.text }));
 }
 
 export { categoryAt, markAt } from "./marks-at.ts";
-export { eventRows, indicatorRows, nearestDrawn, nearestIndex, readSeries };
+export { eventRows, nearestDrawn, nearestIndex, readSeries };
 export type { ReadAt, Reading, TipRow };

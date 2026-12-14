@@ -5,12 +5,7 @@ import type { MessageInitShape } from "@bufbuild/protobuf";
 import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { DistinctValue } from "#frame/distinct.ts";
 import type { FrameData } from "#frame/frame.ts";
-import type {
-  ChartMeasure,
-  ClientMessageSchema,
-  TableStatus,
-  ViewOpened,
-} from "#proto/parallax_pb.ts";
+import type { ClientMessageSchema, TableStatus, ViewOpened } from "#proto/parallax_pb.ts";
 
 /** The body of a client message, as plain values. */
 type ClientBody = NonNullable<MessageInitShape<typeof ClientMessageSchema>["body"]>;
@@ -49,18 +44,6 @@ interface ChartWindow {
   readonly width: number;
   readonly height: number;
 }
-
-/** What a measurement measures: the series by its value's text, the first by default, and the y column whose line it
- * is, the chart's first by default, or an OHLC chart's close; a column the chart does not draw finds nothing. */
-interface MeasureOf {
-  readonly series?: string;
-  readonly y?: string;
-}
-
-/** What changed between two rows of a chart's series, as the engine measured and wrote it. */
-type Measurement = Omit<ChartMeasure, "$typeName" | "$unknown" | "viewId" | "found" | "rows"> & {
-  readonly rows: number;
-};
 
 /** A column's values for a filter pick-list. */
 interface DistinctValues {
@@ -150,8 +133,6 @@ interface ViewHandle {
   fetch: (viewport: Viewport) => Promise<FrameData>;
   /** Lists a column's values, with the view's other filters applied, for a filter pick-list. */
   distinctValues: (column: string, search: string, limit: number) => Promise<DistinctValues>;
-  /** Measures a chart between two axis positions; null when the engine found no row to measure. */
-  measure: (from: number, to: number, of?: MeasureOf) => Promise<Measurement | null>;
   /** Replaces the view's layout, answered with the window `window` gives, if any. */
   update: (layoutJson: string, window?: (() => Viewport | null) | null) => void;
   /** The layout the view was opened or last updated with at `configVersion`, if it is still remembered. */
@@ -167,8 +148,6 @@ export type {
   ChartWindow,
   ClientBody,
   DistinctValues,
-  MeasureOf,
-  Measurement,
   ViewChannel,
   ViewHandle,
   ViewListener,

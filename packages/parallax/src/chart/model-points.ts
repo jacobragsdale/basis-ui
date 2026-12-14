@@ -14,12 +14,12 @@ import {
   onto,
   padOf,
   plotFor,
+  segmentsOf,
   seriesColor,
   valueScale,
   xAxisHeight,
   upward,
 } from "./model-shared.ts";
-import { segmentsOf } from "./panes.ts";
 import { linearScale, pixel } from "./scale.ts";
 
 type Content = Extract<ChartContent, { kind: "points" }>;
@@ -176,14 +176,12 @@ function pointsModel(input: ModelInput, frame: ChartFrameData, content: Content)
     empty: visible.every(({ points }) => points.x.length === 0) ? "No data in this range" : null,
     events: [],
     height: input.height,
-    indicators: [],
     legend: legendOf(
       input,
       content.series.map((points) => points.label),
       "dot",
     ),
     marks: [...fits, ...dots],
-    panes: [],
     plot,
     width: input.width,
     x,

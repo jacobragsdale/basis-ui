@@ -89,7 +89,6 @@ describe("log axes", () => {
       categories: null,
       chart: chartOf({ kind: "scatter", log_y: true, x: "duration", y: ["spread"] }),
       frame: frameOf(content),
-      unplaced: 0,
       zoomed: false,
     });
     expect(summary).toMatch(/, on a linear axis$/u);

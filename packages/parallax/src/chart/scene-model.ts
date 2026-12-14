@@ -4,7 +4,7 @@
 import type { ViewHandle } from "#engine/view.ts";
 import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { FrameData } from "#frame/frame.ts";
-import type { LayoutChart, LayoutDrawing } from "#layout/chart.ts";
+import type { LayoutChart } from "#layout/chart.ts";
 import type { Layout, LayoutFormat } from "#layout/layout.ts";
 import { chartColors } from "#theme/charts.ts";
 import type { ChartColors } from "#theme/charts.ts";
@@ -17,7 +17,7 @@ import { dotPicked } from "./marks-at.ts";
 import { chartModel } from "./model.ts";
 import type { CategoryData, ChartModel, LegendEntry, ModelInput, Point } from "./model-types.ts";
 import type { Range } from "./range.ts";
-import { FrameShapes, fitsShape, groupOf } from "./scene-inputs.ts";
+import { FrameShapes, fitsShape } from "./scene-inputs.ts";
 import type { PlotSize } from "./scene-inputs.ts";
 import type { ChartSelection } from "./scene.ts";
 import { toggledHidden } from "./series-keys.ts";
@@ -44,8 +44,6 @@ class SceneModel {
   public asOfMicros: bigint | null = null;
   public size: PlotSize = { height: 0, width: 0 };
   public theme: Theme = defaultTheme("light");
-  public group: string | null = null;
-  public sync: string | null | undefined = undefined;
   /** The display formats the view's API declares, by column, which the layout's own override. */
   public declared: Readonly<Record<string, LayoutFormat>> = {};
   #layout: Layout | null = null;
@@ -83,8 +81,7 @@ class SceneModel {
   }
 
   /** Takes a new layout, returning whether it draws other rows than the one before, which a brush cannot outlive. */
-  public setLayout(layout: Layout | null, sync: string | null | undefined): boolean {
-    [this.sync, this.group] = [sync, groupOf(layout, sync)];
+  public setLayout(layout: Layout | null): boolean {
     const json = JSON.stringify(layout);
     if (json === this.#layoutJson) {
       return false;
@@ -183,11 +180,6 @@ class SceneModel {
   /** The layout with a legend entry's series hidden, or shown again. */
   public toggled(entry: LegendEntry, apply: (next: Layout) => void): void {
     this.#withChart(apply, (chart) => ({ ...chart, hidden: toggledHidden(chart.hidden, entry) }));
-  }
-
-  /** The layout with the drawings `drawings`. */
-  public drawn(drawings: readonly LayoutDrawing[], apply: (next: Layout) => void): void {
-    this.#withChart(apply, (chart) => ({ ...chart, drawings: [...drawings] }));
   }
 
   /** Selects the group of the bar or slice at `at`, or a scatter's dot by its id, returning the selection, null when a

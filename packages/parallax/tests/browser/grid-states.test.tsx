@@ -61,7 +61,11 @@ test("draws a skeleton of rows while the first rows load", async () => {
   await expect
     .poll(async () => {
       await drawn();
-      return pixelAt(canvasOf(grid), 20, 30 + 12);
+      const canvas = canvasOf(grid);
+      const theme = readTheme(canvas);
+      const header = Number(theme.headerHeight.replace("px", ""));
+      const row = Number(theme.rowHeight.replace("px", ""));
+      return pixelAt(canvas, 20, header + row / 2);
     })
     .toBe(bar());
   gate.open();

@@ -44,7 +44,6 @@ describe("a layout typed by a dataset's rows", () => {
     >();
     expectTypeOf<RowsChartProps<Position>["x"]>().toEqualTypeOf<keyof Position>();
     expectTypeOf<Chart["tooltip"]>().toEqualTypeOf<(keyof Position)[] | undefined>();
-    expectTypeOf<NonNullable<Chart["ohlc"]>["open"]>().toEqualTypeOf<keyof Position>();
     expectTypeOf<
       NonNullable<GridProps<Position>["externalFilters"]>[number]["column"]
     >().toEqualTypeOf<keyof Position>();

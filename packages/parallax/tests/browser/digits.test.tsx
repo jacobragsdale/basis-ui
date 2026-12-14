@@ -57,7 +57,7 @@ performance.setResourceTimingBufferSize(resourceEntries);
 function unrequestedFace(): FontFace {
   const file = performance
     .getEntriesByType("resource")
-    .find((entry) => entry.name.includes("inter-latin-opsz-normal"))?.name;
+    .find((entry) => entry.name.endsWith(".woff2"))?.name;
   const face = new FontFace("Unrequested Face", `url(${String(file)})`);
   document.fonts.add(face);
   return face;

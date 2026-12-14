@@ -1,9 +1,7 @@
 /* The pointer, wheel and keys on a chart's plot: hovering reads, dragging pans, Shift and drag brushes, the wheel and
- * the keys zoom, a click selects a bar, a slice or a dot, and a press with a drawing tool draws. The listeners are the
- * DOM's own, not React's: the wheel must be able to stop the page scrolling, and nothing here renders. Presses and keys
- * in a note's text box are the box's, not the plot's. */
+ * the keys zoom, and a click selects a bar, a slice or a dot. The listeners are the DOM's own, not React's: the wheel
+ * must be able to stop the page scrolling, and nothing here renders. */
 
-import type { DrawingEditor } from "./drawing-editor.ts";
 import type { ChartModel, Point, Scale } from "./model-types.ts";
 import { browsers, keyed, keys, wheelZoom } from "./pointer-keys.ts";
 import type { KeyAction } from "./pointer-keys.ts";
@@ -31,7 +29,6 @@ const listened = [
 /** What the pointer acts on: the chart's scene. */
 interface PointerScene {
   readonly zoom: ChartZoom;
-  readonly editor: DrawingEditor;
   readonly model: () => ChartModel | null;
   readonly extent: () => Range | null;
   /** The pointer over the plot, or null once it leaves. */
@@ -62,9 +59,7 @@ class ChartPointer implements EventListenerObject {
   #drag: Drag | null = null;
   /** Whether the last press moved far enough to pan or brush, so that the click it ends in selects nothing. */
   #dragged = false;
-  /** What each pointer event does. */
   readonly #pointerHandlers: Readonly<Partial<Record<string, (event: PointerEvent) => void>>> = {
-    // Capture lost mid-drag, as to a remote desktop's change of focus, ends the drag as a cancel does.
     lostpointercapture: (event) => {
       if (this.#drag !== null) {
         this.#cancel(event);
@@ -119,7 +114,6 @@ class ChartPointer implements EventListenerObject {
   #pointer(event: PointerEvent): void {
     const handle = this.#pointerHandlers[event.type];
     if (handle === undefined) {
-      // A click is a pointer event in Chrome.
       this.#mouse(event);
     } else {
       handle(event);
@@ -138,7 +132,6 @@ class ChartPointer implements EventListenerObject {
     }
   }
 
-  /** Whether an event happened on the plot itself, or its canvas, rather than in a note's box over it. */
   #onPlot(event: Event): boolean {
     return event.target === this.#plot || event.target instanceof HTMLCanvasElement;
   }
@@ -148,7 +141,6 @@ class ChartPointer implements EventListenerObject {
     return { x: event.clientX - rect.left, y: event.clientY - rect.top };
   }
 
-  /** The model and range a press on the plot drags over, or null where it cannot drag. */
   #draggable(event: PointerEvent): { readonly model: ChartModel; readonly range: Range } | null {
     const model = this.#scene.model();
     const range = this.#scene.zoom.shown();
@@ -161,7 +153,7 @@ class ChartPointer implements EventListenerObject {
       : { model, range };
   }
 
-  /** Starts panning, or with Shift a brush; a press that makes, picks or grabs a drawing is neither. */
+  /** Starts panning, or with Shift a brush. */
   #down(event: PointerEvent): void {
     this.#dragged = false;
     const target = this.#draggable(event);
@@ -170,21 +162,9 @@ class ChartPointer implements EventListenerObject {
     }
     this.#plot.setPointerCapture(event.pointerId);
     const at = this.#local(event);
-    if (!event.shiftKey && this.#scene.editor.down(at)) {
-      this.#tookPress(event);
-      return;
-    }
     this.#began(target, { brush: event.shiftKey, start: at.x });
   }
 
-  /** A press the drawing editor took: the plot takes the keyboard, so Delete and Escape reach the drawing, and the
-   * press's own default, which would focus the plot after a note's box has taken the focus, is stopped. */
-  #tookPress(event: PointerEvent): void {
-    event.preventDefault();
-    this.#plot.focus();
-  }
-
-  /** A pan or a brush begins at `start`, over the range shown. */
   #began(
     { model, range }: { readonly model: ChartModel; readonly range: Range },
     { brush, start }: { readonly brush: boolean; readonly start: number },
@@ -199,7 +179,6 @@ class ChartPointer implements EventListenerObject {
   }
 
   #move(event: PointerEvent): void {
-    // A drag whose button is no longer down missed its pointerup: it ends here, as the pointerup would have.
     if (this.#drag !== null && event.buttons % 2 === 0) {
       this.#up(event);
     }
@@ -208,13 +187,12 @@ class ChartPointer implements EventListenerObject {
     scene.hoverAt(at);
     const drag = this.#drag;
     const x = scene.model()?.x ?? null;
-    if (scene.editor.move(at) || drag === null || x === null) {
+    if (drag === null || x === null) {
       return;
     }
     this.#dragTo(drag, at.x, x);
   }
 
-  /** A drag moved to `px`: it brushes or pans, and once past a few pixels it is a drag, not a click. */
   #dragTo(drag: Drag, px: number, x: Scale): void {
     const scene = this.#scene;
     this.#dragged ||= Math.abs(px - drag.start) > clickSlack;
@@ -225,7 +203,6 @@ class ChartPointer implements EventListenerObject {
     }
   }
 
-  /** Ends a drag, returning it. */
   #endDrag(event: PointerEvent): Drag | null {
     const drag = this.#drag;
     this.#drag = null;
@@ -237,11 +214,9 @@ class ChartPointer implements EventListenerObject {
     return drag;
   }
 
-  /** Ends a pan, which the layout then records, or a brush, which snaps to what it selects. */
   #up(event: PointerEvent): void {
     const drag = this.#endDrag(event);
-    const drew = this.#scene.editor.up();
-    if (drew || drag === null) {
+    if (drag === null) {
       return;
     }
     if (drag.brush) {
@@ -251,9 +226,7 @@ class ChartPointer implements EventListenerObject {
     }
   }
 
-  /** A drag the browser took over or the system interrupted ends without a pointerup; a brush it made is dropped. */
   #cancel(event: PointerEvent): void {
-    this.#scene.editor.abandon();
     const drag = this.#endDrag(event);
     if (drag?.brush === true) {
       this.#scene.clearBrush();
@@ -267,8 +240,6 @@ class ChartPointer implements EventListenerObject {
     wheelZoom(event, { at: this.#local(event).x, full, x, zoom: this.#scene.zoom });
   }
 
-  /** Plus and minus zoom, the arrows pan, 0 shows everything, Delete removes the selected drawing, Escape drops a
-   * drawing in progress, the selection, then the brush, or is left to the page; with Ctrl, Cmd or Alt, the browser's. */
   #key(event: KeyboardEvent): void {
     const action = browsers(event) ? undefined : keys[event.key];
     const range = this.#scene.zoom.shown();
@@ -278,16 +249,15 @@ class ChartPointer implements EventListenerObject {
     }
   }
 
-  /** Does what a key asks; returns whether it did anything. */
   #act(action: KeyAction, range: Range): boolean {
     const scene = this.#scene;
     if (action === "clear") {
-      return scene.editor.cancel() || scene.clearBrush();
+      return scene.clearBrush();
     }
     if (action === "all") {
       scene.zoom.reset();
     } else if (action === "remove") {
-      scene.editor.remove();
+      return false;
     } else {
       scene.zoom.schedule(keyed(action, range, scene.extent()));
       scene.zoom.settle("now");

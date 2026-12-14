@@ -10,12 +10,10 @@ import type { ChartFrame } from "#proto/parallax_pb.ts";
 
 import { ChartColumns, runs } from "./chart-columns.ts";
 import type {
-  CandleData,
   ChartContent,
   ChartFrameData,
   FitLineData,
   HistogramSeries,
-  IndicatorLineData,
   PointSeries,
   SeriesData,
 } from "./chart-data.ts";
@@ -87,27 +85,6 @@ function decodePoints(frame: ChartFrame, columns: ChartColumns): readonly PointS
   });
 }
 
-function decodeCandles(frame: ChartFrame, columns: ChartColumns): CandleData {
-  return {
-    close: columns.floats("close"),
-    closeText: columns.texts("close_text"),
-    endJson: columns.texts("end_json"),
-    from: columns.floats("from"),
-    high: columns.floats("high"),
-    highText: columns.texts("high_text"),
-    interval: frame.interval,
-    low: columns.floats("low"),
-    lowText: columns.texts("low_text"),
-    open: columns.floats("open"),
-    openText: columns.texts("open_text"),
-    to: columns.floats("to"),
-    volume: columns.has("volume") ? columns.floats("volume") : null,
-    volumeText: columns.has("volume_text") ? columns.texts("volume_text") : null,
-    xJson: columns.texts("x_json"),
-    xText: columns.texts("x_text"),
-  };
-}
-
 function decodeHistogram(frame: ChartFrame, columns: ChartColumns): readonly HistogramSeries[] {
   const spans = runs(columns.counts32("series"), frame.series.length);
   const from = columns.floats("from");
@@ -155,38 +132,10 @@ function decodeContent(frame: ChartFrame, columns: ChartColumns): ChartContent {
   if (columns.has("y")) {
     return { kind: "series", series: decodeSeries(frame, columns) };
   }
-  if (columns.has("open")) {
-    return { candles: decodeCandles(frame, columns), kind: "candles" };
-  }
   if (columns.has("from")) {
     return { kind: "histogram", series: decodeHistogram(frame, columns) };
   }
   return decodeDensity(frame, columns);
-}
-
-/** A frame's indicator lines, from their own batch. */
-function decodeIndicators(frame: ChartFrame): readonly IndicatorLineData[] {
-  if (frame.indicatorLines.length === 0) {
-    return [];
-  }
-  const columns = columnsOf(frame.indicatorBatch, "indicator batch");
-  const spans = runs(columns.counts32("line"), frame.indicatorLines.length);
-  const x = columns.floats("x");
-  const y = columns.floats("y");
-  const xText = columns.texts("x_text");
-  const yText = columns.texts("y_text");
-  return frame.indicatorLines.map((line, index) => {
-    const [from, to] = spans[index] ?? [0, 0];
-    return {
-      indicator: line.indicator,
-      line: line.line,
-      series: line.series,
-      x: x.subarray(from, to),
-      xText: xText.slice(from, to),
-      y: y.subarray(from, to),
-      yText: yText.slice(from, to),
-    };
-  });
 }
 
 /** A scatter's fit lines, from their own batch. */
@@ -210,27 +159,8 @@ function decodeFits(frame: ChartFrame): readonly FitLineData[] {
   });
 }
 
-/** A JSON value's text as JavaScript writes it, so that `2.0` and `2` are one key; null for text that is not JSON. */
-function canonicalJson(text: string): string | null {
-  try {
-    return JSON.stringify(JSON.parse(text));
-  } catch {
-    return null;
-  }
-}
-
 function isRange(from: number, to: number): boolean {
   return Number.isFinite(from) && Number.isFinite(to) && to >= from;
-}
-
-/** Where each value the layout's drawings are anchored to sits on the axis, by the value's canonical JSON. */
-function anchorsOf(frame: ChartFrame): ReadonlyMap<string, number> {
-  return new Map(
-    frame.anchors.flatMap((anchor): [string, number][] => {
-      const key = canonicalJson(anchor.xJson);
-      return key === null ? [] : [[key, anchor.position]];
-    }),
-  );
 }
 
 /** Decodes and checks a chart frame. */
@@ -243,7 +173,6 @@ function decodeChartFrame(frame: ChartFrame): ChartFrameData {
     throw new FrameError("A chart frame's x extent is not a range.");
   }
   return {
-    anchors: anchorsOf(frame),
     configVersion: frame.configVersion,
     content: decodeContent(frame, columns),
     events: frame.events.map((event) => ({
@@ -256,7 +185,6 @@ function decodeChartFrame(frame: ChartFrame): ChartFrameData {
     extentFrom: frame.extentFrom,
     extentTo: frame.extentTo,
     fits: decodeFits(frame),
-    indicators: decodeIndicators(frame),
     loadVersion: frame.loadVersion,
     pushed: frame.pushed,
     sourceAsOfMicros: frame.sourceAsOfMicros,
@@ -267,4 +195,4 @@ function decodeChartFrame(frame: ChartFrame): ChartFrameData {
   };
 }
 
-export { canonicalJson, decodeChartFrame };
+export { decodeChartFrame };

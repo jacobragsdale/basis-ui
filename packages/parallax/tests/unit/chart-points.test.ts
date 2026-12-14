@@ -196,7 +196,6 @@ describe("a scatter in words", () => {
       categories: null,
       chart: chartOf(bonds),
       frame,
-      unplaced: 0,
       zoomed: false,
     });
     expect(words).toBe(

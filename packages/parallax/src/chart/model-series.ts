@@ -1,19 +1,8 @@
 /* The draw model of a line or area chart: each series' line on the left or right axis, an area's wash down to its
- * baseline, the indicators over the price, and the events along its bottom. */
+ * baseline, and the events along its bottom. */
 
 import type { ChartContent, ChartFrameData, SeriesData } from "#frame/chart-data.ts";
 
-import { indicatorStyles } from "./indicators.ts";
-import type {
-  ChartModel,
-  IndicatorStyle,
-  LegendEntry,
-  Mark,
-  ModelInput,
-  Rect,
-  Scale,
-} from "./model-types.ts";
-import { eventMarks, legendWithOverlays, overlayMarks, overlayValues } from "./model-overlays.ts";
 import {
   axis,
   columnStyle,
@@ -22,14 +11,24 @@ import {
   onto,
   padOf,
   plotFor,
+  segmentsOf,
   seriesColor,
+  seriesEntries,
+  upward,
   valueScale,
   xAxisHeight,
-  upward,
 } from "./model-shared.ts";
-import { segmentsOf } from "./panes.ts";
+import type {
+  ChartModel,
+  EventMark,
+  LegendEntry,
+  Mark,
+  ModelInput,
+  Rect,
+  Scale,
+} from "./model-types.ts";
 import { linearScale, pixel } from "./scale.ts";
-import { seriesKey } from "./series-keys.ts";
+import { seriesKey, seriesLabel } from "./series-keys.ts";
 
 /** A series shown, and its place among all the series, which picks its colour. */
 interface Visible {
@@ -46,12 +45,8 @@ interface LineAxes {
   readonly percent: string;
 }
 
-/** The plot and the left and right scales, fitted to the series shown and, on the left, to the overlays `over`. */
-function lineAxes(
-  input: ModelInput,
-  visible: readonly Visible[],
-  over: readonly number[],
-): LineAxes {
+/** The plot and the left and right scales, fitted to the series shown. */
+function lineAxes(input: ModelInput, visible: readonly Visible[]): LineAxes {
   const values = (right: boolean): number[] => {
     const all: number[] = [];
     for (const { series } of visible) {
@@ -59,7 +54,7 @@ function lineAxes(
         all.push(...series.y);
       }
     }
-    return right ? all : [...all, ...over];
+    return all;
   };
   const area = input.chart.kind === "area";
   const range: readonly [number, number] = [input.height - xAxisHeight, padOf(input)];
@@ -120,14 +115,28 @@ function seriesMarks(
   });
 }
 
-/** The legend of a line or area chart: each series by its label, hidden by its key, and the overlays. */
+/** The legend of a line or area chart: each series by its label, hidden by its key. */
 function lineLegend(
   input: ModelInput,
   series: readonly SeriesData[],
-  options: { readonly shape: "line" | "rect"; readonly styles: readonly IndicatorStyle[] },
+  shape: "line" | "rect",
 ): readonly LegendEntry[] {
+  if (series.length < 2) {
+    return [];
+  }
   const names = series.map((line) => ({ key: seriesKey(input.chart, line), label: line.label }));
-  return legendWithOverlays(input, names, options);
+  return seriesEntries(input, names, shape);
+}
+
+/** The events of series shown: a hidden series' events go with it. */
+function eventMarks(input: ModelInput, frame: ChartFrameData, x: Scale): readonly EventMark[] {
+  const column = input.chart.y[0] ?? "";
+  return frame.events
+    .filter(
+      (event) =>
+        event.series === "" || !hidden(input, seriesLabel(frame, { column, key: event.series })),
+    )
+    .map((event) => ({ px: pixel(x, event.x), text: event.text, x: event.x, xText: event.xText }));
 }
 
 /** The model of a line or area chart. */
@@ -139,12 +148,7 @@ function lineModel(
   const visible = content.series
     .map((series, i) => ({ i, series }))
     .filter(({ series }) => !hidden(input, series.label));
-  const styles = indicatorStyles(input.chart, frame, {
-    colors: input.colors,
-    muted: input.muted,
-    plotted: content.series.length,
-  });
-  const axes = lineAxes(input, visible, overlayValues(input, frame, styles));
+  const axes = lineAxes(input, visible);
   const { plot, left, right, percent } = axes;
   const x = linearScale([frame.xFrom, frame.xTo], [plot.x, plot.x + plot.width]);
   const shape = input.chart.kind === "area" ? "rect" : "line";
@@ -152,13 +156,8 @@ function lineModel(
     empty: content.series.every((series) => series.x.length === 0) ? "No data in this range" : null,
     events: eventMarks(input, frame, x),
     height: input.height,
-    indicators: styles,
-    legend: lineLegend(input, content.series, { shape, styles }),
-    marks: [
-      ...seriesMarks(input, visible, { ...axes, x }),
-      ...overlayMarks(input, { frame, styles, x, y: left }),
-    ],
-    panes: [],
+    legend: lineLegend(input, content.series, shape),
+    marks: seriesMarks(input, visible, { ...axes, x }),
     plot,
     width: input.width,
     x,

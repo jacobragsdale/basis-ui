@@ -1,7 +1,7 @@
 /* Zooming and panning a chart's x range, and the filters a brushed range selects, worked out without the DOM so that
  * tests can check them. */
 
-import type { CandleData, ChartFrameData, SeriesData } from "#frame/chart-data.ts";
+import type { ChartFrameData, SeriesData } from "#frame/chart-data.ts";
 import type { LayoutFilter, LayoutScalar } from "#layout/layout.ts";
 
 /** An x range in axis positions. */
@@ -82,23 +82,6 @@ function pointsIn(
   return spans;
 }
 
-/** The buckets that overlap `[from, to]`, each whole: from its start up to the next bucket's start. */
-function bucketsIn(candles: CandleData, [from, to]: Range): Span[] {
-  const spans: Span[] = [];
-  for (const [i, start] of candles.from.entries()) {
-    const end = candles.to[i] ?? start;
-    if (start <= to && end > from) {
-      spans.push({
-        from: start,
-        fromJson: candles.xJson[i] ?? null,
-        to: end,
-        toJson: candles.endJson[i] ?? null,
-      });
-    }
-  }
-  return spans;
-}
-
 /** A brushed range's selection: the filters that select it, and the x range it covers, which the band snaps to. */
 interface Brushed {
   readonly filters: readonly LayoutFilter[];
@@ -117,9 +100,6 @@ function spansIn(frame: ChartFrameData, hidden: readonly string[], range: Range)
   const { content } = frame;
   if (content.kind === "series") {
     return pointsIn(content.series, hidden, range);
-  }
-  if (content.kind === "candles") {
-    return bucketsIn(content.candles, range);
   }
   return [];
 }
@@ -156,12 +136,10 @@ function brushFilters(frame: ChartFrameData, { column, hidden, range }: Brush): 
   if (low === undefined || high === undefined) {
     return null;
   }
-  // A bucket stops short of the next one's start; a point includes itself.
-  const op = frame.content.kind === "candles" ? "lt" : "le";
   return {
     filters: [
       { column, columns: [], op: "ge", value: low, values: [] },
-      { column, columns: [], op, value: high, values: [] },
+      { column, columns: [], op: "le", value: high, values: [] },
     ],
     range: [first.from, last.to],
   };

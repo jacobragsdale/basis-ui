@@ -42,25 +42,13 @@ export class Worker {
     /**
      * Writes the layout's view as CSV, handing `sink` the bytes in chunks of about
      * [`CSV_CHUNK_BYTES`] as a `Uint8Array` each, and returns how many bytes it
-     * wrote. The layout and `load_version` work as in [`Worker::export_xlsx`].
+     * wrote.
      *
      * # Errors
      *
      * Returns the reason the export cannot be made, or the error `sink` threw.
      */
     exportCsv(layout_json: string, load_version: number | null | undefined, sink: Function): number;
-    /**
-     * Writes the layout's view as an Excel workbook, held in memory, and returns
-     * its bytes. The layout names its dataset and parameters; `load_version` is
-     * the load the screen shows, and an export of any other load is refused. A
-     * view of more than `max_cells` cells is refused before anything is written,
-     * since each costs about 190 bytes of memory that WebAssembly never returns.
-     *
-     * # Errors
-     *
-     * Returns the reason the export cannot be made.
-     */
-    exportXlsx(layout_json: string, load_version: number | null | undefined, max_cells: number): Uint8Array;
     /**
      * Ends a load whose stream has ended, as [`Worker::finish`] does, and
      * returns the table's rows.
@@ -134,7 +122,6 @@ export interface InitOutput {
     readonly worker_beginLoad: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number];
     readonly worker_endLoadBytes: (a: number, b: number, c: number) => [number, number];
     readonly worker_exportCsv: (a: number, b: number, c: number, d: number, e: number, f: any) => [number, number, number];
-    readonly worker_exportXlsx: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number, number, number];
     readonly worker_finishLoad: (a: number, b: number, c: number) => [bigint, number, number];
     readonly worker_handle: (a: number, b: number, c: number) => any;
     readonly worker_heldBytes: (a: number) => number;

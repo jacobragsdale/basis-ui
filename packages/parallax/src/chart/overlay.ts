@@ -10,7 +10,6 @@ interface OverlayElements {
   readonly crosshair: HTMLElement;
   readonly tip: HTMLElement;
   readonly band: HTMLElement;
-  readonly measureBand: HTMLElement;
 }
 
 /** A tooltip row's classes: the series' key, its value, and its label. */
@@ -86,18 +85,6 @@ class ChartOverlay {
   /** Shows the brushed band, or hides it for null. */
   public band(rect: Rect | null): void {
     place(this.#elements.band, rect);
-  }
-
-  /** Shows a measurement's band, and places its card, or hides the band for null. */
-  public measure(
-    view: { readonly band: Rect; readonly card: { readonly x: number; readonly y: number } } | null,
-    card: HTMLElement | null,
-  ): void {
-    place(this.#elements.measureBand, view?.band ?? null);
-    if (view !== null && card !== null) {
-      card.style.left = pixels(view.card.x);
-      card.style.top = pixels(view.card.y);
-    }
   }
 
   #tipRows(reading: PlacedReading): void {

@@ -1,6 +1,7 @@
 import "@basis/ui/styles.css";
 
 import type { ReactNode } from "react";
+
 import { describe, expect, onTestFinished, test, vi } from "vite-plus/test";
 import { cdp } from "vite-plus/test/browser";
 import { render } from "vitest-browser-react";

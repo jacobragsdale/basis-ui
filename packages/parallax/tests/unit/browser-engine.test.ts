@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from "vite-plus/test";
 
-import { exportTypes, maxArrowBytes, maxRows, maxXlsxCells, trapReason } from "#engine/limits.ts";
+import { exportTypes, maxArrowBytes, maxRows, trapReason } from "#engine/limits.ts";
 
 import { bytesOf, engineWithWorker, openView, refusal } from "./fake-worker.ts";
 
@@ -240,23 +240,6 @@ describe("the engine's traps", () => {
 });
 
 describe("the engine's exports", () => {
-  test("ask the worker for an xlsx within the cell cap, and return its bytes as a file", async () => {
-    const { engine, worker } = engineWithWorker();
-    const file = engine.export(layout, "xlsx", 3n);
-    expect(worker.sent("export")[0]).toStrictEqual({
-      format: "xlsx",
-      id: 1,
-      kind: "export",
-      layout,
-      loadVersion: 3,
-      maxCells: maxXlsxCells,
-    });
-    worker.answer({ bytes: bytesOf("PK workbook"), id: 1, kind: "exported" });
-    const blob = await file;
-    expect(blob.type).toBe(exportTypes.xlsx);
-    await expect(blob.text()).resolves.toBe("PK workbook");
-  });
-
   test("join a CSV's chunks into one file as they arrive", async () => {
     const { engine, worker } = engineWithWorker();
     const file = engine.export(layout, "csv");
@@ -270,15 +253,14 @@ describe("the engine's exports", () => {
     await expect(blob.text()).resolves.toBe("id,fund\n1,A\n2,B\n");
   });
 
-  test("pass the engine's refusal on, such as an xlsx past the cell cap", async () => {
+  test("pass the engine's refusal on", async () => {
     const { engine, worker } = engineWithWorker();
-    const file = engine.export(layout, "xlsx");
+    const file = engine.export(layout, "csv");
     worker.answer({
       id: 1,
       kind: "failed",
-      message:
-        "the view has 4000000 cells, more than the 1000000 an Excel export here holds; export it as CSV instead",
+      message: "export refused",
     });
-    await expect(file).rejects.toThrow("export it as CSV instead");
+    await expect(file).rejects.toThrow("export refused");
   });
 });

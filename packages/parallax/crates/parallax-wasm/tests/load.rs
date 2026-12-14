@@ -111,27 +111,6 @@ fn csv_reaches_the_page_in_chunks_that_make_the_whole_file() {
 }
 
 #[wasm_bindgen_test]
-fn excel_is_written_in_memory_up_to_its_cell_cap() {
-    let mut worker = Worker::new();
-    worker
-        .load_table("positions", &stream(999), None, 1_000.0, None, 1_000)
-        .unwrap();
-    let layout = r#"{"version":1,"dataset":"positions"}"#;
-    // 1,000 rows with the header by 3 columns.
-    let workbook = worker.export_xlsx(layout, None, 3_000).unwrap();
-    assert!(workbook.starts_with(b"PK"), "an xlsx is a zip");
-    let refused = message(worker.export_xlsx(layout, None, 2_999).unwrap_err());
-    assert!(refused.ends_with("export it as CSV instead"), "{refused}");
-    let pivot = r#"{"version":1,"dataset":"positions","group_by":["fund"],"measures":[{"column":"value","aggregate":"sum"}]}"#;
-    assert!(
-        worker
-            .export_xlsx(pivot, None, 3_000)
-            .unwrap()
-            .starts_with(b"PK")
-    );
-}
-
-#[wasm_bindgen_test]
 fn a_stream_the_page_holds_loads_as_the_same_bytes_do_in_webassembly() {
     let layout = r#"{"version":1,"dataset":"positions"}"#;
     let csv = |worker: &Worker| {
@@ -182,15 +161,6 @@ fn a_stream_the_page_holds_loads_as_the_same_bytes_do_in_webassembly() {
         r#"positions: column id has 1 duplicate primary keys, for example ["Int64(65535)"]"#
     );
     assert_eq!(csv(&from_page), csv(&from_memory));
-}
-
-#[wasm_bindgen_test]
-fn a_weighted_average_of_a_long_period_is_right_where_usize_has_32_bits() {
-    // Weights 1 to 70,000 sum to 2,450,035,000, past a 32-bit word.
-    let period = 70_000;
-    let averages = parallax_engine::indicator::wma(&vec![2.5; period + 10], period);
-    assert_eq!(averages[period - 1], 2.5);
-    assert_eq!(averages[period + 9], 2.5);
 }
 
 #[wasm_bindgen_test]

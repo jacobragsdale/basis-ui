@@ -4,7 +4,7 @@ import { brushFilters, panRange, zoomRange } from "#chart/range.ts";
 import type { Range } from "#chart/range.ts";
 import type { ChartContent } from "#frame/chart-data.ts";
 
-import { frameOf, pointsOf, threeCandles } from "./chart-pointer-inputs.ts";
+import { frameOf, pointsOf } from "./chart-pointer-inputs.ts";
 
 const full: Range = [0, 100];
 
@@ -103,16 +103,6 @@ describe(brushFilters, () => {
       [2, 2],
     ]);
     expect(brushFilters(gappy, { column: "date", hidden: [], range: [0.5, 1.5] })).toBeNull();
-  });
-
-  test("selects every candle bucket the range touches, whole, up to the next bucket's start", () => {
-    const candles = frameOf({ candles: threeCandles, kind: "candles" }, { xTo: 3 });
-    // From the middle of Monday's bucket to the middle of Tuesday's: both, whole.
-    expect(brushFilters(candles, { column: "date", hidden: [], range: [0.5, 1.5] })).toStrictEqual({
-      filters: between("2024-01-01", "2024-01-03", "lt"),
-      range: [0, 2],
-    });
-    expect(brushFilters(candles, { column: "date", hidden: [], range: [3.5, 9] })).toBeNull();
   });
 
   test("selects nothing when a bound's value is unknown", () => {

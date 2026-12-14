@@ -10,20 +10,18 @@ export { ParallaxClient, type ClientOptions, type Restart } from "./engine/clien
 export type { LoadRun } from "./engine/holdings.ts";
 export type { Unloaded } from "./engine/memory.ts";
 export { useParallaxClient } from "./react/context.ts";
-export type { ChartWindow, Measurement, ViewListener } from "./engine/view-types.ts";
+export type { ChartWindow, ViewListener } from "./engine/view-types.ts";
 export { exportTypes, trapReason } from "./engine/limits.ts";
 export { decodeFrame } from "./frame/frame.ts";
 export { decodeDistinct } from "./frame/distinct.ts";
 export { FrameError, decimalFromWords } from "./frame/readers.ts";
 export { decodeChartFrame } from "./frame/chart-frame.ts";
 export type {
-  CandleData,
   ChartContent,
   ChartEventData,
   ChartFrameData,
   ChartTickData,
   HistogramSeries,
-  IndicatorLineData,
   SeriesData,
 } from "./frame/chart-data.ts";
 export { exactDecimal, isNegativeText, pathValue, timestampText } from "./format.ts";

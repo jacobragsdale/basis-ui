@@ -39,11 +39,9 @@ function download(file: Blob, name: string): void {
   }, keepUrlMs);
 }
 
-/** What an export says in the status bar while it runs, when it is done, and when it fails. */
-function exportNotes(format: ExportFormat): { readonly running: string; readonly done: string } {
-  return format === "xlsx"
-    ? { done: "Exported to Excel; your browser saves the file.", running: "Exporting to Excel…" }
-    : { done: "Exported to CSV; your browser saves the file.", running: "Exporting to CSV…" };
+/** What an export says in the status bar while it runs and when it is done. */
+function exportNotes(_format: ExportFormat): { readonly running: string; readonly done: string } {
+  return { done: "Exported to CSV; your browser saves the file.", running: "Exporting to CSV…" };
 }
 
 /**

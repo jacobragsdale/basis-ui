@@ -12,11 +12,11 @@ import type { RowsChosen } from "#grid/row-selection.ts";
 import { pressAt, renderGrid } from "./grid-helpers.tsx";
 import type { Rendered } from "./grid-helpers.tsx";
 
-/** The middle of the checkbox column, of the header, and of the rows, in the compact density, the default: 24 px rows
- * under a 30 px header. */
+/** The middle of the checkbox column, of the header, and of the rows, in the compact density, the default: 32 px rows
+ * under a 36 px header. */
 const checkbox = 16;
-const header = 15;
-const rowY = (row: number): number => 42 + row * 24;
+const header = 18;
+const rowY = (row: number): number => 52 + row * 32;
 /** A data cell's middle, past the checkboxes. */
 const cell = 100;
 

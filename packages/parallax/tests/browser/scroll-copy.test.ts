@@ -28,8 +28,8 @@ const across = 100;
 /** How far a grid with pinned columns is scrolled across first, so that the pinned columns' edge already shows. */
 const pinnedStart = 40;
 /** A step of rows smaller than the body, and how many of them pass the 40 rows the grid holds past those in view. */
-const rowStep = 5;
-const steps = 10;
+const rowStep = 3;
+const steps = 15;
 
 /** A draw that copied and painted `paintedPx` device pixels. */
 function copied(paintedPx: number): OneDraw {
@@ -81,7 +81,7 @@ test("pinned columns, the header and the totals row stay put while the rest scro
   expect(await fullDraws(shown, { left: pinnedStart })).toBe(1);
   expect(await fullDraws(shown, { left: across })).toBe(0);
   await expectPaintedWhole(shown);
-  expect(await scrollBy(shown, { rows: 4 })).toStrictEqual(copied(rowsArea(shown, 4)));
+  expect(await scrollBy(shown, { rows: 2 })).toStrictEqual(copied(rowsArea(shown, 2)));
   await expectPaintedWhole(shown);
   // Back at the left edge, where the edge goes, everything is painted.
   expect(await fullDraws(shown, { left: -(across + pinnedStart) })).toBe(1);

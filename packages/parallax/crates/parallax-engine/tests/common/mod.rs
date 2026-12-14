@@ -6,24 +6,205 @@ use std::sync::Arc;
 
 use arrow_array::cast::AsArray;
 use arrow_array::types::{Date32Type, Decimal128Type, Float64Type, Int64Type};
-use arrow_array::{Array, ArrayRef, Float64Array, Int64Array, RecordBatch};
+use arrow_array::{
+    Array, ArrayRef, Date32Array, Decimal128Array, Float64Array, Int64Array, RecordBatch,
+    StringArray,
+};
 use arrow_schema::{DataType, Field, Schema, TimeUnit};
 use duckdb::Connection;
-use parallax_datagen::Dataset;
-use parallax_datagen::positions::{Positions, PositionsOptions};
 use parallax_engine::{Scalar, Table, TableOptions};
 
-/// A small positions table, so that groups collide often.
+/// A small synthetic positions table for differential tests against DuckDB.
 pub fn positions(rows: u64, securities: usize, hostile: bool, seed: u64) -> RecordBatch {
-    Positions::new(PositionsOptions {
-        seed,
-        rows,
-        securities,
-        hostile,
-        ..PositionsOptions::default()
-    })
+    let n = usize::try_from(rows).unwrap();
+    let sec = securities.max(1);
+    let funds = ["Alpha", "Beta", "Gamma", "Delta"];
+    let strategies = ["Core", "Macro", "Credit", "RV"];
+    let sectors = ["Rates", "Credit", "MBS", "Muni", "Corp"];
+    let industries = ["Sovereign", "Bank", "Utility", "Tech", "Energy"];
+    let regions = ["US", "EMEA", "APAC"];
+    let countries = ["US", "GB", "DE", "JP", "CA"];
+    let currencies = ["USD", "EUR", "GBP", "JPY"];
+    let sides = ["Long", "Short"];
+    let classes = ["Bond", "Equity", "Swap"];
+    let ratings = ["AAA", "AA", "A", "BBB", "BB"];
+    let pms = ["Alice", "Bob", "Carol", "Dave"];
+    let mut state = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+    let mut next = || {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        state
+    };
+    let mut ids = Vec::with_capacity(n);
+    let mut fund = Vec::with_capacity(n);
+    let mut strategy = Vec::with_capacity(n);
+    let mut sector = Vec::with_capacity(n);
+    let mut industry = Vec::with_capacity(n);
+    let mut region = Vec::with_capacity(n);
+    let mut country = Vec::with_capacity(n);
+    let mut currency = Vec::with_capacity(n);
+    let mut ticker = Vec::with_capacity(n);
+    let mut long_short = Vec::with_capacity(n);
+    let mut asset_class = Vec::with_capacity(n);
+    let mut credit_rating = Vec::with_capacity(n);
+    let mut pm = Vec::with_capacity(n);
+    let mut quantity = Vec::with_capacity(n);
+    let mut price_local = Vec::with_capacity(n);
+    let mut mv_local = Vec::with_capacity(n);
+    let mut mv_usd = Vec::with_capacity(n);
+    let mut daily_pnl = Vec::with_capacity(n);
+    let mut unreal_pnl = Vec::with_capacity(n);
+    let mut beta = Vec::with_capacity(n);
+    let mut volatility = Vec::with_capacity(n);
+    let mut var_95 = Vec::with_capacity(n);
+    let mut duration = Vec::with_capacity(n);
+    let mut weight = Vec::with_capacity(n);
+    let mut date = Vec::with_capacity(n);
+    for i in 0..n {
+        let r = next();
+        ids.push(i64::try_from(i + 1).unwrap());
+        fund.push(Some(funds[(r as usize) % funds.len()]));
+        strategy.push(Some(strategies[((r >> 4) as usize) % strategies.len()]));
+        sector.push(if hostile && i % 17 == 0 {
+            None
+        } else {
+            Some(sectors[((r >> 8) as usize) % sectors.len()])
+        });
+        industry.push(Some(industries[((r >> 12) as usize) % industries.len()]));
+        region.push(Some(regions[((r >> 16) as usize) % regions.len()]));
+        country.push(Some(countries[((r >> 20) as usize) % countries.len()]));
+        currency.push(Some(currencies[((r >> 24) as usize) % currencies.len()]));
+        ticker.push(format!("SEC{:04}", (r as usize) % sec));
+        long_short.push(sides[((r >> 28) as usize) % sides.len()]);
+        asset_class.push(classes[((r >> 32) as usize) % classes.len()]);
+        credit_rating.push(if hostile && i % 11 == 0 {
+            None
+        } else {
+            Some(ratings[((r >> 36) as usize) % ratings.len()])
+        });
+        pm.push(Some(pms[((r >> 40) as usize) % pms.len()]));
+        let sign = if (r >> 44) & 1 == 0 { 1_i128 } else { -1_i128 };
+        quantity.push(if hostile && i % 23 == 0 {
+            None
+        } else {
+            Some(sign * i128::from(((r >> 10) % 10_000) + 1) * 100)
+        });
+        price_local.push(Some(i128::from(((r >> 14) % 15_000) + 1000)));
+        let mv = sign * i128::from(((r >> 18) % 50_000_000) + 100);
+        mv_local.push(if hostile && i % 29 == 0 {
+            None
+        } else {
+            Some(mv)
+        });
+        mv_usd.push(if hostile && i % 29 == 0 {
+            None
+        } else {
+            Some(mv)
+        });
+        daily_pnl.push(if hostile && i % 31 == 0 {
+            None
+        } else {
+            Some(sign * i128::from((r >> 22) % 2_500_000))
+        });
+        unreal_pnl.push(Some(sign * i128::from((r >> 26) % 9_000_000)));
+        beta.push(if hostile && i % 19 == 0 {
+            None
+        } else {
+            Some((((r >> 20) % 250) as f64 - 50.0) / 100.0)
+        });
+        volatility.push(Some(((r >> 24) % 600) as f64 / 1_000.0));
+        var_95.push(Some(((r >> 28) % 50_000) as f64 / 10.0));
+        duration.push(if hostile && i % 13 == 0 {
+            None
+        } else {
+            Some(((r >> 30) % 150) as f64 / 10.0)
+        });
+        weight.push(Some(((r >> 34) % 500) as f64 / 10_000.0));
+        date.push(20_000 + i32::try_from(i % 60).unwrap());
+    }
+    let schema = Arc::new(Schema::new(vec![
+        Field::new("position_id", DataType::Int64, false),
+        Field::new("fund", DataType::Utf8, true),
+        Field::new("strategy", DataType::Utf8, true),
+        Field::new("sector", DataType::Utf8, true),
+        Field::new("industry", DataType::Utf8, true),
+        Field::new("region", DataType::Utf8, true),
+        Field::new("country", DataType::Utf8, true),
+        Field::new("currency", DataType::Utf8, true),
+        Field::new("ticker", DataType::Utf8, false),
+        Field::new("long_short", DataType::Utf8, false),
+        Field::new("asset_class", DataType::Utf8, false),
+        Field::new("credit_rating", DataType::Utf8, true),
+        Field::new("portfolio_manager", DataType::Utf8, true),
+        Field::new("quantity", DataType::Decimal128(18, 2), true),
+        Field::new("price_local", DataType::Decimal128(18, 2), true),
+        Field::new("market_value_local", DataType::Decimal128(18, 2), true),
+        Field::new("market_value_usd", DataType::Decimal128(18, 2), true),
+        Field::new("daily_pnl_usd", DataType::Decimal128(18, 2), true),
+        Field::new("unrealized_pnl_usd", DataType::Decimal128(18, 2), true),
+        Field::new("beta", DataType::Float64, true),
+        Field::new("volatility_30d", DataType::Float64, true),
+        Field::new("var_95_1d_usd", DataType::Float64, true),
+        Field::new("duration", DataType::Float64, true),
+        Field::new("weight_in_fund", DataType::Float64, true),
+        Field::new("as_of_date", DataType::Date32, false),
+    ]));
+    RecordBatch::try_new(
+        schema,
+        vec![
+            Arc::new(Int64Array::from(ids)),
+            Arc::new(StringArray::from(fund)),
+            Arc::new(StringArray::from(strategy)),
+            Arc::new(StringArray::from(sector)),
+            Arc::new(StringArray::from(industry)),
+            Arc::new(StringArray::from(region)),
+            Arc::new(StringArray::from(country)),
+            Arc::new(StringArray::from(currency)),
+            Arc::new(StringArray::from(ticker)),
+            Arc::new(StringArray::from(long_short)),
+            Arc::new(StringArray::from(asset_class)),
+            Arc::new(StringArray::from(credit_rating)),
+            Arc::new(StringArray::from(pm)),
+            Arc::new(
+                Decimal128Array::from(quantity)
+                    .with_precision_and_scale(18, 2)
+                    .unwrap(),
+            ),
+            Arc::new(
+                Decimal128Array::from(price_local)
+                    .with_precision_and_scale(18, 2)
+                    .unwrap(),
+            ),
+            Arc::new(
+                Decimal128Array::from(mv_local)
+                    .with_precision_and_scale(18, 2)
+                    .unwrap(),
+            ),
+            Arc::new(
+                Decimal128Array::from(mv_usd)
+                    .with_precision_and_scale(18, 2)
+                    .unwrap(),
+            ),
+            Arc::new(
+                Decimal128Array::from(daily_pnl)
+                    .with_precision_and_scale(18, 2)
+                    .unwrap(),
+            ),
+            Arc::new(
+                Decimal128Array::from(unreal_pnl)
+                    .with_precision_and_scale(18, 2)
+                    .unwrap(),
+            ),
+            Arc::new(Float64Array::from(beta)),
+            Arc::new(Float64Array::from(volatility)),
+            Arc::new(Float64Array::from(var_95)),
+            Arc::new(Float64Array::from(duration)),
+            Arc::new(Float64Array::from(weight)),
+            Arc::new(Date32Array::from(date)),
+        ],
+    )
     .unwrap()
-    .batch(0..rows)
 }
 
 /// Loads `batch` into a new engine table keyed by `position_id`.

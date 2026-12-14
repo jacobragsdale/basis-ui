@@ -12,8 +12,6 @@ const kindNames: Readonly<Record<LayoutChart["kind"], string>> = {
   scatter: "Scatter plot",
   heatmap: "Heatmap",
   histogram: "Histogram",
-  candlestick: "Candlestick chart",
-  ohlc: "OHLC chart",
   pie: "Pie chart",
   waterfall: "Waterfall chart",
 };

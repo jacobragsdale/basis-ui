@@ -306,7 +306,7 @@ fn chart_frames_carry_reduced_data_and_exact_text() {
 
 /// The WebAssembly test suite checks the same value, so both builds must answer
 /// byte for byte the same.
-pub const TRANSCRIPT_FINGERPRINT: u64 = 304_102_198_831_162_544;
+pub const TRANSCRIPT_FINGERPRINT: u64 = 1_844_173_550_060_003_610;
 
 #[test]
 fn transcript_fingerprint_is_stable() {
@@ -318,25 +318,15 @@ mod races {
 
     use arrow_array::cast::AsArray;
     use arrow_array::types::Int64Type;
-    use parallax_datagen::Dataset;
-    use parallax_datagen::positions::{Positions, PositionsOptions};
     use parallax_engine::{Table, TableOptions, View, ViewConfig};
     use parallax_protocol::ipc::decode_batches;
     use parallax_protocol::v1::{
         ClientMessage, DrillThrough, OpenView, SetViewport, client_message, server_message::Body,
     };
-    use parallax_session::{MemoryCatalog, Session, TableState};
+    use parallax_session::{MemoryCatalog, Session, TableState, testing::sample_positions};
 
     fn positions(rows: u64, seed: u64) -> arrow_array::RecordBatch {
-        Positions::new(PositionsOptions {
-            rows,
-            seed,
-            securities: 300,
-            hostile: true,
-            ..PositionsOptions::default()
-        })
-        .unwrap()
-        .batch(0..rows)
+        sample_positions(rows, seed)
     }
 
     fn setup(rows: u64) -> (Arc<RwLock<TableState>>, Session) {
@@ -489,29 +479,22 @@ mod races {
 mod requests {
     use std::sync::{Arc, RwLock};
 
-    use parallax_datagen::Dataset;
-    use parallax_datagen::positions::{Positions, PositionsOptions};
     use parallax_engine::{Table, TableOptions};
     use parallax_protocol::ipc::decode_batches;
     use parallax_protocol::v1::{
         ClientMessage, FetchWindow, GridWindow, OpenView, SetExpanded, SetViewport, UpdateView,
         client_message::Body as C, server_message::Body,
     };
-    use parallax_session::{MAX_FETCH_CELLS, MemoryCatalog, Session, TableState};
+    use parallax_session::{
+        MAX_FETCH_CELLS, MemoryCatalog, Session, TableState, testing::sample_positions,
+    };
 
     fn session() -> Session {
         session_of(3_000)
     }
 
     fn session_of(rows: u64) -> Session {
-        let batch = Positions::new(PositionsOptions {
-            rows,
-            seed: 5,
-            securities: 200,
-            ..PositionsOptions::default()
-        })
-        .unwrap()
-        .batch(0..rows);
+        let batch = sample_positions(rows, 5);
         let mut table = Table::new(&batch.schema(), TableOptions::default()).unwrap();
         table.load(&[batch]).unwrap();
         let catalog = Arc::new(MemoryCatalog::new());
@@ -593,8 +576,8 @@ mod requests {
 
     #[test]
     fn fetches_are_capped_after_clamping_to_the_view() {
-        // 30,000 rows by 40 columns is 1.2 million cells.
-        let mut s = session_of(30_000);
+        // 60,000 rows by 20 columns is 1.2 million cells.
+        let mut s = session_of(60_000);
         open(&mut s, "{}");
         let fetch = |first_row: u64, row_count: u64| {
             C::FetchWindow(FetchWindow {
@@ -605,7 +588,7 @@ mod requests {
                 column_count: u32::MAX,
             })
         };
-        let rows = MAX_FETCH_CELLS / 40;
+        let rows = MAX_FETCH_CELLS / 20;
         assert!(matches!(
             ask(&mut s, 2, fetch(0, rows))[0].1,
             Body::Frame(_)
@@ -616,14 +599,14 @@ mod requests {
         assert!(e.message.contains("cells"), "{}", e.message);
         // Past the end, the window is clamped first, so a huge count is fine.
         assert!(matches!(
-            ask(&mut s, 4, fetch(29_000, u64::MAX))[0].1,
+            ask(&mut s, 4, fetch(59_000, u64::MAX))[0].1,
             Body::Frame(_)
         ));
     }
 
     #[test]
     fn a_viewport_is_capped_as_a_fetch_is() {
-        let mut s = session_of(30_000);
+        let mut s = session_of(60_000);
         open(&mut s, "{}");
         let viewport = |row_count: u64| {
             C::SetViewport(SetViewport {
@@ -634,7 +617,7 @@ mod requests {
                 column_count: u32::MAX,
             })
         };
-        let rows = MAX_FETCH_CELLS / 40;
+        let rows = MAX_FETCH_CELLS / 20;
         assert!(matches!(
             ask(&mut s, 2, viewport(rows))[0].1,
             Body::Frame(_)
@@ -644,7 +627,7 @@ mod requests {
         };
         assert_eq!(
             e.message,
-            "a window of 30000 rows by 40 columns is more than the 1000000 cells one request may fetch"
+            "a window of 60000 rows by 20 columns is more than the 1000000 cells one request may fetch"
         );
     }
 

@@ -7,17 +7,13 @@ use std::sync::Arc;
 use arrow_array::{ArrayRef, Float64Array, RecordBatch, StringArray, UInt32Array, UInt64Array};
 use arrow_schema::{DataType, Field, Schema};
 use parallax_engine::chart::{
-    BucketVolume, ChartConfig, ChartData, ChartRequest, ChartView, Dot, IndicatorLines, Interval,
-    Reduced, Tick, XAxis,
+    ChartConfig, ChartData, ChartRequest, ChartView, Dot, Reduced, Tick, XAxis,
 };
-use parallax_engine::format::{Format, MAX_DECIMALS, OVERFLOW_TEXT};
+use parallax_engine::format::Format;
 use parallax_engine::{ColumnType, Formatter, Scalar, Table};
 use parallax_protocol::ipc::encode_batch;
 use parallax_protocol::layout::LayoutChart;
-use parallax_protocol::v1::{
-    ChartAnchor, ChartEvent, ChartFrame, ChartIndicatorLine, ChartMeasure, ChartSeries, ChartTick,
-    MeasureChart,
-};
+use parallax_protocol::v1::{ChartEvent, ChartFrame, ChartSeries, ChartTick};
 
 /// A chart a view shows, and the window last asked for.
 pub(crate) struct ChartState {
@@ -26,9 +22,6 @@ pub(crate) struct ChartState {
     pub(crate) formats: BTreeMap<String, Format>,
     /// The layout's titles, which name columns in the legend.
     pub(crate) titles: BTreeMap<String, String>,
-    /// The distinct x values the layout's drawings are anchored to, as JSON and as
-    /// values of the x column.
-    pub(crate) anchors: Vec<(String, Scalar)>,
     pub(crate) window: Option<ChartRequest>,
 }
 
@@ -225,18 +218,6 @@ fn x_ticks(ticks: &[Tick], format: Option<&Format>) -> Vec<ChartTick> {
         .collect()
 }
 
-fn interval_name(interval: Interval) -> String {
-    match interval {
-        Interval::Minutes(m) => format!("{m}m"),
-        Interval::Day => "day".into(),
-        Interval::Week => "week".into(),
-        Interval::Month => "month".into(),
-        Interval::Quarter => "quarter".into(),
-        Interval::Year => "year".into(),
-        Interval::Years(n) => format!("{n}y"),
-    }
-}
-
 /// Reduces `state`'s chart for its window and builds the frame, without its
 /// view id and versions, which the session fills in.
 pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFrame, String> {
@@ -251,7 +232,6 @@ pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFram
         x,
         extent,
         ticks,
-        indicators,
         events,
         events_total,
         fits,
@@ -261,11 +241,10 @@ pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFram
     let x_text = texts_of(&config.x);
     let series_text = config.series.as_deref().map(texts_of);
     let left = state.layout.y.len();
-    // Past the right axis's columns come the panes', which neither axis draws.
     let right_end = left + state.layout.y_right.len();
     // The plot draws one column, so its series need only the series column's
     // value to tell them apart.
-    let one_column = left + state.layout.y_right.len() == 1;
+    let one_column = right_end == 1;
     let title = |column: &str| {
         state
             .titles
@@ -293,14 +272,6 @@ pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFram
         x_to: x.1,
         extent_from: extent.0,
         extent_to: extent.1,
-        anchors: state
-            .anchors
-            .iter()
-            .map(|(json, value)| ChartAnchor {
-                x_json: json.clone(),
-                position: state.view.position(value).unwrap_or(f64::NAN),
-            })
-            .collect(),
         ticks: x_ticks(&ticks, x_format(table, config, &state.formats)),
         events_total: u32::try_from(events_total).unwrap_or(u32::MAX),
         ..ChartFrame::default()
@@ -385,8 +356,6 @@ pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFram
         ChartData::Points { y, series } => {
             frame.y_from = y.0;
             frame.y_to = y.1;
-            // A scatter plots one column, so its series are named by the series
-            // column's values alone.
             let column = &config.y[0];
             for (key, _) in &series {
                 frame.series.push(series_of(column, key.as_ref(), true));
@@ -428,11 +397,8 @@ pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFram
                 Vec::new(),
                 Vec::new(),
             );
-            // Edges are doubles between the column's values, the same for every
-            // series.
             let edge_texts: Vec<String> = edges.iter().map(|&e| x_text.double(e)).collect();
             for (i, (key, bins)) in counts.iter().enumerate() {
-                // A histogram counts one column, so a series is its value.
                 frame.series.push(series_of(&config.x, key.as_ref(), true));
                 for (bin, &n) in bins.iter().enumerate() {
                     ids.push(i as u32);
@@ -458,87 +424,12 @@ pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFram
                 texts("to_text", to_texts),
             ])?;
         }
-        ChartData::Candles {
-            interval,
-            candles,
-            volumes,
-        } => {
-            frame.interval = interval_name(interval);
-            let ohlc = config
-                .ohlc
-                .as_ref()
-                .ok_or_else(|| "a candlestick chart needs its price columns".to_owned())?;
-            let price = |column: &str, slot: Option<usize>| -> f64 {
-                slot.zip(table.column_index(column))
-                    .and_then(|(s, i)| parallax_engine::chart::number(table.column(i), s))
-                    .unwrap_or(f64::NAN)
-            };
-            let x_scalar = |at: i64| match x_text.ty {
-                ColumnType::Date32 => Scalar::Date32(i32::try_from(at).unwrap_or_default()),
-                _ => Scalar::Timestamp(at),
-            };
-            let start_text = |start: i64| x_text.value(&x_scalar(start));
-            let json = |at: i64| {
-                Some(parallax_engine::format::scalar_json(
-                    &x_text.ty,
-                    &x_scalar(at),
-                ))
-            };
-            let mut columns: Vec<(Field, ArrayRef)> = vec![
-                floats("from", candles.iter().map(|(b, _)| b.from).collect()),
-                floats("to", candles.iter().map(|(b, _)| b.to).collect()),
-                texts(
-                    "x_text",
-                    candles
-                        .iter()
-                        .map(|(b, _)| Some(start_text(b.start)))
-                        .collect(),
-                ),
-                texts(
-                    "x_json",
-                    candles.iter().map(|(b, _)| json(b.start)).collect(),
-                ),
-                texts(
-                    "end_json",
-                    candles.iter().map(|(b, _)| json(b.end)).collect(),
-                ),
-            ];
-            for (role, column, pick) in [
-                ("open", &ohlc.open, 0),
-                ("high", &ohlc.high, 1),
-                ("low", &ohlc.low, 2),
-                ("close", &ohlc.close, 3),
-            ] {
-                let slot =
-                    |c: &parallax_engine::chart::Candle| [c.open, c.high, c.low, c.close][pick];
-                columns.push(floats(
-                    role,
-                    candles
-                        .iter()
-                        .map(|(_, c)| price(column, slot(c)))
-                        .collect(),
-                ));
-                let column_text = texts_of(column);
-                columns.push(texts(
-                    &format!("{role}_text"),
-                    candles
-                        .iter()
-                        .map(|(_, c)| column_text.cell(slot(c)))
-                        .collect(),
-                ));
-            }
-            if let Some(volume) = config.volume.as_deref().filter(|_| !volumes.is_empty()) {
-                columns.extend(volume_columns(&texts_of(volume), &volumes));
-            }
-            frame.batch = batch(columns)?;
-        }
     }
     if let Some(fit) = config.points.fit.as_deref().filter(|_| !fits.is_empty()) {
         let fit_text = texts_of(fit);
         let (mut ids, mut xs, mut ys, mut x_texts, mut y_texts) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
         for (i, (key, points)) in fits.iter().enumerate() {
-            // A fit's label names its column, so it reads apart from the dots.
             frame.fits.push(series_of(fit, key.as_ref(), false));
             for p in points {
                 ids.push(i as u32);
@@ -559,253 +450,5 @@ pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFram
             texts("y_text", y_texts),
         ])?;
     }
-    if !indicators.is_empty() {
-        let price = config.indicator_price();
-        let price_format =
-            price.map_or_else(Format::default, |p| price_format(table, &state.formats, p));
-        let lines = IndicatorTexts {
-            x: &x_text,
-            series: series_text.as_ref(),
-            price: Formatter::new(&price_format).unwrap_or_default(),
-            oscillator: Formatter::new(&Format {
-                decimals: Some(2),
-                ..Format::default()
-            })
-            .unwrap_or_default(),
-        };
-        lines.fill(&mut frame, config, &indicators)?;
-    }
     Ok(frame)
-}
-
-/// Measures a chart between two places, every value in the engine's text.
-pub(crate) fn measure(table: &Table, state: &ChartState, request: &MeasureChart) -> ChartMeasure {
-    let config = state.view.config();
-    let series_text = config
-        .series
-        .as_deref()
-        .map(|s| Texts::new(table, &state.formats, s));
-    // The series asked for by its value's text, among the chart's own series, or
-    // the first when none is asked for.
-    let wanted = series_text
-        .as_ref()
-        .filter(|_| !request.series.is_empty())
-        .and_then(|texts| {
-            state
-                .view
-                .series_keys(table)
-                .into_iter()
-                .find(|v| texts.value(v) == request.series)
-        });
-    // The y column asked for, or the chart's first, or an OHLC chart's close.
-    let price_name = if request.y.is_empty() {
-        config.indicator_price().unwrap_or_default()
-    } else {
-        request.y.as_str()
-    };
-    let Some(m) =
-        state
-            .view
-            .measure_y(table, request.from, request.to, wanted.as_ref(), price_name)
-    else {
-        return ChartMeasure::default();
-    };
-    let x_text = Texts::new(table, &state.formats, &config.x);
-    let price = Texts::new(table, &state.formats, price_name);
-    let format = price_format(table, &state.formats, price_name);
-    let formatter = Formatter::new(&format).unwrap_or_default();
-    let value = |slot| parallax_engine::chart::number(table.column(m.price), slot);
-    let (a, b) = (value(m.from), value(m.to));
-    let change = a
-        .zip(b)
-        .map(|(a, b)| formatter.scalar(&ColumnType::Float64, &Scalar::Float64(b - a)));
-    let percent = Formatter::new(&Format {
-        decimals: Some(2),
-        percent: true,
-        ..Format::default()
-    })
-    .unwrap_or_default();
-    ChartMeasure {
-        view_id: 0,
-        found: true,
-        from_x: x_text.cell(Some(m.from)).unwrap_or_default(),
-        to_x: x_text.cell(Some(m.to)).unwrap_or_default(),
-        from_position: m.from_x,
-        to_position: m.to_x,
-        from_value: price.cell(Some(m.from)).unwrap_or_default(),
-        to_value: price.cell(Some(m.to)).unwrap_or_default(),
-        change: change.unwrap_or_default(),
-        percent: a
-            .zip(b)
-            .filter(|(a, _)| *a != 0.0)
-            .map(|(a, b)| {
-                percent.scalar(
-                    &ColumnType::Float64,
-                    &Scalar::Float64(parallax_engine::chart::percent_change(a, b) / 100.0),
-                )
-            })
-            .unwrap_or_default(),
-        rows: m.rows as u64,
-    }
-}
-
-/// The format of a price-unit indicator: the price column's, showing at least
-/// as many decimals as a double does by default, or a decimal column's scale
-/// if that is more, up to the most a format allows. An average of whole prices
-/// is rarely whole.
-fn price_format(table: &Table, formats: &BTreeMap<String, Format>, price: &str) -> Format {
-    let mut format = formats.get(price).cloned().unwrap_or_default();
-    if format.decimals.is_none() {
-        let scale = match table
-            .column_index(price)
-            .map(|i| table.column(i).column_type())
-        {
-            Some(ColumnType::Decimal { scale, .. }) => u8::try_from(*scale).unwrap_or(0),
-            _ => 0,
-        };
-        format.decimals = Some(scale.clamp(2, MAX_DECIMALS));
-    }
-    format
-}
-
-/// A candle batch's volume columns: each bucket's total for drawing, NaN for
-/// none or an overflow, and its exact text.
-fn volume_columns(text: &Texts<'_>, volumes: &[BucketVolume]) -> [(Field, ArrayRef); 2] {
-    let number = |v: &BucketVolume| match v {
-        BucketVolume::Total(Scalar::Int64(n)) => *n as f64,
-        BucketVolume::Total(Scalar::Float64(n)) => *n,
-        // For drawing only: the text shows every digit.
-        BucketVolume::Total(Scalar::Decimal(n)) => match text.ty {
-            ColumnType::Decimal { scale, .. } => *n as f64 / 10f64.powi(i32::from(scale)),
-            _ => *n as f64,
-        },
-        _ => f64::NAN,
-    };
-    let words = |v: &BucketVolume| match v {
-        BucketVolume::None => None,
-        BucketVolume::Total(total) => Some(text.value(total)),
-        BucketVolume::Overflow => Some(OVERFLOW_TEXT.to_owned()),
-    };
-    [
-        floats("volume", volumes.iter().map(number).collect()),
-        texts("volume_text", volumes.iter().map(words).collect()),
-    ]
-}
-
-/// How a frame's indicator lines are written.
-struct IndicatorTexts<'a> {
-    x: &'a Texts<'a>,
-    series: Option<&'a Texts<'a>>,
-    /// Averages, bands, MACD, ATR and VWAP are in the price's units.
-    price: Formatter,
-    /// RSI and the stochastic run from 0 to 100.
-    oscillator: Formatter,
-}
-
-impl IndicatorTexts<'_> {
-    fn fill(
-        &self,
-        frame: &mut ChartFrame,
-        config: &ChartConfig,
-        indicators: &[IndicatorLines],
-    ) -> Result<(), String> {
-        let (mut ids, mut xs, mut ys, mut x_texts, mut y_texts) =
-            (Vec::new(), Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        for lines in indicators {
-            let indicator = config.indicators[lines.indicator];
-            let formatter = if indicator.in_price_units() {
-                &self.price
-            } else {
-                &self.oscillator
-            };
-            let series = match (&lines.key, self.series) {
-                (Some(key), Some(texts)) => texts.value(key),
-                _ => String::new(),
-            };
-            for (name, points) in &lines.lines {
-                let id = frame.indicator_lines.len() as u32;
-                frame.indicator_lines.push(ChartIndicatorLine {
-                    indicator: lines.indicator as u32,
-                    line: (*name).to_owned(),
-                    series: series.clone(),
-                });
-                for p in points {
-                    ids.push(id);
-                    xs.push(p.x);
-                    ys.push(p.y);
-                    x_texts.push(self.x.cell(p.slot));
-                    y_texts
-                        .push((!p.y.is_nan()).then(|| {
-                            formatter.scalar(&ColumnType::Float64, &Scalar::Float64(p.y))
-                        }));
-                }
-            }
-        }
-        frame.indicator_batch = batch(vec![
-            (
-                field("line", DataType::UInt32, false),
-                Arc::new(UInt32Array::from(ids)),
-            ),
-            floats("x", xs),
-            floats("y", ys),
-            texts("x_text", x_texts),
-            texts("y_text", y_texts),
-        ])?;
-        Ok(())
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use std::collections::BTreeMap;
-    use std::sync::Arc;
-
-    use arrow_array::{Array, ArrayRef, Decimal128Array, RecordBatch};
-    use arrow_schema::{Field, Schema};
-    use parallax_engine::format::{Abbreviation, Format};
-    use parallax_engine::{Table, TableOptions};
-
-    use super::price_format;
-
-    fn table(scale: i8) -> Table {
-        let prices = Decimal128Array::from(vec![101, 102])
-            .with_precision_and_scale(38, scale)
-            .unwrap();
-        let schema = Schema::new(vec![Field::new("close", prices.data_type().clone(), false)]);
-        let batch =
-            RecordBatch::try_new(Arc::new(schema), vec![Arc::new(prices) as ArrayRef]).unwrap();
-        let mut t = Table::new(&batch.schema(), TableOptions::default()).unwrap();
-        t.load(&[batch]).unwrap();
-        t
-    }
-
-    #[test]
-    fn indicator_texts_keep_the_price_format_and_enough_decimals() {
-        // Whole prices still give averages with two decimals.
-        let none = BTreeMap::new();
-        assert_eq!(price_format(&table(0), &none, "close").decimals, Some(2));
-        assert_eq!(price_format(&table(4), &none, "close").decimals, Some(4));
-        // A scale past what a format can show is held to the most it can, and
-        // the rest of the column's format is kept.
-        let abbreviated = BTreeMap::from([(
-            "close".to_owned(),
-            Format {
-                abbreviate: Some(Abbreviation::Thousands),
-                ..Format::default()
-            },
-        )]);
-        let format = price_format(&table(32), &abbreviated, "close");
-        assert_eq!(format.decimals, Some(30));
-        assert_eq!(format.abbreviate, Some(Abbreviation::Thousands));
-        assert!(parallax_engine::Formatter::new(&format).is_ok());
-        // Decimals the layout names are used as they are.
-        let named = BTreeMap::from([(
-            "close".to_owned(),
-            Format {
-                decimals: Some(0),
-                ..Format::default()
-            },
-        )]);
-        assert_eq!(price_format(&table(4), &named, "close").decimals, Some(0));
-    }
 }

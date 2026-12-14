@@ -158,7 +158,6 @@ describe(parseToWorker, () => {
       kind: "export",
       layout: "{}",
       loadVersion: null,
-      maxCells: 5,
     };
     expect(parseToWorker(exporting)).toStrictEqual(exporting);
     expect(parseToWorker({ bytes: new Uint8Array(2), kind: "message" })).toMatchObject({

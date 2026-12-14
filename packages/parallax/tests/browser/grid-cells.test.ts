@@ -75,7 +75,8 @@ describe("Grid with rich cells", () => {
 
   test("draws a badge in its value's tint, and a rule's fill where the value meets it", async () => {
     const { canvas, theme } = await richGrid();
-    expect(pixelAt(canvas, 10, 1)).toBe(rgbOf(theme.warningSubtle));
+    const badgeX = Math.ceil(pixels(theme.cellPadding)) + 2;
+    expect(pixelAt(canvas, badgeX, 1)).toBe(rgbOf(theme.warningSubtle));
     // Boreal's funds are filled in the note's tint, Atlas's are not.
     expect(pixelAt(canvas, left - 10, 3)).toBe(rgbOf(theme.infoSubtle));
     expect(pixelAt(canvas, left - 10, 1)).not.toBe(rgbOf(theme.infoSubtle));

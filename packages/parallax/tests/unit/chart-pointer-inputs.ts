@@ -3,7 +3,7 @@
 
 import { chartModel } from "#chart/model.ts";
 import type { CategoryData, ChartModel } from "#chart/model-types.ts";
-import type { CandleData, ChartContent, ChartFrameData, SeriesData } from "#frame/chart-data.ts";
+import type { ChartContent, ChartFrameData, SeriesData } from "#frame/chart-data.ts";
 import type { LayoutChart } from "#layout/chart.ts";
 import { parseLayout } from "#layout/layout.ts";
 import type { LayoutInput } from "#layout/layout.ts";
@@ -31,15 +31,13 @@ function chartOf(chart: NonNullable<LayoutInput["chart"]>): LayoutChart {
 /** A chart frame of `content` over x from `xFrom` to `xTo`, without ticks. */
 function frameOf(content: ChartContent, { xFrom = 0, xTo = lastX } = {}): ChartFrameData {
   return {
-    anchors: new Map(),
     configVersion: 0n,
     content,
     events: [],
     eventsTotal: 0,
-    fits: [],
     extentFrom: xFrom,
     extentTo: xTo,
-    indicators: [],
+    fits: [],
     loadVersion: 1n,
     pushed: false,
     sourceAsOfMicros: 0n,
@@ -90,61 +88,7 @@ function pointsOf(
   };
 }
 
-/** Numbers as written, which a candle's values are read from as its text is. */
-function written(text: string): readonly string[] {
-  return text.split(" ");
-}
-
-/** Three daily candles, Monday to Wednesday, from 2024-01-01, each price read from its text. */
-const threePrices = {
-  close: written("12 10 11.5"),
-  high: written("13 13 12"),
-  low: written("9 10 10"),
-  open: written("10 12 11"),
-};
-const threeCandles: CandleData = {
-  close: Float64Array.from(threePrices.close, Number),
-  closeText: threePrices.close,
-  endJson: ['"2024-01-02"', '"2024-01-03"', '"2024-01-04"'],
-  from: Float64Array.from(written("0 1 2"), Number),
-  high: Float64Array.from(threePrices.high, Number),
-  highText: threePrices.high,
-  interval: "day",
-  low: Float64Array.from(threePrices.low, Number),
-  lowText: threePrices.low,
-  open: Float64Array.from(threePrices.open, Number),
-  openText: threePrices.open,
-  to: Float64Array.from(written("1 2 3"), Number),
-  volume: null,
-  volumeText: null,
-  xJson: ['"2024-01-01"', '"2024-01-02"', '"2024-01-03"'],
-  xText: ["Mon", "Tue", "Wed"],
-};
-
 /** Day 0 to day 9. */
 const days = Array.from({ length: lastX }, (_day, day) => day);
 
-/** Day 0's prices: each later day's are a unit more. */
-const firstDay = { close: 100.5, high: 101, low: 99, open: 100 };
-
-/** Ten daily candles, day 0 to day 9, priced from 100 to 109, dated from 2026-01-01. */
-const tenCandles: CandleData = {
-  close: Float64Array.from(days, (day) => firstDay.close + day),
-  closeText: days.map(String),
-  endJson: days.map((day) => JSON.stringify(`2026-01-${String(day + 2).padStart(2, "0")}`)),
-  from: Float64Array.from(days),
-  high: Float64Array.from(days, (day) => firstDay.high + day),
-  highText: days.map(String),
-  interval: "day",
-  low: Float64Array.from(days, (day) => firstDay.low + day),
-  lowText: days.map(String),
-  open: Float64Array.from(days, (day) => firstDay.open + day),
-  openText: days.map(String),
-  to: Float64Array.from(days, (day) => day + 1),
-  volume: null,
-  volumeText: null,
-  xJson: days.map((day) => JSON.stringify(`2026-01-${String(day + 1).padStart(2, "0")}`)),
-  xText: days.map((day) => `day ${String(day)}`),
-};
-
-export { chartOf, days, frameOf, measure, modelOf, pointsOf, tenCandles, threeCandles };
+export { chartOf, days, frameOf, measure, modelOf, pointsOf };

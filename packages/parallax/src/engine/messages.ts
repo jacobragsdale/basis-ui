@@ -18,7 +18,7 @@
  * - `fatal` says the worker cannot go on at all, such as when the engine did not start. */
 
 /** An export's file format. */
-type ExportFormat = "xlsx" | "csv";
+type ExportFormat = "csv";
 
 /** One encoded protocol message for the engine. */
 interface ProtocolMessage {
@@ -74,7 +74,6 @@ interface ExportRequest {
   readonly format: ExportFormat;
   readonly layout: string;
   readonly loadVersion: number | null;
-  readonly maxCells: number;
 }
 
 /** A dataset to drop. */
@@ -171,18 +170,11 @@ function parseLoadEnd(data: Readonly<Record<string, unknown>>): LoadEnd | null {
 }
 
 function parseExport(data: Readonly<Record<string, unknown>>): ExportRequest | null {
-  const { id, format, layout, loadVersion, maxCells } = data;
-  const known = format === "xlsx" || format === "csv";
-  if (
-    !isCount(id) ||
-    !known ||
-    !isString(layout) ||
-    !isNullable(loadVersion, isCount) ||
-    !isCount(maxCells)
-  ) {
+  const { id, format, layout, loadVersion } = data;
+  if (!isCount(id) || format !== "csv" || !isString(layout) || !isNullable(loadVersion, isCount)) {
     return null;
   }
-  return { format, id, kind: "export", layout, loadVersion, maxCells };
+  return { format, id, kind: "export", layout, loadVersion };
 }
 
 function parseMessage(data: Readonly<Record<string, unknown>>): ProtocolMessage | null {

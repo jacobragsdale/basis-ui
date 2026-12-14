@@ -3,7 +3,7 @@ import { describe, expect, test } from "vite-plus/test";
 import { paintChart } from "#chart/paint.ts";
 import { defaultTheme } from "#theme/read.ts";
 
-import { chartOf, frameOf, modelOf, threeCandles } from "./chart-pointer-inputs.ts";
+import { chartOf, frameOf, modelOf, pointsOf } from "./chart-pointer-inputs.ts";
 
 /** One call or property set on a context, by name, with its arguments or value. */
 type Step = readonly [string, ...unknown[]];
@@ -52,7 +52,7 @@ describe(paintChart, () => {
     ]);
   });
 
-  test("draws a pie without axes, and candles with them", () => {
+  test("draws a pie without axes, and a line chart with them", () => {
     const pie = recorder();
     const categories = {
       categories: ["Equity", "Bond"],
@@ -61,12 +61,23 @@ describe(paintChart, () => {
       series: [{ label: "mv", texts: ["60", "40"], total: "100", values: [60, 40] }],
     };
     paintChart(pie.ctx, modelOf(chartOf({ kind: "pie" }), { categories }), { theme });
-    const candles = recorder();
-    const frame = frameOf({ candles: threeCandles, kind: "candles" }, { xTo: 3 });
-    paintChart(candles.ctx, modelOf(chartOf({ kind: "candlestick" }), { frame }), { theme });
+    const line = recorder();
+    const frame = frameOf(
+      {
+        kind: "series",
+        series: [
+          pointsOf("y", [
+            [0, 10],
+            [1, 20],
+          ]),
+        ],
+      },
+      { xTo: 2 },
+    );
+    paintChart(line.ctx, modelOf(chartOf({ kind: "line" }), { frame }), { theme });
     const gridlines = (steps: readonly Step[]): number =>
       steps.filter(([name, value]) => name === "strokeStyle=" && value === theme.gridline).length;
-    expect([gridlines(pie.steps), gridlines(candles.steps)]).toStrictEqual([0, 1]);
+    expect([gridlines(pie.steps), gridlines(line.steps)]).toStrictEqual([0, 1]);
   });
 
   test("moves an x label at the plot's end in from the canvas's edge rather than leaving it out", () => {

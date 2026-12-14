@@ -52,17 +52,11 @@ function distanceTo(mark: Mark, at: At): number | null {
     case "slice": {
       return onSlice(mark, at) ? 0 : null;
     }
-    case "candle": {
-      const distance = Math.abs(mark.x - at.px);
-      return distance <= mark.width / 2 + markSlack ? distance : null;
-    }
     case "rect":
     case "cell": {
       return toRect(mark, at);
     }
     case "line":
-    case "band":
-    case "columns":
     case "dots": {
       return null;
     }
@@ -75,9 +69,6 @@ function distanceTo(mark: Mark, at: At): number | null {
 /** What a mark's tooltip reads. */
 function readMark(mark: Mark): Reading | null {
   switch (mark.kind) {
-    case "candle": {
-      return { crosshair: mark.x, rows: rowsOf(mark.hit, null), title: mark.hit.title };
-    }
     case "rect":
     case "slice": {
       return { crosshair: null, rows: rowsOf(mark.hit, mark.color), title: mark.hit.title };
@@ -88,8 +79,6 @@ function readMark(mark: Mark): Reading | null {
         : { crosshair: null, rows: rowsOf(mark.hit, mark.color), title: mark.hit.title };
     }
     case "line":
-    case "band":
-    case "columns":
     case "dots": {
       return null;
     }
@@ -121,10 +110,7 @@ function groupOf(mark: Mark): number | null {
       return mark.category ?? null;
     }
     case "line":
-    case "band":
-    case "columns":
     case "cell":
-    case "candle":
     case "dots": {
       return null;
     }

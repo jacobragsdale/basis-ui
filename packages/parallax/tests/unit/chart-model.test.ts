@@ -1,33 +1,13 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { describeChart } from "#chart/describe.ts";
-import { bucketTitle } from "#chart/model-candles.ts";
-import type { CandleData, ChartContent } from "#frame/chart-data.ts";
+import type { ChartContent } from "#frame/chart-data.ts";
 import { parseLayout } from "#layout/layout.ts";
 import { chartColors } from "#theme/charts.ts";
 
 import { frameOf, marksOf, modelOf, seriesFrame, seriesOf } from "./chart-model-inputs.ts";
 
 const colors = chartColors.light;
-
-const candles: CandleData = {
-  close: Float64Array.from([12, 10, Number.NaN]),
-  closeText: ["12", "10", null],
-  endJson: ["1", "2", "3"],
-  from: Float64Array.from([0, 1, 2]),
-  high: Float64Array.from([13, 13, 12]),
-  highText: ["13", "13", "12"],
-  interval: "day",
-  low: Float64Array.from([9, 10, 10]),
-  lowText: ["9", "10", "10"],
-  open: Float64Array.from([10, 12, 11]),
-  openText: ["10", "12", "11"],
-  to: Float64Array.from([1, 2, 3]),
-  volume: null,
-  volumeText: null,
-  xJson: ["0", "1", "2"],
-  xText: ["Mon", "Tue", "Wed"],
-};
 
 describe("the draw model of charts the engine reduces", () => {
   test("keeps each series' colour when another is hidden, and breaks lines at gaps", () => {
@@ -95,25 +75,6 @@ describe("the draw model of charts the engine reduces", () => {
     expect(rects.every((rect) => rect.round === "top")).toBe(true);
   });
 
-  test("draws rising candles hollow and falling ones filled, skipping buckets missing a price", () => {
-    const frame = frameOf({ candles, kind: "candles" });
-    const [up, down, ...rest] = marksOf(
-      modelOf({ kind: "candlestick" }, { frame }).marks,
-      "candle",
-    );
-    expect(rest).toStrictEqual([]);
-    expect([up?.hollow, up?.color, down?.hollow, down?.color]).toStrictEqual([
-      true,
-      colors.up,
-      false,
-      colors.down,
-    ]);
-    expect(up?.hit.rows.map((row) => row.value)).toStrictEqual(["10", "13", "9", "12"]);
-    expect(up?.width).toBeLessThanOrEqual(24);
-    const bars = marksOf(modelOf({ kind: "ohlc" }, { frame }).marks, "candle");
-    expect(bars.every((candle) => candle.bars)).toBe(true);
-  });
-
   test("shades a density by the logarithm of its counts, the busiest cell darkest", () => {
     const content: ChartContent = {
       columns: 2,
@@ -160,27 +121,6 @@ describe("the draw model of charts the engine reduces", () => {
   });
 });
 
-describe(bucketTitle, () => {
-  test("names the period a bucket starts, and a day by its date alone", () => {
-    const titles = [
-      bucketTitle("day", "2024-06-03"),
-      bucketTitle("week", "2024-06-03"),
-      bucketTitle("month", "2024-06-01"),
-      bucketTitle("5m", "2024-06-03 09:30"),
-      bucketTitle("1m", "09:30"),
-      bucketTitle("2y", "2020-01-01"),
-    ];
-    expect(titles).toStrictEqual([
-      "2024-06-03",
-      "Week of 2024-06-03",
-      "Month of 2024-06-01",
-      "5 minutes from 2024-06-03 09:30",
-      "1 minute from 09:30",
-      "2 years from 2020-01-01",
-    ]);
-  });
-});
-
 describe(describeChart, () => {
   const bars = {
     dataset: "positions",
@@ -214,12 +154,12 @@ describe(describeChart, () => {
       y: ["close"],
       y_right: ["volume"],
     } as const;
-    const candlesticks = { kind: "candlestick", x: "date" } as const;
+    const area = { kind: "area", x: "date" } as const;
     expect(describeChart(parseLayout({ chart: lines, dataset: "prices" }))).toBe(
       "Line chart of close, volume by ticker from prices",
     );
-    expect(describeChart(parseLayout({ chart: candlesticks, dataset: "prices" }))).toBe(
-      "Candlestick chart of date from prices",
+    expect(describeChart(parseLayout({ chart: area, dataset: "prices" }))).toBe(
+      "Area chart of date from prices",
     );
     const pie = parseLayout({
       chart: { kind: "pie" },

@@ -1,12 +1,9 @@
 import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";
 
-import { hasDrawingTools } from "#chart/scene-inputs.ts";
 import { checkLayout, layoutSchema, layoutVersion, parseLayout } from "#layout/layout.ts";
 
 import { layouts } from "./fixtures.ts";
-
-const chart = (indicators: unknown): unknown => ({ chart: { indicators, kind: "candlestick" } });
 
 describe("the layout schema", () => {
   test("reads every layout the Rust crate writes back unchanged", () => {
@@ -51,25 +48,6 @@ describe("the layout schema", () => {
     );
     expect(checkLayout({ measures: [{ aggregate: "count_all" }] }).ok).toBe(true);
     expect(checkLayout({ measures: [{ aggregate: "count", column: "desk" }] }).ok).toBe(true);
-  });
-
-  test("fills in TA-Lib's default periods", () => {
-    expect(
-      parseLayout(chart([{ kind: "macd" }, { kind: "vwap" }])).chart?.indicators,
-    ).toStrictEqual([{ fast: 12, kind: "macd", signal: 9, slow: 26 }, { kind: "vwap" }]);
-  });
-
-  test("checks indicators as the engine does", () => {
-    const backwards = checkLayout(chart([{ fast: 26, kind: "macd", slow: 12 }]));
-    expect(backwards.ok ? "" : backwards.error).toContain("fast average must be shorter");
-    for (const wrong of [
-      [{ kind: "sma", period: 0 }],
-      [{ kind: "vwap", period: 5 }],
-      [{ deviations: -1, kind: "bollinger" }],
-      [{ kind: "vortex" }],
-    ]) {
-      expect(checkLayout(chart(wrong)).ok).toBe(false);
-    }
   });
 
   test("brings older versions up to date, as the Rust crate does", () => {
@@ -122,57 +100,5 @@ describe("orders and the tenor axis, which roadmap step 2.8 adds", () => {
     });
     expect([curve?.axis, curve?.tenor_spacing]).toStrictEqual(["tenor", "length"]);
     expect(checkLayout({ chart: { kind: "line", tenor_spacing: "log" } }).ok).toBe(false);
-  });
-});
-
-describe("a trading axis's calendar and session, which roadmap step 2.8 adds", () => {
-  test("take SIFMA's calendar and an overnight session", () => {
-    const session = { closes: "17:00", opens: "18:00" };
-    const { chart: yields } = parseLayout({
-      chart: { axis: "trading", calendar: "sifma", kind: "line", session, x: "time" },
-    });
-    expect([yields?.calendar, yields?.session]).toStrictEqual(["sifma", session]);
-  });
-
-  test("leave a layout that sets neither as it was", () => {
-    const { chart: prices } = parseLayout({ chart: { axis: "trading", kind: "line" } });
-    expect(
-      prices === null ? [] : ["calendar", "session"].filter((key) => key in prices),
-    ).toStrictEqual([]);
-  });
-
-  test("refuse a calendar it does not know, and times that are not HH:MM, as the Rust crate does", () => {
-    const wrong = [
-      { calendar: "lse" },
-      { session: { closes: "17:00", opens: "8:00" } },
-      { session: { closes: "24:00", opens: "08:00" } },
-      { session: { closes: "17:60", opens: "08:00" } },
-      { session: { opens: "08:00" } },
-    ];
-    for (const fields of wrong) {
-      expect(checkLayout({ chart: { axis: "trading", kind: "line", ...fields } }).ok).toBe(false);
-    }
-  });
-});
-
-/** Whether a chart of these settings shows its drawing tools. */
-function tools(settings: Record<string, unknown>): boolean {
-  return hasDrawingTools(parseLayout({ chart: settings }).chart);
-}
-
-describe("a chart's drawing tools", () => {
-  test("are on unless the layout turns them off, and only where a chart takes drawings", () => {
-    expect([
-      tools({ kind: "line", x: "date" }),
-      tools({ drawing_tools: true, kind: "candlestick", x: "date" }),
-      tools({ drawing_tools: false, kind: "area", x: "date" }),
-      tools({ kind: "bar" }),
-    ]).toStrictEqual([true, true, false, false]);
-  });
-
-  test("are left out of a layout that leaves them on, as in Rust", () => {
-    const { chart: line } = parseLayout({ chart: { kind: "line" } });
-    expect(line !== null && "drawing_tools" in line).toBe(false);
-    expect(checkLayout({ chart: { drawing_tools: "off", kind: "line" } }).ok).toBe(false);
   });
 });

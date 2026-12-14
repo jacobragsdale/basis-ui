@@ -17,7 +17,7 @@ import type { ClientBody, ViewChannel, ViewListener } from "./view-types.ts";
 /** What the engine sends a view besides its frames and errors. */
 type ViewBody = Extract<
   ServerMessage["body"],
-  { readonly case: "viewOpened" | "tableStatus" | "distinctValues" | "chartMeasure" }
+  { readonly case: "viewOpened" | "tableStatus" | "distinctValues" }
 >;
 
 const protocolVersion = 1;
@@ -116,7 +116,7 @@ class Connection implements ViewChannel {
       this.#receiveChartFrame(body.value, requestId);
     } else if (body.case === "error") {
       this.#receiveError(body.value.viewId, body.value.message, requestId);
-    } else if (body.case !== undefined && body.case !== "welcome") {
+    } else if (body.case !== undefined && body.case !== "welcome" && body.case !== "chartMeasure") {
       this.#receiveForView(body, requestId);
     }
   }
@@ -128,10 +128,8 @@ class Connection implements ViewChannel {
       view?.receiveOpened(body.value);
     } else if (body.case === "tableStatus") {
       view?.receiveStatus(body.value);
-    } else if (body.case === "distinctValues") {
-      view?.receiveDistinct(body.value, requestId);
     } else {
-      view?.receiveMeasure(body.value, requestId);
+      view?.receiveDistinct(body.value, requestId);
     }
   }
 

@@ -3,8 +3,10 @@
 
 use std::sync::{Arc, RwLock};
 
-use parallax_datagen::Dataset;
-use parallax_datagen::positions::{Positions, PositionsOptions};
+use arrow_array::{
+    Date32Array, Decimal128Array, Float64Array, Int64Array, RecordBatch, StringArray,
+};
+use arrow_schema::{DataType, Field, Schema};
 use parallax_engine::{Table, TableOptions};
 use parallax_protocol::v1::{
     ClientMessage, CloseView, DistinctValues, DrillThrough, GridWindow, Hello, OpenView,
@@ -14,16 +16,157 @@ use prost::Message;
 
 use crate::{MemoryCatalog, Session, TableState};
 
+/// Deterministic synthetic positions batch for native and WebAssembly session tests.
+///
+/// # Panics
+///
+/// Panics if constructing the Arrow batch fails.
+#[must_use]
+pub fn sample_positions(rows: u64, seed: u64) -> RecordBatch {
+    let n = usize::try_from(rows).expect("rows fit in usize");
+    let funds = ["Atlas Global Macro", "Beta", "Gamma", "Delta"];
+    let strategies = ["Core", "Macro", "Credit", "RV"];
+    let sectors = ["Rates", "Credit", "MBS", "Muni", "Corp"];
+    let regions = ["US", "EMEA", "APAC"];
+    let currencies = ["USD", "EUR", "GBP", "JPY"];
+    let ratings = ["AAA", "AA+", "AA", "A", "BBB", "BB"];
+    let pms = ["Alice", "Bob", "Carol", "Dave"];
+    let books = ["Rates-1", "Credit-2", "Macro-3"];
+    let sides = ["Long", "Short"];
+    let classes = ["Bond", "Equity", "Swap"];
+    let mut state = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1);
+    let mut next = || {
+        state = state
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        state
+    };
+    let mut ids = Vec::with_capacity(n);
+    let mut date = Vec::with_capacity(n);
+    let mut fund = Vec::with_capacity(n);
+    let mut strategy = Vec::with_capacity(n);
+    let mut sector = Vec::with_capacity(n);
+    let mut region = Vec::with_capacity(n);
+    let mut currency = Vec::with_capacity(n);
+    let mut credit_rating = Vec::with_capacity(n);
+    let mut portfolio_manager = Vec::with_capacity(n);
+    let mut book = Vec::with_capacity(n);
+    let mut ticker = Vec::with_capacity(n);
+    let mut long_short = Vec::with_capacity(n);
+    let mut asset_class = Vec::with_capacity(n);
+    let mut mv = Vec::with_capacity(n);
+    let mut daily_pnl = Vec::with_capacity(n);
+    let mut unreal_pnl = Vec::with_capacity(n);
+    let mut notional = Vec::with_capacity(n);
+    let mut beta = Vec::with_capacity(n);
+    let mut delta = Vec::with_capacity(n);
+    let mut duration = Vec::with_capacity(n);
+    for i in 0..n {
+        let r = next();
+        ids.push(i64::try_from(i + 1).expect("id"));
+        date.push(20_000 + i32::try_from(i % 60).expect("day"));
+        let pick = |v: u64, len: usize| (v % (len as u64)) as usize;
+        fund.push(Some(funds[pick(r, funds.len())]));
+        strategy.push(Some(strategies[pick(r >> 4, strategies.len())]));
+        sector.push(if i % 17 == 0 {
+            None
+        } else {
+            Some(sectors[pick(r >> 8, sectors.len())])
+        });
+        region.push(Some(regions[pick(r >> 12, regions.len())]));
+        currency.push(Some(currencies[pick(r >> 16, currencies.len())]));
+        credit_rating.push(if i % 13 == 0 {
+            None
+        } else {
+            Some(ratings[pick(r >> 20, ratings.len())])
+        });
+        portfolio_manager.push(Some(pms[pick(r >> 24, pms.len())]));
+        book.push(Some(books[pick(r >> 28, books.len())]));
+        ticker.push(format!("BOND{:03}", (r >> 16) % 200));
+        long_short.push(sides[pick(r >> 24, sides.len())]);
+        asset_class.push(classes[pick(r >> 32, classes.len())]);
+        let sign = if (r >> 40) & 1 == 0 { 1_i128 } else { -1_i128 };
+        let mv_val = sign * i128::from(((r >> 12) % 50_000_000) + 100);
+        mv.push(if i % 29 == 0 { None } else { Some(mv_val) });
+        daily_pnl.push(Some(sign * i128::from((r >> 18) % 2_500_000)));
+        unreal_pnl.push(Some(sign * i128::from((r >> 22) % 9_000_000)));
+        notional.push(Some(mv_val.abs()));
+        beta.push(if i % 19 == 0 {
+            None
+        } else {
+            Some((((r >> 20) % 250) as f64 - 50.0) / 100.0)
+        });
+        delta.push(Some((((r >> 26) % 200) as f64 - 100.0) / 100.0));
+        duration.push(Some((((r >> 28) % 120) as f64) / 10.0));
+    }
+    let schema = Arc::new(Schema::new(vec![
+        Field::new("position_id", DataType::Int64, false),
+        Field::new("as_of_date", DataType::Date32, false),
+        Field::new("fund", DataType::Utf8, true),
+        Field::new("strategy", DataType::Utf8, true),
+        Field::new("sector", DataType::Utf8, true),
+        Field::new("region", DataType::Utf8, true),
+        Field::new("currency", DataType::Utf8, true),
+        Field::new("credit_rating", DataType::Utf8, true),
+        Field::new("portfolio_manager", DataType::Utf8, true),
+        Field::new("book", DataType::Utf8, true),
+        Field::new("ticker", DataType::Utf8, false),
+        Field::new("long_short", DataType::Utf8, false),
+        Field::new("asset_class", DataType::Utf8, false),
+        Field::new("market_value_usd", DataType::Decimal128(18, 2), true),
+        Field::new("daily_pnl_usd", DataType::Decimal128(18, 2), true),
+        Field::new("unrealized_pnl_usd", DataType::Decimal128(18, 2), true),
+        Field::new("notional_usd", DataType::Decimal128(18, 2), true),
+        Field::new("beta", DataType::Float64, true),
+        Field::new("delta", DataType::Float64, true),
+        Field::new("duration", DataType::Float64, true),
+    ]));
+    RecordBatch::try_new(
+        schema,
+        vec![
+            Arc::new(Int64Array::from(ids)),
+            Arc::new(Date32Array::from(date)),
+            Arc::new(StringArray::from(fund)),
+            Arc::new(StringArray::from(strategy)),
+            Arc::new(StringArray::from(sector)),
+            Arc::new(StringArray::from(region)),
+            Arc::new(StringArray::from(currency)),
+            Arc::new(StringArray::from(credit_rating)),
+            Arc::new(StringArray::from(portfolio_manager)),
+            Arc::new(StringArray::from(book)),
+            Arc::new(StringArray::from(ticker)),
+            Arc::new(StringArray::from(long_short)),
+            Arc::new(StringArray::from(asset_class)),
+            Arc::new(
+                Decimal128Array::from(mv)
+                    .with_precision_and_scale(18, 2)
+                    .expect("decimal"),
+            ),
+            Arc::new(
+                Decimal128Array::from(daily_pnl)
+                    .with_precision_and_scale(18, 2)
+                    .expect("decimal"),
+            ),
+            Arc::new(
+                Decimal128Array::from(unreal_pnl)
+                    .with_precision_and_scale(18, 2)
+                    .expect("decimal"),
+            ),
+            Arc::new(
+                Decimal128Array::from(notional)
+                    .with_precision_and_scale(18, 2)
+                    .expect("decimal"),
+            ),
+            Arc::new(Float64Array::from(beta)),
+            Arc::new(Float64Array::from(delta)),
+            Arc::new(Float64Array::from(duration)),
+        ],
+    )
+    .expect("valid sample batch")
+}
+
 fn positions(rows: u64, seed: u64) -> arrow_array::RecordBatch {
-    Positions::new(PositionsOptions {
-        rows,
-        seed,
-        securities: 400,
-        hostile: true,
-        ..PositionsOptions::default()
-    })
-    .expect("valid options")
-    .batch(0..rows)
+    sample_positions(rows, seed)
 }
 
 fn send(session: &mut Session, out: &mut Vec<Vec<u8>>, bytes: Vec<u8>) {
