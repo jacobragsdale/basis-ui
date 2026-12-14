@@ -26,7 +26,7 @@ vi.setConfig({ testTimeout: 60_000 });
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
 const script = path.join(packageRoot, "src/preset/client.ts");
-const sampleDocument = path.join(packageRoot, "../example/openapi.json");
+const sampleDocument = path.join(packageRoot, "tests/fixtures/openapi.json");
 
 /** A JSON document's members. */
 const membersSchema = z.record(z.string(), z.unknown());

@@ -13,13 +13,8 @@
     "src/api/mutator.ts",
     "src/styles",
     "src/vendor/*/LICENSE",
-    "licenses",
     "config",
-    "schema",
-    "catalogue.json",
     "CHANGELOG.md",
-    "skills",
-    "sync",
     "analytics"
   ],
   "type": "module",
@@ -46,7 +41,6 @@
       "types": "./dist/markdown/index.d.mts",
       "default": "./dist/markdown/index.mjs"
     },
-    "./fixture-record.schema.json": "./schema/fixture-record.schema.json",
     "./numbers": {
       "types": "./dist/numbers/index.d.mts",
       "default": "./dist/numbers/index.mjs"
@@ -67,15 +61,10 @@
       "types": "./dist/testing/index.d.mts",
       "default": "./dist/testing/index.mjs"
     },
-    "./theming": {
-      "types": "./dist/theming/index.d.mts",
-      "default": "./dist/theming/index.mjs"
-    },
     "./styles.css": "./src/styles/styles.css",
     "./theme.css": "./src/styles/theme.css",
     "./tsconfig.json": "./config/tsconfig.json",
     "./package.json": "./package.json",
-    "./catalogue.json": "./catalogue.json",
     "./analytics": {
       "types": "./analytics/index.d.mts",
       "default": "./analytics/index.mjs"
@@ -113,7 +102,6 @@
         "types": "./dist/markdown/index.d.mts",
         "default": "./dist/markdown/index.mjs"
       },
-      "./fixture-record.schema.json": "./schema/fixture-record.schema.json",
       "./numbers": {
         "types": "./dist/numbers/index.d.mts",
         "default": "./dist/numbers/index.mjs"
@@ -138,7 +126,6 @@
       "./theme.css": "./src/styles/theme.css",
       "./tsconfig.json": "./config/tsconfig.json",
       "./package.json": "./package.json",
-      "./catalogue.json": "./catalogue.json",
       "./analytics": {
         "types": "./analytics/index.d.mts",
         "default": "./analytics/index.mjs"
@@ -156,10 +143,7 @@
   },
   "scripts": {
     "build": "vp pack",
-    "fixture-schema": "node scripts/write-fixture-schema.ts",
     "test": "vp test",
-    "theme": "node scripts/build-theme.ts",
-    "catalogue": "node scripts/write-catalogue.ts",
     "prepack": "vp run @basis/parallax#build"
   },
   "dependencies": {
@@ -197,12 +181,9 @@
     "@tailwindcss/node": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
-    "@types/culori": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "culori": "catalog:",
-    "oxc-parser": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",

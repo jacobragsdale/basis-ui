@@ -18,9 +18,7 @@ import { parseArgs } from "node:util";
 import type { Run } from "./budgets.ts";
 import type { BenchDataset } from "./harness/protocol.ts";
 
-const prototypeLimit = 250_000;
 interface Options {
-  readonly engine: "wasm" | "ts";
   readonly sizes: readonly number[];
   readonly datasets: readonly BenchDataset[];
   readonly modes: readonly Run["mode"][];
@@ -71,7 +69,6 @@ function oneOf<TItem extends string>(
 function options(parallax: string): Options {
   const { values: flags } = parseArgs({
     options: {
-      engine: { type: "string", default: "wasm" },
       budgets: { type: "string" },
       check: { type: "string" },
       datasets: { default: "trades,positions", type: "string" },
@@ -83,17 +80,9 @@ function options(parallax: string): Options {
       sizes: { type: "string" },
     },
   });
-  if (flags.engine !== "ts" && flags.engine !== "wasm") {
-    throw new Error("Use --engine ts or --engine wasm.");
-  }
-  const defaults = flags.engine === "ts" ? "250000" : "150000,1000000,2000000";
-  const sizes = counted("sizes", flags.sizes ?? defaults);
-  if (flags.engine === "ts" && sizes.some((size) => size > prototypeLimit)) {
-    throw new Error("The TypeScript prototype supports up to 250000 rows.");
-  }
+  const sizes = counted("sizes", flags.sizes ?? "150000,1000000,2000000");
   return {
-    engine: flags.engine,
-    budgets: flags.budgets ?? (flags.engine === "ts" ? "none" : "host"),
+    budgets: flags.budgets ?? "host",
     check: flags.check ?? null,
     datasets: oneOf("datasets", flags.datasets, ["trades", "positions"] as const),
     modes: oneOf("modes", flags.modes, ["plain", "throttled"] as const),

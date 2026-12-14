@@ -21,7 +21,7 @@ import type { GalleryPage } from "./pages.ts";
 const densities: readonly Density[] = ["compact", "comfortable"];
 
 /** The pages whose sections hold controls. */
-const withControls = pages.filter((page) => page.id !== "tokens" && page.id !== "icons");
+const withControls = pages.filter((page) => page.id !== "icons");
 
 /** What counts as a control: what a user presses, types in or checks. */
 const controls = [

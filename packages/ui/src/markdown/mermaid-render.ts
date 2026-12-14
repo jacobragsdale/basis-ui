@@ -1,6 +1,6 @@
 /* Serialized Mermaid rendering queue, hardened config, theme palette resolution, and byte-bounded SVG template cache. */
 
-import type { Mode } from "#theme/inputs.ts";
+type Mode = "light" | "dark";
 import { themeNames } from "#theme/theme-names.ts";
 import { sleep } from "#utils/index.ts";
 

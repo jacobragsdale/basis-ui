@@ -6,7 +6,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vite-plus/test";
 import { readFixtures } from "#preset/fixture-files.ts";
 import { devPort } from "#preset/fixture-mode.ts";
 
-import { bondAnswer, example, makeApp, record, removeApp } from "./fixture-app.ts";
+import { bondAnswer, makeApp, record, removeApp } from "./fixture-app.ts";
 
 let app = "";
 
@@ -47,18 +47,6 @@ describe(readFixtures, () => {
       "fixtures/b/bond.json",
     ]);
     expect(readFixtures(app, { records: false }).records).toStrictEqual([]);
-  });
-
-  test("the example's committed fixtures fit its openapi.json", () => {
-    const read = readFixtures(example, { records: false });
-    expect(read.problems).toStrictEqual([]);
-    expect(read.fixtures.map(({ record: { operation_id: id } }) => id).toSorted()).toStrictEqual([
-      "bond",
-      "bond",
-      "conventions",
-      "coupons",
-      "record_settlement",
-    ]);
   });
 
   test("checks each fixture against the operation openapi.json declares, and says what fixes it", () => {

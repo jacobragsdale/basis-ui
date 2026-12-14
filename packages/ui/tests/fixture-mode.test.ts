@@ -14,7 +14,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vite-plus/test"
 import { devPort, fixtureModePlugin, rootPath } from "#preset/fixture-mode.ts";
 import { withFixtureMode } from "#preset/fixture-page.ts";
 
-import { bondAnswer, example, makeApp, record, removeApp, writeIn } from "./fixture-app.ts";
+import { bondAnswer, makeApp, record, removeApp, writeIn } from "./fixture-app.ts";
 
 /* Its tests start Vite's dev server and load an app through it, which a busy CI runner can make take many seconds: a
  * minute holds there, where Vitest's 5 s did not, and a test that hangs still fails. */
@@ -77,9 +77,14 @@ describe(withFixtureMode, () => {
   });
 
   test("lazily imports orval's generated handlers when the app has them", () => {
-    expect(withFixtureMode(page, example)).toContain(
-      'const generated = () => import("/src/api/generated/client.msw.ts");',
-    );
+    const withGenerated = makeApp({ "src/api/generated/client.msw.ts": "export {};\n" });
+    try {
+      expect(withFixtureMode(page, withGenerated)).toContain(
+        'const generated = () => import("/src/api/generated/client.msw.ts");',
+      );
+    } finally {
+      removeApp(withGenerated);
+    }
   });
 
   test("leaves a page with no module script of the app's own", () => {

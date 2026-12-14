@@ -18,11 +18,8 @@ import { importsOf } from "./test-dependencies.ts";
 /** Browser-safe subpaths of `@basis/ui` that Vite can pre-bundle when the app's source imports them. */
 const runtimeSubpaths: ReadonlySet<string> = new Set([
   "@basis/ui",
-  "@basis/ui/dates",
   "@basis/ui/markdown",
   "@basis/ui/numbers",
-  "@basis/ui/securities",
-  "@basis/ui/theming",
   "@basis/ui/utils",
 ]);
 

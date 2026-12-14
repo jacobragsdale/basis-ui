@@ -142,7 +142,7 @@ describe("the preset's lint against a plain element's classes the theme lacks", 
 
   test("sends an unknown class, an arbitrary value and a style to the theme, never to src/styles.css", () => {
     expect(at("shadcn(no-unknown-classes)", "flexx")).toStrictEqual([
-      `ERROR "flexx" is no class or variant @basis/ui's theme generates, and an app declares none of its own: fix its spelling (closest: flex), or take the look from a component's variant or a theme token, which vp run docs --search WORDS finds.`,
+      `ERROR "flexx" is no class or variant @basis/ui's theme generates, and an app declares none of its own: fix its spelling (closest: flex), or take the look from a component's variant or a theme token.`,
     ]);
     expect(at("shadcn(no-arbitrary-values)", "p-[12px]")).toStrictEqual([
       `ERROR "p-[12px]" is a value off @basis/ui's theme, and an app declares no tokens or scales of its own: use p-4 instead, and for a colour the token named by its meaning, as text-loss for red or bg-muted for grey.`,

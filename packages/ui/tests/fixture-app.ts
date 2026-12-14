@@ -7,7 +7,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const packageRoot = fileURLToPath(new URL("..", import.meta.url));
-const example = path.join(packageRoot, "../example");
+const sampleOpenApi = path.join(packageRoot, "tests/fixtures/openapi.json");
 
 /** An empty JSON answer. */
 const emptyList = { body: [], media_type: "application/json", status: 200 };
@@ -53,7 +53,7 @@ function makeApp(files: Readonly<Record<string, string>>): string {
   const root = mkdtempSync(path.join(tmpdir(), "basis-ui-fixture-app-"));
   mkdirSync(path.join(root, "node_modules/@basis"), { recursive: true });
   symlinkSync(packageRoot, path.join(root, "node_modules/@basis/ui"), "junction");
-  copyFileSync(path.join(example, "openapi.json"), path.join(root, "openapi.json"));
+  copyFileSync(sampleOpenApi, path.join(root, "openapi.json"));
   for (const [file, contents] of Object.entries(files)) {
     writeIn(root, file, contents);
   }
@@ -64,4 +64,4 @@ function removeApp(root: string): void {
   rmSync(root, { force: true, recursive: true });
 }
 
-export { bondAnswer, emptyList, example, makeApp, record, removeApp, writeIn };
+export { bondAnswer, emptyList, makeApp, record, removeApp, writeIn };

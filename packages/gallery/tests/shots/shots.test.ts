@@ -220,16 +220,15 @@ function errorsOf(page: Page): string[] {
 
 /** The pages compared whole, each in one theme and mode, at the compact density: the busiest pages in Ink, the one
  * theme, light and dark, and the theme's tokens. */
-const baselines: readonly Omit<View, "density" | "section">[] = [
-  ...(["light", "dark"] as const).flatMap((mode) =>
-    (["forms-and-inputs", "data", "feedback-and-display", "app-in-shell"] as const).map((id) => ({
-      id,
-      mode,
-      theme: themeIds[0],
-    })),
-  ),
-  { id: "tokens", mode: "light", theme: themeIds[0] },
-];
+const baselines: readonly Omit<View, "density" | "section">[] = (
+  ["light", "dark"] as const
+).flatMap((mode) =>
+  (["forms-and-inputs", "data", "feedback-and-display", "app-in-shell"] as const).map((id) => ({
+    id,
+    mode,
+    theme: themeIds[0],
+  })),
+);
 
 for (const view of baselines) {
   // The default theme's screenshots carry no theme in their names, as `vp run shot` names them, and Ink is the one.

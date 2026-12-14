@@ -24,7 +24,6 @@ const megabyte = 1_000_000;
 
 /** What a run measures. */
 interface Plan {
-  readonly engine: "wasm" | "ts";
   readonly dataset: BenchDataset;
   readonly rows: number;
   readonly mode: Run["mode"];
@@ -87,9 +86,7 @@ async function atRest(page: Page, plan: Plan, samples: Samples): Promise<void> {
 }
 /** Opens the page and waits for its load, adding its times to `samples`. */
 async function openPage(page: Page, plan: Plan, samples: Samples): Promise<void> {
-  await page.goto(
-    `${plan.url}/?engine=${plan.engine}&dataset=${plan.dataset}&rows=${String(plan.rows)}`,
-  );
+  await page.goto(`${plan.url}/?dataset=${plan.dataset}&rows=${String(plan.rows)}`);
   const state = await loaded(page);
   if (state.status === "failed" || state.firstRowsMs === null || state.loadedMs === null) {
     throw new Error(state.error ?? "the page failed to load.");

@@ -15,8 +15,6 @@ import { NavigationAndLayout } from "./pages/navigation-and-layout.tsx";
 import { NumbersAndDates } from "./pages/numbers-and-dates.tsx";
 import { OverlaysAndMenus } from "./pages/overlays-and-menus.tsx";
 import { SmallChartsAndStates } from "./pages/small-charts-and-states.tsx";
-import { ThemeStudio } from "./pages/theme-studio.tsx";
-import { Tokens } from "./pages/tokens.tsx";
 import { Workbench } from "./pages/workbench.tsx";
 
 interface GalleryPage {
@@ -42,8 +40,6 @@ const pages: readonly [GalleryPage, ...GalleryPage[]] = [
   { Content: AppShell, id: "app-shell", title: "App shell" },
   { Content: AppInShell, id: "app-in-shell", title: "An app in the shell" },
   { Content: Icons, id: "icons", title: "Icons" },
-  { Content: Tokens, id: "tokens", title: "Tokens" },
-  { Content: ThemeStudio, id: "theme-studio", title: "Theme studio" },
 ];
 
 /** The page a query asks for with `?page=`, or the first page. */

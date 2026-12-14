@@ -26,7 +26,6 @@ import { toDeferredFixture } from "#fixtures/deferred.ts";
 import { fixtureFolders } from "#fixtures/load.ts";
 import { debounce } from "#utils/timing.ts";
 
-import { recordDevServer } from "./dev-record.ts";
 import { serveBodyFiles } from "./fixture-bodies.ts";
 import { fixtureOperations, fixtureParameters, readFixtures } from "./fixture-files.ts";
 import {
@@ -225,7 +224,6 @@ function nameServer(server: ViteDevServer, root: string): void {
     response.setHeader("content-type", "text/plain; charset=utf-8");
     response.end(root);
   });
-  recordDevServer(server.httpServer, root);
 }
 
 interface FixtureModePluginOptions {

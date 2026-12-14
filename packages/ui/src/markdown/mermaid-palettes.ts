@@ -1,7 +1,7 @@
 // Written by `vp run @basis/ui#theme`; do not edit by hand. Hex palettes for Mermaid diagrams derived from each
 // shipped theme's OKLCH tokens in both modes, because Mermaid's khroma parser accepts hex/rgb/hsl, not oklch().
 
-import type { Mode } from "#theme/inputs.ts";
+type Mode = "light" | "dark";
 
 interface MermaidPalette {
   readonly background: string;

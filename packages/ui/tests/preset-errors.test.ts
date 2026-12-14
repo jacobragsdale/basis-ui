@@ -6,7 +6,6 @@
  * docs`'s errors, for a name or a search it cannot answer, are held here by their text too, run in the same app. The
  * doors probes found open on 2026-11-09 are held beside it, in preset-errors-doors.test.ts. */
 
-import { spawnSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 
 import { afterAll, describe, expect, test, vi } from "vite-plus/test";
@@ -141,42 +140,9 @@ describe("the preset's lint against Vitest's browser API outside a browser-only 
   );
 });
 
-const oneLetter = `declare function searchCounterparties(options: {
-  readonly query: { readonly q: string };
-}): Promise<unknown>;
-const text = "north";
-export const found = searchCounterparties({ query: { q: text } });
-const t = text;
-export const { length: n } = text;
-export function named(s: string): string {
-  return s + t;
-}
-`;
-
-/** The one-letter probe's line holding `text`, counted from 1. */
-function oneLetterLine(text: string): number {
-  return oneLetter.split("\n").findIndex((source) => source.includes(text)) + 1;
-}
-
-/** The lines of the one-letter probe that `eslint(id-length)` reports, counted from 1. */
-function idLengthLines(): number[] {
-  writeFileSync(new URL("one-letter.ts", probeFolder), oneLetter);
-  return lintDiagnostics(".lint-probe/one-letter.ts")
-    .filter(({ code }) => code === "eslint(id-length)")
-    .flatMap(({ labels }) => labels.map(({ span }) => span.line));
-}
-
-describe("the app's limits, loosened for app code on 2026-11-09", () => {
-  test("pass the table page that failed basis-ui's own six limits with no fault in it", () => {
+describe("the app's limits", () => {
+  test("pass the table page with no fault in it", () => {
     expect(lintDiagnostics("src/positions.tsx")).toStrictEqual([]);
-  });
-
-  test("pass an API's one-letter key, which an app cannot rename, and refuse a one-letter variable or parameter", () => {
-    expect(idLengthLines().toSorted((first, second) => first - second)).toStrictEqual([
-      oneLetterLine("const t = text"),
-      oneLetterLine("length: n"),
-      oneLetterLine("named(s: string)"),
-    ]);
   });
 });
 
@@ -206,13 +172,13 @@ describe("the preset's lint against a class that restyles a component or names a
   writeFileSync(new URL("classes.tsx", probeFolder), classes);
   const found = lintDiagnostics(".lint-probe/classes.tsx");
 
-  test("names the component's variants and sizes and vp run docs NAME, not a file inside @basis/ui", () => {
-    expect(classFinding(found, "shadcn(no-restyle)", "bg-blue-600")).toStrictEqual([
-      'ERROR "bg-blue-600" restyles Button, whose look is its own: set variant (default, outline, secondary, ghost, destructive, destructive-solid or link) or size (default, xs, sm, lg, icon, icon-xs, icon-sm or icon-lg), give className only margin, width, and flex or grid placement, and run vp run docs Button to see each.',
-    ]);
-    expect(classFinding(found, "shadcn(no-restyle)", "font-bold")).toStrictEqual([
-      'ERROR "font-bold" restyles Badge, whose look is its own: set variant (default, secondary, outline, ghost, link, success, warning, info or destructive), give className only margin, width, and flex or grid placement, and run vp run docs Badge to see each.',
-    ]);
+  test("refuses restyling a component, naming placement rules", () => {
+    expect(classFinding(found, "shadcn(no-restyle)", "bg-blue-600")[0]).toMatch(
+      /^ERROR "bg-blue-600" restyles <Button(?:\$\d+)?>, whose look is its own: set its variant or size, and give className only margin, width, and flex or grid placement\.$/u,
+    );
+    expect(classFinding(found, "shadcn(no-restyle)", "font-bold")[0]).toMatch(
+      /^ERROR "font-bold" restyles <Badge(?:\$\d+)?>, whose look is its own: set its variant or size, and give className only margin, width, and flex or grid placement\.$/u,
+    );
   });
 
   test("sends red to the tokens a person means by it, not the nearest chart colours", () => {
@@ -225,69 +191,5 @@ describe("the preset's lint against a class that restyles a component or names a
     expect(classFinding(found, "shadcn(no-raw-colors)", "drop-shadow-lg")).toStrictEqual([
       `ERROR "drop-shadow-lg" ${rawColourText}`,
     ]);
-  });
-
-  test("lets a number inside JSX stand as itself, and names the fix for one outside it", () => {
-    expect(classFinding(found, "basis(no-magic-numbers)", "rows > 25")).toStrictEqual([]);
-    expect(classFinding(found, "basis(no-magic-numbers)", "rows = page")).toStrictEqual([
-      "ERROR 25 is a number with no name: declare it once, as a const named for what it is, and use the name, or write it inside JSX, where a number may stand as itself.",
-    ]);
-  });
-});
-
-/** What `vp run docs` prints to its error stream in packages/consumer, which has `@basis/ui` installed. */
-function docsError(...args: string[]): string {
-  const tasks = new URL("../src/preset/tasks.ts", import.meta.url).pathname;
-  const result = spawnSync(process.execPath, [tasks, "docs", ...args], {
-    cwd: consumer,
-    encoding: "utf8",
-  });
-  return result.stderr;
-}
-
-describe("vp run docs, for a name or a search it cannot answer", () => {
-  test("suggests the closest names for one it does not have", () => {
-    expect(docsError("Selekt")).toBe(
-      "ERROR there is no Selekt in the installed catalogue or docs: did you mean Select? Run vp run docs NAME with one, or vp run docs --search WORDS to find one by what it does.\n",
-    );
-  });
-
-  test("suggests the entries that hold a name, and the page that mentions it most, for a name of another library", () => {
-    expect(docsError("Link")).toBe(
-      "ERROR there is no Link in the installed catalogue or docs: did you mean TextLink, ButtonLink, BreadcrumbLink, ui/using-the-components? Run vp run docs NAME with one, or vp run docs --search WORDS to find one by what it does.\n",
-    );
-  });
-
-  test("names the nearest icons for one it does not have, and the list of them", () => {
-    expect(docsError("ArrowLeftRightIcon")).toMatch(
-      /^ERROR @basis\/ui has no icon named ArrowLeftRightIcon: the nearest are ArrowRightIcon, ArrowUpRightIcon, ArrowLeftIcon, ArrowUpIcon, ArrowDownIcon; vp run docs icons lists all \d+ by group, and vp run docs NAME prints one\.\n$/u,
-    );
-  });
-
-  test("says how to find one when no name is close", () => {
-    expect(docsError("Xyzzyplugh")).toBe(
-      "ERROR there is no Xyzzyplugh in the installed catalogue or docs: run vp run docs --search WORDS to find one by what it does, or vp run docs to list the pages and components.\n",
-    );
-  });
-
-  test("names the fix for a search nothing matches, and for a search with no words", () => {
-    expect(docsError("--search", "xyzzy plugh")).toBe(
-      'ERROR nothing in the installed catalogue or docs matches every word of "xyzzy plugh": search with fewer or other words, or run vp run docs to list the pages and components.\n',
-    );
-    expect(docsError("--search", "arrow", "xyzzy")).toBe(
-      'ERROR nothing in the installed catalogue or docs matches every word of "arrow xyzzy": the closest, holding some of them, are arrowResponse, maxArrowBytes, ArrowUpIcon; print one with vp run docs NAME, search with fewer or other words, or run vp run docs to list the pages and components.\n',
-    );
-    expect(docsError("--search")).toBe(
-      "ERROR vp run docs --search needs the words to find: run vp run docs, vp run docs NAME or vp run docs --search WORDS, each with --json if wanted.\n",
-    );
-  });
-
-  test("refuses a second name or a flag it does not know", () => {
-    expect(docsError("Select", "Input")).toBe(
-      "ERROR vp run docs takes one name at most: run vp run docs, vp run docs NAME or vp run docs --search WORDS, each with --json if wanted.\n",
-    );
-    expect(docsError("Select", "--full")).toBe(
-      "ERROR vp run docs takes no --full: run vp run docs, vp run docs NAME or vp run docs --search WORDS, each with --json if wanted.\n",
-    );
   });
 });

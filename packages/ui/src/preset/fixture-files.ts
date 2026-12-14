@@ -3,19 +3,15 @@
  * app's `openapi.json`. Each problem is one `ERROR` line that ends with its fix. */
 
 import { existsSync, readFileSync } from "node:fs";
-import { stat } from "node:fs/promises";
 import path from "node:path";
 
 import { fixtureFolders, fixtureProblem, loadFixtureFiles } from "#fixtures/load.ts";
 import { bodyFileOf } from "#fixtures/record.ts";
-import type { FixtureRecord, FixtureSource, LoadedFixture } from "#fixtures/record.ts";
+import type { FixtureSource, LoadedFixture } from "#fixtures/record.ts";
 
 import { documentProblems, operationsOf, pathParameters } from "./fixture-document.ts";
-import type { FixtureRequest, NewFixture } from "./fixture-new.ts";
 import { filesUnder, readJson } from "./files.ts";
-import { ignored } from "./installed.ts";
 import { documentFile } from "./orval-options.ts";
-import { TaskError } from "./task-error.ts";
 
 interface ReadFixtures {
   readonly records: readonly LoadedFixture[];
@@ -125,78 +121,5 @@ function readFixtures(
   };
 }
 
-/** `vp run verify`'s check of the fixtures in git, `fixtures/`, as `vp dev` checks them, so one that a newer
- * `openapi.json` has left behind fails the push rather than only the next `vp dev`. The records in `.fixtures/`, which
- * git ignores and each desktop holds its own of, are `vp dev`'s to check. */
-async function checkFixtures(root: string): Promise<string> {
-  const { fixtures, problems } = readFixtures(root, { records: false });
-  if (problems.length > 0) {
-    throw new TaskError(problems.join("\n"));
-  }
-  const counted =
-    fixtures.length === 1
-      ? "The 1 fixture in fixtures/ is a record"
-      : `The ${String(fixtures.length)} fixtures in fixtures/ are records`;
-  const document = await stat(path.join(root, documentFile)).catch(ignored);
-  return document === null
-    ? `${counted} in the fixture format; this app has no ${documentFile} to check them against.`
-    : `${counted} ${documentFile} answers.`;
-}
-
-/** A fixture `fixtures/` holds, in the form a new one is written in. */
-function asNewFixture(record: FixtureRecord): NewFixture {
-  const { method, path: asked, query, body, body_match: bodyMatch } = record.request;
-  return {
-    ...record,
-    request: {
-      method,
-      path: asked,
-      ...(query === undefined ? {} : { query }),
-      ...(body === undefined ? {} : { body }),
-      ...(bodyMatch === undefined ? {} : { body_match: bodyMatch }),
-    },
-    response: { ...record.response },
-  };
-}
-
-/** A fixture's request as text, so two that answer the same requests are equal: its method, path, query and
- * `body_match`. */
-function requestKeyOf(asked: {
-  readonly method: string;
-  readonly path: string;
-  readonly query?: unknown;
-  readonly body_match?: unknown;
-}): string {
-  return JSON.stringify([asked.method, asked.path, asked.query ?? {}, asked.body_match ?? null]);
-}
-
-/** The other fixtures in `fixtures/` that answer `request`, the same `body_match` included, in the order of their
- * names, the first of which answers it, with their files. */
-function answering(
-  root: string,
-  request: FixtureRequest,
-  file: string,
-): readonly { readonly file: string; readonly fixture: NewFixture }[] {
-  const key = requestKeyOf(request);
-  return readFixtures(root, { records: false })
-    .fixtures.filter(
-      ({ record, file: other }) => other !== file && requestKeyOf(record.request) === key,
-    )
-    .map(({ file: other, record }) => ({ file: other, fixture: asNewFixture(record) }));
-}
-
-/** The other fixtures in `fixtures/` that answer the same request as `fixture`, which the first by name answers. */
-function sameRequest(root: string, fixture: NewFixture, file: string): string[] {
-  return answering(root, fixture.request, file).map(({ file: other }) => other);
-}
-
-export {
-  answering,
-  asNewFixture,
-  checkFixtures,
-  fixtureOperations,
-  fixtureParameters,
-  readFixtures,
-  sameRequest,
-};
+export { fixtureOperations, fixtureParameters, readFixtures };
 export type { ReadFixtures };

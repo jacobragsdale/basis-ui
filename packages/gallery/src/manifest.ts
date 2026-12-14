@@ -14,8 +14,6 @@ const pageIds = [
   "app-shell",
   "app-in-shell",
   "icons",
-  "tokens",
-  "theme-studio",
 ] as const;
 
 type PageId = (typeof pageIds)[number];

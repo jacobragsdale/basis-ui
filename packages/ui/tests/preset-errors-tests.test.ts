@@ -83,14 +83,10 @@ afterAll(() => {
 });
 
 describe("the preset's lint of an app's tests", () => {
-  test("passes a browser test named *.browser.test.tsx with no JSX, and holds no test to ten statements", () => {
+  test("allows ordinary multi-statement functions in tests and source", () => {
     expect(rulesIn("positions.browser.test.tsx"), report).toStrictEqual([]);
     expect(rulesIn("trades.test.ts"), report).toStrictEqual([]);
-  });
-
-  test("still refuses any other .tsx file with no JSX, and a long function in the app's own code", () => {
-    expect(rulesIn("positions.test.tsx"), report).toStrictEqual(["react(jsx-filename-extension)"]);
-    expect(rulesIn("total.ts"), report).toStrictEqual(["eslint(max-statements)"]);
+    expect(rulesIn("total.ts"), report).toStrictEqual([]);
   });
 });
 

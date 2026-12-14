@@ -2,20 +2,13 @@
  * loads, and in which order the handler answers. MSW's core runs in Node, so the handler is asked directly; the
  * example app proves the same in Chromium, through its service worker and its pages. */
 
-import { readFileSync } from "node:fs";
-
 import { getResponse, http, HttpResponse } from "msw";
 import { describe, expect, test } from "vite-plus/test";
 
 import { fixtureHandlers } from "#fixtures/handlers.ts";
 import { loadFixtureFiles, parseFixtureRecord } from "#fixtures/load.ts";
-import { fixtureRecordJsonSchema } from "#fixtures/record.ts";
 import type { LoadedFixture } from "#fixtures/record.ts";
 import type { Telemetry } from "#shell/telemetry.ts";
-
-const committedSchema: unknown = JSON.parse(
-  readFileSync(new URL("../schema/fixture-record.schema.json", import.meta.url), "utf8"),
-);
 
 /** A JWT's shape, as a bearer token has it. */
 const token =
@@ -45,10 +38,6 @@ function problemsOf(value: unknown): readonly string[] {
 }
 
 describe("the fixture record format", () => {
-  test("the committed JSON Schema is what the format produces (run vp run @basis/ui#fixture-schema after changing it)", () => {
-    expect(committedSchema).toStrictEqual(fixtureRecordJsonSchema());
-  });
-
   test("a response holds a JSON body, other bytes in base64 with their media type, or no body", () => {
     expect(problemsOf(conventionsRecord())).toStrictEqual([]);
     const arrow = {

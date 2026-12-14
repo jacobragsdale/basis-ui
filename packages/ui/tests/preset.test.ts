@@ -99,34 +99,6 @@ describe(basisPreset, () => {
     return typeof task === "object" && !Array.isArray(task) ? task.command : task;
   }
 
-  test.each(["verify", "check-full"])(
-    "vp run %s runs verify in the framework tasks' script, with the app's budget",
-    (name) => {
-      const match = /^node "(?<script>[^"]+)" (?<task>[\w-]+)$/u.exec(String(commandOf(name)));
-      expect(match?.groups?.["task"]).toBe(name);
-      expect(existsSync(match?.groups?.["script"] ?? "")).toBe(true);
-      const budgeted = basisPreset({
-        budget: { "/": { css: 25, js: 180 }, "/bonds": { css: 25, js: 210 } },
-      });
-      const task = budgeted.run?.tasks?.[name];
-      expect(typeof task === "object" && !Array.isArray(task) ? task.command : task).toMatch(
-        new RegExp(
-          String.raw`^node "[^"]+" ${name} --budget "/=180,25" --budget "/bonds=210,25"$`,
-          "u",
-        ),
-      );
-    },
-  );
-
-  test.each(["docs", "doctor", "review", "sync", "upgrade"])(
-    "vp run %s runs the framework tasks' script",
-    (name) => {
-      const match = /^node "(?<script>[^"]+)" (?<task>\w+)$/u.exec(String(commandOf(name)));
-      expect(match?.groups?.["task"]).toBe(name);
-      expect(existsSync(match?.groups?.["script"] ?? "")).toBe(true);
-    },
-  );
-
   test("its type check fails on a type error in the generated client, which vp check lints around", async () => {
     const wrong = await typeCheckApp('export const quantity: number = "five";\n');
     expect(wrong.status).not.toBe(0);

@@ -115,26 +115,22 @@ describe("the tasks' scripts", () => {
     return { err: ran.stderr, out: ran.stdout, status: ran.status };
   }
 
-  test.each([
-    ["tasks.ts", ["verify"], "Run vp run verify, with --stage NAME"],
-    ["tasks.ts", ["fixtures", "new"], "Run vp run fixtures check, vp run fixtures new OPERATION"],
-    ["tasks.ts", ["fixtures", "show"], "Run vp run fixtures show NAME, a fixture's file"],
-    ["client.ts", ["pull"], "Run vp run client-pull PATH TAG"],
-    ["shot.ts", [], "Run vp run shot ROUTE"],
-  ])("%s %j --help prints how to run it and passes", (script, args, start) => {
-    const ran = run(script, [...args, "--help"]);
-    expect(ran.out.startsWith(start), ran.out).toBe(true);
-    expect([ran.status, ran.err]).toStrictEqual([0, ""]);
-  });
+  test.each([["client.ts", ["pull"], "Run vp run client-pull PATH TAG"]])(
+    "%s %j --help prints how to run it and passes",
+    (script, args, start) => {
+      const ran = run(script, [...args, "--help"]);
+      expect(ran.out.startsWith(start), ran.out).toBe(true);
+      expect([ran.status, ran.err]).toStrictEqual([0, ""]);
+    },
+  );
 
-  test.each([
-    ["tasks.ts", ["docs"], "ERROR vp run docs takes no --full: "],
-    ["client.ts", ["check"], "ERROR vp run client-check takes no --full: "],
-    ["shot.ts", ["/"], "ERROR vp run shot takes no --full: "],
-  ])("%s %j --full fails with one line that names its flags", (script, args, start) => {
-    const ran = run(script, [...args, "--full"]);
-    expect(ran.err.startsWith(start), ran.err).toBe(true);
-    expect(ran.err.trimEnd().split("\n")).toHaveLength(1);
-    expect(ran.status).toBe(1);
-  });
+  test.each([["client.ts", ["check"], "ERROR vp run client-check takes no --full: "]])(
+    "%s %j --full fails with one line that names its flags",
+    (script, args, start) => {
+      const ran = run(script, [...args, "--full"]);
+      expect(ran.err.startsWith(start), ran.err).toBe(true);
+      expect(ran.err.trimEnd().split("\n")).toHaveLength(1);
+      expect(ran.status).toBe(1);
+    },
+  );
 });
