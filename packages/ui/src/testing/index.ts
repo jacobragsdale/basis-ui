@@ -115,5 +115,4 @@ export { mockApi, type MockApi } from "./mock-api.ts";
 export type { RouteParams } from "./route-samples.ts";
 export type { AppRouterOptions, TestRouterOptions } from "./test-router.ts";
 export { renderApp };
-export { workbookFile, type WorkbookCell, type WorkbookFileOptions } from "./workbook-file.ts";
 export type { AppReports, RenderAppOptions, RenderedApp };

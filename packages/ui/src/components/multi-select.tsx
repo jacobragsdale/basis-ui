@@ -6,7 +6,6 @@
 
 import type { ComponentProps, ReactElement } from "react";
 
-import { deepEqual } from "#utils/equal.ts";
 import type { VariantProps } from "#vendor/cva/cva.ts";
 
 import { useControlled } from "./field-state.ts";
@@ -143,7 +142,8 @@ function useChosen<TValue extends string>({
   return useControlled({
     initial: () => defaultValue,
     onChange: onValueChange,
-    same: deepEqual,
+    same: (left, right) =>
+      left.length === right.length && left.every((item, index) => item === right[index]),
     value,
   });
 }

@@ -4,7 +4,6 @@
 
 import { describe, expect, test } from "vite-plus/test";
 
-import { formattedText } from "#components/formatted-text.ts";
 import {
   bpsText,
   moneyText,
@@ -66,12 +65,6 @@ describe("a whole number, as Num and numberText show it", () => {
   test("numberText writes it as Num does", () => {
     expect(numberText(58)).toBe("58");
     expect(numberText(3, { signed: true })).toBe("+3");
-  });
-
-  test("a display format keeps its meaning: a column shows a whole number with its format's decimals", () => {
-    expect(formattedText(58, { kind: "number" })).toBe("58.00");
-    expect(formattedText(58, { kind: "price" })).toBe("58.00");
-    expect(formattedText(58, { decimals: 0, kind: "number" })).toBe("58");
   });
 });
 

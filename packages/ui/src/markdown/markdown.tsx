@@ -1,179 +1,242 @@
-/* Markdown: read-only, GitHub-Flavored Markdown body component modelled on mdview's calm visual rhythm and built
- * strictly on @basis/ui's components and OKLCH tokens. Renders the body only — callers compose whole-document copy
- * buttons or Rendered/Raw tabs with CopyButton, Tabs and CodeView. */
+/* Markdown: lean read-only GFM renderer backed by marked + DOMPurify + Ink tokens. */
 
 import { cn } from "cn";
-import type { Token } from "marked";
-import { useId } from "react";
+import DOMPurify from "dompurify";
+import { Marked } from "marked";
+import { useEffect, useMemo, useRef } from "react";
 import type { ReactElement } from "react";
 
-import { renderFootnotes, renderTopLevelBlocks } from "./blocks.tsx";
-import type { BlockContext } from "./blocks.tsx";
-import type { HeadingStart } from "./blocks-heading.tsx";
-import { CodeView } from "./code-view.tsx";
+import { highlightCode } from "./code-view.tsx";
 import { splitFrontmatter } from "./frontmatter.ts";
-import { useHighlightReady } from "./highlight.tsx";
-import type { LoadImageFn } from "./image.tsx";
-import { normalizeLanguage } from "./languages.ts";
-import type { MermaidLoader } from "./mermaid-block.tsx";
-import { parseMarkdown } from "./parse.ts";
-import type { ParsedMarkdown } from "./parse.ts";
-import { childTokensOf, isCodeToken, isHeadingToken, isListToken } from "./tokens.ts";
+
+type HeadingStart = "h1" | "h2" | "h3";
+type LoadImageFn = (path: string, signal: AbortSignal) => Promise<Blob>;
+type MermaidModule = {
+  readonly default?: {
+    readonly initialize?: (config: Record<string, unknown>) => void;
+    readonly render?: (id: string, source: string) => Promise<{ readonly svg: string }>;
+  };
+  readonly initialize?: (config: Record<string, unknown>) => void;
+  readonly render?: (id: string, source: string) => Promise<{ readonly svg: string }>;
+};
+type MermaidLoader = () => Promise<MermaidModule>;
+
+const defaultLinkProtocols: readonly string[] = ["http:", "https:", "mailto:"];
 
 interface MarkdownProps {
-  /** The Markdown source to render (read-only). */
   readonly content: string;
-  /** This document's path inside its archive, such as `"skills/pdf/SKILL.md"`, for resolving relative links and images. */
   readonly basePath?: string | undefined;
-  /** Called when the user clicks a relative link to another file in the archive. */
   readonly onOpenPath?: ((path: string, fragment: string | undefined) => void) | undefined;
-  /** Fetches bytes for a relative archive image by resolved path. Without it, relative images show their alt text. */
   readonly loadImage?: LoadImageFn | undefined;
-  /** Link URL schemes allowed besides relative paths. Defaults to `["http:", "https:", "mailto:"]`. */
   readonly linkProtocols?: readonly string[] | undefined;
-  /** Policy for images hosted on external origins. Defaults to `"block"` (rendered as a safe link). */
   readonly externalImages?: "allow" | "block" | undefined;
-  /** Semantic HTML heading level for Markdown `#`. Defaults to `"h2"`, nesting cleanly under a page's `<h1>`. */
   readonly headingStart?: HeadingStart | undefined;
-  /** Whether to show (`"show"`, default) or omit (`"hide"`) a leading `#` H1 heading when the host page already
-   * renders the document's title. The raw Markdown source keeps it. */
   readonly leadingTitle?: "hide" | "show" | undefined;
-  /** Whether headings display hoverable/focusable `#` section anchor links. Defaults to `false`. */
   readonly anchors?: boolean | undefined;
-  /** How to treat leading YAML frontmatter (`--- ... ---`): `"strip"` (default) or `"show"` as highlighted YAML. */
   readonly frontmatter?: "show" | "strip" | undefined;
-  /** Reading width: `"prose"` (default, capped at a calm reading measure) or `"full"`. */
   readonly width?: "full" | "prose" | undefined;
-  /** Optional dynamic loader for Mermaid diagrams, such as `() => import("mermaid")`. */
   readonly diagrams?: MermaidLoader | undefined;
-  /** Classes that place it: margin, width, and flex or grid placement. */
   readonly className?: string | undefined;
 }
 
-/** Walks block tokens to check whether any fenced code block requests a supported syntax grammar. */
-function hasHighlightableCode(tokens: readonly Token[]): boolean {
-  return tokens.some((token) => {
-    if (isCodeToken(token)) {
-      const lang = normalizeLanguage(token.lang);
-      return lang !== undefined && lang !== "diff";
+function resolveRelative(basePath: string | undefined, href: string): string {
+  if (href.startsWith("/")) {
+    return href.slice(1);
+  }
+  const baseDir = basePath?.includes("/") ? basePath.slice(0, basePath.lastIndexOf("/") + 1) : "";
+  const parts = `${baseDir}${href}`.split("/");
+  const out: string[] = [];
+  for (const part of parts) {
+    if (part === "" || part === ".") {
+      continue;
     }
-    if (isListToken(token)) {
-      return token.items.some((item) => hasHighlightableCode(item.tokens));
+    if (part === "..") {
+      out.pop();
+    } else {
+      out.push(part);
     }
-    const nested = childTokensOf(token);
-    return nested !== undefined && hasHighlightableCode(nested);
-  });
+  }
+  return out.join("/");
 }
 
-/** Assembles the BlockContext passed through the stateless block/inline renderers. */
-function buildContext(
-  props: MarkdownProps,
-  parsed: ParsedMarkdown,
-  runtime: {
-    readonly docId: string;
+function renderHtml(
+  content: string,
+  options: {
     readonly headingStart: HeadingStart;
-    readonly highlightReady: boolean;
+    readonly leadingTitle: "hide" | "show";
+    readonly frontmatter: "show" | "strip";
+    readonly linkProtocols: readonly string[];
   },
-): BlockContext {
-  return {
-    anchors: props.anchors ?? false,
-    basePath: props.basePath,
-    diagrams: props.diagrams,
-    docId: runtime.docId,
-    externalImages: props.externalImages ?? "block",
-    footnoteIds: new Set(parsed.footnotes.map((fn) => fn.id)),
-    headingStart: runtime.headingStart,
-    highlightReady: runtime.highlightReady,
-    insideLink: false,
-    linkProtocols: props.linkProtocols,
-    loadImage: props.loadImage,
-    onOpenPath: props.onOpenPath,
-    proseCap: (props.width ?? "prose") === "prose",
-    slugCounts: new Map(),
-  };
-}
-
-/** Drops the first visible depth-1 heading token when `leadingTitle="hide"` is requested. */
-function trimLeadingTitle(
-  tokens: readonly Token[],
-  leadingTitle: "hide" | "show",
-): { readonly stripped: boolean; readonly tokens: readonly Token[] } {
-  if (leadingTitle !== "hide") {
-    return { stripped: false, tokens };
-  }
-  const firstIdx = tokens.findIndex((tok) => tok.type !== "space");
-  const first = firstIdx === -1 ? undefined : tokens[firstIdx];
-  if (first !== undefined && isHeadingToken(first) && first.depth === 1) {
-    return {
-      stripped: true,
-      tokens: [...tokens.slice(0, firstIdx), ...tokens.slice(firstIdx + 1)],
-    };
-  }
-  return { stripped: false, tokens };
-}
-
-/** Read-only GitHub-Flavored Markdown body with syntax-highlighted code blocks, alerts, tables, safe images and
- * optional lazy Mermaid diagrams.
- *
- * @use For rendering read-only documentation, READMEs, skill guides and help topics. Compose whole-document copy or a
- * Rendered/Raw view beside it using CopyButton, Tabs and CodeView. Never for editing.
- * @see CodeView, CopyButton, splitFrontmatter
- *
- * @example
- * ```tsx
- * import { Markdown } from "@basis/ui/markdown";
- *
- * <Markdown content={"# Overview\n\n> [!NOTE]\n> Uses **GFM** tables and `code`."} />;
- * ```
- */
-function Markdown(props: MarkdownProps): ReactElement {
-  const {
-    className,
-    content,
-    frontmatter = "strip",
-    headingStart = "h2",
-    leadingTitle = "show",
-    width = "prose",
-  } = props;
-  const docId = useId().replaceAll(":", "");
+): string {
   const split = splitFrontmatter(content);
-  const parsed = parseMarkdown(split.body);
-  const { stripped, tokens: visibleTokens } = trimLeadingTitle(parsed.tokens, leadingTitle);
-  const effectiveHeadingStart: HeadingStart =
-    stripped && headingStart === "h2" ? "h1" : headingStart;
-  const needsHighlight =
-    (frontmatter === "show" && split.frontmatter !== undefined) ||
-    hasHighlightableCode(visibleTokens);
-  const highlightReady = useHighlightReady(needsHighlight);
-  const ctx = buildContext(props, parsed, {
-    docId,
-    headingStart: effectiveHeadingStart,
-    highlightReady,
+  let source = options.frontmatter === "strip" ? split.body : content;
+  if (options.leadingTitle === "hide") {
+    source = source.replace(/^\s*#\s+[^\n]+\r?\n?/u, "");
+  }
+  const shift = options.headingStart === "h1" ? 0 : options.headingStart === "h2" ? 1 : 2;
+  const parser = new Marked({
+    breaks: false,
+    gfm: true,
+    renderer: {
+      code({ text, lang }) {
+        const cleanLang = (lang ?? "").trim().toLowerCase();
+        if (cleanLang === "mermaid") {
+          const encoded = encodeURIComponent(text);
+          return `<div data-mermaid="${encoded}"><pre class="overflow-x-auto rounded-md border border-edge bg-muted/40 p-3 font-mono text-xs">${text.replaceAll("<", "&lt;")}</pre></div>\n`;
+        }
+        const highlighted = highlightCode(text, cleanLang);
+        const body = highlighted ?? text.replaceAll("&", "&amp;").replaceAll("<", "&lt;");
+        return `<pre class="overflow-x-auto rounded-md border border-edge bg-muted/40 p-3 font-mono text-xs"><code>${body}</code></pre>\n`;
+      },
+      heading({ tokens, depth }) {
+        const level = Math.min(6, depth + shift);
+        const text = this.parser.parseInline(tokens);
+        return `<h${String(level)}>${text}</h${String(level)}>\n`;
+      },
+    },
   });
+  const raw = parser.parse(source, { async: false });
+  const allowedPattern = new RegExp(
+    `^(?:${options.linkProtocols.map((p) => p.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|")}|/|#|\\.\\.?/|[^:/?#]+(?:/|$))`,
+    "iu",
+  );
+  return DOMPurify.sanitize(raw, {
+    ADD_ATTR: ["data-mermaid"],
+    ALLOWED_URI_REGEXP: allowedPattern,
+  });
+}
+
+function Markdown({
+  content,
+  basePath,
+  onOpenPath,
+  loadImage,
+  linkProtocols = defaultLinkProtocols,
+  externalImages = "block",
+  headingStart = "h2",
+  leadingTitle = "show",
+  frontmatter = "strip",
+  width = "prose",
+  diagrams,
+  className,
+}: MarkdownProps): ReactElement {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const html = useMemo(
+    () => renderHtml(content, { frontmatter, headingStart, leadingTitle, linkProtocols }),
+    [content, frontmatter, headingStart, leadingTitle, linkProtocols],
+  );
+
+  useEffect(() => {
+    const root = containerRef.current;
+    if (root === null || html === "") {
+      return undefined;
+    }
+    const controller = new AbortController();
+    const urls: string[] = [];
+
+    const onClick = (event: MouseEvent): void => {
+      if (onOpenPath === undefined || !(event.target instanceof Element)) {
+        return;
+      }
+      const anchor = event.target.closest("a");
+      const href = anchor?.getAttribute("href");
+      if (href === null || href === undefined || href === "" || href.startsWith("#")) {
+        return;
+      }
+      if (/^[a-z][a-z0-9+.-]*:/iu.test(href)) {
+        return;
+      }
+      event.preventDefault();
+      const [rawPath = "", fragment] = href.split("#");
+      onOpenPath(resolveRelative(basePath, rawPath), fragment);
+    };
+    root.addEventListener("click", onClick);
+
+    if (externalImages === "block" || loadImage !== undefined) {
+      for (const img of root.querySelectorAll("img")) {
+        const src = img.getAttribute("src") ?? "";
+        const isExternal = /^[a-z][a-z0-9+.-]*:/iu.test(src);
+        if (isExternal && externalImages === "block") {
+          img.replaceWith(document.createTextNode(img.alt || src));
+        } else if (!isExternal && loadImage !== undefined && src !== "") {
+          const resolved = resolveRelative(basePath, src);
+          void loadImage(resolved, controller.signal)
+            .then((blob) => {
+              if (controller.signal.aborted) {
+                return undefined;
+              }
+              const objectUrl = URL.createObjectURL(blob);
+              urls.push(objectUrl);
+              img.src = objectUrl;
+              return undefined;
+            })
+            .catch(() => undefined);
+        }
+      }
+    }
+
+    if (diagrams !== undefined) {
+      const nodes = [...root.querySelectorAll<HTMLElement>("[data-mermaid]")];
+      if (nodes.length > 0) {
+        void diagrams()
+          .then(async (mod) => {
+            if (controller.signal.aborted) {
+              return undefined;
+            }
+            const api = mod.default ?? mod;
+            const dark = document.documentElement.classList.contains("dark");
+            api.initialize?.({
+              securityLevel: "strict",
+              startOnLoad: false,
+              theme: dark ? "dark" : "default",
+            });
+            if (api.render === undefined) {
+              return undefined;
+            }
+            const renderFn = api.render;
+            await Promise.all(
+              nodes.map(async (node, index) => {
+                const src = decodeURIComponent(node.dataset["mermaid"] ?? "");
+                if (src === "" || controller.signal.aborted) {
+                  return;
+                }
+                const { svg } = await renderFn(`basis-md-mermaid-${String(index)}`, src);
+                if (!controller.signal.aborted) {
+                  node.innerHTML = DOMPurify.sanitize(svg, {
+                    USE_PROFILES: { svg: true, svgFilters: true },
+                  });
+                }
+              }),
+            );
+            return undefined;
+          })
+          .catch(() => undefined);
+      }
+    }
+
+    return () => {
+      root.removeEventListener("click", onClick);
+      controller.abort();
+      for (const url of urls) {
+        URL.revokeObjectURL(url);
+      }
+    };
+  }, [basePath, diagrams, externalImages, html, loadImage, onOpenPath]);
 
   return (
     <div
+      ref={containerRef}
       data-slot="markdown"
-      data-width={width}
       className={cn(
-        "space-y-4 text-sm leading-6 text-foreground",
-        width === "prose" && "max-w-4xl",
+        "space-y-3 text-sm leading-relaxed text-foreground [&_a]:text-primary [&_a]:underline [&_blockquote]:border-l-2 [&_blockquote]:border-edge [&_blockquote]:pl-4 [&_blockquote]:text-muted-foreground [&_code]:rounded-sm [&_code]:bg-muted [&_code]:px-1 [&_code]:py-0.5 [&_code]:font-mono [&_code]:text-xs [&_h1]:text-xl [&_h1]:font-semibold [&_h2]:mt-5 [&_h2]:text-lg [&_h2]:font-semibold [&_h3]:mt-4 [&_h3]:text-base [&_h3]:font-semibold [&_hr]:border-edge [&_ol]:list-decimal [&_ol]:pl-5 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_table]:w-full [&_table]:border-collapse [&_table]:text-xs [&_td]:border [&_td]:border-edge [&_td]:px-2 [&_td]:py-1 [&_th]:border [&_th]:border-edge [&_th]:bg-muted/50 [&_th]:px-2 [&_th]:py-1 [&_th]:text-left [&_th]:font-medium [&_ul]:list-disc [&_ul]:pl-5",
+        width === "prose" && "max-w-prose",
         className,
       )}
-    >
-      {frontmatter === "show" && split.frontmatter !== undefined && (
-        <CodeView
-          code={split.frontmatter}
-          language="yaml"
-          lineNumbers={false}
-          label="Frontmatter"
-        />
-      )}
-      {renderTopLevelBlocks(visibleTokens, ctx, "b")}
-      {renderFootnotes(parsed.footnotes, ctx, ctx.proseCap)}
-    </div>
+      // Sanitized by DOMPurify in renderHtml.
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
   );
 }
 
 export { Markdown };
-export type { MarkdownProps };
+export type { HeadingStart, LoadImageFn, MarkdownProps, MermaidLoader };

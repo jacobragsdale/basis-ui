@@ -49,14 +49,6 @@
       "types": "./dist/utils/index.d.mts",
       "default": "./dist/utils/index.mjs"
     },
-    "./dates": {
-      "types": "./dist/dates/index.d.mts",
-      "default": "./dist/dates/index.mjs"
-    },
-    "./securities": {
-      "types": "./dist/securities/index.d.mts",
-      "default": "./dist/securities/index.mjs"
-    },
     "./testing": {
       "types": "./dist/testing/index.d.mts",
       "default": "./dist/testing/index.mjs"
@@ -110,14 +102,6 @@
         "types": "./dist/utils/index.d.mts",
         "default": "./dist/utils/index.mjs"
       },
-      "./dates": {
-        "types": "./dist/dates/index.d.mts",
-        "default": "./dist/dates/index.mjs"
-      },
-      "./securities": {
-        "types": "./dist/securities/index.d.mts",
-        "default": "./dist/securities/index.mjs"
-      },
       "./testing": {
         "types": "./dist/testing/index.d.mts",
         "default": "./dist/testing/index.mjs"
@@ -156,7 +140,6 @@
     "@rolldown/plugin-babel": "catalog:",
     "@shadcn/lint": "catalog:",
     "@tailwindcss/vite": "catalog:",
-    "@tanstack/react-table": "catalog:",
     "@testing-library/dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",
@@ -169,7 +152,6 @@
     "dompurify": "catalog:",
     "happy-dom": "catalog:",
     "highlight.js": "catalog:",
-    "lowlight": "catalog:",
     "marked": "catalog:",
     "msw": "catalog:",
     "orval": "catalog:",

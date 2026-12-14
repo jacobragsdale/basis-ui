@@ -9,7 +9,6 @@ import { describe, expect, expectTypeOf, test } from "vite-plus/test";
 
 import { ContextMenuRadioGroup, ContextMenuRadioItem } from "#components/context-menu.tsx";
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "#components/dropdown-menu-radio.tsx";
-import { MenubarRadioGroup, MenubarRadioItem } from "#components/menubar.tsx";
 import { RadioGroup, RadioGroupItem } from "#components/radio-group.tsx";
 import { Slider } from "#components/slider.tsx";
 import { Tabs, TabsContent, TabsTrigger } from "#components/tabs.tsx";
@@ -153,8 +152,6 @@ describe("the menus' radio groups", () => {
         <DropdownMenuRadioItem<Side> value="sell">Sell</DropdownMenuRadioItem>,
         <ContextMenuRadioGroup value={side} onValueChange={setSide} />,
         <ContextMenuRadioItem<Side> value="sell">Sell</ContextMenuRadioItem>,
-        <MenubarRadioGroup value={side} onValueChange={setSide} />,
-        <MenubarRadioItem<Side> value="sell">Sell</MenubarRadioItem>,
       ),
     ).toBe(true);
   });
@@ -170,10 +167,6 @@ describe("the menus' radio groups", () => {
         <ContextMenuRadioGroup value={side} onValueChange={setNumber} />,
         // @ts-expect-error -- "hold" is not a side.
         <ContextMenuRadioItem<Side> value="hold">Hold</ContextMenuRadioItem>,
-        // @ts-expect-error -- the group's value is a side, so its handler is handed a side.
-        <MenubarRadioGroup value={side} onValueChange={setNumber} />,
-        // @ts-expect-error -- an option's value is text.
-        <MenubarRadioItem value={2}>Two</MenubarRadioItem>,
       ),
     ).toBe(true);
   });

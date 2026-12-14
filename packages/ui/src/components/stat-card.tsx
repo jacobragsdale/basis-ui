@@ -13,8 +13,6 @@ import { Card, CardContent, CardDescription, CardHeader } from "./card.tsx";
 import { bpsText, numText, pctText, signedText } from "./num-text.ts";
 import type { NumericValue, Shown } from "./num-text.ts";
 import { Skeleton } from "./skeleton.tsx";
-import { Sparkline } from "./sparkline.tsx";
-import type { SparkValue } from "./sparkline-geometry.ts";
 
 /** A value's change, and how to show it. */
 interface StatChange {
@@ -60,13 +58,9 @@ interface StatCardProps extends Omit<ComponentProps<"div">, "children"> {
   /** `default`, or `sm`, a smaller value and tighter spacing, for a row of many figures.
    * @default "default" */
   readonly size?: "default" | "sm" | undefined;
-  /** Its recent values, oldest first, drawn as a sparkline under it, coloured by its trend as the change is. */
-  readonly trend?: readonly SparkValue[] | undefined;
-  /** What the sparkline shows, for a screen reader, such as "NAV over the last 30 days"; the label unless set. */
-  readonly trendLabel?: string | undefined;
   /** A line under the figure, such as the time it is as of. */
   readonly footnote?: ReactNode;
-  /** Shows a skeleton of the figure, its change and its trend while the data loads. */
+  /** Shows a skeleton of the figure and its change while the data loads. */
   readonly loading?: boolean | undefined;
 }
 
@@ -139,43 +133,27 @@ function Comparison({ comparison }: { readonly comparison: StatComparison }): Re
   );
 }
 
-/** The figure's parts while it loads. */
-function Loading({ trend }: { readonly trend: boolean }): ReactElement {
+function Loading(): ReactElement {
   return (
     <div className="flex flex-col gap-2" aria-busy="true">
       <Skeleton className="h-7 w-28" />
       <Skeleton className="h-3 w-20" />
-      {trend ? <Skeleton className="h-6 w-full" /> : null}
     </div>
   );
 }
 
-/** What goes under the value: its change, its comparison, its sparkline and its footnote, or their skeleton. */
 function Details({
-  label,
   change,
   comparison,
   size,
-  trend,
-  trendLabel,
   footnote,
   loading,
-}: Omit<StatCardProps, "value" | "className">): ReactElement {
+}: Omit<StatCardProps, "label" | "value" | "className">): ReactElement {
   return (
     <div className={cn("flex flex-col", size === "sm" ? "gap-1" : "gap-2")}>
-      {loading === true ? <Loading trend={trend !== undefined} /> : null}
+      {loading === true ? <Loading /> : null}
       {loading !== true && change !== undefined ? <Change change={change} /> : null}
       {loading !== true && comparison !== undefined ? <Comparison comparison={comparison} /> : null}
-      {loading !== true && trend !== undefined ? (
-        <Sparkline
-          values={trend}
-          rising={change?.rising ?? "gain"}
-          label={trendLabel ?? label}
-          trend
-          area
-          className={size === "sm" ? "h-6 w-full" : "h-8 w-full"}
-        />
-      ) : null}
       {footnote === undefined ? null : <p className="text-xs text-muted-foreground">{footnote}</p>}
     </div>
   );
@@ -210,8 +188,6 @@ function StatCard({
   change,
   comparison,
   size = "default",
-  trend,
-  trendLabel,
   footnote,
   loading = false,
   className,
@@ -241,12 +217,9 @@ function StatCard({
       </CardHeader>
       <CardContent>
         <Details
-          label={label}
           change={change}
           comparison={comparison}
           size={size}
-          trend={trend}
-          trendLabel={trendLabel}
           footnote={footnote}
           loading={loading}
         />

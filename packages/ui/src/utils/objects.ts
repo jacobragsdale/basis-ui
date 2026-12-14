@@ -1,14 +1,22 @@
-// Typed versions of what `Object` offers: picking and omitting keys, mapping values, and keys, entries and
-// fromEntries typed by the object rather than as strings. Signatures follow es-toolkit's (MIT) where it has them.
-//
-// TypeScript's object types are open: a value may carry keys its type does not name, and `keys` and `entries` return
-// those too, typed as the named ones. Use them on objects whose shape the code made or a schema checked.
-
-import { completeRecord, partialRecord } from "./record.ts";
+/* Typed object helpers (keys, entries, fromEntries, pick, omit, mapValues). */
 
 type Entry<TObject> = [key: keyof TObject & string, value: TObject[keyof TObject & string]];
 
-/** The object's own enumerable string keys, typed as its keys. */
+function recordFrom<TKey extends PropertyKey, TValue>(
+  pairs: Iterable<readonly [TKey, TValue]>,
+): Record<PropertyKey, TValue> {
+  const out: Record<PropertyKey, TValue> = {};
+  for (const [key, value] of pairs) {
+    Object.defineProperty(out, key, {
+      configurable: true,
+      enumerable: true,
+      value,
+      writable: true,
+    });
+  }
+  return out;
+}
+
 function keys<TObject extends object>(value: TObject): (keyof TObject & string)[] {
   const found: (keyof TObject & string)[] = [];
   for (const key in value) {
@@ -19,42 +27,45 @@ function keys<TObject extends object>(value: TObject): (keyof TObject & string)[
   return found;
 }
 
-/** The object's own enumerable string-keyed entries, typed by its keys and values. */
 function entries<TObject extends object>(value: TObject): Entry<TObject>[] {
   return keys(value).map((key) => [key, value[key]]);
 }
 
-/** An object of the entries. Keys the entries do not cover are absent, so each value may be `undefined`. A key such
- * as `__proto__` is kept as data. */
 function fromEntries<TKey extends PropertyKey, TValue>(
   pairs: Iterable<readonly [TKey, TValue]>,
 ): Partial<Record<TKey, TValue>> {
-  return partialRecord(pairs);
+  return recordFrom(pairs);
 }
 
-/** A new object with only the listed keys the object has. */
 function pick<TObject extends object, TKey extends keyof TObject>(
   value: TObject,
   picked: readonly TKey[],
 ): Pick<TObject, TKey> {
-  const present = picked.filter((key) => Object.hasOwn(value, key));
-  return completeRecord(present.map((key) => [key, value[key]]));
+  const out: Partial<Pick<TObject, TKey>> = {};
+  for (const key of picked) {
+    if (Object.hasOwn(value, key)) {
+      out[key] = value[key];
+    }
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every present picked key has been copied with its exact type.
+  return out as Pick<TObject, TKey>;
 }
 
-/** A new object with every own enumerable string key but the listed ones. */
 function omit<TObject extends object, TKey extends keyof TObject>(
   value: TObject,
   omitted: readonly TKey[],
 ): Omit<TObject, TKey> {
   const dropped = new Set<PropertyKey>(omitted);
-  type Kept = Exclude<keyof TObject & string, TKey>;
-  const kept = entries(value).filter(
-    (entry): entry is [key: Kept, value: TObject[Kept]] => !dropped.has(entry[0]),
-  );
-  return completeRecord(kept);
+  const out: Record<string, unknown> = {};
+  for (const [key, entryValue] of entries(value)) {
+    if (!dropped.has(key)) {
+      out[key] = entryValue;
+    }
+  }
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- every non-omitted own key has been copied with its exact type.
+  return out as Omit<TObject, TKey>;
 }
 
-/** A new object with the same keys, each value replaced by what `getNewValue` returns for it. */
 function mapValues<TObject extends object, TValue>(
   value: TObject,
   getNewValue: (
@@ -63,7 +74,7 @@ function mapValues<TObject extends object, TValue>(
     object: TObject,
   ) => TValue,
 ): Record<keyof TObject & string, TValue> {
-  return completeRecord(
+  return recordFrom(
     entries(value).map(([key, current]) => [key, getNewValue(current, key, value)]),
   );
 }

@@ -1,7 +1,6 @@
-/* @basis/ui's entry point. It names every export rather than using `export *`: `oxc/no-barrel-file` fails a file whose
- * `export *` lines load more than 100 modules, and Base UI's Select alone loads more than 180. */
+/* `@basis/ui`: core Ink design system, desktop UI primitives, numbers/formatting, and app shell. */
 
-// Forms and inputs. Each family's agent edits only its family's block, so families built at once do not collide.
+// Forms and inputs.
 export { Button } from "./components/button.tsx";
 export { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "./components/button-group.tsx";
 export { ButtonLink } from "./components/button-link.ts";
@@ -45,6 +44,11 @@ export {
 } from "./components/input-group.tsx";
 export { Label } from "./components/label.tsx";
 export {
+  MultiSelect,
+  type MultiSelectOption,
+  type MultiSelectProps,
+} from "./components/multi-select.tsx";
+export {
   NativeSelect,
   NativeSelectOptGroup,
   NativeSelectOption,
@@ -63,19 +67,19 @@ export {
   SelectTrigger,
   SelectValue,
 } from "./components/select.tsx";
-export { Slider } from "./components/slider.tsx";
-export type { SliderProps } from "./components/slider.tsx";
+export { Slider, type SliderProps } from "./components/slider.tsx";
 export { Switch } from "./components/switch.tsx";
 export { Textarea } from "./components/textarea.tsx";
 export { Toggle } from "./components/toggle.tsx";
+export {
+  ToggleGroup,
+  ToggleGroupItem,
+  type ToggleGroupItemProps,
+  type ToggleGroupProps,
+} from "./components/toggle-group.tsx";
 export { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from "./components/toolbar.tsx";
-export { ToggleGroup, ToggleGroupItem } from "./components/toggle-group.tsx";
-export type { ToggleGroupItemProps, ToggleGroupProps } from "./components/toggle-group.tsx";
 
 // Overlays and menus.
-/* oxlint-disable eslint/max-lines -- this file names every export, one a line as Oxfmt prints them, since
- * `oxc/no-barrel-file` forbids `export *`, and with each family's components it passes 300 lines. The directive sits in
- * this family's block because each family edits only its own; it holds to the end of the file. */
 export {
   AlertDialog,
   AlertDialogAction,
@@ -116,10 +120,8 @@ export {
   ContextMenuSubContent,
   ContextMenuSubTrigger,
   ContextMenuTrigger,
-} from "./components/context-menu.tsx";
-export type {
-  ContextMenuRadioGroupProps,
-  ContextMenuRadioItemProps,
+  type ContextMenuRadioGroupProps,
+  type ContextMenuRadioItemProps,
 } from "./components/context-menu.tsx";
 export {
   Dialog,
@@ -133,19 +135,6 @@ export {
   DialogTitle,
   DialogTrigger,
 } from "./components/dialog.tsx";
-export {
-  Drawer,
-  DrawerClose,
-  DrawerContent,
-  DrawerDescription,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerOverlay,
-  DrawerPortal,
-  DrawerSwipeHandle,
-  DrawerTitle,
-  DrawerTrigger,
-} from "./components/drawer.tsx";
 export {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -169,25 +158,6 @@ export {
 } from "./components/dropdown-menu-radio.tsx";
 export { HoverCard, HoverCardContent, HoverCardTrigger } from "./components/hover-card.tsx";
 export {
-  Menubar,
-  MenubarCheckboxItem,
-  MenubarContent,
-  MenubarGroup,
-  MenubarItem,
-  MenubarLabel,
-  MenubarMenu,
-  MenubarPortal,
-  MenubarRadioGroup,
-  MenubarRadioItem,
-  MenubarSeparator,
-  MenubarShortcut,
-  MenubarSub,
-  MenubarSubContent,
-  MenubarSubTrigger,
-  MenubarTrigger,
-} from "./components/menubar.tsx";
-export type { MenubarRadioGroupProps, MenubarRadioItemProps } from "./components/menubar.tsx";
-export {
   Popover,
   PopoverContent,
   PopoverDescription,
@@ -205,7 +175,6 @@ export {
   SheetTitle,
   SheetTrigger,
 } from "./components/sheet.tsx";
-export { HelpTooltip, type HelpTooltipProps } from "./components/help-tooltip.tsx";
 export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./components/tooltip.tsx";
 
 // Navigation and layout.
@@ -215,7 +184,6 @@ export {
   AccordionItem,
   AccordionTrigger,
 } from "./components/accordion.tsx";
-export { AspectRatio } from "./components/aspect-ratio.tsx";
 export {
   Breadcrumb,
   BreadcrumbEllipsis,
@@ -236,28 +204,6 @@ export {
 } from "./components/card.tsx";
 export { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/collapsible.tsx";
 export {
-  Item,
-  ItemActions,
-  ItemContent,
-  ItemDescription,
-  ItemFooter,
-  ItemGroup,
-  ItemHeader,
-  ItemMedia,
-  ItemSeparator,
-  ItemTitle,
-} from "./components/item.tsx";
-export {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuIndicator,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuPositioner,
-  NavigationMenuTrigger,
-} from "./components/navigation-menu.tsx";
-export {
   Pagination,
   PaginationContent,
   PaginationEllipsis,
@@ -266,8 +212,13 @@ export {
   PaginationNext,
   PaginationPrevious,
 } from "./components/pagination.tsx";
-export { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./components/resizable.tsx";
-export type { ResizableLayout, ResizeOn } from "./components/resizable-layout.ts";
+export {
+  pageSearchSchema,
+  usePageSearch,
+  type PageSearch,
+  type PageSearchOptions,
+  type PageSearchSchema,
+} from "./components/pagination-search.ts";
 export { ScrollArea, ScrollBar } from "./components/scroll-area.tsx";
 export { Separator } from "./components/separator.tsx";
 export {
@@ -302,8 +253,15 @@ export {
   SidebarMenuSubItem,
 } from "./components/sidebar-menu.tsx";
 export { SidebarMenuButton } from "./components/sidebar-menu-button.tsx";
-export { Tabs, TabsContent, TabsList, TabsTrigger } from "./components/tabs.tsx";
-export type { TabsContentProps, TabsProps, TabsTriggerProps } from "./components/tabs.tsx";
+export {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  type TabsContentProps,
+  type TabsProps,
+  type TabsTriggerProps,
+} from "./components/tabs.tsx";
 
 // Feedback and display.
 export { Alert, AlertAction, AlertDescription, AlertTitle } from "./components/alert.tsx";
@@ -377,51 +335,19 @@ export {
 } from "./components/typography.ts";
 export { TextLink } from "./components/text-link.ts";
 
-// Numbers and dates: the firm's own components, which show and take values by parallax's rules.
+// Numbers, dates and forms.
 export { AmountInput } from "./components/amount-input.tsx";
 export { amountSchema, type AmountBounds } from "./components/amount-schema.ts";
-export { AsOfDatePicker, type AsOfDatePickerProps } from "./components/as-of-date-picker.tsx";
 export { DatePicker, type DatePickerProps } from "./components/date-picker.tsx";
-export { MonthPicker, type MonthPickerProps } from "./components/month-picker.tsx";
-export { NumberField, type NumberFieldProps } from "./components/number-field.tsx";
-export {
-  Price32Input,
-  type Price32Held,
-  type Price32InputProps,
-} from "./components/price-32-input.tsx";
-export { price32Schema } from "./components/price-32-schema.ts";
-export { TimeInput, type TimeInputProps } from "./components/time-input.tsx";
-export { Tree, type TreeProps } from "./components/tree.tsx";
-export { TreeSelect, type TreeSelectProps } from "./components/tree-select.tsx";
-export type { TreeNode } from "./components/tree-model.ts";
-export {
-  MultiSelect,
-  type MultiSelectOption,
-  type MultiSelectProps,
-} from "./components/multi-select.tsx";
-export { DateRangePicker } from "./components/date-range-picker.tsx";
-export {
-  dateRangePresets,
-  rangeForPreset,
-  type DateRangePreset,
-} from "./components/date-range-presets.ts";
-export { defaultAsOfDate, type AsOfOptions } from "./components/date-picking.ts";
 export { DateTime } from "./components/date-time.tsx";
 export type { DateTimePart, DateTimeValue } from "./components/date-time-text.ts";
 export { Bps, Money, Num, Pct, Price32 } from "./components/num.tsx";
-export { Formatted } from "./components/formatted.tsx";
-// The shell's parts: the layout of an app's pages, built from its route tree.
-export { AppShell, type AppShellProps } from "./components/app-shell.tsx";
-export { AppSidebar, type AppSidebarProps } from "./components/app-sidebar.tsx";
-export { CommandPalette, type PaletteCommand } from "./components/command-palette.tsx";
-export { usePageCommands } from "./components/command-palette-context.ts";
-export { EnvironmentBanner } from "./components/environment-banner.tsx";
-export { Page, type PageProps } from "./components/page.tsx";
-export { RouteBreadcrumbs } from "./components/route-breadcrumbs.tsx";
-export { useRouteEntries, type RouteEntry } from "./components/route-entries.ts";
-export { ShortcutProvider, ShortcutScope } from "./components/shortcuts.tsx";
-export { useShortcut, type Shortcut } from "./components/shortcuts-context.ts";
-export { UserMenu } from "./components/user-menu.tsx";
+export {
+  numberText,
+  type NumberFormat,
+  type NumberTextFormat,
+  type NumericValue,
+} from "./components/num-text.ts";
 export {
   displayFormatMetadata,
   displayFormatSchema,
@@ -429,100 +355,11 @@ export {
   type DisplayFormat,
 } from "./format/display-format.ts";
 export {
-  numberText,
-  type NumberFormat,
-  type NumberTextFormat,
-  type NumericValue,
-} from "./components/num-text.ts";
-
-// Data: the firm's own components for small tables, boards of cards, filtering them, searching for an entity, and
-// importing a CSV file.
-export {
-  Board,
-  type BoardColumn,
-  type BoardLane,
-  type BoardMove,
-  type BoardProps,
-} from "./components/board.tsx";
-export type { BoardItem } from "./components/board-model.ts";
-export { DataTable, type DataTableProps } from "./components/data-table.tsx";
-export type { DataTableServerPages } from "./components/data-table-props.ts";
-export type {
-  DataTableColumn,
-  DataTableNumericColumn,
-  DataTableRowAction,
-  DataTableSort,
-  DataTableTextColumn,
-} from "./components/data-table-columns.ts";
-export type { DataTableStateProps } from "./components/data-table-control.ts";
-export { EntityPicker } from "./components/entity-picker.tsx";
-export type {
-  EntityPickerProps,
-  MultipleEntityPickerProps,
-  SingleEntityPickerProps,
-} from "./components/entity-picker-props.ts";
-export type { EntitySearch } from "./components/entity-search.ts";
-export {
-  SecurityPicker,
-  type SecurityPickerProps,
-  type SecuritySearch,
-} from "./components/security-picker.tsx";
-export type {
-  SecurityIdentifier,
-  SecurityIdentifierKind,
-  SecurityIdentifierOf,
-} from "./securities/security-identifier.ts";
-export { FileImport, type FileImportProps } from "./components/file-import.tsx";
-export type { ImportHeaders, ImportSchema } from "./components/file-import-rows.ts";
-export { FilterBar, type FilterBarProps } from "./components/filter-bar.tsx";
-export {
-  FormAmountField,
-  FormDateField,
-  FormTextareaField,
-  FormTextField,
-} from "./components/form-fields.tsx";
-export type {
-  FormAmountFieldProps,
-  FormDateFieldProps,
-  FormTextareaFieldProps,
-  FormTextFieldProps,
-} from "./components/form-fields.tsx";
-export { FormCheckboxField, FormSelectField } from "./components/form-choice-fields.tsx";
-export type { FormSelectFieldProps, FormSelectOption } from "./components/form-choice-fields.tsx";
-export { FormSecurityField } from "./components/form-security-field.tsx";
-export type { FormSecurityFieldProps } from "./components/form-security-field.tsx";
-export {
-  FormMultiSelectField,
-  FormRadioField,
-  FormSwitchField,
-  type FormMultiSelectFieldProps,
-  type FormRadioFieldProps,
-  type FormSwitchFieldProps,
-} from "./components/form-option-fields.tsx";
-export {
-  FormDateRangeField,
-  FormMonthField,
-  FormTimeField,
-  type DateRangeText,
-  type FormDateRangeFieldProps,
-  type FormMonthFieldProps,
-  type FormTimeFieldProps,
-} from "./components/form-period-fields.tsx";
-export { FormPrice32Field, type FormPrice32FieldProps } from "./components/form-price-field.tsx";
-export { FormEntityField, type FormEntityFieldProps } from "./components/form-entity-field.tsx";
-export type { EntityFind } from "./components/form-entity-held.ts";
-export type { FieldBinding, FormFieldApi, FormFieldProps } from "./components/form-field-parts.ts";
-export {
   FormErrorSummary,
   type FormErrorSummaryProps,
   type SummaryFieldError,
 } from "./components/form-error-summary.tsx";
 export { focusFirstInvalidField } from "./components/form-focus.ts";
-export {
-  useFormDraft,
-  type FormDraftOptions,
-  type FormDraftState,
-} from "./components/use-form-draft.ts";
 export {
   UnsavedChangesGuard,
   type UnsavedChangesGuardProps,
@@ -531,55 +368,38 @@ export {
   TypedConfirmDialog,
   type TypedConfirmDialogProps,
 } from "./components/typed-confirm-dialog.tsx";
-export { SavedViews, type SavedViewsProps } from "./components/saved-views.tsx";
-export {
-  apiViewStore,
-  browserViewStore,
-  type ApiViewCalls,
-  type ApiViewStoreOptions,
-  type BrowserViewStoreOptions,
-  type ParseViewState,
-  type SavedView,
-  type SavedViewList,
-  type SavedViewStore,
-} from "./components/saved-views-store.ts";
-export {
-  defineFilters,
-  type AnyFilterValue,
-  type ChoiceFilter,
-  type DateRangeFilter,
-  type DateRangeFilterValue,
-  type FilterDefinition,
-  type FilterDefinitions,
-  type FilterOption,
-  type FilterValue,
-  type FilterValues,
-  type MultiChoiceFilter,
-  type NumberRangeFilter,
-  type NumberRangeFilterValue,
-  type TextFilter,
-} from "./components/filter-definitions.ts";
-export {
-  filterRows,
-  type FilterCell,
-  type FilterCellOf,
-  type FilterFields,
-  type FilterRowsOptions,
-} from "./components/filter-rows.ts";
-export { filterSearchSchema, type FilterSearchSchema } from "./components/filter-search.ts";
-export { useFilters, type FilterState, type FilterWrite } from "./components/filter-state.ts";
-export {
-  pageSearchSchema,
-  usePageSearch,
-  type PageSearch,
-  type PageSearchOptions,
-  type PageSearchSchema,
-} from "./components/pagination-search.ts";
 
+// Shell, data display, and workbench primitives.
+export { AppShell, type AppShellProps } from "./components/app-shell.tsx";
+export { AppSidebar, type AppSidebarProps } from "./components/app-sidebar.tsx";
+export { CommandPalette, type PaletteCommand } from "./components/command-palette.tsx";
+export { usePageCommands } from "./components/command-palette-context.ts";
+export { Page, type PageProps } from "./components/page.tsx";
+export { RouteBreadcrumbs } from "./components/route-breadcrumbs.tsx";
+export { useRouteEntries, type RouteEntry } from "./components/route-entries.ts";
+export { ShortcutProvider, ShortcutScope } from "./components/shortcuts.tsx";
+export { useShortcut, type Shortcut } from "./components/shortcuts-context.ts";
+export { UserMenu } from "./components/user-menu.tsx";
+export { CellBar, type CellBarProps } from "./components/cell-bar.tsx";
+export { CopyButton, type CopyButtonProps } from "./components/copy-button.tsx";
+export {
+  DescriptionList,
+  type DescriptionItem,
+  type DescriptionListProps,
+} from "./components/description-list.tsx";
+export { MetricStrip, type Metric, type MetricStripProps } from "./components/metric-strip.tsx";
+export { QueryState, type QueryLike, type QueryStateProps } from "./components/query-state.tsx";
+export { SectionHeader, type SectionHeaderProps } from "./components/section-header.tsx";
+export {
+  StatCard,
+  type StatCardProps,
+  type StatChange,
+  type StatComparison,
+} from "./components/stat-card.tsx";
+export { StatusDot, type StatusDotProps } from "./components/status-dot.tsx";
 export type { CssVariable } from "./components/css-variables.ts";
 
-/* The icons, copied from lucide-react 1.70.0: each under every name lucide-react gives it with the `Icon` suffix, its
- * current name first and then its older aliases, so what an agent knows of lucide carries over. */
+// Icons (vendored Lucide subset).
 export { ArrowDownIcon } from "./vendor/lucide/arrow-down.tsx";
 export {
   ArrowDownWideNarrowIcon,
@@ -635,6 +455,7 @@ export {
 export { CircleXIcon, CircleXIcon as XCircleIcon } from "./vendor/lucide/circle-x.tsx";
 export { ClockIcon } from "./vendor/lucide/clock.tsx";
 export { Columns3Icon, Columns3Icon as PanelsLeftRightIcon } from "./vendor/lucide/columns-3.tsx";
+export { CompassIcon } from "./vendor/lucide/compass.tsx";
 export { CopyIcon } from "./vendor/lucide/copy.tsx";
 export { DownloadIcon } from "./vendor/lucide/download.tsx";
 export { EllipsisIcon, EllipsisIcon as MoreHorizontalIcon } from "./vendor/lucide/ellipsis.tsx";
@@ -642,6 +463,7 @@ export {
   EllipsisVerticalIcon,
   EllipsisVerticalIcon as MoreVerticalIcon,
 } from "./vendor/lucide/ellipsis-vertical.tsx";
+export { ExpandIcon } from "./vendor/lucide/expand.tsx";
 export { ExternalLinkIcon } from "./vendor/lucide/external-link.tsx";
 export { EyeIcon } from "./vendor/lucide/eye.tsx";
 export { EyeOffIcon } from "./vendor/lucide/eye-off.tsx";
@@ -651,6 +473,7 @@ export { GripVerticalIcon } from "./vendor/lucide/grip-vertical.tsx";
 export { GroupIcon } from "./vendor/lucide/group.tsx";
 export { InboxIcon } from "./vendor/lucide/inbox.tsx";
 export { InfoIcon } from "./vendor/lucide/info.tsx";
+export { LandmarkIcon } from "./vendor/lucide/landmark.tsx";
 export { LayoutDashboardIcon } from "./vendor/lucide/layout-dashboard.tsx";
 export {
   LoaderCircleIcon,
@@ -670,7 +493,9 @@ export { PlusIcon } from "./vendor/lucide/plus.tsx";
 export { RefreshCwIcon } from "./vendor/lucide/refresh-cw.tsx";
 export { SearchIcon } from "./vendor/lucide/search.tsx";
 export { SettingsIcon } from "./vendor/lucide/settings.tsx";
+export { ShuffleIcon } from "./vendor/lucide/shuffle.tsx";
 export { SigmaIcon } from "./vendor/lucide/sigma.tsx";
+export { SparklesIcon, SparklesIcon as StarsIcon } from "./vendor/lucide/sparkles.tsx";
 export {
   SquarePenIcon,
   SquarePenIcon as EditIcon,
@@ -688,24 +513,14 @@ export {
   TriangleExclamationPointIcon as AlertTriangleIcon,
   TriangleExclamationPointIcon as TriangleAlertIcon,
 } from "./vendor/lucide/triangle-exclamation-point.tsx";
+export { Undo2Icon } from "./vendor/lucide/undo-2.tsx";
 export { UploadIcon } from "./vendor/lucide/upload.tsx";
 export { UserIcon } from "./vendor/lucide/user.tsx";
 export { UsersIcon } from "./vendor/lucide/users.tsx";
-export { HeartIcon } from "./vendor/lucide/heart.tsx";
-export { ShuffleIcon } from "./vendor/lucide/shuffle.tsx";
-export { DicesIcon } from "./vendor/lucide/dices.tsx";
-export { ImageIcon } from "./vendor/lucide/image.tsx";
-export { ImagesIcon } from "./vendor/lucide/images.tsx";
-export { ExpandIcon } from "./vendor/lucide/expand.tsx";
-export { ThumbsDownIcon } from "./vendor/lucide/thumbs-down.tsx";
-export { SparklesIcon, SparklesIcon as StarsIcon } from "./vendor/lucide/sparkles.tsx";
-export { CompassIcon } from "./vendor/lucide/compass.tsx";
-export { LandmarkIcon } from "./vendor/lucide/landmark.tsx";
-export { Undo2Icon } from "./vendor/lucide/undo-2.tsx";
-export { HeartFilledIcon } from "./vendor/lucide/heart-filled.tsx";
 export { XIcon } from "./vendor/lucide/x.tsx";
 export type { IconProps } from "./vendor/lucide/icon.tsx";
 
+// Formatting, preferences, and API.
 export {
   FormatError,
   createFormatter,
@@ -794,75 +609,7 @@ export {
   type ValidationProblem,
 } from "./api/problem.ts";
 
-// Small charts and query states: what is too small to load parallax for, and every state of a query's data.
-export { CellBar, type CellBarProps } from "./components/cell-bar.tsx";
-export { QueryState, type QueryLike, type QueryStateProps } from "./components/query-state.tsx";
-export {
-  useLivePolling,
-  type LivePollingInteractionProps,
-  type LivePollingOptions,
-  type LivePollingState,
-} from "./components/use-live-polling.ts";
-export { Sparkline, type SparklineProps } from "./components/sparkline.tsx";
-export { HeatCell, type HeatCellProps } from "./components/heat-cell.tsx";
-export type { HeatDomain } from "./components/heat.ts";
-export {
-  DescriptionList,
-  type DescriptionItem,
-  type DescriptionListProps,
-} from "./components/description-list.tsx";
-export {
-  StatCard,
-  type StatCardProps,
-  type StatChange,
-  type StatComparison,
-} from "./components/stat-card.tsx";
-export type { SparkValue } from "./components/sparkline-geometry.ts";
-
-// Workbench: the firm's own parts for a dense page of records, its sections' headings, a strip of figures, a list
-// beside its selected record, a status as a dot, a value copied, and what happened to a record.
-export { AuditDiff, type AuditChange, type AuditDiffProps } from "./components/audit-diff.tsx";
-export { CopyButton, type CopyButtonProps } from "./components/copy-button.tsx";
-export {
-  MakerCheckerBanner,
-  type ApprovalStatus,
-  type MakerCheckerBannerProps,
-} from "./components/maker-checker-banner.tsx";
-export {
-  useInstrumentChannel,
-  type InstrumentChannelOptions,
-  type InstrumentChannelState,
-} from "./components/use-instrument-channel.ts";
-export {
-  MasterDetail,
-  MasterDetailItem,
-  MasterDetailList,
-  type MasterDetailItemProps,
-  type MasterDetailListProps,
-  type MasterDetailProps,
-} from "./components/master-detail.tsx";
-export {
-  masterDetailSearchSchema,
-  useMasterDetailSelection,
-  type MasterDetailSelection,
-  type SelectionWrite,
-} from "./components/master-detail-selection.ts";
-export {
-  MarketStatusBadge,
-  type MarketCalendar,
-  type MarketStatusBadgeProps,
-} from "./components/market-status-badge.tsx";
-export { MetricStrip, type Metric, type MetricStripProps } from "./components/metric-strip.tsx";
-export { SectionHeader, type SectionHeaderProps } from "./components/section-header.tsx";
-export { StatusDot, type StatusDotProps } from "./components/status-dot.tsx";
-export {
-  Timeline,
-  type TimelineEvent,
-  type TimelineProps,
-  type TimelineStatus,
-} from "./components/timeline.tsx";
-
-// The app shell: its providers, the sign-in adapter and its fake, telemetry, and how errors are shown.
+// App shell & session.
 export {
   ErrorAlert,
   type ErrorAlertAction,

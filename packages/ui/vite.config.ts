@@ -22,8 +22,6 @@ export default defineConfig({
       "src/markdown/index.ts",
       "src/numbers/index.ts",
       "src/utils/index.ts",
-      "src/dates/index.ts",
-      "src/securities/index.ts",
       "src/testing/index.ts",
       // basisTest() runs them by their paths before each test file.
       "src/testing/fixtures-setup.ts",

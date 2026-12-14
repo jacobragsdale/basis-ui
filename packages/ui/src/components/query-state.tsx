@@ -10,7 +10,35 @@ import type { ReactElement, ReactNode } from "react";
 
 import { isApiError } from "#api/api-error.ts";
 import { httpStatus } from "#api/http-status.ts";
-import { isStale, relativeTime } from "#dates/staleness.ts";
+function isStale(
+  instant: Temporal.Instant,
+  { now, threshold }: { readonly now: Temporal.Instant; readonly threshold: Temporal.DurationLike },
+): boolean {
+  const limitMs = Temporal.Duration.from(threshold).total({ unit: "millisecond" });
+  return now.epochMilliseconds - instant.epochMilliseconds > limitMs;
+}
+
+function relativeTime(
+  instant: Temporal.Instant,
+  { now }: { readonly now: Temporal.Instant },
+): string {
+  const diffSec = Math.round((now.epochMilliseconds - instant.epochMilliseconds) / 1000);
+  const abs = Math.abs(diffSec);
+  if (abs < 45) {
+    return "just now";
+  }
+  const suffix = diffSec >= 0 ? "ago" : "from now";
+  if (abs < 3600) {
+    const mins = Math.round(abs / 60);
+    return `${String(mins)} ${mins === 1 ? "minute" : "minutes"} ${suffix}`;
+  }
+  if (abs < 86_400) {
+    const hours = Math.round(abs / 3600);
+    return `${String(hours)} ${hours === 1 ? "hour" : "hours"} ${suffix}`;
+  }
+  const days = Math.round(abs / 86_400);
+  return `${String(days)} ${days === 1 ? "day" : "days"} ${suffix}`;
+}
 import { defaultZone } from "#format/settings.ts";
 
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./empty.tsx";
