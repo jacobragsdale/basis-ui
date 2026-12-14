@@ -9,13 +9,75 @@ import type { ComponentProps, ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
 
-import {
-  tableCellVariants,
-  tableHeadVariants,
-  tableRowClasses,
-  tableVariants,
-} from "./table-variants.ts";
+import { cva } from "#vendor/cva/cva.ts";
 
+/** A cell's or a heading's height for the table's density. */
+const rowHeight =
+  "h-(--table-row-default-height) group-data-[density=condensed]/table:h-(--table-row-condensed-height) group-data-[density=relaxed]/table:h-(--table-row-relaxed-height)";
+
+/** A cell's padding: none above and below in a condensed table, whose rows are the text's line and little more. */
+const cellPadding = "px-2 py-2 group-data-[density=condensed]/table:py-0";
+
+/** The table. `density` sets its rows' height: `condensed` for a long list read at a glance, `default`, and `relaxed`
+ * for a few rows that hold controls. `striped` sets every other body row on the page's background, so a wide row's
+ * cells read across, as parallax's grid does. */
+const tableVariants = cva("group/table w-full caption-bottom text-sm", {
+  variants: {
+    density: {
+      condensed: "",
+      default: "",
+      relaxed: "",
+    },
+    striped: {
+      false: "",
+      true: "",
+    },
+  },
+  defaultVariants: {
+    density: "default",
+    striped: false,
+  },
+});
+
+/** A column heading. `numeric` aligns it right, over the numbers of its column. */
+const tableHeadVariants = cva(
+  `${rowHeight} px-2 align-middle text-xs font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0`,
+  {
+    variants: {
+      variant: {
+        default: "text-left",
+        numeric: "text-right",
+        prose: "text-left whitespace-normal",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
+
+/** A cell. `numeric` aligns it right in tabular figures, so the digits of a column line up by place; `prose` wraps
+ * multi-word documentation cells and aligns them to the top. */
+const tableCellVariants = cva(
+  `${rowHeight} ${cellPadding} align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0`,
+  {
+    variants: {
+      variant: {
+        default: "",
+        numeric: "text-right font-(family-name:--font-num) tabular-nums",
+        prose: "align-top whitespace-normal",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
+
+/** A row's classes: a rule under it, every other one on the page's background in a striped table, the muted fill
+ * while hovered and the selection's colour while selected. */
+const tableRowClasses =
+  "border-b border-edge in-data-[striped=true]:even:not-hover:not-has-aria-expanded:not-data-[state=selected]:bg-background hover:bg-muted data-[state=selected]:bg-selection";
 /** A table in a container that scrolls sideways when the table is wider than its place. `density` sets its rows'
  * height, and `striped` sets every other row on the page's background.
  *

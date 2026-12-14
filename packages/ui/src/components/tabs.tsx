@@ -10,8 +10,23 @@ import type { ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
 
-import { tabsListVariants } from "./tabs-variants.ts";
+import { cva } from "#vendor/cva/cva.ts";
 
+/** TabsList's look: `default` sets the triggers on a muted track, `line` underlines the active one. */
+const tabsListVariants = cva(
+  "group/tabs-list inline-flex w-fit items-center justify-center rounded-lg p-1 text-muted-foreground group-data-[orientation=horizontal]/tabs:min-h-8 group-data-[orientation=vertical]/tabs:h-fit group-data-[orientation=vertical]/tabs:flex-col data-[variant=line]:rounded-none",
+  {
+    variants: {
+      variant: {
+        default: "bg-muted",
+        line: "w-full justify-start gap-6 border-b border-border bg-transparent p-0 in-data-[slot=page-tabs]:border-b-0",
+      },
+    },
+    defaultVariants: {
+      variant: "default",
+    },
+  },
+);
 /** Tabs' props: Base UI's, whose `value`, `defaultValue` and `onValueChange` take any value, declared here to take
  * `TValue`, each tab's value, or `null` for no tab open. */
 type TabsProps<TValue extends string = string> = Omit<

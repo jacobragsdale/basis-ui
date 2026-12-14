@@ -10,7 +10,21 @@ import type { VariantProps } from "#vendor/cva/cva.ts";
 import { ArrowDownIcon } from "#vendor/lucide/arrow-down.tsx";
 import { ArrowUpIcon } from "#vendor/lucide/arrow-up.tsx";
 
-import { metricStripVariants } from "./metric-strip-variants.ts";
+import { cva } from "#vendor/cva/cva.ts";
+
+/** A metric's value by the strip's `size`: `default` a step under StatCard's figure, `sm` for a strip inside a card or
+ * a detail's header. */
+const metricStripVariants = cva("font-(--font-weight-heading) tracking-heading tabular-nums", {
+  variants: {
+    size: {
+      default: "text-xl",
+      sm: "text-base",
+    },
+  },
+  defaultVariants: {
+    size: "default",
+  },
+});
 import { bpsText, numText, pctText, signedText } from "./num-text.ts";
 import type { Shown } from "./num-text.ts";
 import type { StatChange } from "./stat-card.tsx";
