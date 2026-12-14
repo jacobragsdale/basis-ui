@@ -1,59 +1,42 @@
-/* Book a trade: the bond found by its CUSIP with SecurityPicker, the face and price read by AmountInput, the trade
- * date a business day by AsOfDatePicker, checked as it changes by the schema orval generates, then a typed
- * confirmation of the CUSIP before the generated mutation sends it. The desk's 422 lands on the fields it names. */
+/* Book a trade: bond CUSIP, face and price with AmountInput, trade and settlement dates with DatePicker, validated by
+ * the generated Zod schema, with typed confirmation before submitting. The desk's 422 lands on the fields it names. */
 
 import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
+  AmountInput,
   Button,
+  DatePicker,
   ErrorAlert,
+  Field,
+  FieldDescription,
+  FieldError,
   FieldGroup,
-  FormAmountField,
-  FormDateField,
+  FieldLabel,
   FormErrorSummary,
-  FormSecurityField,
-  FormSelectField,
-  FormTextField,
+  Input,
+  NativeSelect,
+  NativeSelectOption,
   Page,
   UnsavedChangesGuard,
   errorsOnFields,
   focusFirstInvalidField,
   submitTo,
   toast,
-  useFormDraft,
   useTelemetry,
 } from "@basis/ui";
-import type { SecurityIdentifierOf, SummaryFieldError } from "@basis/ui";
+import type { SummaryFieldError } from "@basis/ui";
 import { useForm, useSelector } from "@tanstack/react-form";
 import { useSearch } from "@tanstack/react-router";
 import { lazy, Suspense, useRef, useState } from "react";
 import type { ReactElement } from "react";
 import type { z } from "zod";
 
-import { securities, useBookTrade } from "#api/client.ts";
-import type { Security } from "#api/client.ts";
-import { draftSchema, ticketErrors, ticketForm } from "./ticket.ts";
+import { useBookTrade } from "#api/client.ts";
+import { ticketErrors, ticketForm } from "./ticket.ts";
 
 const TicketConfirmation = lazy(async () => {
   const { TicketConfirmation: dialog } = await import("./ticket-summary.tsx");
   return { default: dialog };
 });
-
-const maxSoftFace = 25_000_000;
-const minSoftPrice = 50;
-const maxSoftPrice = 150;
-
-function warnFace(value: number): string | undefined {
-  return value > maxSoftFace ? "Face exceeds $25M desk soft limit; double-check size." : undefined;
-}
-
-function warnPrice(value: number): string | undefined {
-  return value < minSoftPrice || value > maxSoftPrice
-    ? "Price is outside the 50–150 typical range; verify before booking."
-    : undefined;
-}
 
 const emptyTicket: z.input<typeof ticketForm> = {
   book: "Credit",
@@ -66,13 +49,16 @@ const emptyTicket: z.input<typeof ticketForm> = {
   trade_date: "2026-10-30",
 };
 
-/** The bonds a CUSIP names: the picker takes CUSIPs alone, so the search is handed one. */
-async function search(
-  identifier: SecurityIdentifierOf<"cusip">,
-  signal: AbortSignal,
-): Promise<readonly Security[]> {
-  const found = await securities({ id: identifier.value }, { signal });
-  return found.data;
+function fieldIssues(errors: readonly unknown[]): readonly { readonly message?: string }[] {
+  return errors.flatMap((error) => {
+    if (typeof error === "string") {
+      return [{ message: error }];
+    }
+    if (typeof error === "object" && error !== null && "message" in error) {
+      return [{ message: String(error.message) }];
+    }
+    return [];
+  });
 }
 
 function useBooking(): ReturnType<typeof useBookTrade> {
@@ -103,81 +89,186 @@ function useTicketForm(booking: ReturnType<typeof useBookTrade>, initialCusip?: 
   });
 }
 
-function useTicket(initialCusip?: string): {
-  readonly form: ReturnType<typeof useTicketForm>;
-  readonly booking: ReturnType<typeof useBookTrade>;
-} {
-  const booking = useBooking();
-  return { booking, form: useTicketForm(booking, initialCusip) };
-}
-
 function TicketFields({ form }: { readonly form: ReturnType<typeof useTicketForm> }): ReactElement {
   return (
     <FieldGroup>
       <form.Field name="cusip">
-        {(field) => (
-          <FormSecurityField
-            field={field}
-            label="Bond"
-            description="Its CUSIP, such as ATL000A02."
-            itemKey={(security) => security.cusip}
-            itemLabel={(security) => security.description}
-            kinds={["cusip"]}
-            search={search}
-          />
-        )}
+        {(field) => {
+          const errors = fieldIssues(field.state.meta.errors);
+          const invalid = field.state.meta.isTouched && errors.length > 0;
+          return (
+            <Field data-invalid={invalid || undefined}>
+              <FieldLabel htmlFor="ticket-cusip">Bond</FieldLabel>
+              <Input
+                id="ticket-cusip"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
+                }}
+                placeholder="ATL000A02"
+                aria-invalid={invalid || undefined}
+              />
+              <FieldDescription>Its CUSIP, such as ATL000A02.</FieldDescription>
+              {invalid ? <FieldError errors={errors} /> : null}
+            </Field>
+          );
+        }}
       </form.Field>
       <form.Field name="side">
         {(field) => (
-          <FormSelectField
-            field={field}
-            label="Side"
-            options={[
-              { label: "Buy", value: "Buy" },
-              { label: "Sell", value: "Sell" },
-            ]}
-          />
+          <Field>
+            <FieldLabel htmlFor="ticket-side">Side</FieldLabel>
+            <NativeSelect
+              id="ticket-side"
+              name={field.name}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(event) => {
+                field.handleChange(event.target.value === "Sell" ? "Sell" : "Buy");
+              }}
+            >
+              <NativeSelectOption value="Buy">Buy</NativeSelectOption>
+              <NativeSelectOption value="Sell">Sell</NativeSelectOption>
+            </NativeSelect>
+          </Field>
         )}
       </form.Field>
       <form.Field name="face">
-        {(field) => (
-          <FormAmountField
-            field={field}
-            label="Face"
-            description="Such as 5mm or 5,000,000."
-            warn={warnFace}
-          />
-        )}
+        {(field) => {
+          const errors = fieldIssues(field.state.meta.errors);
+          const invalid = field.state.meta.isTouched && errors.length > 0;
+          return (
+            <Field data-invalid={invalid || undefined}>
+              <FieldLabel htmlFor="ticket-face">Face</FieldLabel>
+              <AmountInput
+                id="ticket-face"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onValueChange={(value) => {
+                  field.handleChange(value);
+                }}
+                errors={invalid ? errors : undefined}
+                aria-invalid={invalid || undefined}
+              />
+              <FieldDescription>Such as 5mm or 5,000,000.</FieldDescription>
+            </Field>
+          );
+        }}
       </form.Field>
       <form.Field name="price">
-        {(field) => (
-          <FormAmountField
-            field={field}
-            label="Price"
-            description="Per 100 of face, such as 99.1875."
-            warn={warnPrice}
-          />
-        )}
+        {(field) => {
+          const errors = fieldIssues(field.state.meta.errors);
+          const invalid = field.state.meta.isTouched && errors.length > 0;
+          return (
+            <Field data-invalid={invalid || undefined}>
+              <FieldLabel htmlFor="ticket-price">Price</FieldLabel>
+              <AmountInput
+                id="ticket-price"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onValueChange={(value) => {
+                  field.handleChange(value);
+                }}
+                errors={invalid ? errors : undefined}
+                aria-invalid={invalid || undefined}
+              />
+              <FieldDescription>Per 100 of face, such as 99.1875.</FieldDescription>
+            </Field>
+          );
+        }}
       </form.Field>
       <form.Field name="trade_date">
-        {(field) => <FormDateField asOf field={field} label="Trade date" />}
+        {(field) => {
+          const errors = fieldIssues(field.state.meta.errors);
+          const invalid = field.state.meta.isTouched && errors.length > 0;
+          return (
+            <Field data-invalid={invalid || undefined}>
+              <FieldLabel htmlFor="ticket-trade-date">Trade date</FieldLabel>
+              <DatePicker
+                id="ticket-trade-date"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onValueChange={(value) => {
+                  field.handleChange(value ?? "");
+                }}
+                aria-invalid={invalid || undefined}
+              />
+              {invalid ? <FieldError errors={errors} /> : null}
+            </Field>
+          );
+        }}
       </form.Field>
       <form.Field name="settle_date">
-        {(field) => <FormDateField field={field} label="Settlement date" />}
+        {(field) => {
+          const errors = fieldIssues(field.state.meta.errors);
+          const invalid = field.state.meta.isTouched && errors.length > 0;
+          return (
+            <Field data-invalid={invalid || undefined}>
+              <FieldLabel htmlFor="ticket-settle-date">Settlement date</FieldLabel>
+              <DatePicker
+                id="ticket-settle-date"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onValueChange={(value) => {
+                  field.handleChange(value ?? "");
+                }}
+                aria-invalid={invalid || undefined}
+              />
+              {invalid ? <FieldError errors={errors} /> : null}
+            </Field>
+          );
+        }}
       </form.Field>
       <form.Field name="book">
         {(field) => (
-          <FormSelectField
-            field={field}
-            label="Book"
-            options={["Credit", "Rates", "Macro"].map((book) => ({ label: book, value: book }))}
-          />
+          <Field>
+            <FieldLabel htmlFor="ticket-book">Book</FieldLabel>
+            <NativeSelect
+              id="ticket-book"
+              name={field.name}
+              value={field.state.value}
+              onBlur={field.handleBlur}
+              onChange={(event) => {
+                field.handleChange(event.target.value);
+              }}
+            >
+              {["Credit", "Rates", "Macro"].map((book) => (
+                <NativeSelectOption key={book} value={book}>
+                  {book}
+                </NativeSelectOption>
+              ))}
+            </NativeSelect>
+          </Field>
         )}
       </form.Field>
       <form.Field name="counterparty">
-        {(field) => (
-          <FormTextField field={field} label="Counterparty" placeholder="Northwind Securities" />
-        )}
+        {(field) => {
+          const errors = fieldIssues(field.state.meta.errors);
+          const invalid = field.state.meta.isTouched && errors.length > 0;
+          return (
+            <Field data-invalid={invalid || undefined}>
+              <FieldLabel htmlFor="ticket-counterparty">Counterparty</FieldLabel>
+              <Input
+                id="ticket-counterparty"
+                name={field.name}
+                value={field.state.value}
+                onBlur={field.handleBlur}
+                onChange={(event) => {
+                  field.handleChange(event.target.value);
+                }}
+                placeholder="Northwind Securities"
+                aria-invalid={invalid || undefined}
+              />
+              {invalid ? <FieldError errors={errors} /> : null}
+            </Field>
+          );
+        }}
       </form.Field>
     </FieldGroup>
   );
@@ -185,18 +276,13 @@ function TicketFields({ form }: { readonly form: ReturnType<typeof useTicketForm
 
 function BookTradePage(): ReactElement {
   const { cusip: initialCusip } = useSearch({ from: "/book" });
-  const { booking, form } = useTicket(initialCusip);
+  const booking = useBooking();
+  const form = useTicketForm(booking, initialCusip);
   const formRef = useRef<HTMLFormElement>(null);
   const [confirming, setConfirming] = useState<boolean>();
   const [summaryErrors, setSummaryErrors] = useState<readonly SummaryFieldError[]>([]);
   const values = useSelector(form.store, (state) => state.values);
   const dirty = useSelector(form.store, (state) => state.isDirty && !state.isSubmitSuccessful);
-  const draft = useFormDraft({
-    dirty,
-    key: "showcase.book-trade.draft",
-    parse: (raw) => draftSchema.safeParse(raw).data,
-    values,
-  });
   const handleReview = (): void => {
     const issues = ticketErrors(form.state.values);
     if (issues.length > 0) {
@@ -215,45 +301,6 @@ function BookTradePage(): ReactElement {
       title="Book a trade"
       description="A bond trade for the desk's checks: the desk answers with what to fix."
     >
-      {draft.hasDraft ? (
-        <Alert variant="info" className="max-w-md">
-          <AlertTitle>Unsaved ticket draft found</AlertTitle>
-          <AlertDescription>
-            Restore the values from your previous session or discard them.
-          </AlertDescription>
-          <AlertAction>
-            <Button
-              size="xs"
-              variant="outline"
-              onClick={() => {
-                const saved = draft.restore();
-                if (saved !== undefined) {
-                  // These are unsaved edits. A reset makes them the form's clean defaults.
-                  form.setFieldValue("book", saved.book);
-                  form.setFieldValue("counterparty", saved.counterparty);
-                  form.setFieldValue("cusip", saved.cusip);
-                  form.setFieldValue("face", saved.face);
-                  form.setFieldValue("price", saved.price);
-                  form.setFieldValue("settle_date", saved.settle_date);
-                  form.setFieldValue("side", saved.side);
-                  form.setFieldValue("trade_date", saved.trade_date);
-                }
-              }}
-            >
-              Restore
-            </Button>
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => {
-                draft.discard();
-              }}
-            >
-              Discard
-            </Button>
-          </AlertAction>
-        </Alert>
-      ) : null}
       <form
         ref={formRef}
         noValidate
@@ -282,9 +329,6 @@ function BookTradePage(): ReactElement {
             onOpenChange={setConfirming}
             onConfirm={async () => {
               await form.handleSubmit();
-              if (form.state.isSubmitSuccessful) {
-                draft.discard();
-              }
             }}
           />
         </Suspense>

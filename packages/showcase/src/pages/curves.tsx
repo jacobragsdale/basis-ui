@@ -15,7 +15,6 @@ const onDates: LayoutFor<CurveRow> = {
   chart: {
     axis: "tenor",
     kind: "line",
-    panes: [{ columns: ["change"], kind: "bar", title: "Change on the day" }],
     series: "curve_date",
     x: "tenor",
     y: ["yield"],
@@ -29,13 +28,11 @@ const onDates: LayoutFor<CurveRow> = {
       values: ["2026-09-30", "2026-10-15", "2026-10-30"],
     },
   ],
-  formats: { change: { bps: true, decimals: 1 }, yield: yieldFormat },
+  formats: { yield: yieldFormat },
 };
 
 const tenYear: LayoutFor<CurveRow> = {
   chart: {
-    axis: "trading",
-    calendar: "sifma",
     kind: "line",
     reverse_y: true,
     x: "curve_date",
@@ -75,7 +72,7 @@ function CurvesPage(): ReactElement {
       description="The Treasury curve, from parallax-datagen's curves on SIFMA's trading days."
     >
       <ChartCard
-        title="The curve at the ends of September and October and in mid-October, with each point's change on the day"
+        title="The curve at the ends of September and October and in mid-October"
         layout={onDates}
       />
       <ChartCard

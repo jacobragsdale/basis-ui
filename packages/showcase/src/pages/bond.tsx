@@ -1,52 +1,37 @@
 /* A bond: its figures in a strip, its terms in a description list, its identifiers to copy, its price at the close in
- * 32nds, and its coupon schedule as a table and as a timeline of what is paid and what is to come. */
+ * 32nds, and its coupon schedule as a table. */
 
 import {
   Badge,
+  Bps,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
   CopyButton,
-  DataTable,
   DescriptionList,
   ErrorAlert,
-  Formatted,
   MetricStrip,
+  Money,
+  Num,
   Page,
+  Pct,
   Price32,
   SectionHeader,
   Skeleton,
-  Timeline,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
 } from "@basis/ui";
-import type { DataTableColumn, TimelineEvent } from "@basis/ui";
 import { useParams } from "@tanstack/react-router";
 import type { ReactElement } from "react";
 
-import { displayFormats, useBond, useCoupons } from "#api/client.ts";
+import { useBond, useCoupons } from "#api/client.ts";
+import type { Bond } from "#api/client.ts";
 import { businessDate } from "#data/business-date.ts";
-import type { Bond, CouponRow } from "#api/client.ts";
-
-const formats = displayFormats.Bond;
-
-const couponColumns: readonly DataTableColumn<CouponRow>[] = [
-  { header: "Accrues from", id: "accrual_start", value: (row) => row.accrual_start },
-  { header: "Paid", id: "payment_date", value: (row) => row.payment_date },
-  {
-    format: displayFormats.CouponRow.rate,
-    header: "Rate",
-    id: "rate",
-    value: (row) => row.rate,
-    variant: "numeric",
-  },
-  {
-    format: displayFormats.CouponRow.amount_per_100,
-    header: "Per 100",
-    id: "amount_per_100",
-    value: (row) => row.amount_per_100,
-    variant: "numeric",
-  },
-];
 
 /** The bond's figures at the close, in a strip above its terms. */
 function Figures({ bond }: { readonly bond: Bond }): ReactElement {
@@ -54,45 +39,16 @@ function Figures({ bond }: { readonly bond: Bond }): ReactElement {
     <MetricStrip
       metrics={[
         { label: "Price", value: <Price32 value={bond.price} precision="quarters" /> },
-        { label: "Yield", value: <Formatted value={bond.yield} format={formats.yield} /> },
-        { label: "Spread", value: <Formatted value={bond.spread} format={formats.spread} /> },
-        {
-          label: "Duration",
-          value: <Formatted value={bond.duration} format={formats.duration} />,
-        },
+        { label: "Yield", value: <Pct value={bond.yield} decimals={3} /> },
+        { label: "Spread", value: <Bps value={bond.spread} decimals={1} /> },
+        { label: "Duration", value: <Num value={bond.duration} decimals={2} /> },
         {
           label: "Outstanding",
-          value: <Formatted value={bond.amount_outstanding} format={formats.amount_outstanding} />,
+          value: <Money value={bond.amount_outstanding} abbreviate="M" decimals={1} />,
         },
       ]}
     />
   );
-}
-
-/** The coupons around the business date: the last paid and the next to come, each a step on the timeline. */
-const shownCoupons = 6;
-
-function couponEvents(rows: readonly CouponRow[]): readonly TimelineEvent[] {
-  const byDate = rows.toSorted((left, right) =>
-    left.payment_date.localeCompare(right.payment_date),
-  );
-  const next = byDate.findIndex((row) => row.payment_date > businessDate);
-  const start = Math.max(0, (next === -1 ? byDate.length : next) - shownCoupons / 2);
-  return byDate.slice(start, start + shownCoupons).map((row) => {
-    const paid = row.payment_date <= businessDate;
-    return {
-      detail: (
-        <>
-          <Formatted value={row.amount_per_100} format={displayFormats.CouponRow.amount_per_100} />{" "}
-          per 100, accrued from {row.accrual_start}
-        </>
-      ),
-      event: paid ? "Coupon paid" : "Coupon due",
-      key: row.payment_date,
-      status: paid ? { label: "Paid", variant: "success" } : { label: "Due", variant: "info" },
-      time: row.payment_date,
-    };
-  });
 }
 
 function Terms({ bond }: { readonly bond: Bond }): ReactElement {
@@ -118,25 +74,14 @@ function Terms({ bond }: { readonly bond: Bond }): ReactElement {
               ),
               term: "ISIN",
             },
-            {
-              description: <Formatted value={bond.coupon_rate} format={formats.coupon_rate} />,
-              term: "Coupon",
-            },
+            { description: <Pct value={bond.coupon_rate} decimals={3} />, term: "Coupon" },
             { description: `${String(bond.frequency)} a year, ${bond.day_count}`, term: "Pays" },
             { description: `${bond.issued} to ${bond.maturity}`, term: "Term" },
-            { description: <Formatted value={bond.yield} format={formats.yield} />, term: "Yield" },
+            { description: <Pct value={bond.yield} decimals={3} />, term: "Yield" },
+            { description: <Bps value={bond.spread} decimals={1} />, term: "Spread" },
+            { description: <Num value={bond.duration} decimals={2} />, term: "Duration" },
             {
-              description: <Formatted value={bond.spread} format={formats.spread} />,
-              term: "Spread",
-            },
-            {
-              description: <Formatted value={bond.duration} format={formats.duration} />,
-              term: "Duration",
-            },
-            {
-              description: (
-                <Formatted value={bond.amount_outstanding} format={formats.amount_outstanding} />
-              ),
+              description: <Money value={bond.amount_outstanding} abbreviate="M" decimals={1} />,
               term: "Outstanding",
             },
           ]}
@@ -174,25 +119,43 @@ function BondPage(): ReactElement {
           <Terms bond={bond.data.data} />
         </>
       )}
-      {coupons.data === undefined ? undefined : (
-        <section aria-label="Coupons around the close" className="flex flex-col gap-2">
-          <SectionHeader title="Coupons around the close" level="h2" />
-          <Card>
-            <CardContent>
-              <Timeline events={couponEvents(coupons.data.data)} />
-            </CardContent>
-          </Card>
-        </section>
-      )}
       <SectionHeader title="Coupon schedule" count={coupons.data?.data.length} />
-      <DataTable
-        columns={couponColumns}
-        data={coupons.data?.data}
-        error={coupons.error}
-        getRowId={(row) => row.payment_date}
-        label="Coupon schedule"
-        loading={coupons.isPending}
-      />
+      <ErrorAlert error={coupons.error} />
+      {coupons.isPending ? (
+        <Skeleton className="h-40 w-full" />
+      ) : (
+        <Table aria-label="Coupon schedule">
+          <TableHeader>
+            <TableRow>
+              <TableHead>Accrues from</TableHead>
+              <TableHead>Paid</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead variant="numeric">Rate</TableHead>
+              <TableHead variant="numeric">Per 100</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {(coupons.data?.data ?? []).map((row) => {
+              const paid = row.payment_date <= businessDate;
+              return (
+                <TableRow key={row.payment_date}>
+                  <TableCell>{row.accrual_start}</TableCell>
+                  <TableCell>{row.payment_date}</TableCell>
+                  <TableCell>
+                    <Badge variant={paid ? "success" : "info"}>{paid ? "Paid" : "Due"}</Badge>
+                  </TableCell>
+                  <TableCell variant="numeric">
+                    <Pct value={row.rate} decimals={3} />
+                  </TableCell>
+                  <TableCell variant="numeric">
+                    <Num value={row.amount_per_100} decimals={4} />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      )}
     </Page>
   );
 }

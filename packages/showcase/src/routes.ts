@@ -11,13 +11,10 @@ import {
   PenSquareIcon,
   SigmaIcon,
   TableIcon,
-  UploadIcon,
-  filterSearchSchema,
 } from "@basis/ui";
 import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { z } from "zod";
 
-import { tradeFilters } from "#data/trade-filters.ts";
 import { Shell } from "#shell/shell.tsx";
 
 const rootRoute = createRootRoute({ component: Shell });
@@ -40,7 +37,6 @@ const blotterRoute = createRoute({
   getParentRoute: () => dataRoute,
   path: "/blotter",
   staticData: { group: "Desk", icon: TableIcon, title: "Blotter" },
-  validateSearch: filterSearchSchema(tradeFilters),
 });
 
 const positionsRoute = createRoute({
@@ -108,13 +104,6 @@ const bookRoute = createRoute({
   validateSearch: bookSearchSchema,
 });
 
-const importRoute = createRoute({
-  component: lazyRouteComponent(async () => import("./pages/import.tsx"), "ImportPage"),
-  getParentRoute: () => rootRoute,
-  path: "/import",
-  staticData: { group: "Trading", icon: UploadIcon, title: "Import tickets" },
-});
-
 const routeTree = rootRoute.addChildren([
   dataRoute.addChildren([
     overviewRoute,
@@ -126,7 +115,6 @@ const routeTree = rootRoute.addChildren([
   ]),
   bondRoute,
   bookRoute,
-  importRoute,
   toolsRoute.addChildren([probeRoute]),
 ]);
 

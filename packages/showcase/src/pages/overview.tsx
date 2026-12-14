@@ -6,11 +6,11 @@ import {
   Alert,
   AlertDescription,
   AlertTitle,
+  Badge,
   Card,
   CardContent,
   CardHeader,
   CardTitle,
-  MarketStatusBadge,
   Money,
   Page,
   QueryState,
@@ -33,8 +33,6 @@ function KpiCard({ kpi }: { readonly kpi: Kpi }): ReactElement {
       label={kpi.label}
       value={<Money value={kpi.value} abbreviate={abbreviations[kpi.id] ?? "M"} />}
       change={{ label: "on the day", value: kpi.change }}
-      trend={kpi.trend}
-      trendLabel={`${kpi.label} over the last 20 days`}
     />
   );
 }
@@ -124,13 +122,7 @@ function OverviewPage(): ReactElement {
     <Page
       title="Overview"
       eyebrow="Rates desk"
-      meta={
-        <MarketStatusBadge
-          calendar="sifma"
-          label="Rates"
-          now={Temporal.Instant.from("2026-10-30T21:30:00Z")}
-        />
-      }
+      meta={<Badge variant="secondary">Rates · Close</Badge>}
       description="The desk's day on 30 October: its figures, P&L, exposure and alerts."
     >
       <QueryState query={overview} isEmpty={() => false}>
