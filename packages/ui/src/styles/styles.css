@@ -8,6 +8,7 @@
 @import "./theme.css";
 
 @source "../../dist/components/**/*.mjs";
+@source "../../dist/editor/**/*.mjs";
 @source "../../dist/markdown/**/*.mjs";
 @source "../../dist/shell/**/*.mjs";
 

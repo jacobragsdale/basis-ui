@@ -76,6 +76,9 @@ describe("tree-shaking", () => {
       "parallax_wasm",
       "worker.mjs",
       "@basis/ui/analytics",
+      "@basis/ui/editor",
+      "monaco-editor",
+      "markdown-it",
       "dialog-overlay",
       "sidebar-wrapper",
       "data-table",
@@ -99,5 +102,29 @@ describe("tree-shaking", () => {
     );
     expect(code).toContain('"drawn"');
     expect(code).not.toContain("never-drawn");
+  });
+
+  test("the @basis/ui root bundle never pulls in Monaco or @basis/ui/editor", async () => {
+    const code = await bundled(root, `export * from ${JSON.stringify(built("index.mjs"))};\n`);
+    const forbidden = [
+      "monaco-editor",
+      "editor.worker",
+      "json.worker",
+      "markdown-it",
+      "basis-ink-light",
+    ];
+    expect(forbidden.filter((text) => code.includes(text))).toStrictEqual([]);
+  });
+
+  test("@basis/ui/editor imports only selective Monaco ESM paths and editor/json workers", () => {
+    const monacoChunk = readFileSync(built("editor/monaco.mjs"), "utf8");
+    expect(monacoChunk).toContain("monaco-editor/editor/editor.api");
+    expect(monacoChunk).toContain("monaco-editor/editor/editor.worker?worker");
+    expect(monacoChunk).toContain("monaco-editor/language/json/json.worker?worker");
+    expect(monacoChunk).toContain("monaco-editor/languages/features/json/register");
+    expect(monacoChunk).not.toContain('from "monaco-editor"');
+    expect(monacoChunk).not.toContain("ts.worker");
+    expect(monacoChunk).not.toContain("css.worker");
+    expect(monacoChunk).not.toContain("html.worker");
   });
 });

@@ -15,7 +15,7 @@ import { lint } from "./lint.ts";
 import { precompressPlugin } from "./precompress.ts";
 import { scriptArgument } from "./task-command.ts";
 import { fixturesSetup, warningCommands, warningSetup } from "./test-setup.ts";
-import { uiOptimizeDepsPlugin, usesAnalytics } from "./ui-optimize.ts";
+import { uiOptimizeDepsPlugin, usesAnalytics, usesEditor } from "./ui-optimize.ts";
 
 type Task = NonNullable<NonNullable<ViteUserConfig["run"]>["tasks"]>[string];
 
@@ -97,6 +97,23 @@ function parallaxWorkerPlugin(): Plugin {
   };
 }
 
+const editorDependencies = ["dompurify", "highlight.js/lib/common", "markdown-it"];
+
+function editorWorkerPlugin(): Plugin {
+  return {
+    config: (config) =>
+      usesEditor(config.root ?? process.cwd())
+        ? {
+            optimizeDeps: {
+              exclude: ["@basis/ui/editor", "monaco-editor"],
+              include: editorDependencies.map((name) => `@basis/ui > ${name}`),
+            },
+          }
+        : {},
+    name: "basis:editor-worker",
+  };
+}
+
 const reactExclude = [
   /[/\\]node_modules[/\\]/u,
   /[/\\]dist[/\\]/u,
@@ -145,6 +162,7 @@ function basisPlugins(): PluginOption[] {
         testDependenciesPlugin(),
         uiOptimizeDepsPlugin(),
         parallaxWorkerPlugin(),
+        editorWorkerPlugin(),
         precompressPlugin(),
       ];
     }) ?? []

@@ -1,6 +1,10 @@
 import babel from "@rolldown/plugin-babel";
-import { reactCompilerPreset } from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { defineConfig } from "vite-plus";
+import { playwright } from "vite-plus/test/browser-playwright";
+
+const browserEnabled = process.env["BASIS_TEST_DOM"] !== "node";
 
 export default defineConfig({
   pack: {
@@ -18,6 +22,7 @@ export default defineConfig({
       "src/preset/client.ts",
       // Oxlint loads the preset's lint plugin by its path, so it is a module of its own.
       "src/preset/lint-plugin.ts",
+      "src/editor/index.ts",
       "src/fixtures/index.ts",
       "src/markdown/index.ts",
       "src/numbers/index.ts",
@@ -28,10 +33,9 @@ export default defineConfig({
       "src/testing/warning-setup.ts",
       "src/testing/browser-warning-setup.ts",
     ],
-    /* The fixture-mode plugin makes this module in an app's vp test; the package never holds it. culori, a dev
-     * dependency, is the one package bundled into dist/, and its licence ships beside it, in licenses/culori/: the
-     * build fails on any other, which needs its licence there too before it joins the list. */
-    deps: { neverBundle: [/^virtual:basis\//u] },
+    /* The fixture-mode plugin makes `virtual:basis/*` in an app's vp test; Vite's `?worker` imports stay intact in
+     * `dist/editor/` so downstream Vite apps bundle Monaco's editor and JSON workers natively. */
+    deps: { neverBundle: [/^virtual:basis\//u, /\?worker$/u] },
     /* The React Compiler, as `basisPlugins()` applies it to an app: a component that breaks the rules of React fails
      * the package's build rather than shipping unoptimized. `vp pack` runs with NODE_ENV=development, which would
      * otherwise add the compiler's hot-reload checks to the published code. */
@@ -44,6 +48,40 @@ export default defineConfig({
           }),
         ],
       }),
+    ],
+  },
+  test: {
+    projects: [
+      {
+        test: {
+          exclude: ["tests/**/*.browser.test.{ts,tsx}"],
+          include: ["tests/**/*.test.{ts,tsx}"],
+          name: "unit",
+        },
+      },
+      ...(browserEnabled
+        ? [
+            {
+              optimizeDeps: {
+                exclude: ["monaco-editor"],
+                include: ["dompurify", "highlight.js/lib/common", "markdown-it"],
+              },
+              plugins: [react(), tailwindcss()],
+              test: {
+                browser: {
+                  enabled: true,
+                  headless: true,
+                  instances: [{ browser: "chromium" as const }],
+                  provider: playwright(),
+                  viewport: { height: 720, width: 1280 },
+                },
+                include: ["tests/**/*.browser.test.{ts,tsx}"],
+                name: "browser",
+                testTimeout: 30_000,
+              },
+            },
+          ]
+        : []),
     ],
   },
 });

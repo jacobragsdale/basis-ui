@@ -73,4 +73,18 @@ function usesAnalytics(root: string): boolean {
   });
 }
 
-export { uiOptimizeDepsPlugin, uiOptimizedEntries, usesAnalytics };
+/** Only apps importing the editor entry need Monaco's worker exclusion from dep pre-bundling. */
+function usesEditor(root: string): boolean {
+  return filesUnder(root, "src").some((file) => {
+    if (!/\.tsx?$/u.test(file)) {
+      return false;
+    }
+    const text = readFileSync(path.join(root, file), "utf8");
+    return (
+      text.includes("@basis/ui/editor") &&
+      importsOf(file, text).some((name) => name.startsWith("@basis/ui/editor"))
+    );
+  });
+}
+
+export { uiOptimizeDepsPlugin, uiOptimizedEntries, usesAnalytics, usesEditor };

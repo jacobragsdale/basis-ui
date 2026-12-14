@@ -33,6 +33,10 @@
     "./preset": "./src/preset/index.ts",
     "./orval": "./src/preset/orval.ts",
     "./mutator": "./src/api/mutator.ts",
+    "./editor": {
+      "types": "./dist/editor/index.d.mts",
+      "default": "./dist/editor/index.mjs"
+    },
     "./fixtures": {
       "types": "./dist/fixtures/index.d.mts",
       "default": "./dist/fixtures/index.mjs"
@@ -86,6 +90,10 @@
         "default": "./dist/preset/orval.mjs"
       },
       "./mutator": "./src/api/mutator.ts",
+      "./editor": {
+        "types": "./dist/editor/index.d.mts",
+        "default": "./dist/editor/index.mjs"
+      },
       "./fixtures": {
         "types": "./dist/fixtures/index.d.mts",
         "default": "./dist/fixtures/index.mjs"
@@ -152,7 +160,9 @@
     "dompurify": "catalog:",
     "happy-dom": "catalog:",
     "highlight.js": "catalog:",
+    "markdown-it": "catalog:",
     "marked": "catalog:",
+    "monaco-editor": "catalog:",
     "msw": "catalog:",
     "orval": "catalog:",
     "playwright": "catalog:",
