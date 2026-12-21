@@ -24,6 +24,13 @@ function chosenSide(): Side {
 const side = chosenSide();
 const ranges: readonly Range[] = ["1m"];
 
+/** A range, typed as a page's state is, not narrowed to the one it starts as. */
+function chosenRange(): Range {
+  return "1m";
+}
+
+const range = chosenRange();
+
 function built(...elements: readonly ReactElement[]): boolean {
   return elements.every((element) => isValidElement(element));
 }
@@ -93,10 +100,27 @@ describe("Tabs", () => {
 });
 
 describe("ToggleGroup", () => {
-  test("hands onValueChange a list of its values' type, and its items take that type", () => {
+  test("takes one value, and hands onValueChange its type or null for none pressed", () => {
     expect(
       built(
         <ToggleGroup
+          value={range}
+          onValueChange={(next) => {
+            expectTypeOf(next).toEqualTypeOf<Range | null>();
+          }}
+          aria-label="Range"
+        />,
+        // @ts-expect-error -- a list is for `multiple`.
+        <ToggleGroup value={ranges} aria-label="Range" />,
+      ),
+    ).toBe(true);
+  });
+
+  test("with multiple, takes a list and hands onValueChange a list of its values' type", () => {
+    expect(
+      built(
+        <ToggleGroup
+          multiple
           value={ranges}
           onValueChange={(next) => {
             expectTypeOf(next).toEqualTypeOf<Range[]>();
@@ -112,7 +136,7 @@ describe("ToggleGroup", () => {
     expect(
       built(
         // @ts-expect-error -- "5y" is not a range.
-        <ToggleGroup<Range> defaultValue={["5y"]} aria-label="Range" />,
+        <ToggleGroup<Range> defaultValue="5y" aria-label="Range" />,
         // @ts-expect-error -- "5y" is not a range.
         <ToggleGroupItem<Range> value="5y">5Y</ToggleGroupItem>,
       ),
