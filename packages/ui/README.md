@@ -115,7 +115,7 @@ A lint message that starts with `ERROR` ends with the fix. Do what it says; comm
 A page is a route. Its `staticData` puts it in the sidebar, the breadcrumbs and the command palette (Ctrl+K).
 
 ```tsx
-// src/routes.ts
+// src/routes.tsx
 import { AppShell, TableIcon } from "@basis/ui";
 import { createRootRoute, createRoute, lazyRouteComponent } from "@tanstack/react-router";
 
@@ -364,7 +364,7 @@ day counts, accrued interest and yields belong to the API.
 // src/routes.test.ts: every route opens on its fixtures, with no error and no accessibility fault
 import { checkRoutes } from "@basis/ui/testing";
 
-import { routeTree } from "#routes.ts";
+import { routeTree } from "#routes.tsx";
 
 checkRoutes(routeTree);
 ```
@@ -375,7 +375,7 @@ import { mockApi, renderApp, screen, userEvent } from "@basis/ui/testing";
 import { afterEach, expect, test } from "vite-plus/test";
 
 import { getListDesksMockHandler } from "#api/mocks.ts";
-import { routeTree } from "#routes.ts";
+import { routeTree } from "#routes.tsx";
 
 const api = await mockApi(getListDesksMockHandler([{ id: "d1", name: "Rates" }]));
 

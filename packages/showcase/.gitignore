@@ -19,3 +19,6 @@ __screenshots__/
 *.swp
 .DS_Store
 Thumbs.db
+
+# Where packages/ui/tests/readme-samples.test.ts compiles the README's samples.
+.readme-samples/
