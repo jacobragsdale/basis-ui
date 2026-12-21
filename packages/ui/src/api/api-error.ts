@@ -32,7 +32,7 @@ class ApiError<TProblem = AnyProblem> extends Error {
   /** The HTTP status the API answered with, such as 404, 409 or 422. */
   public readonly status: number;
   /** The API's problem details: `type`, `title`, `status`, `detail` and `instance`, and for a 422 `errors`, each field
-   * at fault; an operation's own problem type may add members. Print the shape with vp run docs Problem. */
+   * at fault; an operation's own problem type may add members. */
   public readonly problem: TProblem;
 
   /** The client makes it from a failed response, so a test answers a request with a status and problem details

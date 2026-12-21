@@ -107,7 +107,7 @@ function errorAndFix(error: unknown): { readonly text: string; readonly fix: str
   if (error instanceof Error && error.name === "ZodError") {
     const issue = firstIssue(error);
     return {
-      fix: "make the fixture's body one the schema in openapi.json accepts; vp run fixtures check says where it is not",
+      fix: "make the fixture's body one the schema in openapi.json accepts",
       text: `the response is not in the form its schema says${issue === undefined ? "" : `, ${quoted(issue)}`}`,
     };
   }
@@ -208,8 +208,8 @@ function templateMatches(template: string, path: string): boolean {
   return new RegExp(`^${parts.join("[^/]+")}$`, "u").test(path);
 }
 
-/** The line for a request orval's generated handler answered, `request` as fixture mode names it, with the command
- * that writes its fixture. */
+/** The line for a request orval's generated handler answered, `request` as fixture mode names it, with the
+ * operation its fixture names. */
 function generatedLine(
   page: string,
   request: string,
@@ -220,11 +220,8 @@ function generatedLine(
   const operation = operations.find(
     (candidate) => candidate.method === method && templateMatches(candidate.template, path),
   );
-  const write =
-    operation === undefined
-      ? "write a fixture of it in fixtures/, as @basis/ui's README shows under Writing a fixture,"
-      : `run vp run fixtures new ${operation.id}, then make its request ${request}, as the page asks,`;
-  return `ERROR ${page}: ${request} was answered by orval's generated handler, whose made-up data proves nothing about the page: ${write} with values like the API's.`;
+  const named = operation === undefined ? "" : `, with "operation_id": "${operation.id}"`;
+  return `ERROR ${page}: ${request} was answered by orval's generated handler, whose made-up data proves nothing about the page: add a fixture of it to fixtures/${named} and values like the API's, as @basis/ui's README shows under Work without the API.`;
 }
 
 /** The lines for what the page at `page` reported, each error once: one telemetry has is not named again by its

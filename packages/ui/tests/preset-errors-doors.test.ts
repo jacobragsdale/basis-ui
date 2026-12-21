@@ -127,7 +127,7 @@ describe("the preset's lint against a plain element's classes the theme lacks", 
       `ERROR "brightness-50" ${filter}`,
     ]);
     expect(at("basis(theme-classes)", "!p-4")).toStrictEqual([
-      `ERROR "!p-4" forces its style with !important over the theme's: drop the !, and where a component's own style wins, set its variant or size instead, as vp run docs NAME shows them.`,
+      `ERROR "!p-4" forces its style with !important over the theme's: drop the !, and where a component's own style wins, set its variant or size instead, which its props' types list.`,
     ]);
     expect(at("basis(theme-classes)", "[&>*]:p-4")).toStrictEqual([
       `ERROR "[&>*]:p-4" styles other elements through a selector, where no check can see them: put the class on each element it is for, or render them with a component whose variant gives the look.`,

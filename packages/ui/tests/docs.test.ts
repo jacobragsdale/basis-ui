@@ -147,6 +147,21 @@ test("the guides and the packages' messages name only tasks that exist", () => {
   expect([...guides, ...sources].flatMap(missingTasks)).toStrictEqual([]);
 });
 
+test("the messages that point at a section of the README name one it has", () => {
+  const headings = new Set(
+    [...read("packages/ui/README.md").matchAll(/^#+ (?<text>.+)$/gmu)].map(
+      (match) => match.groups?.["text"],
+    ),
+  );
+  const named = sources.flatMap((file) =>
+    [...read(file).matchAll(/README(?: shows|,) under (?<section>[A-Z][^,.:`"]*)/gu)].map(
+      (match) => match.groups?.["section"],
+    ),
+  );
+  expect(named).not.toStrictEqual([]);
+  expect(named.filter((section) => !headings.has(section))).toStrictEqual([]);
+});
+
 test("the guides' links resolve", () => {
   expect(guides.flatMap(deadLinks)).toStrictEqual([]);
 });

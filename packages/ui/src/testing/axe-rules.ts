@@ -1,7 +1,6 @@
-/* The axe check every basis-ui page is held to, wherever it runs: `vp run shot` in Chromium (src/preset/shot-axe.ts),
- * and `checkRoutes` and `expectAccessible` in a test (axe.ts). It runs WCAG 2.2's rules at levels A and AA, which the
- * firm's apps must meet, and axe's best practices, as the gallery's shots run them (packages/gallery/tests/shots/axe.ts
- * in basis-ui). Each violation is one ERROR line naming the rule, the element and the fix.
+/* The axe check every basis-ui page is held to, by `checkRoutes` and `expectAccessible` in a test (axe.ts). It runs
+ * WCAG 2.2's rules at levels A and AA, which the firm's apps must meet, and axe's best practices. Each violation is
+ * one ERROR line naming the rule, the element and the fix.
  *
  * Base UI does four things axe flags in every app, so each is excepted by its rule and a CSS selector the element at
  * fault, or one of its ancestors, matches, and nowhere else:

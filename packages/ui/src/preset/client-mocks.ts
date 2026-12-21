@@ -8,8 +8,8 @@
  *   under `exactOptionalPropertyTypes` a model's `notes?: string` takes no `undefined`, so the mock failed `tsc`. It
  *   becomes `...faker.helpers.arrayElement([{ notes: TEXT }, {}])`, which leaves the property out instead.
  * - a string with a `pattern`, mocked by `faker.helpers.fromRegExp`, which writes `^`, `$` and `\d` as they stand,
- *   so the text never matched: it becomes a pick between the first and the last text the pattern matches, as
- *   `vp run fixtures new` makes them (schema-text.ts).
+ *   so the text never matched: it becomes a pick between the first and the last text the pattern matches
+ *   (schema-text.ts).
  *
  * And `formatMocks`, which orval-options.ts gives orval for the formats whose default mock fails the check orval's Zod
  * output makes: `time`, `time-local` and `date-time-local`, which it mocked as random letters. orval writes such an
