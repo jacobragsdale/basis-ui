@@ -1,6 +1,6 @@
 /* Browser tests for @basis/ui/editor: CodeEditor, DiffEditor, MarkdownPreview, MarkdownEditor, Ink theme sync, and JSON Schema wiring. */
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, configure, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
@@ -15,6 +15,10 @@ import {
   MarkdownPreview,
   renderMarkdownHtml,
 } from "#editor/index.ts";
+
+/** Monaco's first load takes seconds on a loaded build agent, where Testing Library waits one. */
+const monacoLoad = 10_000;
+configure({ asyncUtilTimeout: monacoLoad });
 
 afterEach(() => {
   cleanup();

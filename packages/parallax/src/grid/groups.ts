@@ -27,7 +27,7 @@ function pivotValues(title: string): string {
 }
 
 /** The request for the rows behind the cell at view row `row` and data column `column`, if its row is one group of
- * a pivot rather than an Other row. */
+ * a pivot rather than an Other row, and the frame holds its column or the pivot has no column groups. */
 function drillAt(
   { frame, layout }: { readonly frame: FrameData | null; readonly layout: Layout | null },
   row: number,
@@ -44,10 +44,12 @@ function drillAt(
   ) {
     return null;
   }
-  if (tree.kind(local) === "other") {
+  const data = frame.columns[column - frame.firstColumn];
+  /* Under column groups, a column the frame does not hold, as one scrolled out of its window before the next frame,
+   * could be any group's: its rows are not asked for rather than guessed as the whole row's. */
+  if (tree.kind(local) === "other" || (data === undefined && layout.split_by.length > 0)) {
     return null;
   }
-  const data = frame.columns[column - frame.firstColumn];
   const split = data?.split ?? null;
   const label =
     split === null ? tree.label(local) : `${tree.label(local)}, ${pivotValues(data?.title ?? "")}`;

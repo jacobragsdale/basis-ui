@@ -40,15 +40,23 @@ const axisKinds: ReadonlySet<LayoutChart["kind"]> = new Set([
   "histogram",
 ]);
 
-/** The columns a small chart reads: its x, y and series, and a scatter's size, id, tooltip and fit columns. */
+/** The columns a small chart's settings read: a right axis's, events, and a scatter's size, id, tooltip and fit columns. */
+function settingsColumns(settings: ChartSettings): readonly string[] {
+  return [
+    ...(settings.y_right ?? []),
+    settings.events,
+    settings.size,
+    settings.id,
+    ...(settings.tooltip ?? []),
+    settings.fit,
+  ].filter((column) => typeof column === "string");
+}
+
+/** The columns a small chart reads: its x, y and series, and those its settings name. */
 function columnsOf(chart: SmallChart, settings: ChartSettings = {}): readonly string[] {
   const ys = typeof chart.y === "string" ? [chart.y] : chart.y;
-  const dots = [settings.size, settings.id, ...(settings.tooltip ?? []), settings.fit].filter(
-    (column) => column !== undefined,
-  );
-  return [
-    ...new Set([chart.x, ...ys, ...(chart.series === undefined ? [] : [chart.series]), ...dots]),
-  ];
+  const series = chart.series === undefined ? [] : [chart.series];
+  return [...new Set([chart.x, ...ys, ...series, ...settingsColumns(settings)])];
 }
 
 /** Why a small chart cannot draw its table's x column on its axis, with what to change, or null when it can. */

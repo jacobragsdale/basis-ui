@@ -252,29 +252,142 @@ pub(crate) enum State {
         squares: Option<Box<ExactSum>>,
         n: i64,
     },
+    // An exact sum keeps its first 128 bits in the state, which is where the
+    // sum of a pivot's integers and decimals nearly always stays, and boxes the
+    // rest: what passes 128 bits, and a variance's squares.
     Exact {
-        sum: i256,
-        squares: i256,
+        sum: Sum128,
         n: i64,
-        /// Values too large to square without risk of overflow, for variances.
-        huge: i64,
+        wide: Option<Box<ExactWide>>,
     },
     WeightedFloat {
         weighted: Box<ExactSum>,
         weights: Box<ExactSum>,
         n: i64,
     },
-    WeightedExact {
-        weighted: i256,
-        weights: i256,
-        n: i64,
-        /// Rows whose value or weight is too large to multiply without overflow.
-        huge: i64,
-    },
+    WeightedExact(Box<WeightedExact>),
     Values(FxHashMap<Key, u32>),
     Sequence(BTreeMap<u64, Key>),
     /// A lazy measure at a node above the leaves.
     Lazy,
+}
+
+/// An `i128` held in two words, so that a state holding one is aligned to
+/// eight bytes, not sixteen, and stays [`STATE_BYTES`] long.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Sum128 {
+    low: u64,
+    high: i64,
+}
+
+impl Sum128 {
+    pub(crate) const fn new(value: i128) -> Self {
+        Self {
+            low: value as u64,
+            high: (value >> 64) as i64,
+        }
+    }
+
+    pub(crate) const fn get(self) -> i128 {
+        (self.high as i128) << 64 | self.low as i128
+    }
+}
+
+/// What an exact sum keeps on the heap: the part of the sum that passed 128
+/// bits, and for variances, the squares.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ExactWide {
+    /// Added to the state's 128 bits, this is the sum.
+    spill: i256,
+    squares: i256,
+    /// Values too large to square without risk of overflow, for variances.
+    huge: i64,
+}
+
+/// An exact weighted mean's accumulators.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct WeightedExact {
+    weighted: i256,
+    weights: i256,
+    n: i64,
+    /// Rows whose value or weight is too large to multiply without overflow.
+    huge: i64,
+}
+
+/// Adds `x`, or with `sign` below zero takes it away, from an exact sum: in its
+/// 128 bits while the result fits, else into the part that passed them.
+fn add_exact(sum: &mut Sum128, wide: &mut Option<Box<ExactWide>>, x: i128, sign: i64) {
+    let held = sum.get();
+    let next = if sign > 0 {
+        held.checked_add(x)
+    } else {
+        held.checked_sub(x)
+    };
+    match next {
+        Some(v) => *sum = Sum128::new(v),
+        None => {
+            let w = wide.get_or_insert_with(Box::default);
+            let x = i256::from_i128(x);
+            let x = if sign > 0 { x } else { x.wrapping_neg() };
+            w.spill = w.spill.wrapping_add(i256::from_i128(held)).wrapping_add(x);
+            *sum = Sum128::default();
+        }
+    }
+}
+
+impl State {
+    /// About how many bytes of the heap the state holds besides itself: its
+    /// boxed accumulators, and the values or rows it keeps.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        use std::mem::size_of;
+        let sum = size_of::<ExactSum>();
+        match self {
+            Self::Count(_) | Self::Lazy => 0,
+            Self::Float { squares, .. } => sum + squares.as_ref().map_or(0, |_| sum),
+            Self::Exact { wide, .. } => wide.as_ref().map_or(0, |_| size_of::<ExactWide>()),
+            Self::WeightedFloat { .. } => 2 * sum,
+            Self::WeightedExact(_) => size_of::<WeightedExact>(),
+            // A hash table's entry and its control byte; a B-tree's entry and
+            // about half again for its nodes.
+            Self::Values(values) => values.capacity() * (size_of::<(Key, u32)>() + 1),
+            Self::Sequence(rows) => rows.len() * size_of::<(u64, Key)>() * 3 / 2,
+        }
+    }
+}
+
+impl State {
+    /// An exact sum's state of `n` values summing to `sum`.
+    pub(crate) fn exact(sum: i256, n: i64) -> Self {
+        let (sum, wide) = match sum.to_i128() {
+            Some(v) => (Sum128::new(v), None),
+            None => (
+                Sum128::default(),
+                Some(Box::new(ExactWide {
+                    spill: sum,
+                    ..ExactWide::default()
+                })),
+            ),
+        };
+        Self::Exact { sum, n, wide }
+    }
+
+    /// An exact sum's state of `n` values summing to `sum`, which fits 128 bits.
+    pub(crate) fn exact_narrow(sum: i128, n: i64) -> Self {
+        Self::Exact {
+            sum: Sum128::new(sum),
+            n,
+            wide: None,
+        }
+    }
+}
+
+/// An exact sum's total, its squares and its values too large to square.
+fn exact_parts(sum: Sum128, wide: Option<&ExactWide>) -> (i256, i256, i64) {
+    let held = i256::from_i128(sum.get());
+    match wide {
+        Some(w) => (held.wrapping_add(w.spill), w.squares, w.huge),
+        None => (held, i256::ZERO, 0),
+    }
 }
 
 /// The value a measure produces, before formatting.
@@ -377,6 +490,12 @@ impl CompiledMeasure {
             + match self.empty(true) {
                 State::Float { squares, .. } => exact * (1 + usize::from(squares.is_some())),
                 State::WeightedFloat { .. } => 2 * exact,
+                State::Exact { .. }
+                    if matches!(self.aggregate, Aggregate::Variance | Aggregate::StdDev) =>
+                {
+                    std::mem::size_of::<ExactWide>()
+                }
+                State::WeightedExact(_) => std::mem::size_of::<WeightedExact>(),
                 State::Values(_) | State::Sequence(_) => 64,
                 _ => 0,
             }
@@ -388,12 +507,7 @@ impl CompiledMeasure {
             Aggregate::Count | Aggregate::CountAll => State::Count(0),
             Aggregate::Sum | Aggregate::Mean | Aggregate::Variance | Aggregate::StdDev => {
                 if self.exact_input() {
-                    State::Exact {
-                        sum: i256::ZERO,
-                        squares: i256::ZERO,
-                        n: 0,
-                        huge: 0,
-                    }
+                    State::exact_narrow(0, 0)
                 } else {
                     State::Float {
                         sum: Box::new(ExactSum::new()),
@@ -405,12 +519,7 @@ impl CompiledMeasure {
             }
             Aggregate::WeightedMean => {
                 if self.exact_input() && self.exact_weight() {
-                    State::WeightedExact {
-                        weighted: i256::ZERO,
-                        weights: i256::ZERO,
-                        n: 0,
-                        huge: 0,
-                    }
+                    State::WeightedExact(Box::default())
                 } else {
                     State::WeightedFloat {
                         weighted: Box::new(ExactSum::new()),
@@ -442,7 +551,13 @@ fn add_square(sum: &mut ExactSum, x: f64, sign: i64) {
 /// Adds the exact product `x * w` to `sum`.
 fn add_product(sum: &mut ExactSum, x: f64, w: f64, sign: i64) {
     let hi = x * w;
-    let lo = libm::fma(x, w, -hi);
+    // A product past the double range is that infinity, with no rounding error
+    // to add: fma's would be the opposite infinity or NaN, and make the sum NaN.
+    let lo = if hi.is_finite() {
+        libm::fma(x, w, -hi)
+    } else {
+        0.0
+    };
     if sign > 0 {
         sum.add(hi);
         sum.add(lo);
@@ -488,29 +603,21 @@ impl State {
                     *n += sign;
                 }
             }
-            Self::Exact {
-                sum,
-                squares,
-                n,
-                huge,
-            } => {
+            Self::Exact { sum, n, wide } => {
                 if let Some(x) = input.exact {
-                    let wide = i256::from_i128(x);
-                    *sum = if sign > 0 {
-                        sum.wrapping_add(wide)
-                    } else {
-                        sum.wrapping_sub(wide)
-                    };
+                    add_exact(sum, wide, x, sign);
                     if matches!(measure.aggregate, Aggregate::Variance | Aggregate::StdDev) {
+                        let w = wide.get_or_insert_with(Box::default);
                         // Below 2^100, at most 2^54 squares fit an i256 exactly.
                         if x.unsigned_abs() > HUGE {
-                            *huge += sign;
+                            w.huge += sign;
                         } else {
-                            let square = wide.wrapping_mul(wide);
-                            *squares = if sign > 0 {
-                                squares.wrapping_add(square)
+                            let x = i256::from_i128(x);
+                            let square = x.wrapping_mul(x);
+                            w.squares = if sign > 0 {
+                                w.squares.wrapping_add(square)
                             } else {
-                                squares.wrapping_sub(square)
+                                w.squares.wrapping_sub(square)
                             };
                         }
                     }
@@ -538,12 +645,13 @@ impl State {
                     *n += sign;
                 }
             }
-            Self::WeightedExact {
-                weighted,
-                weights,
-                n,
-                huge,
-            } => {
+            Self::WeightedExact(state) => {
+                let WeightedExact {
+                    weighted,
+                    weights,
+                    n,
+                    huge,
+                } = &mut **state;
                 if let (Some(x), Some(w)) = (input.exact, input.weight_exact) {
                     if x.unsigned_abs() > HUGE || w.unsigned_abs() > HUGE {
                         *huge += sign;
@@ -600,23 +708,21 @@ impl State {
                 *n += n2;
             }
             (
-                Self::Exact {
-                    sum,
-                    squares,
-                    n,
-                    huge,
-                },
+                Self::Exact { sum, n, wide },
                 Self::Exact {
                     sum: s2,
-                    squares: q2,
                     n: n2,
-                    huge: h2,
+                    wide: w2,
                 },
             ) => {
-                *sum = sum.wrapping_add(*s2);
-                *squares = squares.wrapping_add(*q2);
+                add_exact(sum, wide, s2.get(), 1);
+                if let Some(w2) = w2 {
+                    let w = wide.get_or_insert_with(Box::default);
+                    w.spill = w.spill.wrapping_add(w2.spill);
+                    w.squares = w.squares.wrapping_add(w2.squares);
+                    w.huge += w2.huge;
+                }
                 *n += n2;
-                *huge += h2;
             }
             (
                 Self::WeightedFloat {
@@ -634,24 +740,11 @@ impl State {
                 weights.merge(w2);
                 *n += n2;
             }
-            (
-                Self::WeightedExact {
-                    weighted,
-                    weights,
-                    n,
-                    huge,
-                },
-                Self::WeightedExact {
-                    weighted: x2,
-                    weights: w2,
-                    n: n2,
-                    huge: h2,
-                },
-            ) => {
-                *weighted = weighted.wrapping_add(*x2);
-                *weights = weights.wrapping_add(*w2);
-                *n += n2;
-                *huge += h2;
+            (Self::WeightedExact(a), Self::WeightedExact(b)) => {
+                a.weighted = a.weighted.wrapping_add(b.weighted);
+                a.weights = a.weights.wrapping_add(b.weights);
+                a.n += b.n;
+                a.huge += b.huge;
             }
             (Self::Values(a), Self::Values(b)) => {
                 for (&k, &c) in b {
@@ -667,8 +760,11 @@ impl State {
     }
 }
 
-// A state per cell and measure: keep it small.
-const _: () = assert!(std::mem::size_of::<State>() <= 96);
+/// The most bytes a state takes in place: a pivot holds one per cell and
+/// measure, so what is seldom needed, or large, is boxed.
+pub(crate) const STATE_BYTES: usize = 40;
+
+const _: () = assert!(std::mem::size_of::<State>() <= STATE_BYTES);
 
 /// Returns `10^scale` for a non-negative decimal scale. Negative scales are
 /// normalized to zero on load.
@@ -683,6 +779,12 @@ const HUGE: u128 = 1 << 100;
 
 /// The largest unscaled value of a 38-digit decimal.
 pub(crate) const MAX_DECIMAL_38: i128 = 99_999_999_999_999_999_999_999_999_999_999_999_999;
+
+/// Whether an unscaled value fits a 38-digit decimal. `i128::MIN` does not,
+/// and has no `i128` absolute value, so the test takes the unsigned one.
+pub(crate) const fn fits_decimal_38(value: i128) -> bool {
+    value.unsigned_abs() <= MAX_DECIMAL_38.unsigned_abs()
+}
 
 /// Splits an i256 into a sign and a magnitude.
 fn i256_parts(value: i256) -> (bool, BigUint) {
@@ -751,33 +853,29 @@ pub(crate) fn finish(
                 _ => unreachable!("float state for {:?}", measure.aggregate),
             }
         }
-        State::Exact {
-            sum,
-            squares,
-            n,
-            huge,
-        } => {
+        State::Exact { sum, n, wide } => {
             if *n == 0 {
                 return MeasureValue::Null;
             }
+            let (sum, squares, huge) = exact_parts(*sum, wide.as_deref());
             match measure.aggregate {
                 Aggregate::Sum => match sum.to_i128() {
-                    Some(v) if v.abs() <= MAX_DECIMAL_38 => MeasureValue::Decimal(v),
+                    Some(v) if fits_decimal_38(v) => MeasureValue::Decimal(v),
                     _ => MeasureValue::Overflow,
                 },
                 Aggregate::Mean => {
-                    MeasureValue::Float(i256_to_f64(*sum, &[*n as u128, pow10(scale)]))
+                    MeasureValue::Float(i256_to_f64(sum, &[*n as u128, pow10(scale)]))
                 }
                 Aggregate::Variance | Aggregate::StdDev => {
                     if *n < 2 {
                         return MeasureValue::Null;
                     }
-                    if *huge > 0 {
+                    if huge > 0 {
                         return MeasureValue::Overflow;
                     }
                     // (n * sum(x^2) - sum(x)^2) / (n (n - 1)), exactly, then rounded once.
-                    let (_, s) = i256_parts(*sum);
-                    let (_, q) = i256_parts(*squares);
+                    let (_, s) = i256_parts(sum);
+                    let (_, q) = i256_parts(squares);
                     let nq = q.mul(&BigUint::from_u128(*n as u128));
                     let var = match nq.checked_sub(&s.mul(&s)) {
                         Some(numerator) => big_ratio_to_f64(
@@ -810,12 +908,13 @@ pub(crate) fn finish(
             }
             MeasureValue::Float(weighted.value() / w)
         }
-        State::WeightedExact {
-            weighted,
-            weights,
-            n,
-            huge,
-        } => {
+        State::WeightedExact(state) => {
+            let WeightedExact {
+                weighted,
+                weights,
+                n,
+                huge,
+            } = &**state;
             if *huge > 0 {
                 return MeasureValue::Overflow;
             }
@@ -947,8 +1046,12 @@ fn finish_values(
             // give that value rather than inf - inf = NaN.
             if fraction == 0.0 || lo_value == hi_value {
                 MeasureValue::Float(lo_value)
-            } else {
+            } else if (hi_value - lo_value).is_finite() {
                 MeasureValue::Float(lo_value + fraction * (hi_value - lo_value))
+            } else {
+                // Neighbours further apart than the largest double: weigh each
+                // rather than take their difference, which is infinite.
+                MeasureValue::Float(lo_value * (1.0 - fraction) + hi_value * fraction)
             }
         }
         _ => unreachable!("values state for {:?}", measure.aggregate),

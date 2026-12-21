@@ -1,4 +1,5 @@
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { Float64, Table, Utf8, tableToIPC, vectorFromArray } from "apache-arrow";
 import { describe, expect, test } from "vite-plus/test";

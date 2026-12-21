@@ -50,14 +50,51 @@ function indexOf(target: EventTarget): number | null {
   return Number.isInteger(index) ? index : null;
 }
 
-/** The item a drop at `y` would go before, among `list`'s items, or their count for the end. */
-function dropIndex(list: Element, y: number): number {
-  const items = [...list.querySelectorAll(":scope > [data-index]")];
-  const at = items.findIndex((item) => {
+/** The middle of each of `list`'s items, down the viewport. */
+function midpointsOf(list: Element): readonly number[] {
+  return [...list.querySelectorAll(":scope > [data-index]")].map((item) => {
     const box = item.getBoundingClientRect();
-    return y < box.top + box.height / 2;
+    return box.top + box.height / 2;
   });
-  return at === -1 ? items.length : at;
+}
+
+/** Where a drop over a list would land: `hovered`, as the drag over it last said, and `at`, from its items' middles,
+ * read once a drag over it rather than at each of a drag's many events a second, and read again after the list or the
+ * page scrolls. `clear` forgets both, as the drag leaves, drops or ends. */
+function useDrop(): {
+  readonly hovered: Over;
+  readonly at: (list: Element, y: number) => number;
+  readonly hover: (list: Element, y: number) => void;
+  readonly clear: () => void;
+} {
+  const [hovered, setHovered] = useState<Over>(null);
+  const midpointsRef = useRef<readonly number[] | null>(null);
+  useEffect(() => {
+    const scrolled = (): void => {
+      midpointsRef.current = null;
+    };
+    globalThis.addEventListener("scroll", scrolled, { capture: true, passive: true });
+    return (): void => {
+      globalThis.removeEventListener("scroll", scrolled, { capture: true });
+    };
+  }, []);
+  const at = (list: Element, y: number): number => {
+    const midpoints = midpointsRef.current ?? midpointsOf(list);
+    midpointsRef.current = midpoints;
+    const index = midpoints.findIndex((middle) => y < middle);
+    return index === -1 ? midpoints.length : index;
+  };
+  return {
+    at,
+    clear: () => {
+      midpointsRef.current = null;
+      setHovered(null);
+    },
+    hover: (list, y) => {
+      setHovered(at(list, y));
+    },
+    hovered,
+  };
 }
 
 /** Whether a drag left the element it was over, rather than moving onto one of its children. */
@@ -128,11 +165,11 @@ function useRefocus(
 /** A list of dragged items. */
 function DragList(props: DragListProps): ReactNode {
   const { label, ordered, className, count, dropping, onDrag, children } = props;
-  const [hovered, setHovered] = useState<Over>(null);
+  const drop = useDrop();
   const listRef = useRef<HTMLOListElement & HTMLUListElement>(null);
   const refocusRef = useRef<Refocus | null>(null);
   useRefocus(listRef, refocusRef);
-  const over = dropping?.accepting === true ? hovered : null;
+  const over = dropping?.accepting === true ? drop.hovered : null;
   const List = ordered ? "ol" : "ul";
   return (
     <List
@@ -145,24 +182,25 @@ function DragList(props: DragListProps): ReactNode {
         startDrag(event, props);
       }}
       onDragEnd={() => {
+        drop.clear();
         onDrag(null);
       }}
       onDragOver={(event) => {
         if (dropping?.accepting === true) {
           // Accepting the drag is what lets it drop here.
           event.preventDefault();
-          setHovered(dropIndex(event.currentTarget, event.clientY));
+          drop.hover(event.currentTarget, event.clientY);
         }
       }}
       onDragLeave={(event) => {
         if (leftTarget(event)) {
-          setHovered(null);
+          drop.clear();
         }
       }}
       onDrop={(event) => {
         event.preventDefault();
-        const at = dropIndex(event.currentTarget, event.clientY);
-        setHovered(null);
+        const at = drop.at(event.currentTarget, event.clientY);
+        drop.clear();
         if (dropping?.accepting === true) {
           dropping.onDrop(at >= count ? null : at);
         }

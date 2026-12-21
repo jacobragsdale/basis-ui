@@ -4,6 +4,7 @@
  * clock. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -43,6 +44,20 @@ function shown(input: Locator): string {
   return element instanceof HTMLInputElement ? element.value : "";
 }
 
+/** Types `text` a character at a time without waiting on the browser: `userEvent` waits between keys, and Vitest moves
+ * the fake clock on while it does, so the pause would be part over before the test measured it. */
+function typeAtOnce(input: Locator, text: string): void {
+  const element = input.element();
+  if (!(element instanceof HTMLInputElement)) {
+    throw new TypeError("The search box is not an input.");
+  }
+  for (const character of text) {
+    // The element's own setter, so that React sees the value change.
+    Reflect.set(HTMLInputElement.prototype, "value", element.value + character, element);
+    element.dispatchEvent(new InputEvent("input", { bubbles: true, data: character }));
+  }
+}
+
 beforeEach(() => {
   sends = [];
 });
@@ -54,7 +69,7 @@ afterEach(() => {
 describe("the grid's search box", () => {
   test("holds the keystrokes and sends the search once typing pauses", async () => {
     const { input } = await renderBox();
-    await userEvent.type(input, "boreal");
+    typeAtOnce(input, "boreal");
     expect(shown(input)).toBe("boreal");
     expect(sends).toStrictEqual([]);
     vi.advanceTimersByTime(searchPause - 1);

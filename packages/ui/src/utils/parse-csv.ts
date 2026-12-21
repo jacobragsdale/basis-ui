@@ -30,26 +30,40 @@ type Step<TValue> =
   | { readonly ok: false; readonly reason: string };
 
 const byteOrderMark = "﻿";
-const plainField = /[^\r\n,"]*/uy;
-const lineBreak = /\r\n|\n|\r/uy;
 const lineBreaks = /\r\n|\n|\r/gu;
-/** What may follow a field: a comma, a line break, or the end of the text. */
-const fieldEnd = /,|\r|\n|$/uy;
+/** The characters that end a field, compared by code, as every character of a file is: a regular expression per
+ * field costs more than the field. */
+const code = { carriageReturn: 13, comma: 44, doubleQuote: 34, lineFeed: 10 } as const;
 
-/** Matches `pattern` at the cursor, and moves the cursor past the match. */
-function take(pattern: RegExp, cursor: Cursor): RegExpExecArray | null {
-  pattern.lastIndex = cursor.position;
-  const found = pattern.exec(cursor.text);
-  if (found !== null) {
-    cursor.position = pattern.lastIndex;
-  }
-  return found;
+/** Whether a character, or the text's end, ends a field: a comma, a line break, or `undefined` past the end. */
+function endsField(character: number | undefined): boolean {
+  return (
+    character === undefined ||
+    character === code.comma ||
+    character === code.carriageReturn ||
+    character === code.lineFeed
+  );
 }
 
 /** Whether a field ends at the cursor, without moving it. */
 function atFieldEnd(cursor: Cursor): boolean {
-  fieldEnd.lastIndex = cursor.position;
-  return fieldEnd.test(cursor.text);
+  return endsField(cursor.text.codePointAt(cursor.position));
+}
+
+/** Moves the cursor past the character `wanted` if it is at the cursor, saying whether it was. */
+function takeCharacter(cursor: Cursor, wanted: number): boolean {
+  const found = cursor.text.codePointAt(cursor.position) === wanted;
+  cursor.position += found ? 1 : 0;
+  return found;
+}
+
+/** Moves the cursor past a line break, CRLF or a lone LF or CR, if one is at the cursor, saying whether it was. */
+function takeLineBreak(cursor: Cursor): boolean {
+  if (takeCharacter(cursor, code.carriageReturn)) {
+    takeCharacter(cursor, code.lineFeed);
+    return true;
+  }
+  return takeCharacter(cursor, code.lineFeed);
 }
 
 /** The text of the quoted field that opens at `start`, its doubled quotes as they are written, and where its closing
@@ -94,9 +108,22 @@ function readQuoted(cursor: Cursor): Step<string> {
   return { ok: true, value: text.replaceAll('""', '"') };
 }
 
+/** Where a field without quotes that starts at `start` stops: at a comma, a line break, a double quote, or the end. */
+function plainEnd(text: string, start: number): number {
+  let at = start;
+  let character = text.codePointAt(at);
+  while (!endsField(character) && character !== code.doubleQuote) {
+    at += 1;
+    character = text.codePointAt(at);
+  }
+  return at;
+}
+
 /** A field without quotes, which runs to the next comma or line break. */
 function readPlain(cursor: Cursor): Step<string> {
-  const text = take(plainField, cursor)?.[0] ?? "";
+  const start = cursor.position;
+  cursor.position = plainEnd(cursor.text, start);
+  const text = cursor.text.slice(start, cursor.position);
   if (!atFieldEnd(cursor)) {
     return {
       ok: false,
@@ -112,12 +139,14 @@ function readRecord(cursor: Cursor): Step<string[]> {
   let more = true;
   while (more) {
     const field =
-      cursor.text.charAt(cursor.position) === '"' ? readQuoted(cursor) : readPlain(cursor);
+      cursor.text.codePointAt(cursor.position) === code.doubleQuote
+        ? readQuoted(cursor)
+        : readPlain(cursor);
     if (!field.ok) {
       return field;
     }
     fields.push(field.value);
-    more = take(/,/uy, cursor) !== null;
+    more = takeCharacter(cursor, code.comma);
   }
   return { ok: true, value: fields };
 }
@@ -138,7 +167,7 @@ function readInto(records: CsvRecord[], cursor: Cursor): string | undefined {
   if (!isBlank(record.value)) {
     records.push({ fields: record.value, line });
   }
-  if (take(lineBreak, cursor) !== null) {
+  if (takeLineBreak(cursor)) {
     cursor.line += 1;
   }
   return undefined;

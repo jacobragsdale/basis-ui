@@ -6,6 +6,7 @@ import type { LayoutScalar } from "#layout/layout.ts";
 import type { Reading, TipRow } from "./interaction.ts";
 import type { DotsMark } from "./model-dots.ts";
 import type { ChartModel, Hit, Mark, SliceMark } from "./model-types.ts";
+import { dotsNear, dotsOf, marksNear } from "./mark-index.ts";
 import { scalar } from "./range.ts";
 
 /** How far outside a mark, in pixels, the pointer still reads it. */
@@ -88,12 +89,15 @@ function readMark(mark: Mark): Reading | null {
   }
 }
 
-/** The nearest mark whose hit area holds the pointer, of those `keep` accepts. */
+/** The nearest mark whose hit area holds the pointer, of those `keep` accepts; the first of the nearest on a tie. Of
+ * many marks, only those the index finds near the pointer are looked at. */
 function nearestMark(model: ChartModel, at: At, keep: (mark: Mark) => boolean): Mark | null {
+  const near = marksNear(model, { ...at, slack: markSlack });
   let best: { readonly mark: Mark; readonly distance: number } | null = null;
-  for (const mark of model.marks) {
-    const distance = keep(mark) ? distanceTo(mark, at) : null;
-    if (distance !== null && (best === null || distance < best.distance)) {
+  for (const index of near ?? model.marks.keys()) {
+    const mark = model.marks[index];
+    const distance = mark !== undefined && keep(mark) ? distanceTo(mark, at) : null;
+    if (mark !== undefined && distance !== null && (best === null || distance < best.distance)) {
       best = { distance, mark };
     }
   }
@@ -132,20 +136,27 @@ interface DotHit {
   readonly dot: number;
 }
 
+/** The squared distance from the pointer to a dot, if its circle, a few pixels larger, holds the pointer. A box round
+ * the circle turns most dots away before any multiplication. */
+function dotDistance(mark: DotsMark, dot: number, { px, py }: At): number | null {
+  const reach = (mark.radius[dot] ?? 0) + markSlack;
+  const [dx, dy] = [px - (mark.x[dot] ?? 0), py - (mark.y[dot] ?? 0)];
+  if (Math.abs(dx) > reach || Math.abs(dy) > reach) {
+    return null;
+  }
+  const squared = dx * dx + dy * dy;
+  return squared <= reach * reach ? squared : null;
+}
+
 /** The dot nearest the pointer whose circle, a few pixels larger, holds it; a dot drawn later wins a tie, as it is
- * drawn on top. */
-function dotAt(model: ChartModel, { px, py }: At): DotHit | null {
-  let best: (DotHit & { readonly distance: number }) | null = null;
-  for (const mark of model.marks) {
-    if (mark.kind === "dots") {
-      for (let dot = 0; dot < mark.x.length; dot += 1) {
-        const distance = Math.hypot(px - (mark.x[dot] ?? 0), py - (mark.y[dot] ?? 0));
-        if (
-          distance <= (mark.radius[dot] ?? 0) + markSlack &&
-          (best === null || distance <= best.distance)
-        ) {
-          best = { distance, dot, mark };
-        }
+ * drawn on top. Of a series of many dots, only those the index finds near the pointer are looked at. */
+function dotAt(model: ChartModel, at: At): DotHit | null {
+  let best: (DotHit & { readonly squared: number }) | null = null;
+  for (const mark of dotsOf(model)) {
+    for (const dot of dotsNear(mark, { ...at, slack: markSlack })) {
+      const squared = dotDistance(mark, dot, at);
+      if (squared !== null && (best === null || squared <= best.squared)) {
+        best = { dot, mark, squared };
       }
     }
   }

@@ -136,3 +136,124 @@ fn a_value_past_a_word_widens_the_column_in_place() {
         [Some(-HUGE), Some(1), Some(2), Some(3)]
     );
 }
+
+#[test]
+fn a_sum_that_reaches_the_least_128_bit_value_overflows_rather_than_trapping() {
+    // Each half is a 38-digit decimal; their total is i128::MIN, past 38 digits,
+    // and has no i128 absolute value.
+    let half = i128::MIN / 2;
+    let batch = RecordBatch::try_new(
+        Arc::new(Schema::new(vec![
+            Field::new("id", DataType::Int64, false),
+            Field::new("amount", DataType::Decimal128(38, 0), true),
+        ])),
+        vec![
+            Arc::new(Int64Array::from(vec![0, 1])),
+            Arc::new(
+                Decimal128Array::from(vec![Some(half), Some(half)])
+                    .with_precision_and_scale(38, 0)
+                    .unwrap(),
+            ),
+        ],
+    )
+    .unwrap();
+    let mut t = Table::new(&batch.schema(), TableOptions::default()).unwrap();
+    t.load(&[batch]).unwrap();
+    let mut grand = View::new(
+        &t,
+        ViewConfig {
+            measures: vec![Measure::new(Aggregate::Sum, "amount")],
+            ..ViewConfig::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        grand.cells(&t)[0].values,
+        [parallax_engine::CellValue::Overflow]
+    );
+}
+
+/// Rows keyed by id, in two groups, of `amounts` at scale 0.
+fn grouped_batch(amounts: &[i128]) -> RecordBatch {
+    let schema = Arc::new(Schema::new(vec![
+        Field::new("id", DataType::Int64, false),
+        Field::new("side", DataType::Utf8, false),
+        Field::new("amount", DataType::Decimal128(38, 0), true),
+    ]));
+    let ids: Vec<i64> = (0..amounts.len() as i64).collect();
+    let sides: Vec<&str> = (0..amounts.len())
+        .map(|i| if i % 2 == 0 { "buy" } else { "sell" })
+        .collect();
+    let columns: Vec<ArrayRef> = vec![
+        Arc::new(Int64Array::from(ids)),
+        Arc::new(arrow_array::StringArray::from(sides)),
+        Arc::new(
+            Decimal128Array::from(amounts.iter().map(|&a| Some(a)).collect::<Vec<_>>())
+                .with_precision_and_scale(38, 0)
+                .unwrap(),
+        ),
+    ];
+    RecordBatch::try_new(schema, columns).unwrap()
+}
+
+#[test]
+fn sums_past_128_bits_are_exact_tallied_or_added_row_by_row_and_as_rows_leave() {
+    let e37 = 10i128.pow(37);
+    // 40 rows of 10^37 and 3 × 10^37 sum to 8 × 10^38, past i128 and 38 digits.
+    let many: Vec<i128> = (0..40)
+        .map(|i| if i % 4 < 2 { e37 } else { 3 * e37 })
+        .collect();
+    let mut t = Table::new(
+        &grouped_batch(&many).schema(),
+        TableOptions {
+            primary_key: Some("id".into()),
+            ..TableOptions::default()
+        },
+    )
+    .unwrap();
+    t.load(&[grouped_batch(&many)]).unwrap();
+    let pivot = |measures: Vec<Measure>| ViewConfig {
+        group_by: vec!["side".into()],
+        measures,
+        ..ViewConfig::default()
+    };
+    // A sum and a mean add up in flat arrays; a minimum beside them makes each
+    // row add into its cell's states instead.
+    let tallied = pivot(vec![
+        Measure::new(Aggregate::Sum, "amount"),
+        Measure::new(Aggregate::Mean, "amount"),
+    ]);
+    let row_by_row = pivot(vec![
+        Measure::new(Aggregate::Sum, "amount"),
+        Measure::new(Aggregate::Mean, "amount"),
+        Measure::new(Aggregate::Min, "amount"),
+        Measure::new(Aggregate::Variance, "amount"),
+    ]);
+    let values = |view: &mut View, t: &Table| -> Vec<Vec<parallax_engine::CellValue>> {
+        view.cells(t)
+            .into_iter()
+            .map(|c| c.values[..2].to_vec())
+            .collect()
+    };
+    let mut a = View::new(&t, tallied.clone()).unwrap();
+    let mut b = View::new(&t, row_by_row.clone()).unwrap();
+    use parallax_engine::CellValue::{Decimal, Float, Overflow};
+    let expected = vec![Overflow, Float(2e37)];
+    assert_eq!(values(&mut a, &t), vec![expected.clone(); 3]);
+    assert_eq!(values(&mut b, &t), vec![expected; 3]);
+    // A reload keeps five rows: the sums come back within 38 digits through
+    // the rows removed from them.
+    let few = &many[..5];
+    let (_, change) = t.load(&[grouped_batch(few)]).unwrap();
+    a.apply(&t, &change);
+    b.apply(&t, &change);
+    let fresh = values(&mut View::new(&t, tallied).unwrap(), &t);
+    assert_eq!(values(&mut a, &t), fresh);
+    assert_eq!(values(&mut b, &t), fresh);
+    assert_eq!(values(&mut View::new(&t, row_by_row).unwrap(), &t), fresh);
+    // The grand total, then buy and sell: 10^37 + 3 × 10^37 + 10^37, and
+    // 10^37 + 3 × 10^37.
+    assert_eq!(fresh[0], vec![Decimal(9 * e37), Float(1.8e37)]);
+    assert_eq!(fresh[1][0], Decimal(5 * e37));
+    assert_eq!(fresh[2], vec![Decimal(4 * e37), Float(2e37)]);
+}

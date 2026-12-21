@@ -4,7 +4,7 @@ use parallax_session::testing::{fingerprint, transcript};
 use wasm_bindgen_test::wasm_bindgen_test;
 
 /// The same value as `TRANSCRIPT_FINGERPRINT` in parallax-session's native tests.
-const NATIVE_FINGERPRINT: u64 = 1_844_173_550_060_003_610;
+const NATIVE_FINGERPRINT: u64 = 9_558_501_224_252_710_672;
 
 #[wasm_bindgen_test]
 fn webassembly_answers_like_the_native_build() {

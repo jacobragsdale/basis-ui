@@ -3,7 +3,7 @@
  * stay idle. User edits (sort, width, filter, groups) pass a new layout to `onLayoutChange`. Overflow shows `###` with
  * hover tooltips; copying puts full-precision TSV on the clipboard; rows select by checkbox or focus. */
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode, Ref, RefObject } from "react";
 
 import type { ExportFormat } from "#engine/messages.ts";
@@ -16,15 +16,12 @@ import { useErrorReport, useView } from "#react/use-view.ts";
 import type { View } from "#react/use-view.ts";
 
 import { GridController } from "./controller.ts";
-import { readFields } from "./fields.ts";
-import type { SourceField } from "./fields.ts";
 import { GridBody } from "./grid-body.tsx";
 import { GridChrome } from "./grid-chrome.tsx";
 import type { MeasureMenuProps } from "./grid-menu.tsx";
 import type { GridSnapshot } from "./snapshot.ts";
 import { StatusBar } from "./status-bar.tsx";
 import type { ToolbarParts } from "./parts.ts";
-import { rowKeyOf, rowSelectionOf } from "./types.ts";
 import type {
   AnyRow,
   ChangedLayout,
@@ -32,9 +29,11 @@ import type {
   GridEventProps,
   GridRowSelection,
   LayoutFor,
+  SourceField,
 } from "./types.ts";
 import { useHandles } from "./use-grid-handles.ts";
 import type { GridHandle } from "./use-grid-handles.ts";
+import { useFields, useGridInputs } from "./use-grid-inputs.ts";
 import { useFilteredLayout } from "./use-grid-layout.ts";
 
 interface GridBaseProps<TRow extends AnyRow = AnyRow> {
@@ -109,18 +108,6 @@ interface GridState {
   readonly change: (layout: Layout) => void;
 }
 
-/** The dataset's columns, from the schema the view opened with, which `onFieldsChange` hears of when they change. */
-function useFields(
-  schema: Uint8Array | null,
-  onFieldsChange: GridProps["onFieldsChange"],
-): readonly SourceField[] {
-  const fields = useMemo(() => readFields(schema ?? new Uint8Array()), [schema]);
-  useEffect(() => {
-    onFieldsChange?.(fields);
-  }, [fields, onFieldsChange]);
-  return fields;
-}
-
 /** Opens the grid's view on the controller, which takes its frames, and keeps the controller's inputs current. */
 function useGrid(props: GridProps): GridState {
   const { dataset, height = "fill", maxHeight = defaultMaxHeight, onFieldsChange } = props;
@@ -137,19 +124,11 @@ function useGrid(props: GridProps): GridState {
   useEffect(() => {
     controller.setHandle(view.handle);
   }, [controller, view.handle]);
-  useEffect(() => {
-    const measureMenus = props.measureMenu !== undefined;
-    const drill = props.onDrill ?? null;
-    controller.setInputs({
-      change: fromEngine,
-      drill,
-      fields,
-      layout: view.layout,
-      maxHeight: height === "auto" ? Math.min(maxHeight, mostAutoHeight) : null,
-      measureMenus,
-      rowKey: rowKeyOf(props),
-      rowSelection: rowSelectionOf(props),
-    });
+  useGridInputs(controller, props, {
+    change: fromEngine,
+    fields,
+    layout: view.layout,
+    maxHeight: height === "auto" ? Math.min(maxHeight, mostAutoHeight) : null,
   });
   return { change, controller, fields, snapshot, view, editable: editable(view.layout) };
 }

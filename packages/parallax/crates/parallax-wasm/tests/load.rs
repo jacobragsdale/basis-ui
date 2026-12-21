@@ -113,7 +113,7 @@ fn csv_reaches_the_page_in_chunks_that_make_the_whole_file() {
 #[wasm_bindgen_test]
 fn a_stream_the_page_holds_loads_as_the_same_bytes_do_in_webassembly() {
     let layout = r#"{"version":1,"dataset":"positions"}"#;
-    let csv = |worker: &Worker| {
+    let csv = |worker: &mut Worker| {
         let mut out = Vec::new();
         worker.write_csv_to(layout, None, &mut out).unwrap();
         out
@@ -142,7 +142,7 @@ fn a_stream_the_page_holds_loads_as_the_same_bytes_do_in_webassembly() {
             },
         )
         .unwrap();
-    assert_eq!(csv(&from_page), csv(&from_memory));
+    assert_eq!(csv(&mut from_page), csv(&mut from_memory));
     // A reload whose second batch repeats a key of its first is refused whole,
     // and the table keeps its first load.
     let repeated = stream_of(&[0..65_536, 65_535..65_600]);
@@ -160,7 +160,7 @@ fn a_stream_the_page_holds_loads_as_the_same_bytes_do_in_webassembly() {
         message(refused),
         r#"positions: column id has 1 duplicate primary keys, for example ["Int64(65535)"]"#
     );
-    assert_eq!(csv(&from_page), csv(&from_memory));
+    assert_eq!(csv(&mut from_page), csv(&mut from_memory));
 }
 
 #[wasm_bindgen_test]
@@ -218,10 +218,10 @@ fn a_stream_the_page_posts_in_pieces_loads_through_the_calls_its_worker_makes() 
         )
         .unwrap();
     let layout = r#"{"version":1,"dataset":"positions"}"#;
-    let csv = |worker: &Worker| {
+    let csv = |worker: &mut Worker| {
         let mut out = Vec::new();
         worker.write_csv_to(layout, None, &mut out).unwrap();
         out
     };
-    assert_eq!(csv(&worker), csv(&whole));
+    assert_eq!(csv(&mut worker), csv(&mut whole));
 }

@@ -186,6 +186,13 @@ message Frame {
   // then the greatest value, whose data columns are the frame's; a column
   // without a domain holds nulls. Empty without domains.
   bytes domains = 12;
+  // Set, with totals empty, when the totals are those of the last frame of
+  // this view that carried them, which was of the same load, configuration
+  // version and columns asked for: a scroll down the rows sends them once.
+  bool same_totals = 13;
+  // Set, with domains empty, when the domains are those of the last frame of
+  // this view that carried them, as same_totals says of totals.
+  bool same_domains = 14;
 }
 
 message TableStatus {

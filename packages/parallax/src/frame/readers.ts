@@ -193,6 +193,38 @@ function textReader(name: string, vector: Vector, rowCount: number): (row: numbe
   return read;
 }
 
+/** A column's values and its display text, read by row. */
+interface ValueAndText {
+  readonly read: Reader;
+  readonly shown: (row: number) => string;
+}
+
+/**
+ * Reads a text column the engine shows as it is, which carries no display text of its own: each row's string is
+ * decoded once, the first time either reads it, and is both its value and its text, a null shown as nothing.
+ */
+function asIsText(vector: Vector, rowCount: number): ValueAndText {
+  const chunk = only(vector);
+  const decoded = new Map<number, string | null>();
+  function string(row: number): string | null {
+    const known = decoded.get(row);
+    if (known !== undefined) {
+      return known;
+    }
+    const raw = row >= 0 && row < rowCount ? chunk.get(row) : null;
+    const value = typeof raw === "string" ? raw : null;
+    decoded.set(row, value);
+    return value;
+  }
+  return {
+    read: (row) => {
+      const value = string(row);
+      return value === null ? nullValue : { kind: "text", value };
+    },
+    shown: (row) => string(row) ?? "",
+  };
+}
+
 /** Returns `true` for the Arrow types that hold numbers. */
 function isNumericType(type: unknown): boolean {
   return DataType.isFloat(type) || DataType.isInt(type) || DataType.isDecimal(type);
@@ -200,6 +232,7 @@ function isNumericType(type: unknown): boolean {
 
 export {
   FrameError,
+  asIsText,
   decimalFromWords,
   flagReader,
   integerReader,
@@ -208,4 +241,4 @@ export {
   reader,
   textReader,
 };
-export type { Chunk, Reader };
+export type { Chunk, Reader, ValueAndText };

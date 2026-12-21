@@ -121,7 +121,7 @@ function heldOf(token: string, claims: Required<WindowsClaims>): Held | undefine
 /** The token a JSON answer holds: a JSON string, or a string under `field` or one of `tokenFields`. */
 function jsonToken(answer: unknown, field: string | undefined): string | undefined {
   if (typeof answer === "string") {
-    return answer;
+    return answer === "" ? undefined : answer;
   }
   const members = membersOf(answer) ?? {};
   const found = [field, ...tokenFields].flatMap((name) => {
@@ -129,6 +129,19 @@ function jsonToken(answer: unknown, field: string | undefined): string | undefin
     return typeof value === "string" && value !== "" ? [value] : [];
   });
   return found[0];
+}
+
+/** A JSON answer's value, or `undefined` for an empty answer or one that is not JSON, as a proxy's error page sent as
+ * JSON is, so it reads as no token rather than throwing the parser's own error. */
+function parsedJson(body: string): unknown {
+  if (body === "") {
+    return undefined;
+  }
+  try {
+    return JSON.parse(body);
+  } catch {
+    return undefined;
+  }
 }
 
 /** The token the endpoint's answer holds: text, or JSON as `jsonToken` reads it. */
@@ -141,11 +154,7 @@ async function tokenOf(response: Response, field: string | undefined): Promise<s
   if (!(response.headers.get("content-type") ?? "").includes("json")) {
     return body;
   }
-  try {
-    return jsonToken(JSON.parse(body), field);
-  } catch {
-    return undefined;
-  }
+  return jsonToken(parsedJson(body), field);
 }
 
 /** Throws for an answer that is not a token: a refusal, a 401 or a 403, ends the session; any other failure is an

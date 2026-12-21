@@ -162,6 +162,30 @@ test("an adapter whose methods read this gives every request its token", async (
   expect(sent[0]?.get("authorization")).toBe("Bearer token-for-dev-user");
 });
 
+test("a request sent once the app has unmounted carries no token of the user it held", async () => {
+  const sent: Headers[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: unknown, init?: RequestInit) => {
+      sent.push(new Headers(init?.headers));
+      return Promise.resolve(Response.json({}));
+    }),
+  );
+  const shown = render(
+    <BasisApp
+      router={routerOf(() => (
+        <p>Home</p>
+      ))}
+      signIn={new ClassSignIn()}
+    />,
+  );
+  await screen.findByText("Home");
+  shown.unmount();
+  await apiFetch("/positions");
+  vi.unstubAllGlobals();
+  expect(sent[0]?.has("authorization")).toBe(false);
+});
+
 /** A page whose buttons sign the user out and in, and that names who is signed in, as `useUser` gives them. */
 function SessionButtons(): ReactElement {
   const { signIn, signOut } = useSession();

@@ -51,7 +51,10 @@ function lineAxes(input: ModelInput, visible: readonly Visible[]): LineAxes {
     const all: number[] = [];
     for (const { series } of visible) {
       if (series.right === right) {
-        all.push(...series.y);
+        // One at a time: a series of a few hundred thousand points spread as arguments overflows the stack.
+        for (const y of series.y) {
+          all.push(y);
+        }
       }
     }
     return all;

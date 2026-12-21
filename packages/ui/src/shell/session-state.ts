@@ -53,9 +53,9 @@ function useSessionChanges(state: SignInState): void {
 
 /** Wires `signIn`'s token and renewal callbacks into `apiFetch`, reporting once to telemetry if a token pushes the
  * `Authorization` header past the common 8 kB proxy limit. */
-function installTokenSource(signIn: SignIn, telemetry: Telemetry): void {
+function installTokenSource(signIn: SignIn, telemetry: Telemetry): () => void {
   let warnedLargeToken = false;
-  setTokenSource(
+  return setTokenSource(
     async () => {
       const token = await signIn.token();
       if (token !== null && !warnedLargeToken) {
@@ -77,7 +77,7 @@ function installTokenSource(signIn: SignIn, telemetry: Telemetry): void {
 }
 
 /** Signs the user in through `signIn` once, and again after `retry`; `settle` records who is signed in after a sign-in
- * or a sign-out. It gives `apiFetch` the adapter's token first. */
+ * or a sign-out. It gives `apiFetch` the adapter's token first, and takes it back when the app unmounts. */
 function useSignIn(
   signIn: SignIn,
   telemetry: Telemetry,
@@ -89,7 +89,7 @@ function useSignIn(
   const [state, setState] = useState<SignInState>({ status: "pending" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    installTokenSource(signIn, telemetry);
+    const restoreTokens = installTokenSource(signIn, telemetry);
     let live = true;
     const start = async (): Promise<void> => {
       try {
@@ -110,6 +110,7 @@ function useSignIn(
     start().catch(unexpected);
     return (): void => {
       live = false;
+      restoreTokens();
     };
   }, [signIn, telemetry, attempt]);
   return {

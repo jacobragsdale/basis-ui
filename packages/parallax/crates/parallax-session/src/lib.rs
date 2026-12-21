@@ -20,6 +20,7 @@ use std::sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard, Weak};
 use arrow_array::RecordBatch;
 use arrow_schema::Schema;
 use parallax_engine::chart::{ChartRequest, ChartView};
+use parallax_engine::view::{meta, role};
 use parallax_engine::{ChangeSet, LoadError, LoadReport, Staging, Table, TableOptions, View};
 use parallax_protocol::PROTOCOL_VERSION;
 use parallax_protocol::ipc::{encode_batch, encode_schema};
@@ -264,7 +265,13 @@ impl TableState {
     /// Records a refused reload, which the table's views show beside the last
     /// good data, until a load succeeds.
     pub fn refused(&mut self, error: &LoadError, now_micros: i64) {
-        self.refresh_error = Some((error.to_string(), now_micros));
+        self.failed(error.to_string(), now_micros);
+    }
+
+    /// Records a load that failed for `reason`, such as a first load given up
+    /// part way, whose views show the rows it published beside the reason.
+    pub fn failed(&mut self, reason: String, now_micros: i64) {
+        self.refresh_error = Some((reason, now_micros));
     }
 
     /// How many old row images the table holds for views that have not yet caught
@@ -523,6 +530,20 @@ struct OpenView {
     status_error: Option<String>,
     /// The load version a rebuild last failed at, so the error is reported once.
     broken_at: Option<u64>,
+    /// What the last frame that carried totals and domains was of, and whether
+    /// it had each: a frame of the same says so rather than sending them again.
+    sent_parts: Option<SentParts>,
+}
+
+/// The totals and domains a view's last frame carried: those of its load,
+/// configuration version and the columns asked for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct SentParts {
+    load_version: u64,
+    config_version: u64,
+    columns: Range<usize>,
+    totals: bool,
+    domains: bool,
 }
 
 /// Why a chart refuses a viewport, or a window sent with an update.
@@ -531,6 +552,10 @@ const CHART_HAS_NO_VIEWPORT: &str = "this view is a chart; ask for its chart win
 /// The most cells one [`FetchWindow`](parallax_protocol::v1::FetchWindow), or a
 /// view's viewport, may ask for.
 pub const MAX_FETCH_CELLS: u64 = 1_000_000;
+
+/// The most values a column's distinct-values list holds, whatever it asks
+/// for; it says the list was cut short past them.
+pub const MAX_DISTINCT_VALUES: usize = 100_000;
 
 /// The widest and tallest plot a [`SetChartWindow`](parallax_protocol::v1::SetChartWindow)
 /// may ask for, which bounds a reduction's size.
@@ -691,6 +716,38 @@ impl Session {
             views: BTreeMap::new(),
             refused: BTreeMap::new(),
         }
+    }
+
+    /// About how many bytes of the heap the open views hold besides their
+    /// tables, as [`View::heap_bytes`] and [`ChartView::heap_bytes`] count them:
+    /// a pivot's tree and cells, a grid's rows that pass, a chart's rows in x
+    /// order.
+    #[must_use]
+    pub fn views_heap_bytes(&self) -> usize {
+        self.views
+            .values()
+            .map(|open| match &open.view {
+                Computed::Grid(view) => view.heap_bytes(),
+                Computed::Chart(chart) => chart.view.heap_bytes(),
+            })
+            .sum()
+    }
+
+    /// The grids and pivots open on `table`, for an export to read one that
+    /// shows what it would build rather than build another. A view behind its
+    /// table is among them; an export checks the load it shows.
+    pub fn grids_on<'s>(
+        &'s mut self,
+        table: &SharedTable,
+    ) -> impl Iterator<Item = &'s mut View> + use<'s> {
+        let table = Arc::clone(table);
+        self.views
+            .values_mut()
+            .filter(move |open| Arc::ptr_eq(&open.table, &table))
+            .filter_map(|open| match &mut open.view {
+                Computed::Grid(view) => Some(view.as_mut()),
+                Computed::Chart(_) => None,
+            })
     }
 
     /// The number of open views.
@@ -991,6 +1048,7 @@ impl Session {
                 status_version,
                 status_error,
                 broken_at: None,
+                sent_parts: None,
             },
         );
         Ok(vec![reply(
@@ -1110,21 +1168,42 @@ impl Session {
             Ok(bytes) => bytes,
             Err(e) => return Some(error(request_id, view_id, e.to_string())),
         };
-        let totals = match view
-            .totals_window(&state.table, columns.clone())
-            .map(|t| encode_batch(&t))
-            .transpose()
-        {
-            Ok(bytes) => bytes.unwrap_or_default(),
-            Err(e) => return Some(error(request_id, view_id, e.to_string())),
-        };
-        let domains = match view
-            .domains_window(&state.table, columns)
-            .map(|d| encode_batch(&d))
-            .transpose()
-        {
-            Ok(bytes) => bytes.unwrap_or_default(),
-            Err(e) => return Some(error(request_id, view_id, e.to_string())),
+        // Totals and domains change only with the rows that pass, the layout and
+        // the columns, so a frame of the same as the last that carried them,
+        // such as a scroll down the rows, says so rather than sending them.
+        let sent = open.sent_parts.as_ref().filter(|sent| {
+            sent.load_version == window.load_version
+                && sent.config_version == open.config_version
+                && sent.columns == columns
+        });
+        let (totals, domains, same_totals, same_domains) = match sent {
+            Some(sent) => (Vec::new(), Vec::new(), sent.totals, sent.domains),
+            None => {
+                let totals = match view
+                    .totals_window(&state.table, columns.clone())
+                    .map(|t| encode_batch(&t))
+                    .transpose()
+                {
+                    Ok(bytes) => bytes.unwrap_or_default(),
+                    Err(e) => return Some(error(request_id, view_id, e.to_string())),
+                };
+                let domains = match view
+                    .domains_window(&state.table, columns.clone())
+                    .map(|d| encode_batch(&d))
+                    .transpose()
+                {
+                    Ok(bytes) => bytes.unwrap_or_default(),
+                    Err(e) => return Some(error(request_id, view_id, e.to_string())),
+                };
+                open.sent_parts = Some(SentParts {
+                    load_version: window.load_version,
+                    config_version: open.config_version,
+                    columns,
+                    totals: !totals.is_empty(),
+                    domains: !domains.is_empty(),
+                });
+                (totals, domains, false, false)
+            }
         };
         Some(reply(
             request_id,
@@ -1141,6 +1220,8 @@ impl Session {
                 pushed,
                 totals,
                 domains,
+                same_totals,
+                same_domains,
             }),
         ))
     }
@@ -1265,21 +1346,25 @@ impl Session {
         let limit = if request.limit == 0 {
             1_000
         } else {
-            request.limit as usize
+            (request.limit as usize).min(MAX_DISTINCT_VALUES)
         };
         let window = view.window(&state.table, 1..limit.saturating_add(1), 0..1);
-        let column = |name: &str| {
-            window
-                .batch
-                .column_by_name(name)
-                .cloned()
-                .ok_or_else(|| format!("the distinct-values window has no {name} column"))
+        // Each by its role, since a source column may be named as the window's
+        // own columns are, such as `__label` or `count(*)`.
+        let column = |wanted: &str| {
+            let schema = window.batch.schema();
+            schema
+                .fields()
+                .iter()
+                .position(|f| f.metadata().get(meta::ROLE).map(String::as_str) == Some(wanted))
+                .map(|i| Arc::clone(window.batch.column(i)))
+                .ok_or_else(|| format!("the distinct-values window has no {wanted} column"))
         };
         // Fixed names, so no source column name can collide with them.
         let out = RecordBatch::try_from_iter([
-            ("value", column(&request.column)?),
-            ("text", column("__label")?),
-            ("count", column("count(*)")?),
+            ("value", column(role::GROUP)?),
+            ("text", column(role::LABEL)?),
+            ("count", column(role::VALUE)?),
         ])
         .map_err(|e| e.to_string())?;
         Ok(DistinctValuesResult {

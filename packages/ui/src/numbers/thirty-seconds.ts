@@ -120,6 +120,17 @@ function eighthsWithin(ticks: string, mark: string): bigint | undefined {
   return thirtySeconds * eighthsPerThirtySecond + eighth;
 }
 
+/** A price of `eighths` 256ths of a point, negative when `negative`, or why it cannot be one: a count too large for a
+ * double. A minus on a price of zero is no sign, so `-0-00` is 0, never -0. */
+function priceOf(text: string, negative: boolean, eighths: bigint): ThirtySecondsResult {
+  // A count of 256ths is exact as a double for any price a desk quotes.
+  const size = Number(eighths) / Number(eighthsPerPoint);
+  if (!Number.isFinite(size)) {
+    return refuse(`"${text}" has too many digits for a price.`);
+  }
+  return { ok: true, value: negative && size !== 0 ? -size : size };
+}
+
 /** Reads a price typed in 32nds, `99-16`, `99-16+`, `99-162` or `99-164` (the same as `99-16+`), or a whole number
  * of points such as `100`, into its value: `99-16+` is 99.515625, which a double holds exactly. */
 function parseThirtySeconds(text: string): ThirtySecondsResult {
@@ -134,9 +145,7 @@ function parseThirtySeconds(text: string): ThirtySecondsResult {
   if (within === undefined) {
     return refuse(`"${text}" has more than 31 32nds: a point has 32, so write 00 to 31.`);
   }
-  // A count of 256ths is exact as a double for any price a desk quotes.
-  const size = Number(BigInt(whole) * eighthsPerPoint + within) / Number(eighthsPerPoint);
-  return { ok: true, value: groups["sign"] === "-" ? -size : size };
+  return priceOf(text, groups["sign"] === "-", BigInt(whole) * eighthsPerPoint + within);
 }
 
 export { exactThirtySeconds, formatThirtySeconds, parseThirtySeconds };

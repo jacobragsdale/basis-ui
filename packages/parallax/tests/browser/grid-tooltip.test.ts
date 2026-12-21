@@ -2,6 +2,7 @@
  * beside another row's cell with the number of the one it was about. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

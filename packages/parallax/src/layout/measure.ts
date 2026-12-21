@@ -113,6 +113,47 @@ function measureOf(draft: MeasureDraft): LayoutMeasure | null {
   return column === null ? null : { ...draft, aggregate, column };
 }
 
+/** The aggregates' names in the engine's headers, where they differ from the layout's. */
+const headerNames: Partial<Record<(typeof aggregates)[number], string>> = {
+  distinct_count: "distinct",
+  std_dev: "stddev",
+  variance: "var",
+  weighted_mean: "wmean",
+};
+
+/** How each way of showing a measure follows its header. */
+const headerEnds: Record<(typeof showAs)[number], string> = {
+  percent_of_column_total: " % of column",
+  percent_of_grand_total: " % of total",
+  percent_of_parent: " % of parent",
+  percent_of_row_total: " % of row",
+  running_total: " running total",
+  value: "",
+};
+
+/** A percentile's name in a header, as the engine writes it: 0.95 is `p95` and 0.995 is `p99.5`. Both write a number
+ * by its shortest digits, except one under a millionth of a percent, which JavaScript writes with an exponent. */
+function percentileName(percentile: number | null): string {
+  return `p${String((percentile ?? 0) * 100)}`;
+}
+
+/** A measure's header as the engine names it, and as a layout's `titles` key it: `sum(par)`, `p95(spread)`,
+ * `wmean(ytm by market_value)` or `count(*)`, then how it is shown, as `sum(par) % of total`. It mirrors the Rust
+ * `Measure::label`. */
+function measureHeader(measure: LayoutMeasure): string {
+  const { aggregate, column, weight, show_as: shownAs } = measure;
+  const end = headerEnds[shownAs];
+  if (aggregate === "count_all" || column === null) {
+    return `count(*)${end}`;
+  }
+  const named =
+    aggregate === "percentile"
+      ? percentileName(measure.percentile)
+      : (headerNames[aggregate] ?? aggregate);
+  const read = aggregate === "weighted_mean" && weight !== null ? `${column} by ${weight}` : column;
+  return `${named}(${read})${end}`;
+}
+
 /** A measure, its column checked against its aggregate: a layout from storage or a link is checked as one written in
  * TypeScript is, and one with no column is refused with the fix, which `checkLayout` puts in its `ERROR` line. */
 const measureSchema = measureFields.transform((measure, context): LayoutMeasure => {
@@ -129,5 +170,5 @@ const measureSchema = measureFields.transform((measure, context): LayoutMeasure 
   return z.NEVER;
 });
 
-export { aggregates, formatSchema, measureOf, measureSchema, showAs };
+export { aggregates, formatSchema, measureHeader, measureOf, measureSchema, showAs };
 export type { ColumnAggregate, LayoutMeasure, LayoutMeasureInput, MeasureDraft };

@@ -46,8 +46,8 @@ interface GridHost {
   readonly focusSearch: () => boolean;
   /** Shows a short note in the status bar, such as the result of a copy. */
   readonly say: (message: string) => void;
-  /** What a cell's tooltip says, by its key. */
-  readonly note: (key: string) => string | undefined;
+  /** What the tooltip of the cell at `row` and `column` says, if it has one. */
+  readonly note: (row: number, column: number) => string | undefined;
 }
 
 export type { GridHost };

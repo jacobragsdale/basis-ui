@@ -10,6 +10,7 @@ import type { Layout } from "#layout/layout.ts";
 import type { GridTheme } from "#theme/read.ts";
 
 import type { Exposed, Tally } from "./damage.ts";
+import type { CellMap } from "./cell-map.ts";
 import type { Metrics } from "./metrics.ts";
 import type { Pen } from "./text.ts";
 
@@ -97,6 +98,9 @@ interface Pass extends Searched {
   readonly width: number;
   /** The line under each row, or null for none. */
   readonly rowRule: string | null;
+  /** The rows' fills that let what is under them show, as `translucent` finds them, found once for the pass rather
+   * than for each cell: a row's stripe, a group's background and the pointer's row. */
+  readonly translucent: ReadonlySet<string>;
   /** The row under the pointer and its highlight, or null for none. */
   readonly hover: { readonly row: number; readonly color: string } | null;
   /** Whether the rows are a grouped grid's, whose group rows have a background of their own. */
@@ -122,16 +126,16 @@ interface Pass extends Searched {
   /** Rows whose cells the selection may have moved over, to walk even if their text has not changed: a cell's drawn
    * key holds whether it is selected and focused, so each of their cells is drawn again only if that changed. */
   readonly touched: ReadonlySet<number>;
-  /** What each cell drawn showed, by cell key, to skip a cell whose text has not changed. */
-  readonly drawn: Map<string, string>;
+  /** What each cell drawn showed, by cell, to skip a cell whose text has not changed. */
+  readonly drawn: CellMap<string>;
   /** The view rows drawn, to clear a row that no longer has data. */
   readonly drawnRows: Set<number>;
   /** Whether each view row drawn was drawn chosen, to walk a row whose choice changed. */
   readonly chosenRows: Map<number, boolean>;
   /** Whether the frame and the search are those the canvas was last drawn with, so that no cell's text changed. */
   readonly sameFrame: boolean;
-  /** The full text of cells drawn cut short, and notes for flagged cells, by cell key, for their tooltips. */
-  readonly notes: Map<string, string>;
+  /** The full text of cells drawn cut short, and notes for flagged cells, by cell, for their tooltips. */
+  readonly notes: CellMap<string>;
   /** The title each data column's header was drawn with, which the frame's columns give, by data column. */
   readonly titles: Map<number, string>;
 }
@@ -148,10 +152,5 @@ function groupText(tree: TreeRows, local: number): string {
   return count === null ? tree.label(local) : `${tree.label(local)} (${grouped.format(count)})`;
 }
 
-/** A cell's key in the maps of what was drawn: its view row and data column, -1 for the group column. */
-function cellKey(row: number, column: number): string {
-  return `${String(row)}:${String(column)}`;
-}
-
-export { cellKey, groupText };
+export { groupText };
 export type { Area, HeaderDrag, HeaderLook, Pass, Scene, Searched, SortMark };

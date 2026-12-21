@@ -18,13 +18,13 @@ import type { ReactNode } from "react";
 
 import type { AnyRow, ColumnOf, LayoutFor } from "#layout/typed.ts";
 import type { Dataset } from "#react/use-dataset.ts";
+import { useSameValue } from "#react/same-value.ts";
 import { useDataset } from "#react/use-dataset.ts";
 
 import { ChartView } from "./chart-view.tsx";
 import type { ChartOptions, ChartViewProps } from "./chart-view.tsx";
 import { axisProblem, columnsOf, smallLayout } from "./small-data.ts";
 import type { ChartSettings, SmallChart } from "./small-data.ts";
-import { tableContent } from "./small-table.ts";
 import { useRowOrder, useSmallTable } from "./use-small-table.ts";
 
 /** `<Chart>` over a dataset that `useDataset` loads. */
@@ -66,13 +66,14 @@ function RowsChart(props: RowsChartProps): ReactNode {
   const { rows, kind, x, y, series, settings, formats, name, ...options } = props;
   const small = { kind, x, y, ...(series === undefined ? {} : { series }) };
   const id = useId().replaceAll(/[^\w-]/gu, "");
-  const table = useSmallTable(tableContent(rows, columnsOf(small, settings)));
+  const table = useSmallTable(rows, columnsOf(small, settings));
   const problem = table.problem ?? axisProblem(small, table, settings ?? {});
   const dataset = useDataset(`rows-${id}`, problem === null ? table.bytes : null);
-  const layout = {
+  // The same layout while its values are, so that a page building its settings afresh each render opens nothing.
+  const layout = useSameValue({
     ...smallLayout(small, settings, table),
     ...(formats === undefined ? {} : { formats }),
-  };
+  });
   return (
     <ChartView
       {...options}

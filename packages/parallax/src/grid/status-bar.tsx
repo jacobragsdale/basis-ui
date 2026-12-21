@@ -27,10 +27,9 @@ import {
   rowsText,
 } from "./status.ts";
 import type { AsOf } from "./status.ts";
+import { useNow } from "./clock.ts";
 import type { Figure } from "./summary.ts";
 
-/** How often the age is told again. */
-const tickMs = 15_000;
 /** How long "Copied" stays shown on a clicked reading figure. */
 const copiedFeedbackMs = 1500;
 
@@ -53,20 +52,6 @@ interface StatusBarProps {
   readonly reading: readonly Figure[];
   /** Age in milliseconds after which the source timestamp is highlighted as stale. */
   readonly staleAfter?: number | undefined;
-}
-
-/** The time now, told again every few seconds, so an age stays current. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(Date.now());
-    }, tickMs);
-    return (): void => {
-      clearInterval(timer);
-    };
-  }, []);
-  return now;
 }
 
 /** What the status bar's About this data says. */
@@ -186,15 +171,15 @@ function Chosen({ count }: { readonly count: number | null }): ReactNode {
 function DataTime({
   date,
   read,
-  now,
   staleAfter,
 }: {
   readonly date: string | undefined;
   readonly read: AsOf | null;
-  readonly now: number;
   readonly staleAfter?: number | undefined;
 }): ReactNode {
   const checked = asOfDate(date);
+  // The clock ticks only for an age: a page's date, or no time at all, never changes.
+  const now = useNow(checked.ok && checked.date === null && read !== null);
   if (!checked.ok) {
     return (
       <output
@@ -258,7 +243,6 @@ function StatusBar({
   reading,
   staleAfter,
 }: StatusBarProps): ReactNode {
-  const now = useNow();
   const rows = rowsText(viewRows);
   const asOf = asOfOf(sourceAsOf);
   const nans = nansOf(status);
@@ -271,7 +255,7 @@ function StatusBar({
       <span data-slot="grid-status-dataset">{dataset}</span>
       <Rows rows={rows} progress={progress} />
       <Chosen count={selectedRows} />
-      <DataTime date={date} read={asOf} now={now} staleAfter={staleAfter} />
+      <DataTime date={date} read={asOf} staleAfter={staleAfter} />
       {nans === null ? null : (
         <Badge variant="warning" title={nans.title}>
           {nans.text}

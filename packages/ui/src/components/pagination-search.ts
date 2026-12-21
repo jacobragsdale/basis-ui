@@ -9,6 +9,8 @@ import { z } from "zod";
 
 import { useTelemetry } from "#shell/telemetry.ts";
 
+import { atLeastOne, pageOrNone } from "./page-number.ts";
+
 /** The search parameter `page`: a whole number from 1, absent for the first page and where the address names one it
  * cannot hold. */
 type PageParameter = z.ZodCatch<z.ZodOptional<z.ZodInt>>;
@@ -18,11 +20,6 @@ type PageSearchSchema = z.ZodObject<{ readonly page: PageParameter }>;
 
 /** The rows a page asks the API for, unless the page says: DataTable's own page size. */
 const defaultPageSize = 50;
-
-/** `value` when it is a page number, a whole number from 1, else none. */
-function pageOrNone(value: unknown): number | undefined {
-  return typeof value === "number" && Number.isInteger(value) && value >= 1 ? value : undefined;
-}
 
 /** The schema, made once. A page it cannot read is absent, as the first page is, rather than `page: 1`: the router
  * writes a route's validated search back to the address, so a default would put `?page=1` there on every move. */
@@ -57,7 +54,7 @@ function readPage(search: unknown): number {
 
 /** Options of `usePageSearch`. */
 interface PageSearchOptions {
-  /** How many rows a page asks the API for; 50 unless set. */
+  /** How many rows a page asks the API for, a whole number from 1; 50 unless set. */
   readonly pageSize?: number | undefined;
 }
 
@@ -68,7 +65,8 @@ interface PageSearch {
   readonly page: number;
   /** How many rows a page holds: ask the API for this many. */
   readonly pageSize: number;
-  /** Moves to `page`, from 1, in a history entry of its own, keeping the route's other search parameters. */
+  /** Moves to `page`, from 1, in a history entry of its own, keeping the route's other search parameters; a page below
+   * 1, or not a whole number, moves to the first, or its whole part. */
   readonly onPageChange: (page: number) => void;
 }
 
@@ -87,7 +85,8 @@ function usePageSearch({ pageSize = defaultPageSize }: PageSearchOptions = {}): 
     telemetry.error(failure, { source: "page-search" });
   };
   return {
-    onPageChange: (page) => {
+    onPageChange: (to) => {
+      const page = atLeastOne(to);
       navigate({
         resetScroll: false,
         search: (previous: Readonly<Record<string, unknown>>) => {
@@ -100,7 +99,7 @@ function usePageSearch({ pageSize = defaultPageSize }: PageSearchOptions = {}): 
       }).catch(report);
     },
     page: readPage(search),
-    pageSize,
+    pageSize: atLeastOne(pageSize),
   };
 }
 

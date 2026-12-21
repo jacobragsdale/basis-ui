@@ -18,8 +18,8 @@ use std::sync::{Arc, RwLock};
 
 use parallax_engine::Staging;
 use parallax_engine::format::Formatter;
-use parallax_engine::{Table, TableOptions};
-use parallax_export::{ExportSource, ReadTable, write_csv};
+use parallax_engine::{Table, TableOptions, View};
+use parallax_export::{ExportSource, ReadTable, matching_view, write_csv, write_csv_with_view};
 use parallax_protocol::ipc::{Pieces, Step, StreamBatches, StreamSource, stream_rows_of};
 use parallax_protocol::layout::Layout;
 use parallax_session::{
@@ -161,7 +161,8 @@ impl Loading {
     /// The rows the stream holds, counted or estimated, and whether estimated.
     /// An estimate scales the rows of the batches read so far, the rest of the
     /// batch being sliced included, by the bytes the page expects over the bytes
-    /// those batches took.
+    /// those batches took, and is never more than the load's row limit: a
+    /// stream of more is refused, and a page's byte count may be anything.
     fn expected(&self) -> (Option<u64>, bool) {
         if let Some(rows) = self.counted {
             return (Some(rows), false);
@@ -170,8 +171,14 @@ impl Loading {
         let rows = self.announced();
         match self.expected_bytes {
             Some(bytes) if rows > 0 && read > 0 => {
-                let estimate = (rows as f64 * bytes as f64 / read as f64).round() as u64;
-                (Some(estimate.max(rows)), true)
+                let estimate = (rows as f64 * bytes as f64 / read as f64).round();
+                let most = self.load.max_rows.max(rows);
+                let estimate = if estimate.is_finite() {
+                    (estimate as u64).clamp(rows, most)
+                } else {
+                    most
+                };
+                (Some(estimate), true)
             }
             _ => (None, false),
         }
@@ -369,8 +376,8 @@ impl Worker {
         self.unload(name)
     }
 
-    /// About how many bytes the tables held take, as
-    /// [`MemoryCatalog::held_bytes`] counts them.
+    /// About how many bytes the tables held and the views open on them take,
+    /// as [`Worker::held_bytes`] counts them.
     #[wasm_bindgen(js_name = heldBytes)]
     #[must_use]
     pub fn held_bytes_js(&self) -> f64 {
@@ -392,7 +399,7 @@ impl Worker {
     /// Returns the reason the export cannot be made, or the error `sink` threw.
     #[wasm_bindgen(js_name = exportCsv)]
     pub fn export_csv(
-        &self,
+        &mut self,
         layout_json: &str,
         load_version: Option<f64>,
         sink: &js_sys::Function,
@@ -550,8 +557,8 @@ impl Worker {
     /// was, its views shown the failure.
     pub fn step(&mut self, name: &str) -> Result<Progress, String> {
         let stepped = self.step_once(name);
-        if stepped.is_err() {
-            self.abandon(name);
+        if let Err(reason) = &stepped {
+            self.give_up(name, reason);
         }
         stepped
     }
@@ -566,20 +573,41 @@ impl Worker {
     /// Returns the reason the load is refused, such as keys a reload repeats; the
     /// load is then over, as a refused step's is.
     pub fn finish(&mut self, name: &str) -> Result<u64, String> {
-        let finished = self.finish_once(name);
-        if finished.is_err() {
-            self.abandon(name);
+        let finished = self.finish_once(name).map_err(|e| format!("{name}: {e}"));
+        if let Err(reason) = &finished {
+            self.give_up(name, reason);
         }
-        finished.map_err(|e| format!("{name}: {e}"))
+        finished
     }
 
     /// Gives up a load, as when its stream failed on its way to the page: a first
     /// load's table leaves the catalog, and a reload's table stays as it was.
+    /// Views already open on a first load's rows say it failed.
     pub fn abandon(&mut self, name: &str) {
-        if let Some(loading) = self.loads.remove(name)
-            && !matches!(loading.target, Target::Reload { .. })
-        {
-            self.catalog.remove(name);
+        self.give_up(
+            name,
+            &format!("{name}'s load was given up before its stream ended"),
+        );
+    }
+
+    /// Gives up a load for `reason`, as [`Worker::abandon`] does.
+    fn give_up(&mut self, name: &str, reason: &str) {
+        let Some(loading) = self.loads.remove(name) else {
+            return;
+        };
+        match loading.target {
+            Target::Reload { .. } => {}
+            Target::First => {
+                self.catalog.remove(name);
+            }
+            Target::Growing { state, .. } => {
+                // Views open on the rows published so far keep the table until
+                // they close: they show it failed rather than those rows alone.
+                if let Ok(mut state) = state.write() {
+                    state.failed(reason.to_owned(), loading.load.now_micros);
+                }
+                self.catalog.remove(name);
+            }
         }
     }
 
@@ -592,10 +620,11 @@ impl Worker {
         self.catalog.remove(name).is_some() || loading
     }
 
-    /// About how many bytes the tables held take.
+    /// About how many bytes the tables held take, with what the views open on
+    /// them hold besides, such as a pivot's tree.
     #[must_use]
     pub fn held_bytes(&self) -> usize {
-        self.catalog.held_bytes()
+        self.catalog.held_bytes() + self.session.views_heap_bytes()
     }
 
     fn loading(&mut self, name: &str) -> Result<&mut Loading, String> {
@@ -667,7 +696,12 @@ impl Worker {
         let rows = loading.rows;
         let needed = usize::try_from(rows).unwrap_or(usize::MAX);
         if needed > loading.room {
-            loading.room = room_for(loading.announced(), loading.expected(), loading.room);
+            loading.room = room_for(
+                loading.announced(),
+                loading.expected(),
+                loading.room,
+                loading.load.max_rows,
+            );
         }
         let room = loading.room;
         let locked = || "the table is unavailable after an internal error".to_owned();
@@ -703,6 +737,8 @@ impl Worker {
             Target::Reload { existing, staging } => {
                 let mut state = existing.write().map_err(|_| locked())?;
                 let staging = staging.get_or_insert_with(|| state.table.staging(room));
+                // Room that grew past the first estimate grows the columns once.
+                staging.reserve(room);
                 if let Err(error) = staging.push(batch) {
                     // Rows the table refuses are a failed refresh, which its views
                     // show; a broken stream never reached the table.
@@ -773,13 +809,17 @@ impl Worker {
     ///
     /// Returns the reason the export cannot be made.
     pub fn write_csv_to<W: Write>(
-        &self,
+        &mut self,
         layout_json: &str,
         load_version: Option<u64>,
         mut out: W,
     ) -> Result<(), String> {
         let (shared, layout, source) = self.export_source(layout_json, load_version)?;
-        write_csv(&shared, &layout, &source, &mut out).map_err(|e| e.to_string())?;
+        let written = match self.open_view_for(&shared, &layout)? {
+            Some(view) => write_csv_with_view(&shared, &layout, &source, view, &mut out),
+            None => write_csv(&shared, &layout, &source, &mut out),
+        };
+        written.map_err(|e| e.to_string())?;
         out.flush().map_err(|e| format!("writing the export: {e}"))
     }
 
@@ -788,6 +828,25 @@ impl Worker {
     #[must_use]
     pub fn handle_bytes(&mut self, message: &[u8]) -> Vec<Vec<u8>> {
         self.session.handle_bytes(message)
+    }
+
+    /// The view open on `shared` that shows what an export of `layout` builds,
+    /// if one does: the export reads it rather than building another.
+    ///
+    /// # Errors
+    ///
+    /// Returns the reason the table cannot be read.
+    fn open_view_for(
+        &mut self,
+        shared: &Shared,
+        layout: &Layout,
+    ) -> Result<Option<&mut View>, String> {
+        let state = read_table(&shared.0)?;
+        Ok(matching_view(
+            self.session.grids_on(&shared.0),
+            &state.table,
+            layout,
+        ))
     }
 
     fn export_source(
@@ -895,19 +954,29 @@ const ESTIMATE_MARGIN_PERCENT: u64 = 3;
 /// length, as a gzipped or chunked response does not, copies its columns a few
 /// times rather than once a batch; the table gives back what it did not use
 /// once the load ends.
-fn room_for(announced: u64, (expected, estimated): (Option<u64>, bool), room: usize) -> usize {
+fn room_for(
+    announced: u64,
+    (expected, estimated): (Option<u64>, bool),
+    room: usize,
+    max_rows: u64,
+) -> usize {
     let expected = expected.map_or(announced, |e| {
         if estimated {
-            e + e * ESTIMATE_MARGIN_PERCENT / 100
+            e.saturating_add(e.saturating_mul(ESTIMATE_MARGIN_PERCENT) / 100)
         } else {
             e
         }
     });
-    let wanted = usize::try_from(expected.max(announced)).unwrap_or(usize::MAX);
+    // Never room for more rows than the load may hold, whatever the stream
+    // announces or the page expects: a stream of more is refused.
+    let most = usize::try_from(max_rows.max(announced)).unwrap_or(usize::MAX);
+    let wanted = usize::try_from(expected.max(announced))
+        .unwrap_or(usize::MAX)
+        .min(most);
     if wanted <= room {
         return room;
     }
-    wanted.max(room.saturating_add(room / 2))
+    wanted.max(room.saturating_add(room / 2).min(most))
 }
 
 /// A load's status from its stream's schema, and its source time: the time the
@@ -993,8 +1062,8 @@ mod tests {
     use arrow_array::{Float64Array, Int64Array, RecordBatch, StringArray};
     use arrow_schema::{DataType, Field, Schema};
     use parallax_protocol::v1::{
-        ClientMessage, OpenView, ServerMessage, SetViewport, TableStatus, client_message,
-        server_message::Body,
+        ClientMessage, CloseView, OpenView, ServerMessage, SetViewport, TableStatus,
+        client_message, server_message::Body,
     };
     use parallax_session::LOAD_METADATA;
     use prost::Message;
@@ -1165,6 +1234,96 @@ mod tests {
     }
 
     #[test]
+    fn the_bytes_held_grow_as_a_pivot_opens_and_fall_as_it_closes() {
+        let mut worker = Worker::new();
+        worker
+            .load("trades", stream(20_000, None), &load(100_000))
+            .unwrap();
+        let tables = worker.held_bytes();
+        let layout = r#"{"version":1,"group_by":["id"],"measures":[{"aggregate":"sum","column":"price"},{"aggregate":"distinct_count","column":"ticker"}],"expand_depth":1}"#;
+        let opened = send(
+            &mut worker,
+            1,
+            client_message::Body::OpenView(OpenView {
+                view_id: 1,
+                dataset: "trades".into(),
+                parameters: HashMap::new(),
+                layout_json: layout.into(),
+            }),
+        );
+        assert!(
+            opened.iter().any(|b| matches!(b, Body::ViewOpened(_))),
+            "{opened:?}"
+        );
+        let pivot = worker.held_bytes();
+        // 20,000 groups, each a node with its cells and a set of its tickers.
+        assert!(pivot - tables >= 20_000 * 100, "{tables} then {pivot}");
+        send(
+            &mut worker,
+            2,
+            client_message::Body::CloseView(CloseView { view_id: 1 }),
+        );
+        assert_eq!(worker.held_bytes(), tables);
+    }
+
+    #[test]
+    fn an_export_of_an_open_pivots_layout_reads_that_pivot() {
+        let layout = r#"{"version":1,"dataset":"trades","group_by":["ticker"],"measures":[{"aggregate":"sum","column":"price"}],"expanded":[{"path":["T3"],"expanded":true}]}"#;
+        let csv = |worker: &mut Worker| {
+            let mut out = Vec::new();
+            worker.write_csv_to(layout, None, &mut out).unwrap();
+            out
+        };
+        let mut fresh = Worker::new();
+        fresh
+            .load("trades", stream(5_000, None), &load(100_000))
+            .unwrap();
+        let built = csv(&mut fresh);
+        let mut worker = Worker::new();
+        worker
+            .load("trades", stream(5_000, None), &load(100_000))
+            .unwrap();
+        send(
+            &mut worker,
+            1,
+            client_message::Body::OpenView(OpenView {
+                view_id: 1,
+                dataset: "trades".into(),
+                parameters: HashMap::new(),
+                layout_json: layout.into(),
+            }),
+        );
+        let viewport = |worker: &mut Worker, id| {
+            send(
+                worker,
+                id,
+                client_message::Body::SetViewport(SetViewport {
+                    view_id: 1,
+                    first_row: 0,
+                    row_count: 50,
+                    first_column: 0,
+                    column_count: 5,
+                }),
+            )
+        };
+        let before = viewport(&mut worker, 2);
+        let parsed = Layout::from_json(layout).unwrap();
+        let shared = Shared(worker.catalog.get("trades").unwrap());
+        assert!(
+            worker.open_view_for(&shared, &parsed).unwrap().is_some(),
+            "the export finds the open pivot"
+        );
+        let other = Layout {
+            expanded: Vec::new(),
+            ..parsed.clone()
+        };
+        assert!(worker.open_view_for(&shared, &other).unwrap().is_none());
+        assert!(csv(&mut worker) == built);
+        // The pivot shows as it did, its groups as they were opened.
+        assert_eq!(viewport(&mut worker, 3), before);
+    }
+
+    #[test]
     fn a_load_is_refused_past_the_row_limit_before_it_is_decoded() {
         let mut worker = Worker::new();
         assert_eq!(
@@ -1196,6 +1355,47 @@ mod tests {
                 .load("garbage", b"not arrow".to_vec(), &load(10))
                 .unwrap_err()
                 .starts_with("garbage: ")
+        );
+    }
+
+    /// A stream of one row whose decimal column's schema says `precision` and
+    /// `scale`, which Arrow itself would refuse to build.
+    fn decimal_stream(precision: u8, scale: i8) -> Vec<u8> {
+        let data_type = DataType::Decimal128(precision, scale);
+        let schema = Arc::new(Schema::new(vec![Field::new(
+            "amount",
+            data_type.clone(),
+            true,
+        )]));
+        let amounts =
+            arrow_array::Decimal128Array::from(vec![Some(12_345)]).with_data_type(data_type);
+        let batch = RecordBatch::try_new(Arc::clone(&schema), vec![Arc::new(amounts)]).unwrap();
+        let mut out = Vec::new();
+        let mut writer = arrow_ipc::writer::StreamWriter::try_new(&mut out, &schema).unwrap();
+        writer.write(&batch).unwrap();
+        writer.finish().unwrap();
+        drop(writer);
+        out
+    }
+
+    #[test]
+    fn a_decimal_arrow_does_not_allow_is_refused_rather_than_trapping() {
+        let mut worker = Worker::new();
+        for (precision, scale) in [(0, 0), (39, 2), (10, 12)] {
+            let error = worker
+                .load("amounts", decimal_stream(precision, scale), &load(10))
+                .unwrap_err();
+            assert_eq!(
+                error,
+                format!(
+                    "amounts: column amount has unsupported type Decimal128({precision}, {scale})"
+                )
+            );
+            assert!(worker.catalog.get("amounts").is_none());
+        }
+        assert_eq!(
+            worker.load("amounts", decimal_stream(10, 2), &load(10)),
+            Ok(1)
         );
     }
 
@@ -1375,14 +1575,14 @@ mod tests {
         whole
             .load("app", stream_in(rows, 1_000, None), &load(100_000))
             .unwrap();
-        let csv = |worker: &Worker| {
+        let csv = |worker: &mut Worker| {
             let mut out = Vec::new();
             worker
                 .write_csv_to(r#"{"version":1,"dataset":"app"}"#, None, &mut out)
                 .unwrap();
             out
         };
-        assert_eq!(csv(&sliced), csv(&whole));
+        assert_eq!(csv(&mut sliced), csv(&mut whole));
     }
 
     /// A stream of `rows` ids and a dictionary-encoded comment that is null in
@@ -1612,6 +1812,59 @@ mod tests {
         worker.abandon("app");
         assert!(worker.catalog.get("app").is_none());
         assert_eq!(worker.load("app", stream(500, None), &keyed), Ok(500));
+    }
+
+    #[test]
+    fn a_first_load_given_up_part_way_tells_its_open_views() {
+        let mut worker = Worker::new();
+        let mut bytes = stream(2_000, None);
+        bytes.truncate(bytes.len() - 8);
+        worker.begin("app", load(20_000), None).unwrap();
+        worker.add_bytes("app", Box::new(bytes)).unwrap();
+        assert_eq!(step_all(&mut worker, "app").len(), 2);
+        let (status, _) = open(&mut worker, 1, "app");
+        assert!(status.refresh_error.is_empty());
+        worker.abandon("app");
+        assert!(worker.catalog.get("app").is_none());
+        let errors: Vec<String> = worker
+            .session
+            .refresh()
+            .into_iter()
+            .filter_map(|m| match m.body {
+                Some(Body::TableStatus(s)) => Some(s.refresh_error),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            errors,
+            ["app's load was given up before its stream ended".to_owned()]
+        );
+    }
+
+    #[test]
+    fn room_for_a_load_is_never_more_than_its_row_limit() {
+        // An estimate or a count past every limit, with and without the margin.
+        for estimated in [true, false] {
+            assert_eq!(room_for(10, (Some(u64::MAX), estimated), 0, 1_000), 1_000);
+        }
+        // Rows outgrowing their room grow it by half, up to the limit.
+        assert_eq!(room_for(900, (None, false), 800, 1_000), 1_000);
+        assert_eq!(room_for(900, (None, false), 400, 1_000), 900);
+        assert_eq!(room_for(10, (None, false), 0, 1_000), 10);
+    }
+
+    #[test]
+    fn a_page_that_expects_more_bytes_than_memory_holds_estimates_no_more_than_the_limit() {
+        let mut worker = Worker::new();
+        let bytes = stream(10, None);
+        worker.begin("app", load(1_000), Some(u64::MAX)).unwrap();
+        // Not whole: the rows are estimated from the bytes, not counted.
+        worker.add_bytes("app", Box::new(bytes)).unwrap();
+        let progress = worker.step("app").unwrap();
+        assert_eq!(
+            (progress.expected_rows, progress.estimated),
+            (Some(1_000), true)
+        );
     }
 
     /// The bytes of a stream after its schema message.

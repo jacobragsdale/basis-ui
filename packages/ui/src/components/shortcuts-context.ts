@@ -4,14 +4,9 @@
 import { createContext, use, useEffect, useRef } from "react";
 
 import { inDevelopment } from "./development.ts";
-import {
-  isPlain,
-  matchesCombo,
-  parseSequence,
-  reservedBrowserWarning,
-  sequenceText,
-} from "./shortcut-keys.ts";
+import { isPlain, matchesCombo, reservedBrowserWarning, sequenceText } from "./shortcut-keys.ts";
 import type { Combo } from "./shortcut-keys.ts";
+import { onMac, readKeys } from "./shortcut-reading.ts";
 
 /** A shortcut as a component declares it. `keys` is a combination such as `mod+k` (Ctrl on Windows, Cmd on a Mac),
  * `shift+?` or `/`, by the grammar shortcut-keys.ts states; `description` is what the `?` overlay says it does. */
@@ -103,14 +98,9 @@ function typedIntoField(event: KeyboardEvent, shortcut: ScopedShortcut): boolean
   );
 }
 
-/** Whether the page runs on a Mac, where `mod` is Cmd rather than Ctrl. */
-function onMac(): boolean {
-  return /Mac|iPhone|iPad/u.test(navigator.userAgent);
-}
-
 /** Whether `event` is the single-step combination `keys` names; never for chords or refused keys. */
 function matchesKeys(keys: string, event: KeyboardEvent): boolean {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   const [first] = reading.ok ? reading.sequence : [];
   return (
     reading.ok &&
@@ -122,19 +112,19 @@ function matchesKeys(keys: string, event: KeyboardEvent): boolean {
 
 /** The parsed combo sequence for `keys`, or `undefined` when refused. */
 function sequenceOf(keys: string): readonly Combo[] | undefined {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   return reading.ok ? reading.sequence : undefined;
 }
 
 /** A combination or chord written one way, so that `Mod+K` and `ctrl+k`, or `G B` and `g b`, match. */
 function normalKeys(keys: string): string {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   return reading.ok ? sequenceText(reading.sequence) : keys.toLowerCase();
 }
 
 /** Whether a combination or chord starts with a plain key (no `mod` or `alt`), which waits while typing. */
 function plainKeys(keys: string): boolean {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   const [first] = reading.ok ? reading.sequence : [];
   return !reading.ok || first === undefined || isPlain(first);
 }
@@ -215,7 +205,7 @@ function comboLabels({ mod, alt, shift, key }: Combo): readonly string[] {
 
 /** How the `?` overlay writes a combination or chord: `Ctrl K`, or `G B`. */
 function keyLabels(keys: string): readonly string[] {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   if (!reading.ok) {
     return [keys];
   }
@@ -232,7 +222,7 @@ function warnReserved(sequence: readonly Combo[]): void {
 
 /** Refuses keys the grammar does not take and warns in development on browser-reserved combos. */
 function checkKeys(keys: string): boolean {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   if (reading.ok) {
     warnReserved(reading.sequence);
     return true;
@@ -283,7 +273,6 @@ export {
   layerAttribute,
   matchesKeys,
   normalKeys,
-  onMac,
   openDialog,
   plainKeys,
   sequenceOf,

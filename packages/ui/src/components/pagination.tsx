@@ -65,7 +65,7 @@ import { buttonVariants as paginationLinkVariants } from "./button-variants.ts";
  *       </PaginationLink>
  *     </PaginationItem>
  *     <PaginationItem>
- *       <PaginationNext disabled />
+ *       <PaginationNext href="?page=3" disabled />
  *     </PaginationItem>
  *   </PaginationContent>
  * </Pagination>;
@@ -131,15 +131,16 @@ type PaginationStepProps = PaginationLinkProps & {
   readonly disabled?: boolean | undefined;
 };
 
-/** A step's props: given `onClick` and neither `href` nor `render`, a button, for a page the app holds, which keeps
- * its focus while disabled and drops its click; otherwise a link, which while disabled has no address, the router's
- * link dropped, and keeps the link role. Either is `aria-disabled` while disabled. */
+/** A step's props: given neither `href` nor `render`, a button, for a page the app holds, which keeps its focus while
+ * disabled and drops its click, so a page that drops its `onClick` at the last page keeps the focus there too;
+ * otherwise a link, which while disabled has no address, the router's link dropped, and keeps the link role. Either is
+ * `aria-disabled` while disabled. */
 function stepProps(
   props: PaginationLinkProps,
   label: string,
   disabled: boolean,
 ): PaginationLinkProps {
-  if (props.href === undefined && props.render === undefined && props.onClick !== undefined) {
+  if (props.href === undefined && props.render === undefined) {
     return {
       ...props,
       "aria-disabled": disabled ? true : undefined,

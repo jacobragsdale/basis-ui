@@ -109,6 +109,40 @@ describe(submitTo, () => {
     expect(form.listening()).toBe(0);
   });
 
+  test("puts a 422's error on a field within one of the form's own, by TanStack Form's name for it", async () => {
+    const leg = z.object({ price: z.number() });
+    const order = z.object({ legs: z.array(leg) });
+    const submit = submitTo(order, failing(unprocessable("#/legs/0/price")));
+    await expect(submit({ value: { legs: [{ price: 99 }] } })).resolves.toStrictEqual({
+      fields: { "legs[0].price": ["#/legs/0/price is wrong."] },
+    });
+  });
+
+  test("sends nothing for a value the schema refuses at submit, placing its issues on their fields", async () => {
+    const dated = settlement
+      .extend({ settles: z.string() })
+      .refine((value) => value.settles !== "2026-11-11", {
+        message: "Settle on a business day.",
+        path: ["settles"],
+      });
+    const send = vi.fn<() => Promise<unknown>>();
+    const form = submittedForm(1);
+    const submit = submitTo(dated, send);
+    await expect(
+      submit({ formApi: form, value: { ...filled, settles: "2026-11-11" } }),
+    ).resolves.toStrictEqual({ fields: { settles: ["Settle on a business day."] } });
+    expect(send).not.toHaveBeenCalled();
+    form.change(2);
+    expect(form.setErrorMap).toHaveBeenCalledOnce();
+  });
+
+  test("makes an issue of the whole value the form's own error, sending nothing", async () => {
+    const whole = settlement.refine(() => false, { message: "Never." });
+    const send = vi.fn<() => Promise<unknown>>();
+    await expect(submitTo(whole, send)({ value: filled })).resolves.toBe("It was not sent.");
+    expect(send).not.toHaveBeenCalled();
+  });
+
   test("names the fields from the schema's shape, as errorsOnFields does", () => {
     expect(errorsOnFields(unprocessable("#/security_id"), settlement)).toStrictEqual({
       security_id: ["#/security_id is wrong."],

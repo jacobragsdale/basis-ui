@@ -4,6 +4,7 @@
 import { DevicePixels } from "#canvas/device-pixels.ts";
 
 import { categoryAt } from "./interaction.ts";
+import { asOfLine } from "./as-of.ts";
 import type { ChartModel, LegendEntry, Point } from "./model-types.ts";
 import type { ChartOverlay } from "./overlay.ts";
 import type { Range } from "./range.ts";
@@ -12,7 +13,7 @@ import type { SceneModel } from "./scene-model.ts";
 import { bandOf, flag, paintCanvas, writeText } from "./scene-paint.ts";
 import type { SceneElements } from "./scene.ts";
 import { hiddenLabels } from "./series-keys.ts";
-import { asOfLine, chartSummary, chartWords } from "./summary.ts";
+import { chartSummary, chartWords } from "./summary.ts";
 import type { ChartZoom } from "./zoom.ts";
 
 /** What a render reads besides the model. */
@@ -27,6 +28,8 @@ class SceneView {
   public hover: Point | null = null;
   /** Whether a drag is panning, which hides the tooltip. */
   public panning = false;
+  /** The measurement's card, which React renders while a measurement shows. */
+  public card: HTMLElement | null = null;
   readonly #model: SceneModel;
   #elements: SceneElements | null = null;
   #overlay: ChartOverlay | null = null;
@@ -72,9 +75,16 @@ class SceneView {
     this.#paint(elements.canvas, model);
     this.#over(model, parts);
     this.#cursor(elements.plot, model);
-    if (model !== null && this.#undescribed(model, parts.zoom.zoomed())) {
-      this.#words(parts);
-      this.#noteLegend(model);
+    this.#describe(parts);
+  }
+
+  /** Writes the words and notes the legend, of the model at rest: a pie's slice moved out under the pointer changes
+   * neither, so a hover writes nothing. */
+  #describe(parts: RenderParts): void {
+    const resting = this.#model.resting();
+    if (resting !== null && this.#undescribed(resting, parts.zoom.zoomed())) {
+      this.#words(parts, resting);
+      this.#noteLegend(resting);
     }
   }
 
@@ -116,7 +126,7 @@ class SceneView {
     overlay.band(bandOf(parts.brush, model));
   }
 
-  #words(parts: RenderParts): void {
+  #words(parts: RenderParts, model: ChartModel): void {
     const scene = this.#model;
     const { chart } = scene;
     if (chart === null) {
@@ -126,6 +136,7 @@ class SceneView {
       categories: scene.categories,
       chart,
       frame: scene.frame,
+      refused: model.marks.length === 0 ? model.empty : null,
       zoomed: parts.zoom.zoomed(),
     };
     writeText(this.#elements?.summary ?? null, chartSummary(input));

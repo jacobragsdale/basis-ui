@@ -653,6 +653,16 @@ impl ChartView {
         &self.config
     }
 
+    /// About how many bytes of the heap the chart holds besides its table: each
+    /// series' rows in x order.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.rows
+            .iter()
+            .map(|(_, o)| o.x.capacity() * 8 + o.slots.capacity() * size_of::<usize>())
+            .sum()
+    }
+
     /// The table load this chart reflects.
     #[must_use]
     pub fn load_version(&self) -> u64 {
@@ -672,8 +682,16 @@ impl ChartView {
         type Placed = (f64, i128, u64, usize);
         let mut by_key: rustc_hash::FxHashMap<Option<Key>, Vec<Placed>> =
             rustc_hash::FxHashMap::default();
+        // The filters' words, from the table's cache where a view tested them.
+        let mask = crate::view::mask(table, &self.filters);
+        if self.series.is_none() {
+            let rows = mask
+                .as_ref()
+                .map_or_else(|| table.num_rows(), crate::bitmap::Bitmap::count_ones);
+            by_key.insert(None, Vec::with_capacity(rows));
+        }
         for slot in table.live_slots() {
-            if !self.filters.iter().all(|f| f.passes_table(table, slot)) {
+            if mask.as_ref().is_some_and(|m| !m.get(slot)) {
                 continue;
             }
             let x_key = x.key(slot);
@@ -688,11 +706,17 @@ impl ChartView {
         }
         let mut rows: Vec<(Option<Key>, Ordered)> = by_key
             .into_iter()
+            .filter(|(_, points)| !points.is_empty())
             .map(|(key, mut points)| {
-                // By position, then by the value itself, then by insertion.
-                points.sort_unstable_by(|a, b| {
+                // By position, then by the value itself, then by insertion,
+                // which each row has its own of: rows loaded in x order, as
+                // prices and trades mostly are, are left as they are.
+                let order = |a: &Placed, b: &Placed| {
                     a.0.total_cmp(&b.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2))
-                });
+                };
+                if !points.is_sorted_by(|a, b| order(a, b).is_le()) {
+                    points.sort_unstable_by(order);
+                }
                 let ordered = Ordered {
                     x: points.iter().map(|p| p.0).collect(),
                     slots: points.iter().map(|p| p.3).collect(),
@@ -773,13 +797,18 @@ impl ChartView {
     #[must_use]
     pub fn reduce(&self, table: &Table, request: &ChartRequest) -> Reduced {
         let width = request.width.max(1);
-        // A single x value is shown half a unit either side.
+        // A single x value is shown half a unit either side, or a millionth of
+        // its size either side where half a unit is below a double's precision.
         let widen = |(from, to): (f64, f64)| {
             if to > from {
-                (from, to)
-            } else {
-                (from - 0.5, from + 0.5)
+                return (from, to);
             }
+            let half = if from - 0.5 < from + 0.5 || !from.is_finite() {
+                0.5
+            } else {
+                from.abs() * 1e-6
+            };
+            (from - half, from + half)
         };
         let extent = widen(self.x_extent().unwrap_or((0.0, 1.0)));
         let (from, to) = widen(request.x.unwrap_or(extent));
@@ -827,7 +856,7 @@ impl ChartView {
             .iter()
             .flat_map(|(key, o)| {
                 o.within(from, to)
-                    .filter(|&r| column.scalar(o.slots[r]) != Scalar::Null)
+                    .filter(|&r| column.is_valid(o.slots[r]))
                     .map(move |r| (key, o.x[r], o.slots[r]))
             })
             .map(|(key, x, slot)| EventPoint {
@@ -975,6 +1004,19 @@ impl ChartView {
     }
 
     fn histogram(&self, table: &Table, from: f64, to: f64, request: &ChartRequest) -> ChartData {
+        // A range whose span is not a finite double has no edges to place
+        // values between, as it has no ticks: it has no bins.
+        if !(to - from).is_finite() {
+            let counts = self
+                .rows
+                .iter()
+                .map(|(key, _)| (self.scalar(table, *key), Vec::new()))
+                .collect();
+            return ChartData::Histogram {
+                edges: Vec::new(),
+                counts,
+            };
+        }
         let bins = (request.width / BIN_WIDTH).max(1);
         // Edges are computed once and every value is placed by comparing with
         // them, so a value on an edge lands in the bin the edge's label opens.
@@ -988,12 +1030,11 @@ impl ChartView {
             .rows
             .iter()
             .map(|(key, o)| {
-                let mut counts = vec![0u64; bins as usize];
-                for r in o.within(from, to) {
-                    let bin = edges.partition_point(|&e| e <= o.x[r]).saturating_sub(1);
-                    counts[bin.min(bins as usize - 1)] += 1;
-                }
-                (self.scalar(table, *key), counts)
+                let x = &o.x[o.within(from, to)];
+                (
+                    self.scalar(table, *key),
+                    bin_counts(x, &edges, bins as usize),
+                )
             })
             .collect();
         ChartData::Histogram { edges, counts }
@@ -1169,6 +1210,22 @@ fn m4(
     out
 }
 
+/// The counts of a histogram's bins of the sorted values `x`: a value's bin is
+/// the last whose lower edge is at or below it, the first and last bins taking
+/// those beyond them. Each inner edge is searched for once among the values,
+/// rather than each value among the edges.
+fn bin_counts(x: &[f64], edges: &[f64], bins: usize) -> Vec<u64> {
+    let mut counts = Vec::with_capacity(bins);
+    let mut below = 0;
+    for &edge in &edges[1..bins] {
+        let at = x.partition_point(|&x| x < edge);
+        counts.push((at - below) as u64);
+        below = at;
+    }
+    counts.push((x.len() - below) as u64);
+    counts
+}
+
 /// The start of the tick step holding an x key: microseconds for instants, days
 /// for dates, cut at midnight in `zone`.
 fn bucket_start(key: Key, interval: Interval, zone: &TimeZone) -> Option<i64> {
@@ -1261,9 +1318,24 @@ fn nice_ticks(from: f64, to: f64, wanted: f64) -> (Vec<f64>, f64) {
         .map(|m| m * power)
         .find(|&s| s >= raw)
         .unwrap_or(10.0 * power);
-    let first = (from / step).ceil() as i64;
-    let last = (to / step).floor() as i64;
-    ((first..=last).map(|i| i as f64 * step).collect(), step)
+    // A span of subnormals has no power of ten to step by, and one near the
+    // largest double steps past it: neither has round numbers to mark.
+    if !(step.is_finite() && step > 0.0) {
+        return (Vec::new(), 1.0);
+    }
+    let (first, last) = ((from / step).ceil(), (to / step).floor());
+    // About `wanted` ticks, or a few more where the step rounded down; more
+    // means a range wider than the doubles can step through.
+    let most = wanted.ceil() + 2.0;
+    if !(first.is_finite() && last.is_finite()) || last - first > most {
+        return (Vec::new(), step);
+    }
+    let (first, last) = (first as i64, last as i64);
+    let ticks = (first..=last)
+        .map(|i| i as f64 * step)
+        .filter(|x| x.is_finite())
+        .collect();
+    (ticks, step)
 }
 
 /// Labels for round tick values, one style per axis: in full with thousands
@@ -1413,4 +1485,51 @@ fn time_ticks(placement: &Placement, from: f64, to: f64, wanted: f64) -> Vec<Tic
         at = next;
     }
     ticks
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A small generator of pseudo-random numbers, for tests that need many cases.
+    struct Xorshift(u64);
+
+    impl Xorshift {
+        fn next(&mut self, below: u64) -> u64 {
+            self.0 ^= self.0 << 13;
+            self.0 ^= self.0 >> 7;
+            self.0 ^= self.0 << 17;
+            self.0 % below
+        }
+    }
+
+    /// Sorted values on a grid of quarters, so that many equal one another and
+    /// the edges.
+    fn values(random: &mut Xorshift, len: usize) -> Vec<f64> {
+        let mut x: Vec<f64> = (0..len)
+            .map(|_| random.next(97) as f64 / 4.0 - 2.0)
+            .collect();
+        x.sort_by(f64::total_cmp);
+        x
+    }
+
+    #[test]
+    fn bins_count_as_searching_the_edges_for_each_value_does() {
+        let mut random = Xorshift(0x9e37_79b9_7f4a_7c15);
+        for case in 0..2_000 {
+            let len = random.next(60) as usize;
+            let x = values(&mut random, len);
+            let bins = 1 + random.next(12) as usize;
+            // Edges on the same grid, some beyond every value.
+            let first = random.next(40) as f64 / 4.0 - 4.0;
+            let width = (1 + random.next(12)) as f64 / 4.0;
+            let edges: Vec<f64> = (0..=bins).map(|i| first + i as f64 * width).collect();
+            let mut each = vec![0u64; bins];
+            for &v in &x {
+                let bin = edges.partition_point(|&e| e <= v).saturating_sub(1);
+                each[bin.min(bins - 1)] += 1;
+            }
+            assert_eq!(bin_counts(&x, &edges, bins), each, "case {case}");
+        }
+    }
 }

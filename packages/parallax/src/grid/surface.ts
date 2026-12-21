@@ -4,6 +4,7 @@ import { DevicePixels } from "#canvas/device-pixels.ts";
 import type { FrameData } from "#frame/frame.ts";
 
 import { Copier } from "./copy.ts";
+import { AreaReader } from "./area-reader.ts";
 import { GridDom } from "./dom.ts";
 import type { GridParts } from "./dom.ts";
 import { pinSelectionToKey, syncFocusTooltip } from "./focus-helpers.ts";
@@ -20,8 +21,6 @@ import { searchIn } from "./window.ts";
 import { observeNextFrame } from "./next-frame-resize.ts";
 import type { DrawStats } from "./paint/stats.ts";
 
-/** How tall a horizontal scrollbar is until one shows and is measured: the widest a browser draws. */
-const widestScrollbar = 14;
 /** The room an auto-height grid keeps below its rows when no horizontal scrollbar shows. */
 const scrollbarSlack = 2;
 
@@ -51,7 +50,7 @@ class GridSurface {
   readonly #pointer: PointerInput;
   readonly #keys: KeyInput;
   readonly #copier: Copier;
-  #scrollbarPx = widestScrollbar;
+  readonly #area = new AreaReader();
   /** Keeps the canvas in whole device pixels while the surface listens. */
   #device: DevicePixels | null = null;
   /** The search of each layout version, read once. */
@@ -79,15 +78,21 @@ class GridSurface {
   public listen(changed: () => void, _counted: { readonly drawStats: DrawStats }): () => void {
     const { scroll, canvas } = this.dom.parts;
     const pointer = this.#pointer;
-    const scrolled = (): void => {
+    const moved = (measure: () => boolean): void => {
       // A tooltip is of the cell a scroll moves from under the pointer.
-      if (this.#measure()) {
+      if (measure()) {
         pointer.clearTooltip();
       }
       pointer.hoverAt();
       changed();
     };
-    const stopObserving = observeNextFrame(scroll, scrolled);
+    // A scroll reads where it is scrolled to alone, which lays nothing out: the box is read when it resizes.
+    const scrolled = (): void => {
+      moved(() => this.#area.scroll(scroll, this.#host.model));
+    };
+    const stopObserving = observeNextFrame(scroll, () => {
+      moved(() => this.#area.box(scroll, this.#host.model));
+    });
     // The canvas's box in device pixels, or the ratio, changed: it is sized and drawn again.
     const device = new DevicePixels(canvas, changed);
     this.#device = device;
@@ -104,7 +109,7 @@ class GridSurface {
       on(canvas, "lostpointercapture", pointer.cancel),
       on(canvas, "dblclick", pointer.doubleClick),
     ];
-    this.#measure();
+    this.measure();
     return () => {
       stopObserving();
       device.dispose();
@@ -142,7 +147,7 @@ class GridSurface {
   #autoHeight(metrics: Metrics, maxHeight: number): number {
     const { model } = this.#host;
     const scrollbar =
-      model.geometry.contentWidth > model.area.width ? this.#scrollbarPx : scrollbarSlack;
+      model.geometry.contentWidth > model.area.width ? this.#area.scrollbarPx : scrollbarSlack;
     const content = (model.totalRows + (model.footer ? 1 : 0)) * metrics.rowPx + metrics.headerPx;
     return Math.min(maxHeight, content + scrollbar);
   }
@@ -249,21 +254,9 @@ class GridSurface {
     model.interaction.menu = { ...menu, name: menu.name ?? "" };
   }
 
-  /** Reads the area's size and scroll, and a horizontal scrollbar's height; returns whether the scroll moved. A scroll
-   * no stylesheet places holds the canvas, which sized to it would grow it on every resize: it is then given no height. */
-  #measure(): boolean {
-    const { scroll } = this.dom.parts;
-    const { model } = this.#host;
-    const was = model.area;
-    this.#scrollbarPx = Math.max(scroll.offsetHeight - scroll.clientHeight, 0) || this.#scrollbarPx;
-    model.styled = getComputedStyle(scroll).position === "absolute";
-    model.area = {
-      height: model.styled ? scroll.clientHeight : 0,
-      scrollLeft: scroll.scrollLeft,
-      scrollTop: scroll.scrollTop,
-      width: scroll.clientWidth,
-    };
-    return was.scrollTop !== scroll.scrollTop || was.scrollLeft !== scroll.scrollLeft;
+  /** Reads the area's box again, as when the tokens change: a stylesheet that arrives with them may place the scroll. */
+  public measure(): void {
+    this.#area.box(this.dom.parts.scroll, this.#host.model);
   }
 
   #revealColumn(column: number): void {

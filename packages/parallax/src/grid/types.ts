@@ -69,18 +69,23 @@ type GridRowSelection<TRow extends AnyRow = AnyRow> =
       readonly onRowsChange?: ((rows: RowsChosen) => void) | undefined;
     };
 
-/** The column whose value names a row, if the app names one. */
-function rowKeyOf(props: GridRowSelection): string | null {
-  return props.rowKey ?? null;
+/** The row selection props, each its own value, so that a hook can depend on each rather than on the props. */
+interface SelectionParts {
+  readonly selectable: GridRowSelection["selectable"];
+  readonly rowKey: string | undefined;
+  readonly selected: readonly string[] | RowsChosen | undefined;
+  readonly onSelectionChange: ((keys: readonly string[]) => void) | undefined;
+  readonly onRowsChange: ((rows: RowsChosen) => void) | undefined;
 }
 
-/** What the controller takes of the row selection props. */
-function rowSelectionOf(props: GridRowSelection): GridInputs["rowSelection"] {
+/** What the controller takes of the row selection props. A grid that chooses rows has a `rowKey`, as its props' type
+ * says; without one it names no column, and says so. */
+function rowSelectionOf(props: SelectionParts): GridInputs["rowSelection"] {
   if (props.selectable !== true && props.selectable !== "single") {
     return null;
   }
   return {
-    key: props.rowKey,
+    key: props.rowKey ?? "",
     mode: props.selectable === "single" ? "single" : "multiple",
     onChange: props.onSelectionChange,
     onRows: props.onRowsChange,
@@ -131,8 +136,9 @@ interface Interaction {
   menu: OpenMenu | null;
 }
 
-export { rowKeyOf, rowSelectionOf };
+export { rowSelectionOf };
 export type { AnyRow, ChangedLayout, LayoutFor } from "#layout/typed.ts";
+export type { SourceField } from "./fields.ts";
 export type {
   Area,
   DrillRequest,

@@ -34,13 +34,15 @@ interface ColumnChooserProps {
 /** Shown columns in their order, then the hidden ones, as far as `search` lets through. */
 function itemsOf(layout: Layout, fields: readonly SourceField[], search: string): readonly Item[] {
   const shown = shownColumns(layout, fields);
-  const hidden = fields.map((field) => field.name).filter((name) => !shown.includes(name));
+  // Looked up in sets: a table of hundreds of columns would otherwise search the list once a column.
+  const [shownSet, pinnedSet] = [new Set(shown), new Set(layout.pinned)];
+  const hidden = fields.map((field) => field.name).filter((name) => !shownSet.has(name));
   const needle = search.trim().toLowerCase();
   return [...shown, ...hidden]
     .map((name) => ({
       name,
-      pinned: layout.pinned.includes(name),
-      shown: shown.includes(name),
+      pinned: pinnedSet.has(name),
+      shown: shownSet.has(name),
       title: layout.titles[name] ?? name,
     }))
     .filter(
@@ -124,7 +126,10 @@ function ColumnLine({
       onDragOver={(event) => {
         if (dragging.from !== null && item.shown) {
           event.preventDefault();
-          onDrag({ ...dragging, over: item.name });
+          // A drag over fires many times a second over the same line: the list renders again only on a new one.
+          if (dragging.over !== item.name) {
+            onDrag({ ...dragging, over: item.name });
+          }
         }
       }}
       onDragLeave={() => {

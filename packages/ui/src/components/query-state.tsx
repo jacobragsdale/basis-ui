@@ -5,7 +5,6 @@
  * above it. It reads TanStack Query's result, or anything shaped like it. */
 
 import { cn } from "cn";
-import { useEffect, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import { isApiError } from "#api/api-error.ts";
@@ -43,6 +42,7 @@ import { defaultZone } from "#format/settings.ts";
 
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./empty.tsx";
 import { ErrorAlert } from "./error-alert.tsx";
+import { useSharedNow } from "./shared-clock.ts";
 import { Skeleton } from "./skeleton.tsx";
 
 /** The parts of a query QueryState reads, as TanStack Query's `useQuery` returns them. */
@@ -89,23 +89,7 @@ interface QueryStateProps<TData> {
   readonly className?: string | undefined;
 }
 
-/** How often the data's age is written again. */
-const ageRefreshMs = 30_000;
 const lines = ["first", "second", "third"] as const;
-
-/** Now, written again every half minute, so a shown age keeps up. */
-function useNow(): Temporal.Instant {
-  const [now, setNow] = useState(() => Temporal.Now.instant());
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(Temporal.Now.instant());
-    }, ageRefreshMs);
-    return (): void => {
-      clearInterval(timer);
-    };
-  }, []);
-  return now;
-}
 
 /** An empty array, or a data the caller says is empty. */
 function emptyOf<TData>(data: TData, isEmpty: ((data: TData) => boolean) | undefined): boolean {
@@ -130,7 +114,7 @@ function Age({
   readonly staleAfter: Temporal.DurationLike;
   readonly refreshing: boolean;
 }): ReactElement {
-  const now = useNow();
+  const now = useSharedNow();
   const then = Temporal.Instant.fromEpochMilliseconds(updatedAt);
   const stale = isStale(then, { now, threshold: staleAfter });
   return (

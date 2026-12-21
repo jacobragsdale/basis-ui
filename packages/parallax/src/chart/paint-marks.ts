@@ -91,8 +91,12 @@ function paintStroke({ ctx }: Painting, segment: Float64Array, line: LineMark): 
   ctx.stroke();
 }
 
+/** A line, dashed or not. Every dash set is cleared after it, so a solid line sets none. Its joins stay round however
+ * dense it is: bevelled ones stroke a fifth faster on a software canvas but change thousands of a dense line's pixels. */
 function paintLine(painting: Painting, mark: LineMark): void {
-  painting.ctx.setLineDash(mark.dashed ? dashes : []);
+  if (mark.dashed) {
+    painting.ctx.setLineDash(dashes);
+  }
   for (const segment of mark.segments) {
     if (mark.baseline !== null && segment.length >= minAreaCoords) {
       paintArea(painting, segment, mark);
@@ -101,7 +105,9 @@ function paintLine(painting: Painting, mark: LineMark): void {
       paintStroke(painting, segment, mark);
     }
   }
-  painting.ctx.setLineDash([]);
+  if (mark.dashed) {
+    painting.ctx.setLineDash([]);
+  }
 }
 
 /** A slice's ring segment as a closed path, filled in its colour, faint if another group is selected. */

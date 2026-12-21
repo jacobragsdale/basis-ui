@@ -913,6 +913,18 @@ fn json_string(text: &str) -> String {
     out
 }
 
+/// The double nearest `unscaled × 10^-scale`, ties to even: the double that
+/// parsing [`exact_decimal`]'s text gives, found without the text.
+#[must_use]
+pub fn decimal_to_f64(unscaled: i128, scale: i32) -> f64 {
+    match u32::try_from(scale) {
+        Ok(scale) if scale <= 38 => crate::bignum::ratio_to_f64(unscaled, &[10u128.pow(scale)]),
+        _ => exact_decimal(unscaled, scale)
+            .parse()
+            .expect("an exact decimal parses as a double"),
+    }
+}
+
 /// An exact decimal, `unscaled × 10^-scale`, with no grouping, such as
 /// `-1234.50`. A negative scale appends zeros.
 #[must_use]

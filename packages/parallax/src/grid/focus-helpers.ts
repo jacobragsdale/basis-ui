@@ -4,7 +4,6 @@
 import { screenX } from "./geometry.ts";
 import type { GridHost } from "./host.ts";
 import type { GridModel } from "./model.ts";
-import { cellKey } from "./paint/scene.ts";
 import type { CellRef, Selection } from "./selection.ts";
 
 /** Tooltip offset from the bottom-left of a keyboard-focused cell. */
@@ -64,7 +63,7 @@ function syncFocusTooltip(host: GridHost, focus: CellRef | null): void {
   if (focus === null || document.activeElement !== host.dom.parts.scroll) {
     return;
   }
-  const text = host.note(cellKey(focus.row, focus.column));
+  const text = host.note(focus.row, focus.column);
   const at = text === undefined ? null : focusTooltipPosition(host.model, focus);
   host.dom.tooltip(text !== undefined && at !== null ? { ...at, text } : null);
 }

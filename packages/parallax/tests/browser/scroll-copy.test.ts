@@ -3,6 +3,7 @@
  * project: 1, and 1.25 and 1.5 in the projects that start Chromium at those ratios. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";

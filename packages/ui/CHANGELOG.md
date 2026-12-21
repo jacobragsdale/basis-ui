@@ -83,6 +83,89 @@ anything of an app.
   Arrow dataset path to archives, images, and binary file downloads) when `Accept` requests a binary media type.
   `vp run doctor` now accepts nested apps whose parent repo owns `core.hooksPath`. What to do: nothing; re-run
   `vp run client-pull` if your API exposes binary endpoints.
+- Parallax's engine does less work and holds less memory at a million rows. A pivot counts its limits as it builds and
+  holds 40 bytes a cell where it held 88; the reference pivot of 1,000,000 positions builds in about half the time. A
+  reload of a table without a key takes the staged rows as the table, where it copied them a third time, and gives back
+  the room it reserved; a flat view sorted anew reorders its rows and keeps its totals and domains; candles, histograms
+  and scatters reduce in a fraction of the time; a CSV export reads the table directly, about four times as fast, and an
+  export whose layout a view on the screen already shows reads that view. Text without flags travels once, as its
+  values, a scroll sends no totals or domains it sent already, and a chart's text is decoded when first read. A
+  histogram of a range whose span is not a finite number has no bins. What to do: nothing.
+- What the engine counts as held, which decides when it starts its worker again to give memory back, counts what its
+  open views hold besides their tables, a pivot's tree among them. A worker whose open pivot holds most of its memory is
+  no longer replaced as if that memory were free. What to do: nothing.
+- Parallax refuses, where it trapped or misread, what no table or layout can mean. A `Decimal128` column whose
+  precision is outside 1 to 38, or whose scale is more than its precision, is refused when it loads. A grouped view
+  with more measures than the column limit, 10,000, is refused whether or not it splits by columns. A layout's
+  `version` must be a whole number no newer than the engine's: `"future"`, `-1`, `null` or 2^32 + 1 are refused, where
+  they read as the current version or as version 1. An exact sum or a chart's volume that reaches the least 128-bit
+  value reads as an overflow, a number axis too fine or too wide for doubles draws no ticks, a weighted mean whose
+  product passes the double range is infinite rather than NaN, and the median of the largest doubles of each sign is
+  their midpoint. What to do: nothing, unless an app sends one of these layouts or tables, which now shows its error.
+- A trading session that opens and closes at midnight, `opens: "00:00", closes: "00:00"`, trades all of its own day,
+  so a Friday's points sit on Friday, where every instant was placed on the next trading day. A session that opens and
+  closes at the same other time, such as 17:00, still opens the evening before. What to do: nothing.
+- A first load whose stream fails on its way to the page, after the grid has shown its first rows, tells the views open
+  on it: they show the load's error, where they showed its partial rows as if whole. A column's list of distinct values,
+  as a filter's checklist reads it, holds at most 100,000 values. A layout link that inflates past 256 KB is refused
+  before it is read whole. An Excel export freezes no more columns than a sheet holds, and refuses a group label longer
+  than a cell as it does other text. What to do: nothing.
+- `useView`'s `handle` is `null` while the layout is invalid or its dataset cannot open, and the view opens afresh with
+  the latest layout and windows once the data loads, where it kept the closed handle of its last attempt and its old
+  state. What to do: a component that reads `handle` checks it for `null`, as its type already says.
+- Grids, charts and the pivot's field list do less work for each frame, move and render, for desktops that draw
+  without a GPU. A grid sets a canvas font only where it changes, reads its box only when it resizes, and keeps its
+  tooltip's place unless it moves; a chart finds the mark under the pointer by an index, reads its plot's box once a
+  hover, writes its tooltip in place, and strokes a run of candles in one path a colour, drawing the same pixels. A
+  view checks its layout once a layout; `<Chart rows={...}>` reads its rows again only when they or its columns
+  change, and its table's bytes move to the engine's worker rather than being copied. A chart's reversed axis, gain
+  colour, donut, labels and drawing tools no longer ask the engine for anything when they change. A status bar's
+  clock ticks only while it shows how old its data is. What to do: nothing.
+- Charts draw and say what they show more exactly. A bar chart or waterfall leaves room for its labels once, so a
+  waterfall's bars are taller than before, and a short bar chart's bars keep their length. A scatter's dot at or
+  below zero on a log axis is left out rather than drawn at the axis's foot. A chart's model takes the theme's line
+  width and line of small text, and its gutter holds a turned pane's labels. A measurement measures only a series the
+  plot draws, its band stays inside the plot after a zoom, and it ends when the pointer is lost, as a drawing being
+  made does. The text alternative counts and lists only the series, slices and kinds of step shown, telling a waterfall's
+  rise from its fall by its running totals, as it draws them, leaves out a pie's share of
+  the whole once a slice is hidden, and says a waterfall's or a pie's refusal. A par axis past a thousand trillion is
+  written in scientific notation, a waterfall whose steps reach its total but for rounding is drawn, and a pie whose
+  slices sum past the largest double is drawn. What to do: nothing.
+- `<Chart rows={...}>` reads a row's getters and its class's properties, as a class's instances have, but not those
+  every object has, such as `constructor` or `toString`, which a plain row without them still reads as none. It takes
+  a `Date` at a day's midnight in UTC as that day, any other `Date` as its ISO timestamp's text, as before, and an
+  object with a `toJSON` method as what that gives, as before. It shows a problem in place of the plot for a bigint, a
+  function, an invalid `Date`, an object that holds itself, and a getter or `toJSON` that throws, where it threw. It
+  also reads the columns its settings name, `y_right`, `events`, `ohlc`, `volume` and `panes`, which it left out of
+  its table. What to do: nothing.
+- A grid in a page that imports `@basis/ui/styles.css` but not `@basis/parallax/styles.css` now says it is unstyled,
+  as one in a page with no stylesheet did: `@basis/ui`'s classes placed its scroll, so the check passed while the
+  grid's own classes were missing. The grid reads `--px-styled`, which parallax's stylesheet sets, so a page whose
+  Tailwind scans parallax's sources by `@source` imports the stylesheet too. A theme whose letter spacing is in `rem`
+  draws the canvas's text with that spacing, where it was read as `em`. What to do: an app that sees the grid's ERROR line imports `@basis/parallax/styles.css`
+  after `@basis/ui/styles.css`, as the README says.
+- A pivot whose percentile measure has a title, such as `"p95(spread)"` or `"p99.5(spread)"`, drills down: the drill
+  kept those titles, which the engine refused in the flat view, and it now also leaves out the pivot's `chart`,
+  `detail` and `totals`. Removing a titled measure in the pivot's settings takes its title, and changing it carries
+  the title to its new header, where the engine refused the layout before. A measure's format keeps basis points,
+  32nds and par's suffixes when its other parts are cleared. What to do: nothing.
+- Runtime fixes. Text typed in a FilterBar's field just before Back, a chip's clear or a saved view moved the address
+  is dropped rather than written over the move 300 ms later. `PaginationPrevious` and `PaginationNext` with neither
+  `href` nor `render` are buttons whether or not `onClick` is given, so a page that drops `onClick` at the last page
+  keeps the focus there. A request outside TanStack Query, as `arrowResponse`'s, stops waiting to retry as soon as its
+  signal aborts. `windowsSignIn` reads an empty or garbled JSON answer as one that holds no token, and keeps the token
+  in memory where local storage refuses it. `BasisApp` takes its token source back when it unmounts, and
+  `setTokenSource` returns the function that puts the one before back. `cusipToIsin` takes a country code in either
+  case and refuses a CUSIP holding `*`, `@` or `#` with a reason. A page or page size below 1, or past 2^53, reads as
+  1 in `pageSearchSchema`, `usePageSearch` and DataTable. A range filter whose chunk fails to load says so in its own
+  field rather than failing the page. `errorsOnFields` and `submitTo` place a 422 on a field within one of the form's,
+  as `legs[0].price`, and `submitTo` places the schema's issues on their fields rather than throwing when a value it
+  is given fails the schema. `parseAmount` refuses `(+100)`, and `parseThirtySeconds` refuses a price too long for a
+  double and reads `-0-00` as 0. `FormEntityField` says under the field when the lookup of the value it holds fails,
+  and searches for that value only when it is `minLength` long. What to do: nothing.
+- FileImport reads only the sheet it previews, and the sheets before it that cannot be imported, before the preview
+  shows. Its Sheet select now lists the visible sheets after that one, reads a sheet when it is chosen, and says why a
+  sheet without the schema's columns cannot be imported and drops it. What to do: nothing.
 - A test waits longer before it fails: `findBy...` and `waitFor` from `@basis/ui/testing` wait up to 3 seconds, where
   Testing Library's default is one, and a test in the Node DOM has 15 seconds, as one in Chromium has. A page's first
   render on a loaded build agent took over a second and failed a scaffolded test that was right. What to do: nothing;
@@ -719,6 +802,15 @@ anything of an app.
   board is read only. The arrow keys move the focus between cards, Enter opens one (`onOpen`) and Space chooses it
   (`onSelect`). An item's `section` heads a run of cards in a cell, such as an on-hold strip. It is DOM, with no
   motion or shadow, and each card is laid out only in view (`content-visibility`), for a desktop that draws on the CPU.
+
+- Sharp edges of the preset's tasks: `vp run verify` formats and reports a file whose path holds a space, which it
+  skipped, and reads a tool's JSON report past a note with a brace printed before it or a line after it; `vp run new
+  form` holds a record's version out of sight only where the record always holds it and never as null, so the form
+  it writes passes `tsc`; `vp run shot`'s `type:TARGET=TEXT` and `upload:TARGET=FILE` split at the `=` after a `)`
+  that closes no bracket, as in a name `Smile :)`, and an upload of a file named `..trades.csv` is a file of the app;
+  `vp run fixtures show OPERATION` takes the operation's fixture in `fixtures/` before a record of it in
+  `.fixtures/`, where it refused, saying two answered. `@basis/create` refuses a file at the new app's name with one
+  `ERROR` line. What to do: nothing.
 
 ## 0.1.0 - 2026-11-13
 

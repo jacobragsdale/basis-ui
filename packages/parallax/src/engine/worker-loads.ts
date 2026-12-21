@@ -63,18 +63,36 @@ function steppedOf(value: unknown): Stepped {
   };
 }
 
-/** Lets the worker answer the page's other messages, such as a view opening on the rows so far, before the load reads
- * on: a message to itself runs after what is already queued, without a timer's delay. */
-async function yieldToPage(): Promise<void> {
-  const { promise, resolve } = Promise.withResolvers<null>();
+/** How a load lets the worker answer the page's other messages, such as a view opening on the rows so far, before it
+ * reads on: a message to itself runs after what is already queued, without a timer's delay. One channel serves the
+ * whole load, rather than one for each batch, and is closed when the load ends. */
+interface Turns {
+  /** Waits until the messages queued before it have run. */
+  readonly yieldToPage: () => Promise<void>;
+  readonly close: () => void;
+}
+
+function openTurns(): Turns {
   const channel = new MessageChannel();
+  const waiting: (() => void)[] = [];
   channel.port1.addEventListener("message", () => {
-    channel.port1.close();
-    resolve(null);
+    waiting.shift()?.();
   });
   channel.port1.start();
-  channel.port2.postMessage(null);
-  await promise;
+  return {
+    close: (): void => {
+      channel.port1.close();
+      channel.port2.close();
+    },
+    yieldToPage: async (): Promise<void> => {
+      const { promise, resolve } = Promise.withResolvers<null>();
+      waiting.push(() => {
+        resolve(null);
+      });
+      channel.port2.postMessage(null);
+      await promise;
+    },
+  };
 }
 
 /** Waits until more of a load's stream has come, or it has ended or failed. */
@@ -171,11 +189,16 @@ class WorkerLoads {
   /** Runs one load to its end: it starts in the engine, then reads the stream a batch at a time, waiting for pieces
    * still on their way and letting the page's other messages through between batches. */
   async #pump(engine: Engine, task: LoadTask): Promise<void> {
-    let stepped = this.#begin(engine, task) ? this.#step(engine, task) : null;
-    while (stepped !== null && !this.#side.trapped()) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- a load reads a batch at a time, letting the page in between.
-      await (idle(task, stepped) ? arrival(task) : yieldToPage());
-      stepped = this.#step(engine, task);
+    const turns = openTurns();
+    try {
+      let stepped = this.#begin(engine, task) ? this.#step(engine, task) : null;
+      while (stepped !== null && !this.#side.trapped()) {
+        // oxlint-disable-next-line eslint/no-await-in-loop -- a load reads a batch at a time, letting the page in between.
+        await (idle(task, stepped) ? arrival(task) : turns.yieldToPage());
+        stepped = this.#step(engine, task);
+      }
+    } finally {
+      turns.close();
     }
     this.#tasks.delete(task.request.id);
   }

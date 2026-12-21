@@ -170,13 +170,48 @@ function decodeDomains(bytes: Uint8Array, columns: number): readonly FrameColumn
   return rows.columns;
 }
 
-/** Decodes and validates a frame. */
-function decodeFrame(frame: Frame): FrameData {
+/** Whether `previous`, a frame of the same view, was of the load, configuration version and columns of `frame`. */
+function sameParts(frame: Frame, previous: FrameData, columns: number): boolean {
+  return (
+    previous.loadVersion === frame.loadVersion &&
+    previous.configVersion === frame.configVersion &&
+    previous.firstColumn === frame.firstColumn &&
+    previous.columns.length === columns
+  );
+}
+
+/** The totals and domains of a frame: those it carries, or for a frame that says they are the same, those of the
+ * view's frame before it, which must be of the same load, configuration version and columns. */
+function partsOf(
+  frame: Frame,
+  previous: FrameData | undefined,
+  columns: number,
+): Pick<FrameData, "domains" | "totals"> {
+  if (
+    (frame.sameTotals || frame.sameDomains) &&
+    (previous === undefined || !sameParts(frame, previous, columns))
+  ) {
+    throw new FrameError(
+      "A frame keeps the totals or domains of a frame the client does not hold.",
+    );
+  }
+  return {
+    domains: frame.sameDomains
+      ? (previous?.domains ?? null)
+      : decodeDomains(frame.domains, columns),
+    totals: frame.sameTotals ? (previous?.totals ?? null) : decodeTotals(frame.totals, columns),
+  };
+}
+
+/** Decodes and validates a frame. `previous` is the view's last frame decoded, whose totals and domains a frame that
+ * says they are the same keeps. */
+function decodeFrame(frame: Frame, previous?: FrameData): FrameData {
   const { rowCount, columns, groups, byRole } = decodeBatch(frame.batch);
+  const { domains, totals } = partsOf(frame, previous, columns.length);
   return {
     columns,
     configVersion: frame.configVersion,
-    domains: decodeDomains(frame.domains, columns.length),
+    domains,
     firstColumn: frame.firstColumn,
     firstRow: Number(frame.firstRow),
     groups,
@@ -186,7 +221,7 @@ function decodeFrame(frame: Frame): FrameData {
     sourceAsOfMicros: frame.sourceAsOfMicros,
     totalColumns: frame.totalColumns,
     totalRows: Number(frame.totalRows),
-    totals: decodeTotals(frame.totals, columns.length),
+    totals,
     tree: treeRows(rowCount, byRole),
     viewId: frame.viewId,
   };

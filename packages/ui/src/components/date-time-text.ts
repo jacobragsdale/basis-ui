@@ -54,7 +54,13 @@ const noNanos = 0n;
 const oneMicro = 1n;
 const msPerDay = 86_400_000;
 const formatterCacheSize = 32;
-const formatters = new Map<string, Formatter>();
+/** Each zone's formatter, or the reason a zone the platform does not know has none, kept too: a column of times in a
+ * misspelt zone would otherwise build and throw a formatter for every cell. */
+const formatters = new Map<string, Formatter | string>();
+/** What ends ISO 8601 text that names an instant: `Z` or a UTC offset, then any bracketed annotations. Every text
+ * `Temporal.Instant.from` takes ends so, so text that does not is never handed to it to throw. */
+const endsWithOffset =
+  /(?:[zZ]|[+-]\d{2}(?::?\d{2}(?::?\d{2}(?:[.,]\d{1,9})?)?)?)(?:\[[^\]]*\])*$/u;
 
 /** A formatter for a zone and precision, or the reason the formatter's `FormatError` gives for a zone the platform
  * does not know. */
@@ -70,7 +76,7 @@ function madeFormatter(zone: string, precision: TimePrecision): Formatter | stri
 }
 
 /** The formatter for a zone and precision, made once: each builds a time zone formatter. For a zone the platform does
- * not know, the reason, which the formatter's `FormatError` gives. */
+ * not know, the reason, which the formatter's `FormatError` gives, also found once. */
 function formatterFor(zone: string, precision: TimePrecision): Formatter | string {
   const key = `${zone} ${precision}`;
   const cached = formatters.get(key);
@@ -81,9 +87,7 @@ function formatterFor(zone: string, precision: TimePrecision): Formatter | strin
     formatters.clear();
   }
   const made = madeFormatter(zone, precision);
-  if (typeof made !== "string") {
-    formatters.set(key, made);
-  }
+  formatters.set(key, made);
   return made;
 }
 
@@ -96,6 +100,18 @@ function microsOf(nanoseconds: bigint): bigint {
 /** Why text is no time: it names the text and the forms it may take. */
 function notATime(text: string): string {
   return `"${text}" is not an ISO 8601 date or time, such as 2026-11-06, 2026-11-06T14:30:00Z or 2026-11-06T09:30:00-05:00.`;
+}
+
+/** ISO 8601 text with an offset as the instant it names, or `undefined` for text without one, which is not tried. */
+function instantOf(text: string): Temporal.Instant | undefined {
+  if (!endsWithOffset.test(text)) {
+    return undefined;
+  }
+  try {
+    return Temporal.Instant.from(text);
+  } catch {
+    return undefined;
+  }
 }
 
 /** ISO 8601 text as the Temporal value it names, or `undefined` for anything else. */
@@ -111,14 +127,11 @@ function temporalOf(
     if (/^[+-]?\d{4,6}-\d{2}-\d{2}$/u.test(text)) {
       return Temporal.PlainDate.from(text);
     }
-    try {
-      return Temporal.Instant.from(text);
-    } catch {
-      // No offset: a bracketed zone, or a wall-clock time.
-    }
-    return text.includes("[")
-      ? Temporal.ZonedDateTime.from(text)
-      : Temporal.PlainDateTime.from(text);
+    // Without an offset, a bracketed zone, or a wall-clock time.
+    return (
+      instantOf(text) ??
+      (text.includes("[") ? Temporal.ZonedDateTime.from(text) : Temporal.PlainDateTime.from(text))
+    );
   } catch {
     return undefined;
   }

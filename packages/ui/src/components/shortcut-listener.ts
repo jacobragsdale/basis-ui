@@ -5,11 +5,11 @@ import { useEffect, useRef } from "react";
 
 import { matchesCombo } from "./shortcut-keys.ts";
 import type { Combo } from "./shortcut-keys.ts";
+import { onMac } from "./shortcut-reading.ts";
 import {
   frontDialog,
   inFront,
   matchesKeys,
-  onMac,
   plainKeys,
   sequenceOf,
   typedIntoField,
@@ -120,6 +120,12 @@ function handleShortcutEvent(
   pending.current = armChord(event, active, now);
 }
 
+/** Whether `event` is any step of the shortcut's keys: a single combination, or either key of a chord. */
+function namesKey(shortcut: ScopedShortcut, event: KeyboardEvent): boolean {
+  const mac = onMac();
+  return sequenceOf(shortcut.keys)?.some((combo) => matchesCombo(combo, event, mac)) ?? false;
+}
+
 /** Runs single-key and two-key chord shortcuts in the front layer, respecting field focus and WCAG 2.1.4 single-key
  * disablement. */
 function useKeyListener(registry: ShortcutRegistry, singleKeyEnabled: boolean): void {
@@ -129,10 +135,16 @@ function useKeyListener(registry: ShortcutRegistry, singleKeyEnabled: boolean): 
       if (event.repeat || event.defaultPrevented) {
         return;
       }
-      const front = frontDialog(document);
-      const active = registry
+      const named = registry
         .list()
-        .filter((each) => inFront(each, front) && canRunSingleKey(each, singleKeyEnabled));
+        .filter((each) => namesKey(each, event) && canRunSingleKey(each, singleKeyEnabled));
+      // Most keys are part of no shortcut, so the document is searched for an open dialog only for one that is.
+      if (named.length === 0) {
+        pending.current = null;
+        return;
+      }
+      const front = frontDialog(document);
+      const active = named.filter((each) => inFront(each, front));
       handleShortcutEvent(event, active, pending);
     };
     document.addEventListener("keydown", listener);

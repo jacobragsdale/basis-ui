@@ -160,20 +160,34 @@ function pixels(canvas: HTMLCanvasElement): Uint8ClampedArray {
   return context.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
-/** How many device pixels differ between two pictures of a canvas, and the first row where one does. */
+/** How two pictures of a canvas differ: how many device pixels, the first row where one does, and the most any
+ * pixel's red, green or blue is off by. */
+interface Difference {
+  readonly count: number;
+  readonly firstRow: number | null;
+  readonly most: number;
+}
+
 function differences(
   canvas: HTMLCanvasElement,
   [first, second]: readonly [Uint8ClampedArray, Uint8ClampedArray],
-): { readonly count: number; readonly firstRow: number | null } {
+): Difference {
   let count = 0;
   let firstRow: number | null = null;
+  let most = 0;
   for (let at = 0; at < first.length; at += channels) {
-    if ([0, 1, 2].some((channel) => first[at + channel] !== second[at + channel])) {
+    const off = Math.max(
+      ...[0, 1, 2].map((channel) =>
+        Math.abs((first[at + channel] ?? 0) - (second[at + channel] ?? 0)),
+      ),
+    );
+    if (off > 0) {
       count += 1;
+      most = Math.max(most, off);
       firstRow ??= Math.floor(at / channels / canvas.width);
     }
   }
-  return { count, firstRow };
+  return { count, firstRow, most };
 }
 
 /** What the canvas shows once it stops changing. */
@@ -224,11 +238,19 @@ async function scrollBy(
   };
 }
 
-/** Expects the canvas, once it stops changing, to be what a full redraw paints, pixel for pixel. */
+/** What a copy may differ from a full redraw by. At a ratio such as 1.25 Chromium smooths the round corners of a check
+ * or a ring a little differently where a copy's edge crosses them: a few pixels, off by less than an eye can see. A row,
+ * a cell or a letter drawn wrongly is hundreds of pixels, or is off by far more. */
+const strayPixels = 24;
+const strayBy = 24;
+
+/** Expects the canvas, once it stops changing, to be what a full redraw paints, but for a few smoothed pixels. */
 async function expectPaintedWhole(shown: Shown): Promise<void> {
   const copied = await settled(shown.canvas);
   const whole = await paintedWhole(shown);
-  expect(differences(shown.canvas, [copied, whole])).toStrictEqual({ count: 0, firstRow: null });
+  const difference = differences(shown.canvas, [copied, whole]);
+  expect(difference.count, JSON.stringify(difference)).toBeLessThanOrEqual(strayPixels);
+  expect(difference.most, JSON.stringify(difference)).toBeLessThanOrEqual(strayBy);
 }
 
 /** The device pixels of `rows` rows across the canvas. */

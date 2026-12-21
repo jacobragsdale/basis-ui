@@ -73,7 +73,24 @@ impl Clone for SortCache {
     }
 }
 
+impl Sorted {
+    fn heap_bytes(&self) -> usize {
+        let runs = self
+            .runs
+            .as_ref()
+            .map_or(0, |r| size_of_val(r.starts.words()));
+        self.slots.capacity() * 4 + runs
+    }
+}
+
 impl SortCache {
+    /// About how many bytes of the heap the kept orders hold.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let orders = kept.orders.iter().map(|(_, sorted)| sorted.heap_bytes());
+        kept.ties.iter().map(|t| t.heap_bytes()).chain(orders).sum()
+    }
+
     /// Forgets every order, after the table's rows changed.
     pub(crate) fn clear(&mut self) {
         *self.0.get_mut().unwrap_or_else(PoisonError::into_inner) = Kept::default();

@@ -2,6 +2,7 @@
  * long ago, and nothing when the source gave no time, never the time the browser loaded the table. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { describe, expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";

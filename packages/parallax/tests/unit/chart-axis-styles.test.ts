@@ -102,6 +102,14 @@ describe("value axes in a column's style", () => {
       "1,500M",
       "2,000M",
     ]);
+    // Past a thousand trillion, the digits that differ come first, as on a plain axis, not millions of TN.
+    expect(labels([0, 4e18], 4, { abbreviate: "billions", suffixes: "par" })).toStrictEqual([
+      "0",
+      "1E18",
+      "2E18",
+      "3E18",
+      "4E18",
+    ]);
   });
 
   test("reach a chart's value axes from the layout's formats, and a measure's own format first", () => {

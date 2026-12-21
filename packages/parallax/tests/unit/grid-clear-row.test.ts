@@ -5,6 +5,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { Tally } from "#grid/paint/damage.ts";
 import { metricsOf } from "#grid/paint/metrics.ts";
+import { CellMap } from "#grid/paint/cell-map.ts";
 import { clearRow } from "#grid/paint/rows.ts";
 import { chartColors } from "#theme/charts.ts";
 import { defaultTheme } from "#theme/read.ts";
@@ -26,12 +27,15 @@ function sink(): CanvasRenderingContext2D {
 describe(clearRow, () => {
   test("forgets the text a cleared row's cells were drawn with, and only that row's", () => {
     const theme = { ...defaultTheme("light"), colors: chartColors.light };
-    const drawn = new Map([
-      ["5:0", "100.50"],
-      ["5:1", "Atlas"],
-      ["6:0", "200.25"],
-      ["15:0", "1.75"],
-    ]);
+    const drawn = new CellMap<string>();
+    for (const [row, column, text] of [
+      [5, 0, "100.50"],
+      [5, 1, "Atlas"],
+      [6, 0, "200.25"],
+      [15, 0, "1.75"],
+    ] as const) {
+      drawn.set(row, column, text);
+    }
     const pass = {
       bodyBottom: 300,
       context: sink(),
@@ -44,8 +48,11 @@ describe(clearRow, () => {
       width: 400,
     };
     clearRow(pass, { row: 5, y: 150 });
-    expect([[...drawn.keys()], [...pass.drawnRows]]).toStrictEqual([
-      ["6:0", "15:0"],
+    expect([drawn.cells(), [...pass.drawnRows]]).toStrictEqual([
+      [
+        [6, 0],
+        [15, 0],
+      ],
       [6, 15],
     ]);
   });

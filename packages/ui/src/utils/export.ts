@@ -40,16 +40,34 @@ function field(text: string, separator: string): string {
   return needsQuotes ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
+/** The text of each record, the header's first, each ending with CRLF: each row's fields are joined as it is written,
+ * so no array of every row's fields is held at once. */
+function delimitedRecords<TRow>(
+  rows: readonly TRow[],
+  columns: readonly Column<TRow>[],
+  separator: string,
+): string[] {
+  const header = columns.map(({ header: text }) => field(cellText(text), separator));
+  const records = [`${header.join(separator)}\r\n`];
+  for (const row of rows) {
+    const fields = columns.map(({ value }) => field(cellText(value(row)), separator));
+    records.push(`${fields.join(separator)}\r\n`);
+  }
+  return records;
+}
+
 function delimited<TRow>(
   rows: readonly TRow[],
   columns: readonly Column<TRow>[],
   separator: string,
 ): string {
-  const header = columns.map(({ header: text }) => field(cellText(text), separator));
-  const records = rows.map((row) =>
-    columns.map(({ value }) => field(cellText(value(row)), separator)),
-  );
-  return [header, ...records].map((record) => `${record.join(separator)}\r\n`).join("");
+  return delimitedRecords(rows, columns, separator).join("");
+}
+
+/** CSV's records, as `toCsv` writes them, one string each, for a Blob to take as its parts without the whole text
+ * ever being joined in memory. */
+function csvRecords<TRow>(rows: readonly TRow[], columns: readonly Column<TRow>[]): string[] {
+  return delimitedRecords(rows, columns, ",");
 }
 
 /** CSV text: a header row of the columns' headers, then a record for each row. For Excel to read non-ASCII text, save
@@ -78,5 +96,5 @@ function downloadBlob(name: string, blob: Blob): void {
   }, revokeAfterMs);
 }
 
-export { downloadBlob, toCsv, toTsv };
+export { csvRecords, downloadBlob, toCsv, toTsv };
 export type { Cell, Column };

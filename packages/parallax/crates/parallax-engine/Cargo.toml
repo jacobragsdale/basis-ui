@@ -11,6 +11,8 @@ repository.workspace = true
 arrow-array.workspace = true
 arrow-buffer = { version = "60.1", default-features = false }
 arrow-schema.workspace = true
+# Already in the build through arrow-array, at the same version and features.
+hashbrown = { version = "0.17", default-features = false }
 jiff.workspace = true
 libm.workspace = true
 rustc-hash = "2.1"

@@ -3,8 +3,8 @@
  * must be able to stop the page scrolling, and nothing here renders. */
 
 import type { ChartModel, Point, Scale } from "./model-types.ts";
-import { browsers, keyed, keys, wheelZoom } from "./pointer-keys.ts";
-import type { KeyAction } from "./pointer-keys.ts";
+import { act, browsers, keys, wheelZoom } from "./pointer-keys.ts";
+import { PlotBox } from "./plot-box.ts";
 import { panRange } from "./range.ts";
 import type { Range } from "./range.ts";
 import type { ChartZoom } from "./zoom.ts";
@@ -14,6 +14,7 @@ const clickSlack = 3;
 
 /** The events the plot listens to. */
 const listened = [
+  "pointerenter",
   "pointerdown",
   "pointermove",
   "pointerup",
@@ -59,6 +60,8 @@ class ChartPointer implements EventListenerObject {
   #drag: Drag | null = null;
   /** Whether the last press moved far enough to pan or brush, so that the click it ends in selects nothing. */
   #dragged = false;
+  readonly #box: PlotBox;
+  /** What each pointer event does. */
   readonly #pointerHandlers: Readonly<Partial<Record<string, (event: PointerEvent) => void>>> = {
     lostpointercapture: (event) => {
       if (this.#drag !== null) {
@@ -69,7 +72,11 @@ class ChartPointer implements EventListenerObject {
       this.#cancel(event);
     },
     pointerdown: (event) => {
+      this.#box.forget();
       this.#down(event);
+    },
+    pointerenter: () => {
+      this.#box.forget();
     },
     pointerleave: () => {
       this.#scene.hoverAt(null);
@@ -85,14 +92,17 @@ class ChartPointer implements EventListenerObject {
   public constructor(scene: PointerScene, plot: HTMLElement) {
     this.#scene = scene;
     this.#plot = plot;
+    this.#box = new PlotBox(plot);
   }
 
   /** Listens to the plot, until the returned function is called. */
   public attach(): () => void {
     const controller = new AbortController();
+    const { signal } = controller;
     for (const type of listened) {
-      this.#plot.addEventListener(type, this, { passive: false, signal: controller.signal });
+      this.#plot.addEventListener(type, this, { passive: false, signal });
     }
+    this.#box.watch(signal);
     return (): void => {
       controller.abort();
     };
@@ -137,8 +147,7 @@ class ChartPointer implements EventListenerObject {
   }
 
   #local(event: MouseEvent): Point {
-    const rect = this.#plot.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+    return this.#box.local(event);
   }
 
   #draggable(event: PointerEvent): { readonly model: ChartModel; readonly range: Range } | null {
@@ -244,25 +253,9 @@ class ChartPointer implements EventListenerObject {
     const action = browsers(event) ? undefined : keys[event.key];
     const range = this.#scene.zoom.shown();
     const mine = action !== undefined && range !== null && event.target === this.#plot;
-    if (mine && this.#act(action, range)) {
+    if (mine && act(this.#scene, action, range)) {
       event.preventDefault();
     }
-  }
-
-  #act(action: KeyAction, range: Range): boolean {
-    const scene = this.#scene;
-    if (action === "clear") {
-      return scene.clearBrush();
-    }
-    if (action === "all") {
-      scene.zoom.reset();
-    } else if (action === "remove") {
-      return false;
-    } else {
-      scene.zoom.schedule(keyed(action, range, scene.extent()));
-      scene.zoom.settle("now");
-    }
-    return true;
   }
 }
 

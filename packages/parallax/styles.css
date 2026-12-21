@@ -3,3 +3,9 @@
    are @basis/ui's tokens, which its stylesheet declares. */
 
 @source "./dist";
+
+/* The grid reads this to tell a page with this stylesheet from one with @basis/ui's alone, whose classes place the
+   grid's scroll but are not all of the grid's. */
+[data-slot="grid"] {
+  --px-styled: 1;
+}

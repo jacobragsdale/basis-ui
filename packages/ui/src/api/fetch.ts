@@ -30,15 +30,28 @@ let tokenSource: TokenSource | null = null;
 let tokenRenewal: TokenRenewal | null = null;
 
 /** Sets where `apiFetch` gets the user's token, and how it renews one an API answered `invalid-token` to, sending the
- * request once more. The app shell calls it once, at startup. */
-function setTokenSource(source: TokenSource, renew?: TokenRenewal): void {
+ * request once more. The app shell calls it while it is mounted; the returned function puts back the source before,
+ * so a request sent once the shell is gone carries no token of a user it no longer holds. */
+function setTokenSource(source: TokenSource, renew?: TokenRenewal): () => void {
+  const before = { renewal: tokenRenewal, source: tokenSource };
   tokenSource = source;
   tokenRenewal = renew ?? null;
+  return () => {
+    if (tokenSource === source) {
+      tokenSource = before.source;
+      tokenRenewal = before.renewal;
+    }
+  };
 }
 
 /** Runs a request outside TanStack Query, named by its URL: once, until the app shell sets its own, which retries,
- * reports and answers its failure as a query's (src/shell/outside-queries.ts). */
-type RequestRunner = <TResult>(request: () => Promise<TResult>, name: string) => Promise<TResult>;
+ * reports and answers its failure as a query's (src/shell/outside-queries.ts). `signal` is the request's own, whose
+ * abort ends a wait between tries at once. */
+type RequestRunner = <TResult>(
+  request: () => Promise<TResult>,
+  name: string,
+  signal?: AbortSignal | null,
+) => Promise<TResult>;
 
 async function runOnce<TResult>(request: () => Promise<TResult>): Promise<TResult> {
   return request();
@@ -233,15 +246,19 @@ async function apiFetch<TResponse>(url: string, init: ApiRequestInit = {}): Prom
  * engine sees a byte; a failure throws the same `ApiError`. Inside `BasisApp` it goes through the shell as a query does:
  * a failure that may pass is asked again, and the last is reported to telemetry and its sign-in problem answered. */
 async function arrowResponse(url: string, init: RequestInit = {}): Promise<Response> {
-  return requestRunner(async () => {
-    const headers = new Headers(init.headers);
-    headers.set("Accept", arrowStream);
-    const response = await sendSigned(url, { ...init, headers });
-    if (!response.ok) {
-      throw failure(response, await readBody(response, false));
-    }
-    return response;
-  }, url);
+  return requestRunner(
+    async () => {
+      const headers = new Headers(init.headers);
+      headers.set("Accept", arrowStream);
+      const response = await sendSigned(url, { ...init, headers });
+      if (!response.ok) {
+        throw failure(response, await readBody(response, false));
+      }
+      return response;
+    },
+    url,
+    init.signal,
+  );
 }
 
 export { apiFetch, apiPrefix, arrowResponse, arrowStream, setRequestRunner, setTokenSource };
