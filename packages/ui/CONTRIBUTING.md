@@ -26,6 +26,10 @@ Apps pin a version, so each change an app can see needs one.
 
 `vp run @basis/ui#check-pack` builds twice and compares every file, so one commit always packs to the same bytes.
 
+`vp run @basis/ui#check-install` packs the tarball, installs it in a copy of the showcase outside the workspace, and
+checks, tests and builds that. It finds what the workspace hides: a file the tarball leaves out, a wrong published export
+or a missing dependency. Build Parallax first.
+
 ## Copied code and generated fixtures
 
 `src/vendor` holds small pieces of other packages, each with its licence and version. `tests/fixtures/numbers.json` comes
