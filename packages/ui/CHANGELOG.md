@@ -99,6 +99,20 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
   };
   ```
 
+- A bar chart, heatmap, pie or waterfall of a page's own `rows` asks for an `aggregate` when two of them share an x,
+  where it added them.
+
+  ```tsx
+  // Before
+  <Chart rows={rows} kind="bar" x="sector" y="pnl" />
+  // After, when several rows share a sector
+  <Chart rows={rows} kind="bar" x="sector" y="pnl" aggregate="sum" />
+  ```
+
+- A dataset whose reload fails keeps its rows and stays `loaded`: read `refreshError`, not `status === "failed"`.
+- A `rowKey` that names no column is an error, and so is `log_y` on a bar chart, heatmap, pie or waterfall.
+- A pivot's headers, menus, chips and exports say `Sum of Market value (USD)`, not `sum(market_value_usd)`, unless the
+  measure has a title. An integer `rowKey` shows as `100000`, not `100,000`, unless the layout formats it.
 - Charts take no candlesticks, indicators, drawings or trading axis, and nothing exports Excel files.
 
 ### Added
@@ -115,6 +129,11 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
   and an axis of years reads 2020, not 2,020. The axis reads in the zone its column's format names, as cells and tooltips
   do, where it was always New York's.
 - A reload repaints only the cells whose values changed, where it repainted the whole grid.
+- A chart of a page's own `rows` takes new columns while it shows, as when `data ?? []` gets its data, and reads ISO
+  timestamps as times.
+- One slow response no longer holds up other datasets, and an engine that fails to download is tried again.
+- `onSelect` gives null once the selected group or dot leaves the data, and selected rows move with a reload.
+- A grid's rows, a heatmap's labels and a chart's lines can be read in Windows' high contrast.
 - A large CSV export no longer holds up scrolling, and grouping a million rows by a date or a whole number is quicker.
 - `Markdown` sends no request for an image it blocks, keeps an image from `loadImage` when the page renders again, and
   colours its code. An empty `linkProtocols` allows no scheme, where it allowed every one.

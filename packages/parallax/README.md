@@ -142,7 +142,8 @@ export const layout: LayoutFor<Position> = {
 
 ### Choose rows
 
-`selectable` adds checkboxes, and `rowKey` names the column that identifies a row, different on every row.
+`selectable` adds checkboxes, and `rowKey` names the column that identifies a row, different on every row. A whole number
+there shows without thousands separators.
 
 ```tsx
 import { Button } from "@basis/ui";
