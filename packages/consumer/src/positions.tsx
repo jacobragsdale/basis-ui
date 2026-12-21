@@ -107,7 +107,7 @@ function PositionsPage(): ReactElement {
           Clear
         </Button>
       )}
-      {filter !== "" && <Badge variant="secondary">Filtered by {filter}</Badge>}
+      {filter !== "" && <Badge variant="neutral">Filtered by {filter}</Badge>}
       <Table>
         <TableHeader>
           <TableRow>
@@ -148,9 +148,7 @@ function PositionsPage(): ReactElement {
                 <Money value={row.par} />
               </TableCell>
               <TableCell>
-                <Badge variant={row.status === "open" ? "success" : "secondary"}>
-                  {row.status}
-                </Badge>
+                <Badge variant={row.status === "open" ? "success" : "neutral"}>{row.status}</Badge>
               </TableCell>
             </TableRow>
           ))}

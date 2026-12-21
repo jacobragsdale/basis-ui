@@ -104,7 +104,7 @@ function useTimings(): {
 
 /** A failure the page did not expect, as a toast. */
 function reportFailure(error: unknown): void {
-  toast.add({ description: String(error), title: "Something failed", type: "error" });
+  toast.add({ description: String(error), title: "Something failed", type: "destructive" });
 }
 
 function milliseconds(value: number | undefined): string {
@@ -128,7 +128,7 @@ function ProbePage(): ReactElement {
       await navigator.clipboard.writeText(`${report}\nTaken: ${new Date().toISOString()}`);
       toast.add({ title: "Copied the probe's report", type: "success" });
     } catch (error) {
-      toast.add({ description: String(error), title: "Could not copy", type: "error" });
+      toast.add({ description: String(error), title: "Could not copy", type: "destructive" });
     }
   };
   return (

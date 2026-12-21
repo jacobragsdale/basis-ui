@@ -133,7 +133,7 @@ function EditorPage(): ReactElement {
     <Page
       title="Notes & Editor"
       eyebrow="Tools"
-      meta={<Badge variant="secondary">@basis/ui/editor</Badge>}
+      meta={<Badge variant="neutral">@basis/ui/editor</Badge>}
       description="Lean Monaco code, JSON Schema, diff, and VS Code-style Markdown preview tuned for Citrix desktops."
     >
       <Tabs defaultValue="notes">

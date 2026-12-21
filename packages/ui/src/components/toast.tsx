@@ -39,7 +39,7 @@ const toastVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-popover text-popover-foreground",
+        neutral: "bg-popover text-popover-foreground",
         success:
           "border-success-edge bg-success-subtle text-success **:data-[slot=toast-description]:text-success",
         warning:
@@ -50,13 +50,13 @@ const toastVariants = cva(
       },
     },
     defaultVariants: {
-      variant: "default",
+      variant: "neutral",
     },
   },
 );
 type ToastVariant = NonNullable<VariantProps<typeof toastVariants>["variant"]>;
 
-/** The look for each toast `type` that has one of its own; any other type is the plain toast. */
+/** The look for each toast `type` that has one of its own; any other type is the plain, neutral toast. */
 const variantsByType = new Map<string | undefined, ToastVariant>([
   ["success", "success"],
   ["warning", "warning"],
@@ -66,7 +66,7 @@ const variantsByType = new Map<string | undefined, ToastVariant>([
 ]);
 
 function variantOf(type: string | undefined): ToastVariant {
-  return variantsByType.get(type) ?? "default";
+  return variantsByType.get(type) ?? "neutral";
 }
 
 /* The Buttons the action and the close button render as, made once rather than as default props, which would make a
@@ -207,7 +207,7 @@ function ToastIcon({ type }: { readonly type: string | undefined }): ReactElemen
       </span>
     );
   }
-  if (variant === "default") {
+  if (variant === "neutral") {
     return null;
   }
   const Icon = statusIcons[variant];

@@ -122,7 +122,7 @@ function OverviewPage(): ReactElement {
     <Page
       title="Overview"
       eyebrow="Rates desk"
-      meta={<Badge variant="secondary">Rates · Close</Badge>}
+      meta={<Badge variant="neutral">Rates · Close</Badge>}
       description="The desk's day on 30 October: its figures, P&L, exposure and alerts."
     >
       <QueryState query={overview} isEmpty={() => false}>

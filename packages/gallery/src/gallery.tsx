@@ -187,7 +187,7 @@ function Gallery(): ReactElement {
 
               <div className="flex flex-wrap items-center gap-2">
                 <Badge>Default</Badge>
-                <Badge variant="secondary">Secondary</Badge>
+                <Badge variant="neutral">Neutral</Badge>
                 <Badge variant="success">Settled</Badge>
                 <Badge variant="warning">Pending</Badge>
                 <Badge variant="destructive">Failed</Badge>
