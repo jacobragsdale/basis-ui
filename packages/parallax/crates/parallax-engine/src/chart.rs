@@ -8,7 +8,8 @@
 //!   column, the first, lowest, highest and last point (M4). The line through
 //!   them covers exactly the same pixels as the line through every point, so
 //!   spikes never vanish, and a chart 2,000 pixels wide needs at most 8,000
-//!   points per series however long the series is.
+//!   points per series however long the series is, and 26,000 however many of
+//!   its values are missing.
 //! - [`ChartKind::Scatter`] sends each row in the range shown as a dot while
 //!   there are at most [`MAX_POINTS`] of them, and becomes a density past that:
 //!   counts in cells of a few pixels. A fit column, a curve the API fitted, is
@@ -1135,28 +1136,38 @@ fn column(x: f64, from: f64, to: f64, width: u32) -> i64 {
     at.min(i64::from(width) - 1)
 }
 
-/// M4: per pixel column, the first, lowest, highest and last point of each run
-/// of values, in the order given, with a break wherever values are missing.
-/// `points` must be in series order: by x, then insertion.
-fn m4(
-    points: impl Iterator<Item = (f64, Option<f64>, usize)>,
-    from: f64,
-    to: f64,
-    width: u32,
-) -> Vec<Point> {
-    /// A point and its place in the series.
-    type Placed = (usize, Point);
-    struct Run {
-        column: i64,
-        first: Placed,
-        low: Placed,
-        high: Placed,
-        last: Placed,
+/// A point and its place in the series.
+type Placed = (usize, Point);
+
+/// A run of values with none missing between them, in one pixel column.
+struct Run {
+    column: i64,
+    /// The x of the missing value before it, if any.
+    gap: Option<f64>,
+    first: Placed,
+    low: Placed,
+    high: Placed,
+    last: Placed,
+}
+
+impl Run {
+    /// Takes in the run after it, of the same column, as the span the two
+    /// cover: the gap between them is narrower than a pixel.
+    fn cover(&mut self, next: &Self) {
+        if next.low.1.y < self.low.1.y {
+            self.low = next.low;
+        }
+        if next.high.1.y > self.high.1.y {
+            self.high = next.high;
+        }
+        (self.first, self.last) = (self.low, self.high);
     }
-    fn flush(run: Option<Run>, out: &mut Vec<Point>) {
-        let Some(run) = run else { return };
-        let mut kept = [run.first, run.low, run.high, run.last];
-        // In series order; the same point once.
+
+    /// Writes the break before the run, then its points in series order, the
+    /// same point once.
+    fn write(self, out: &mut Vec<Point>) {
+        out.extend(self.gap.map(break_at));
+        let mut kept = [self.first, self.low, self.high, self.last];
         kept.sort_by_key(|p| p.0);
         let mut previous = None;
         for (place, point) in kept {
@@ -1166,46 +1177,65 @@ fn m4(
             }
         }
     }
+}
+
+fn break_at(x: f64) -> Point {
+    Point {
+        x,
+        y: f64::NAN,
+        slot: None,
+    }
+}
+
+/// M4: per pixel column, the first, lowest, highest and last point of each run
+/// of values, in the order given, with a break wherever values are missing.
+/// Between a column's first run and its last, which join the columns beside it,
+/// any more become one run of their lowest and highest points: so a column
+/// keeps at most three runs and three breaks, 13 points, however often values
+/// are missing. `points` must be in series order: by x, then insertion.
+fn m4(
+    points: impl Iterator<Item = (f64, Option<f64>, usize)>,
+    from: f64,
+    to: f64,
+    width: u32,
+) -> Vec<Point> {
     let mut out = Vec::new();
-    let mut run: Option<Run> = None;
-    let mut broken = false;
+    // The runs of the column under way, three at most.
+    let mut runs: Vec<Run> = Vec::with_capacity(3);
+    let mut gap = None;
     for (place, (x, y, slot)) in points.enumerate() {
         let Some(y) = y else {
-            flush(run.take(), &mut out);
-            if !broken {
-                out.push(Point {
-                    x,
-                    y: f64::NAN,
-                    slot: None,
-                });
-                broken = true;
-            }
+            gap = gap.or(Some(x));
             continue;
         };
-        broken = false;
-        let point = (
-            place,
-            Point {
-                x,
-                y,
-                slot: Some(slot),
-            },
-        );
+        let point = Point {
+            x,
+            y,
+            slot: Some(slot),
+        };
+        let point = (place, point);
         let c = column(x, from, to, width);
-        match &mut run {
-            Some(r) if r.column == c => {
-                if y < r.low.1.y {
-                    r.low = point;
+        if runs.first().is_some_and(|r| r.column != c) {
+            runs.drain(..).for_each(|run| run.write(&mut out));
+        }
+        match runs.last_mut() {
+            Some(run) if gap.is_none() => {
+                if y < run.low.1.y {
+                    run.low = point;
                 }
-                if y > r.high.1.y {
-                    r.high = point;
+                if y > run.high.1.y {
+                    run.high = point;
                 }
-                r.last = point;
+                run.last = point;
             }
             _ => {
-                flush(run.take(), &mut out);
-                run = Some(Run {
+                if let [_, middle, last] = &mut runs[..] {
+                    middle.cover(last);
+                    runs.pop();
+                }
+                runs.push(Run {
                     column: c,
+                    gap: gap.take(),
                     first: point,
                     low: point,
                     high: point,
@@ -1214,7 +1244,8 @@ fn m4(
             }
         }
     }
-    flush(run, &mut out);
+    runs.into_iter().for_each(|run| run.write(&mut out));
+    out.extend(gap.map(break_at));
     out
 }
 
