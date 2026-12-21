@@ -1,13 +1,13 @@
-/* The pages `checkRoutes` opens: one for each path of the app's router, as `vp run shot --all` lists them. A path
+/* The pages `checkRoutes` opens: one for each path of the app's router. A path
  * with a parameter, such as `/bonds/$security`, is opened at the sample `checkRoutes`' `params` give it, or else at a
  * fixture of a `GET` answered with a 2xx, in the order fixture mode tries them:
  *
  * 1. the first whose path the route's matches, as `/bonds/US91282CRF04` matches it, a fixture whose path the route's
  *    is all of before one whose path it begins;
  * 2. else the first whose operation, by the app's `openapi.json`, takes a path parameter of each name the route's
- *    does, as `vp run new` names a route's parameters, so `/bond-terms/$security` opens at the `security` of a fixture
- *    of `GET /bonds/{security}`; failing a `GET`, a fixture of another method answered with a 2xx, so the form
- *    `vp run new form` writes at `/book-trade/$deskId` opens at the `desk_id` of its own fixture of
+ *    does, so `/bond-terms/$security` opens at the `security` of a fixture
+ *    of `GET /bonds/{security}`; failing a `GET`, a fixture of another method answered with a 2xx, so a form
+ *    at `/book-trade/$deskId` opens at the `desk_id` of its own fixture of
  *    `POST /desks/{desk_id}/trades`.
  *
  * A path no sample is found for fails, with an `ERROR` line that says how to give one, unless `checkRoutes`' `skip`

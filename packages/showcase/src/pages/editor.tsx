@@ -143,10 +143,10 @@ function EditorPage(): ReactElement {
             <TabsTrigger value="code">JSON &amp; scripts</TabsTrigger>
             <TabsTrigger value="diff">Config diff</TabsTrigger>
           </TabsList>
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Switch checked={readOnly} onCheckedChange={setReadOnly} />
-            Read-only
-          </label>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <Switch id="editor-read-only" checked={readOnly} onCheckedChange={setReadOnly} />
+            <label htmlFor="editor-read-only">Read-only</label>
+          </div>
         </div>
 
         <TabsContent value="notes" className="mt-4">
@@ -187,7 +187,7 @@ function EditorPage(): ReactElement {
                 </Tabs>
               </div>
             </CardHeader>
-            <CardContent className="p-0">
+            <CardContent>
               {scriptTab === "json" ? (
                 <CodeEditor
                   value={jsonText}

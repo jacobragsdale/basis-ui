@@ -7,12 +7,12 @@ import { matchesCombo } from "./shortcut-keys.ts";
 import type { Combo } from "./shortcut-keys.ts";
 import { onMac } from "./shortcut-reading.ts";
 import {
+  belongsToFocus,
   frontDialog,
   inFront,
   matchesKeys,
   plainKeys,
   sequenceOf,
-  typedIntoField,
   winner,
 } from "./shortcuts-context.ts";
 import type { ScopedShortcut, ShortcutRegistry } from "./shortcuts-context.ts";
@@ -74,7 +74,7 @@ function matchChordFirst(
 }
 
 function runIfAllowed(shortcut: ScopedShortcut | undefined, event: KeyboardEvent): boolean {
-  if (shortcut === undefined || (plainKeys(shortcut.keys) && typedIntoField(event, shortcut))) {
+  if (shortcut === undefined || (plainKeys(shortcut.keys) && belongsToFocus(event, shortcut))) {
     return false;
   }
   event.preventDefault();
@@ -96,7 +96,7 @@ function armChord(
     return null;
   }
   const probe: ScopedShortcut = { description: "", keys: armed.key, run: noop, scope: null };
-  return typedIntoField(event, probe) ? null : { expiresAt: now + chordTimeoutMs, first: armed };
+  return belongsToFocus(event, probe) ? null : { expiresAt: now + chordTimeoutMs, first: armed };
 }
 
 function handleShortcutEvent(

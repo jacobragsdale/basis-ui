@@ -82,8 +82,8 @@ import type { ComponentProps, ReactElement } from "react";
 
 const Theme = createContext("light");
 
-function NameInput({ ref, ...props }: ComponentProps<"input">): ReactElement {
-  return <input ref={ref} {...props} />;
+function Panel({ ref, ...props }: ComponentProps<"div">): ReactElement {
+  return <div ref={ref} {...props} />;
 }
 
 function Label(): ReactElement {
@@ -100,7 +100,7 @@ function Page({ names }: { readonly names: readonly string[] }): ReactElement {
   return (
     <Theme value="dark">
       <Label />
-      <NameInput aria-label="Name" onFocus={open} />
+      <Panel onFocus={open} />
       <p>
         {joined} {seen.size} {count}
       </p>

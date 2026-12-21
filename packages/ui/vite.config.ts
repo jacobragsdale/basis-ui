@@ -9,6 +9,11 @@ const browserEnabled = process.env["BASIS_TEST_DOM"] !== "node";
 export default defineConfig({
   run: {
     tasks: {
+      "check-install": {
+        cache: false,
+        command: "node scripts/check-install.ts",
+        dependsOn: ["build"],
+      },
       "check-pack": {
         cache: false,
         command: "node scripts/check-pack.ts",

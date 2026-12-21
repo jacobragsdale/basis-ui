@@ -89,7 +89,6 @@ interface RenderedApp extends RenderResult {
  * test("a trader ticks a trade and cancels it", async () => {
  *   renderApp(routeTree, "/trades?desk=Rates", { signIn: fakeSignIn() });
  *   const table = await screen.findByRole("table", { name: "Trades" });
- *   // A DataTable names each row's checkbox after its rowLabel: vp run docs DataTable lists the names.
  *   await userEvent.click(within(table).getByRole("checkbox", { name: "Select 1001" }));
  *   await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
  *   expect(await screen.findByText("1 of 8 selected")).toBeTruthy();

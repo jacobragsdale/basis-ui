@@ -32,7 +32,7 @@ class ApiError<TProblem = AnyProblem> extends Error {
   /** The HTTP status the API answered with, such as 404, 409 or 422. */
   public readonly status: number;
   /** The API's problem details: `type`, `title`, `status`, `detail` and `instance`, and for a 422 `errors`, each field
-   * at fault; an operation's own problem type may add members. Print the shape with vp run docs Problem. */
+   * at fault; an operation's own problem type may add members. */
   public readonly problem: TProblem;
 
   /** The client makes it from a failed response, so a test answers a request with a status and problem details
@@ -47,8 +47,8 @@ class ApiError<TProblem = AnyProblem> extends Error {
 }
 
 /** What a generated hook's `error` is: whatever `apiFetch` throws. orval names the operation's declared problems, but
- * any status may answer, a 502 from an ingress as well as the 422 an operation declares, and a request may never reach
- * the API, so the error is an `ApiError` of the declared problems or of any other, or another `Error`: a
+ * any status may answer, a 502 from an ingress as well as the 422 an operation declares, and a request may get no whole
+ * answer, so the error is an `ApiError` of the declared problems or of any other, or another `Error`: a
  * `NetworkError`, or the `ZodError` of a response its schema refused. Narrow it with `isApiError` before reading its
  * problem, and read a 422's fields with `fieldErrors`, which reads any problem. */
 type ErrorType<TProblem> = ApiError<TProblem | AnyProblem> | Error;

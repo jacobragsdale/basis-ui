@@ -8,7 +8,7 @@ import type { ZodType } from "zod";
 import { ApiError } from "./api-error.ts";
 import type { AnyProblem } from "./api-error.ts";
 import { httpStatus } from "./http-status.ts";
-import { NetworkError } from "./network-error.ts";
+import { overNetwork } from "./network-error.ts";
 import { problemSchema, validationProblemSchema } from "./problem.ts";
 
 /** The ingress routes `/api` to the API and the rest to the UI, so the browser makes no cross-origin calls. */
@@ -87,14 +87,12 @@ interface ApiResponse<TData> {
 
 /** `fetch`, its own failure thrown as a `NetworkError`. */
 async function send(url: string, init: RequestInit): Promise<Response> {
-  try {
-    return await fetch(`${apiPrefix}${url}`, init);
-  } catch (error) {
-    if (error instanceof TypeError) {
-      throw new NetworkError(error.message, { cause: error });
-    }
-    throw error;
-  }
+  return overNetwork(async () => fetch(`${apiPrefix}${url}`, init));
+}
+
+/** A response's body as text, a connection lost while it arrives thrown as a `NetworkError`. */
+async function textOf(response: Response): Promise<string> {
+  return overNetwork(async () => response.text());
 }
 
 /** The request's headers, with `token` and `idempotencyKey` when present. */
@@ -155,7 +153,7 @@ const noContent = new Set([noContentStatus, resetContentStatus]);
  * error page or a body cut short, is kept as text, so that it still becomes an `ApiError` with its status; a success's
  * throws, since its data cannot be read. */
 async function readJson(response: Response): Promise<unknown> {
-  const text = await response.text();
+  const text = await textOf(response);
   if (text.trim() === "") {
     return undefined;
   }
@@ -191,9 +189,9 @@ async function readBody(response: Response, expectBinary: boolean): Promise<unkn
     return readJson(response);
   }
   if (expectBinary || contentType.startsWith(arrowStream)) {
-    return response.blob();
+    return overNetwork(async () => response.blob());
   }
-  const text = await response.text();
+  const text = await textOf(response);
   return text === "" ? undefined : text;
 }
 

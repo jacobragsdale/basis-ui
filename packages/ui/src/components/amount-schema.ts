@@ -17,11 +17,15 @@ interface AmountBounds {
   readonly tick?: number | undefined;
 }
 
+/** How far a small value may sit from its tick, as a computed one such as `0.1 + 0.2` does. */
 const tickEpsilon = 1e-9;
+/** How far a large value may, as a share of it: a few steps between neighbouring doubles, which are wider than
+ * `tickEpsilon` past a few million. */
+const tickShare = 4 * Number.EPSILON;
 
 function isOnTick(value: number, tick: number): boolean {
   const nearest = Math.round(value / tick) * tick;
-  return Math.abs(nearest - value) <= tickEpsilon;
+  return Math.abs(nearest - value) <= Math.max(tickEpsilon, Math.abs(value) * tickShare);
 }
 
 /** Checks `value` against optional `bounds` and returns the first violation message, or `undefined`. */

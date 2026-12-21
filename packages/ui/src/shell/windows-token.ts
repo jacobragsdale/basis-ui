@@ -2,6 +2,7 @@
  * and never verified, since the API verifies it. */
 
 import { ApiError } from "#api/fetch.ts";
+import { overNetwork } from "#api/network-error.ts";
 import { requestToken } from "#api/token-endpoint.ts";
 import type { Fetch } from "#api/token-endpoint.ts";
 
@@ -146,7 +147,7 @@ function parsedJson(body: string): unknown {
 
 /** The token the endpoint's answer holds: text, or JSON as `jsonToken` reads it. */
 async function tokenOf(response: Response, field: string | undefined): Promise<string | undefined> {
-  const text = await response.text();
+  const text = await overNetwork(async () => response.text());
   const body = text.trim();
   if (body === "") {
     return undefined;

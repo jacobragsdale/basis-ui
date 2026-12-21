@@ -6,7 +6,7 @@
  * A conflict, two shortcuts taking the same keys at the same depth, is logged with `console.error` as an `ERROR` line
  * with its fix, and the first declared keeps the keys. It is not thrown: the two are often declared by components
  * that meet only on some pages or in some states, and a throw there would take the page down for its users over a
- * key, where the log reaches the developer through the console, the gallery's checks and `vp run shot`. */
+ * key, where the log reaches the developer through the console. */
 
 import { lazy, Suspense, use, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";

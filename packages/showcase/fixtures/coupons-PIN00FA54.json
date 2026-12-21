@@ -1,0 +1,87 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "coupons",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/PIN00FA54/coupons"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": [
+      {
+        "accrual_start": "2025-12-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2026-06-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2026-06-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2026-12-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2026-12-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2027-06-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2027-06-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2027-12-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2027-12-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2028-06-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2028-06-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2028-12-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2028-12-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2029-06-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2029-06-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2029-12-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2029-12-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2030-06-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2030-06-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2030-12-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2030-12-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2031-06-18",
+        "rate": 0.05875
+      },
+      {
+        "accrual_start": "2031-06-18",
+        "amount_per_100": 2.9375,
+        "payment_date": "2031-12-18",
+        "rate": 0.05875
+      }
+    ]
+  }
+}

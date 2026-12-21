@@ -21,8 +21,8 @@ const passingStatuses = new Set([badGateway, serviceUnavailable, gatewayTimeout]
 
 /** Whether a failed query is worth asking again. A problem the API answered is final unless its status may pass, so
  * a 4xx never retries, and a `keys-unavailable` 503 retries without signing the user out; a response its schema
- * refused would be refused again; a request that never reached the API, a `TypeError` from `fetch` itself, may reach it
- * next time, and a `TypeError` from the page's own code is a bug, which would only fail again. */
+ * refused would be refused again; a request that got no whole answer, a `NetworkError`, may get one next time, and a
+ * `TypeError` from the page's own code is a bug, which would only fail again. */
 function shouldRetry(failureCount: number, error: unknown): boolean {
   if (failureCount >= retries) {
     return false;

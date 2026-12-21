@@ -1,7 +1,7 @@
-/* The shortcut layer of a dialog or sheet: what DialogContent, AlertDialogContent, SheetContent and DrawerContent
- * hold their children in, so a shortcut a component inside declares with `useShortcut` runs while the dialog is in
- * front, and the page's wait behind it, with nothing asked of the app. The popup carries the layer's id in
- * `data-shortcut-layer`, by which the listener knows the front dialog's layer (shortcuts-context.ts). */
+/* The shortcut layer of a dialog, sheet or popover: what DialogContent, AlertDialogContent, SheetContent and
+ * PopoverContent hold their children in, so a shortcut a component inside declares with `useShortcut` runs while the
+ * popup is in front, and the page's wait behind it, with nothing asked of the app. The popup carries the layer's id in
+ * `data-shortcut-layer`, by which the listener knows the front popup's layer (shortcuts-context.ts). */
 
 import { use, useMemo } from "react";
 import type { ReactElement, ReactNode } from "react";

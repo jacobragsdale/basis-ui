@@ -186,9 +186,9 @@ describe("checkRoutes, a page at a time", () => {
     ]);
   });
 
-  test("fails a request orval's generated handler answered, with the command that writes its fixture", async () => {
+  test("fails a request orval's generated handler answered, naming the operation its fixture needs", async () => {
     expect(await problemsAt("/positions")).toStrictEqual([
-      "ERROR /positions: GET /positions?desk=US was answered by orval's generated handler, whose made-up data proves nothing about the page: run vp run fixtures new positions, then make its request GET /positions?desk=US, as the page asks, with values like the API's.",
+      `ERROR /positions: GET /positions?desk=US was answered by orval's generated handler, whose made-up data proves nothing about the page: add a fixture of it to fixtures/, with "operation_id": "positions" and values like the API's, as @basis/ui's README shows under Work without the API.`,
     ]);
   });
 

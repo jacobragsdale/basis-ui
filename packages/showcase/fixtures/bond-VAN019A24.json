@@ -1,0 +1,32 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "bond",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/VAN019A24"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "amount_outstanding": 10500000,
+      "coupon_rate": 0.05125,
+      "currency": "USD",
+      "cusip": "VAN019A24",
+      "day_count": "30/360",
+      "duration": 7.9977,
+      "frequency": 2,
+      "isin": "USVAN019A245",
+      "issued": "2026-02-25",
+      "issuer": "Vantage Holdings",
+      "maturity": "2037-02-25",
+      "price": 97.518228,
+      "rating": "AAA",
+      "sector": "Consumer",
+      "spread": 0.00847,
+      "ticker": "VANB",
+      "yield": 0.054383
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "bond",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/PIN00FA54"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "amount_outstanding": 1000000,
+      "coupon_rate": 0.05875,
+      "currency": "USD",
+      "cusip": "PIN00FA54",
+      "day_count": "30/360",
+      "duration": 4.6404,
+      "frequency": 2,
+      "isin": "USPIN00FA543",
+      "issued": "2025-12-18",
+      "issuer": "Pinecrest Corp",
+      "maturity": "2031-12-18",
+      "price": 99.785041,
+      "rating": "BBB-",
+      "sector": "Utilities",
+      "spread": 0.01426,
+      "ticker": "PINA",
+      "yield": 0.059214
+    }
+  }
+}

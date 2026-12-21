@@ -52,12 +52,7 @@ function apiProxy(): Pick<ViteUserConfig, "server"> {
   };
 }
 
-/** Kept as an empty/loose options bag for backwards compatibility with callers passing `{ budget }`. */
-interface BasisPresetOptions {
-  readonly budget?: Readonly<Record<string, unknown>> | undefined;
-}
-
-function basisPreset(_options: BasisPresetOptions = {}): BasisPreset {
+function basisPreset(): BasisPreset {
   return {
     ...apiProxy(),
     fmt: {
@@ -215,4 +210,4 @@ async function basisTest({
 }
 
 export { basisPlugins, basisPreset, basisTest };
-export type { BasisPreset, BasisPresetOptions, BasisTestOptions };
+export type { BasisPreset, BasisTestOptions };

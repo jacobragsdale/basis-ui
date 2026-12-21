@@ -43,6 +43,11 @@ jobs:
               - "packages/gallery/**"
               - "packages/consumer/**"
               - "packages/parallax/crates/parallax-engine/tests/fixtures/format.json"
+              # The docs' tests read every guide, and the names and commands in Parallax's sources.
+              - "packages/parallax/src/**"
+              - "packages/showcase/package.json"
+              - "docs/**"
+              - "**/*.md"
               - "package.json"
               - "pnpm-lock.yaml"
               - "pnpm-workspace.yaml"
@@ -53,6 +58,9 @@ jobs:
             parallax:
               - "packages/parallax/**"
               - "packages/showcase/**"
+              - "packages/ui/**"
+              - "pnpm-lock.yaml"
+              - "pnpm-workspace.yaml"
               - ".github/workflows/ci.yml"
 
   ui:
@@ -73,7 +81,9 @@ jobs:
           timeout 3m vp exec --filter @basis/ui playwright install --with-deps chromium ||
             timeout 3m vp exec --filter @basis/ui playwright install --with-deps chromium
       - run: vp run @basis/ui#test
+      - run: vp run @basis/gallery#test
       - run: vp run @basis/gallery#build
+      - run: vp run @basis/consumer#test
       - run: vp run @basis/consumer#build
 
   parallax-package:
@@ -106,6 +116,8 @@ jobs:
       - run: vp run @basis/ui#build
       - run: vp run @basis/parallax#build
       - run: git diff --exit-code -- packages/parallax/wasm/parallax_wasm.d.ts
+      # The check job builds no engine, so it leaves the showcase out.
+      - run: vp check packages/showcase
       - name: The engine's WebAssembly is built with SIMD
         run: |
           node -e '
@@ -126,6 +138,8 @@ jobs:
       - run: vp run @basis/parallax#test
       - run: vp run @basis/showcase#test
       - run: vp run @basis/showcase#build
+      # The package as an app installs it, from its tarball and outside the workspace.
+      - run: vp run @basis/ui#check-install
 
   parallax-rust:
     name: parallax / Rust (format, lint, test)

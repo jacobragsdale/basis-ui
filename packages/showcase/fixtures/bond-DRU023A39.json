@@ -1,0 +1,32 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "bond",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/DRU023A39"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "amount_outstanding": 6750000,
+      "coupon_rate": 0.0625,
+      "currency": "USD",
+      "cusip": "DRU023A39",
+      "day_count": "30/360",
+      "duration": 13.2526,
+      "frequency": 2,
+      "isin": "USDRU023A399",
+      "issued": "2025-10-30",
+      "issuer": "Drummond Capital",
+      "maturity": "2056-10-30",
+      "price": 96.235009,
+      "rating": "BBB-",
+      "sector": "Consumer",
+      "spread": 0.01905,
+      "ticker": "DRUD",
+      "yield": 0.065364
+    }
+  }
+}
