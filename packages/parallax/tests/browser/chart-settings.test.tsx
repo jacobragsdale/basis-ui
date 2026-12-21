@@ -61,4 +61,24 @@ describe("Chart's settings its kind does not draw", () => {
       .poll(() => alertOf(screen.container), firstDraw)
       .toMatch(/^A bar chart has one value axis/u);
   });
+
+  test("says a bar chart has no log scale, rather than draw it on a linear one", async () => {
+    const screen = await render(
+      <ParallaxProvider worker={startWorker}>
+        <Chart
+          rows={exposures}
+          kind="bar"
+          x="sector"
+          y="exposure"
+          settings={{ log_y: true }}
+          className="h-80 w-160"
+        />
+      </ParallaxProvider>,
+    );
+    await expect
+      .poll(() => alertOf(screen.container), firstDraw)
+      .toBe(
+        "A bar chart has no log scale: set log_y to false, or draw its values as a line or scatter chart.",
+      );
+  });
 });
