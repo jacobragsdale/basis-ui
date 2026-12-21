@@ -293,3 +293,4 @@ function SidebarInset({
 }
 
 export { Sidebar, SidebarInset, SidebarProvider, SidebarRail, SidebarTrigger };
+export type { SidebarProps, SidebarProviderProps };

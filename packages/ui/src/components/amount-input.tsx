@@ -266,3 +266,4 @@ function AmountInput({ className, errors, size, ...props }: AmountInputProps): R
 }
 
 export { AmountInput };
+export type { AmountInputProps };

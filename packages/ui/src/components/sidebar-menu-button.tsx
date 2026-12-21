@@ -77,3 +77,4 @@ function SidebarMenuButton({
 }
 
 export { SidebarMenuButton };
+export type { SidebarMenuButtonProps };

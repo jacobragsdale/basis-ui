@@ -1,7 +1,7 @@
 /* `@basis/ui`: core Ink design system, desktop UI primitives, numbers/formatting, and app shell. */
 
 // Forms and inputs.
-export { Button } from "./components/button.tsx";
+export { Button, type ButtonProps } from "./components/button.tsx";
 export { ButtonGroup, ButtonGroupSeparator, ButtonGroupText } from "./components/button-group.tsx";
 export { ButtonLink } from "./components/button-link.ts";
 export { Checkbox } from "./components/checkbox.tsx";
@@ -32,6 +32,8 @@ export {
   FieldSeparator,
   FieldSet,
   FieldTitle,
+  type FieldErrorEntry,
+  type FieldErrors,
 } from "./components/field.tsx";
 export { Input } from "./components/input.tsx";
 export {
@@ -53,6 +55,7 @@ export {
   NativeSelect,
   NativeSelectOptGroup,
   NativeSelectOption,
+  type NativeSelectProps,
 } from "./components/native-select.tsx";
 export { RadioGroup, RadioGroupItem } from "./components/radio-group.tsx";
 export type { RadioGroupItemProps, RadioGroupProps } from "./components/radio-group.tsx";
@@ -193,6 +196,8 @@ export {
   PaginationLink,
   PaginationNext,
   PaginationPrevious,
+  type PaginationLinkProps,
+  type PaginationStepProps,
 } from "./components/pagination.tsx";
 export {
   pageSearchSchema,
@@ -208,16 +213,25 @@ export {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
+  type SidebarProps,
+  type SidebarProviderProps,
 } from "./components/sidebar.tsx";
 export { SidebarContent, SidebarFooter, SidebarHeader } from "./components/sidebar-sections.tsx";
-export { useSidebar, type SidebarContextProps } from "./components/sidebar-context.ts";
+export {
+  useSidebar,
+  type SidebarContextProps,
+  type SidebarState,
+} from "./components/sidebar-context.ts";
 export {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
 } from "./components/sidebar-group.tsx";
 export { SidebarMenu, SidebarMenuBadge, SidebarMenuItem } from "./components/sidebar-menu.tsx";
-export { SidebarMenuButton } from "./components/sidebar-menu-button.tsx";
+export {
+  SidebarMenuButton,
+  type SidebarMenuButtonProps,
+} from "./components/sidebar-menu-button.tsx";
 export {
   Tabs,
   TabsContent,
@@ -294,16 +308,27 @@ export {
   TypographyMuted,
   TypographyP,
 } from "./components/typography.ts";
-export { TextLink } from "./components/text-link.ts";
+export { TextLink, type TextLinkProps } from "./components/text-link.ts";
 
 // Numbers, dates and forms.
-export { AmountInput } from "./components/amount-input.tsx";
+export { AmountInput, type AmountInputProps } from "./components/amount-input.tsx";
 export { amountSchema, type AmountBounds } from "./components/amount-schema.ts";
 export { DatePicker, type DatePickerProps } from "./components/date-picker.tsx";
-export { DateTime } from "./components/date-time.tsx";
-export type { DateTimePart, DateTimeValue } from "./components/date-time-text.ts";
+export { DateTime, type DateTimeProps } from "./components/date-time.tsx";
+export type { DateTimePart, DateTimeValue, DateTimeFormat } from "./components/date-time-text.ts";
 export { RelativeTime, type RelativeTimeProps } from "./components/relative-time.tsx";
-export { Bps, Money, Num, Pct, Price32 } from "./components/num.tsx";
+export {
+  Bps,
+  Money,
+  Num,
+  Pct,
+  Price32,
+  type BpsProps,
+  type MoneyProps,
+  type NumProps,
+  type PctProps,
+  type Price32Props,
+} from "./components/num.tsx";
 export {
   numberText,
   type NumberFormat,
@@ -334,11 +359,19 @@ export {
 // Shell, data display, and workbench primitives.
 export { AppShell, type AppShellProps } from "./components/app-shell.tsx";
 export { AppSidebar, type AppSidebarProps } from "./components/app-sidebar.tsx";
-export { CommandPalette, type PaletteCommand } from "./components/command-palette.tsx";
+export {
+  CommandPalette,
+  type PaletteCommand,
+  type CommandPaletteProps,
+} from "./components/command-palette.tsx";
 export { usePageCommands } from "./components/command-palette-context.ts";
 export { Page, type PageProps } from "./components/page.tsx";
 export { RouteBreadcrumbs } from "./components/route-breadcrumbs.tsx";
-export { useRouteEntries, type RouteEntry } from "./components/route-entries.ts";
+export {
+  useRouteEntries,
+  type RouteEntry,
+  type RouteCrumbMatch,
+} from "./components/route-entries.ts";
 export { ShortcutProvider, ShortcutScope } from "./components/shortcuts.tsx";
 export { useShortcut, type Shortcut } from "./components/shortcuts-context.ts";
 export { UserMenu } from "./components/user-menu.tsx";
@@ -352,7 +385,7 @@ export { MetricStrip, type Metric, type MetricStripProps } from "./components/me
 export { QueryState, type QueryLike, type QueryStateProps } from "./components/query-state.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./components/section-header.tsx";
 export { StatCard, type StatCardProps, type StatComparison } from "./components/stat-card.tsx";
-export { type StatChange } from "./components/stat-change.tsx";
+export { type StatChange, type DifferenceFormat } from "./components/stat-change.tsx";
 export { StatusDot, type StatusDotProps } from "./components/status-dot.tsx";
 export type { CssVariable } from "./components/css-variables.ts";
 

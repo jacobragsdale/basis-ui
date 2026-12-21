@@ -96,3 +96,4 @@ function NativeSelectOptGroup({ className, ...props }: ComponentProps<"optgroup"
 }
 
 export { NativeSelect, NativeSelectOptGroup, NativeSelectOption };
+export type { NativeSelectProps };

@@ -60,3 +60,4 @@ function DateTime({
 }
 
 export { DateTime };
+export type { DateTimeProps };

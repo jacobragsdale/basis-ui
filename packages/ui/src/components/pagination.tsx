@@ -224,3 +224,4 @@ export {
   PaginationNext,
   PaginationPrevious,
 };
+export type { PaginationLinkProps, PaginationStepProps };

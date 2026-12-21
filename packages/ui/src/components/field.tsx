@@ -306,3 +306,4 @@ export {
   FieldSet,
   FieldTitle,
 };
+export type { FieldErrorEntry, FieldErrors };

@@ -220,3 +220,4 @@ function Price32({
 }
 
 export { Bps, Money, Num, Pct, Price32 };
+export type { BpsProps, MoneyProps, NumProps, PctProps, Price32Props };
