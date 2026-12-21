@@ -60,7 +60,8 @@ type ChartProps = DatasetChartProps | RowsChartProps;
 /**
  * A small chart: the rows made into a table of its own, loaded under a name no other chart takes. The chart keeps its
  * table while the rows' plotted columns hold the same values, however often the page builds them, so it loads them
- * once; rows it cannot type are its own problem, shown in place of the plot.
+ * once; rows it cannot type are its own problem, shown in place of the plot. The name holds the columns and their
+ * kinds, since the engine reloads a dataset only with the columns it has.
  */
 function RowsChart(props: RowsChartProps): ReactNode {
   const { rows, kind, x, y, series, settings, formats, name, ...options } = props;
@@ -68,7 +69,11 @@ function RowsChart(props: RowsChartProps): ReactNode {
   const id = useId().replaceAll(/[^\w-]/gu, "");
   const table = useSmallTable(rows, columnsOf(small, settings));
   const problem = table.problem ?? axisProblem(small, table, settings ?? {});
-  const dataset = useDataset(`rows-${id}`, problem === null ? table.bytes : null);
+  const columns = Object.entries(table.kinds).map(([column, held]) => `${column}:${held}`);
+  const dataset = useDataset(
+    ["rows", id, ...columns].join("-"),
+    problem === null ? table.bytes : null,
+  );
   // The same layout while its values are, so that a page building its settings afresh each render opens nothing.
   const layout = useSameValue({
     ...smallLayout(small, settings, table),

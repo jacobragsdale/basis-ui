@@ -220,6 +220,60 @@ function Rebuilding(): ReactNode {
   );
 }
 
+describe("Chart's small-data form, as its rows change", () => {
+  const sectors = [
+    { exposure: 3, share: 0.4, sector: "Rates", since: "2026-11-12" },
+    { exposure: 5, share: 0.6, sector: "Credit", since: "2026-11-13" },
+    { exposure: 2, share: 0.1, sector: "Munis", since: "2026-11-14" },
+  ];
+  const numbered = sectors.map((row) => ({ ...row, since: 1 + row.share }));
+  interface Step {
+    readonly rows: readonly Record<string, string | number>[];
+    readonly x: string;
+    readonly y: string;
+  }
+  /** A chart with no rows yet, with them, with another column plotted, and with a column of another kind; each step
+   * draws another number of groups than the last. */
+  const steps: readonly [Step, ...Step[]] = [
+    { rows: [], x: "sector", y: "exposure" },
+    { rows: sectors, x: "sector", y: "exposure" },
+    { rows: sectors.slice(1), x: "sector", y: "share" },
+    { rows: sectors, x: "since", y: "share" },
+    { rows: numbered.slice(1), x: "since", y: "share" },
+    { rows: [], x: "since", y: "share" },
+  ];
+
+  test("draws rows that arrive after an empty list, and columns of another name or kind", async () => {
+    const errors: (string | null)[] = [];
+    const page = ({ rows, x, y }: Step): ReactNode => (
+      <ParallaxProvider worker={startWorker}>
+        <Chart
+          rows={rows}
+          kind="bar"
+          x={x}
+          y={y}
+          className="h-80 w-160"
+          onError={(error) => {
+            errors.push(error);
+          }}
+        />
+      </ParallaxProvider>
+    );
+    const [first, ...later] = steps;
+    const screen = await render(page(first));
+    await expect.poll(() => summaryOf(screen.container), firstDraw).toBe("No groups to show");
+    for (const step of later) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each step's chart settles before the next.
+      await screen.rerender(page(step));
+      const drawn =
+        step.rows.length === 0 ? "No groups to show" : `${String(step.rows.length)} groups`;
+      // oxlint-disable-next-line eslint/no-await-in-loop -- as above.
+      await expect.poll(() => summaryOf(screen.container), firstDraw).toBe(drawn);
+    }
+    expect(errors).toStrictEqual([]);
+  });
+});
+
 /** Small multiples: more charts than the 64 tables a cache once kept, each of its own rows. */
 const multiples = 70;
 
