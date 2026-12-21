@@ -47,8 +47,8 @@ class ApiError<TProblem = AnyProblem> extends Error {
 }
 
 /** What a generated hook's `error` is: whatever `apiFetch` throws. orval names the operation's declared problems, but
- * any status may answer, a 502 from an ingress as well as the 422 an operation declares, and a request may never reach
- * the API, so the error is an `ApiError` of the declared problems or of any other, or another `Error`: a
+ * any status may answer, a 502 from an ingress as well as the 422 an operation declares, and a request may get no whole
+ * answer, so the error is an `ApiError` of the declared problems or of any other, or another `Error`: a
  * `NetworkError`, or the `ZodError` of a response its schema refused. Narrow it with `isApiError` before reading its
  * problem, and read a 422's fields with `fieldErrors`, which reads any problem. */
 type ErrorType<TProblem> = ApiError<TProblem | AnyProblem> | Error;
