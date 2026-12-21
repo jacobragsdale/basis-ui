@@ -1,6 +1,6 @@
 /* The unsaved-changes guard: while a form holds changes not yet saved, leaving the page asks first. A link, Back or
- * a navigation the app makes opens a dialog, Stay or Leave without saving, through TanStack Router's blocker; closing
- * the tab or reloading asks through the browser's own prompt, the only one a page may show then. */
+ * a navigation the app makes to another path opens a dialog, Stay or Leave without saving, through TanStack Router's
+ * blocker; closing the tab or reloading asks through the browser's own prompt, the only one a page may show then. */
 
 import { useBlocker } from "@tanstack/react-router";
 import type { ReactElement } from "react";
@@ -26,8 +26,9 @@ interface UnsavedChangesGuardProps {
 }
 
 /**
- * Asks before the page is left while `when` holds: a dialog for a navigation inside the app, and the browser's own
- * prompt for closing the tab or reloading.
+ * Asks before the page is left while `when` holds: a dialog for a navigation to another path of the app, and the
+ * browser's own prompt for closing the tab or reloading. A change of the search or hash alone, such as a tab or a
+ * filter kept in the address, stays on the page and does not ask.
  *
  * @use For a form whose changes would be lost by leaving, such as a trade ticket half filled in.
  * @see TypedConfirmDialog, AlertDialog, FormTextField
@@ -50,7 +51,7 @@ function UnsavedChangesGuard({
 }: UnsavedChangesGuardProps): ReactElement {
   const blocker = useBlocker({
     enableBeforeUnload: () => when,
-    shouldBlockFn: () => when,
+    shouldBlockFn: ({ current, next }) => when && next.pathname !== current.pathname,
     withResolver: true,
   });
   return (
