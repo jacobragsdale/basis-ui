@@ -48,7 +48,22 @@ columns.
    import { useDataset } from "@basis/ui/analytics";
 
    import { getPositionsUrl } from "#api/client.ts";
-   import type { Position } from "#api/client.ts";
+
+   /** A row of the table. */
+   export interface Position {
+     readonly position_id: string;
+     readonly ticker: string;
+     readonly fund: string;
+     readonly asset_class: string;
+     readonly long_short: string;
+     readonly tenor_bucket: string | null;
+     readonly quantity: number;
+     readonly market_value_usd: number;
+     readonly daily_pnl_usd: number;
+     readonly dv01_usd: number;
+     readonly duration: number | null;
+     readonly ytm: number | null;
+   }
 
    export function usePositions() {
      return useDataset<Position>(
@@ -59,7 +74,9 @@ columns.
    }
    ```
 
-   - **Give the rows' type.** A column a layout misspells is then a type error.
+   - **Write the rows' type here.** The generated client has none, since the API's document describes an Arrow
+     response only as bytes. A column a layout misspells is then a type error. A column the type has and the data
+     does not is refused by name where a layout uses it.
    - **The name is the table's identity.** Components that use one name share one load, so a table that depends on a
      parameter puts it in the name: `` useDataset(`positions-${fund}`, …) ``.
    - **`arrowResponse` streams.** The first rows show while the rest arrive.
@@ -73,8 +90,8 @@ import { Grid } from "@basis/ui/analytics";
 import type { LayoutFor } from "@basis/ui/analytics";
 import { useState } from "react";
 
-import type { Position } from "#api/client.ts";
 import { usePositions } from "#data/positions.ts";
+import type { Position } from "#data/positions.ts";
 
 export function PositionsPage() {
   const positions = usePositions();
@@ -106,7 +123,7 @@ export function PositionsPage() {
 ```tsx
 import type { LayoutFor } from "@basis/ui/analytics";
 
-import type { Position } from "#api/client.ts";
+import type { Position } from "#data/positions.ts";
 
 export const layout: LayoutFor<Position> = {
   cells: {
@@ -172,8 +189,8 @@ import { Page } from "@basis/ui";
 import { Pivot } from "@basis/ui/analytics";
 import type { LayoutFor } from "@basis/ui/analytics";
 
-import type { Position } from "#api/client.ts";
 import { usePositions } from "#data/positions.ts";
+import type { Position } from "#data/positions.ts";
 
 const byFund: LayoutFor<Position> = {
   group_by: ["fund", "asset_class"],

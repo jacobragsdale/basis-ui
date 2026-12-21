@@ -98,6 +98,7 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
 - A chart's time axis has labels every 2, 3, 4, 6 and 12 hours, so a trading day has several where it had one or none,
   and an axis of years reads 2020, not 2,020. The axis reads in the zone its column's format names, as cells and tooltips
   do, where it was always New York's.
+- A reload repaints only the cells whose values changed, where it repainted the whole grid.
 - A large CSV export no longer holds up scrolling, and grouping a million rows by a date or a whole number is quicker.
 - `Markdown` sends no request for an image it blocks, keeps an image from `loadImage` when the page renders again, and
   colours its code. An empty `linkProtocols` allows no scheme, where it allowed every one.

@@ -48,15 +48,12 @@ declare module "@tanstack/react-router" { interface Register { router: typeof ro
   "src/styles.css": "",
 };
 
-/** What orval writes for the two operations the analytics guide's samples call. */
+/** What orval writes for the two operations the analytics guide's samples call: an Arrow response is bytes in the API's
+ * document, so the client has no type for its rows. */
 const analyticsClient: Readonly<Record<string, string>> = {
   "src/api/client.ts": `import { useMutation } from "@tanstack/react-query";
 import type { UseMutationResult } from "@tanstack/react-query";
 import type { LayoutFilter } from "@basis/ui/analytics";
-export interface Position {
-  position_id: string; ticker: string; fund: string; asset_class: string; long_short: string; tenor_bucket: string;
-  quantity: number; market_value_usd: number; daily_pnl_usd: number; dv01_usd: number; duration: number; ytm: number;
-}
 type Close =
   | { position_ids: readonly string[] }
   | { except: readonly string[]; filters: readonly LayoutFilter[]; search: string };
