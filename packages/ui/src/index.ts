@@ -257,6 +257,9 @@ export {
   TableHead,
   TableHeader,
   TableRow,
+  type SortDirection,
+  type TableHeadProps,
+  type TableRowProps,
 } from "./components/table.tsx";
 export {
   Toast,
@@ -297,6 +300,7 @@ export { amountSchema, type AmountBounds } from "./components/amount-schema.ts";
 export { DatePicker, type DatePickerProps } from "./components/date-picker.tsx";
 export { DateTime } from "./components/date-time.tsx";
 export type { DateTimePart, DateTimeValue } from "./components/date-time-text.ts";
+export { RelativeTime, type RelativeTimeProps } from "./components/relative-time.tsx";
 export { Bps, Money, Num, Pct, Price32 } from "./components/num.tsx";
 export {
   numberText,
