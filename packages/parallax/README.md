@@ -591,19 +591,27 @@ default, the small-data form's included, and the layout's drawings still show:
 
 A small chart takes the rows the page already holds, and loads them as a table
 of its own, in their order. Each plotted column holds numbers, text,
-`YYYY-MM-DD` dates or booleans, and null or nothing where a row has none; a
-column of mixed values, or a date that is no day, is shown in place of the plot
-with what to change. The chart loads its rows again only when the values it
+`YYYY-MM-DD` dates, ISO timestamps or booleans, and null or nothing where a row
+has none; a column of mixed values, or a date that is no day, is shown in place
+of the plot with what to change. The chart loads its rows again only when the values it
 plots change, however often the page builds them:
 
 ```tsx
 <Chart rows={exposures} kind="bar" x="sector" y="exposure" />
 ```
 
+A bar chart, heatmap, pie or waterfall draws one value for each `x`, and
+`series`. Rows that share them are shown as a problem until `aggregate` says how
+to combine them: the chart never adds them up on its own.
+
+```tsx
+<Chart rows={lots} kind="bar" x="sector" y="par" aggregate="sum" />
+```
+
 | Prop                     | What it does                                                                                                                                                       |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `dataset`, `layout`      | The data and the view of it; the layout's `chart` section says what to draw, its `titles` name columns in the legend, and `chart.drawing_tools: false` hides the drawing tools |
-| `rows`, `kind`, `x`, `y` | The small-data form: the rows, such as an API's, of which it reads only the columns it plots, and what to draw of them; `series` splits them, `settings` adds chart settings, such as `axis: "tenor"` for text tenors, and `formats` formats the values |
+| `rows`, `kind`, `x`, `y` | The small-data form: the rows, such as an API's, of which it reads only the columns it plots, and what to draw of them; `series` splits them, `aggregate` makes one value of the rows that share an `x`, `settings` adds chart settings, such as `axis: "tenor"` for text tenors, and `formats` formats the values |
 | `onLayoutChange`         | The layout the chart changed: a series hidden from the legend, a zoom, a drawing. Without it, the chart keeps its own changes until its `layout` changes           |
 | `onError` | Takes the reason the chart shows in place of its plot, each time it changes, and null once it clears |
 | `onBrush`                | The filters a Shift-drag selects, for a linked view; null once Escape clears it                                                                                    |
@@ -628,7 +636,7 @@ them.
 | Export                           | What it does                                                                                                                                                                                                                                       |
 | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<ParallaxProvider>`             | Starts the engine's worker for the tree inside it (`worker`, `prewarm`), and gives parallax its theme (`theme`, `basisTheme` by default) and scheme (`scheme`, the page's mode by default)                                                         |
-| `useDataset(name, source, opts)` | Loads Arrow IPC stream bytes, or a function that returns them or the response itself and is given `{ signal }`, as `name`, and returns the load's `status` (`idle`, `loading`, `loaded` or `failed`), `rows`, `error`, `progress` and `reload()`, which reloads it for every component that shows it. `opts` are the load's primary key and times |
+| `useDataset(name, source, opts)` | Loads Arrow IPC stream bytes, or a function that returns them or the response itself and is given `{ signal }`, as `name`, and returns the load's `status` (`idle`, `loading`, `loaded` or `failed`), `rows`, `error`, `progress` and `reload()`, which reloads it for every component that shows it. A reload that fails leaves it `loaded` with the rows it had, and says why in `refreshError`. `opts` are the load's primary key and times |
 | `useView(dataset, layout, opts)` | Opens a view of the dataset as the layout describes it, and returns its `status` (`waiting`, `opening`, `open` or `failed`), its latest `frame` and `chart`, its table's status, its `error`, and its `handle`. `opts` are the viewport (null for a chart the engine reduces, which has no rows), the chart window, `onFrame`, which takes each frame in place of `frame`, and `onChart`, which takes each reduction in place of `chart`, so a canvas can paint them without a React render |
 | `<Grid>` | A data grid and pivot table of a dataset as a layout describes it; see [Show a grid](#show-a-grid) |
 | `<Pivot>` | A pivot table with its settings beside it, and the rows behind a value; see [Pivot a table](#pivot-a-table) |

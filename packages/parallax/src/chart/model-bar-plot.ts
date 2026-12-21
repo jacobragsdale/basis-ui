@@ -183,9 +183,8 @@ function barPlot(
     1,
     horizontal ? input.width - labelWidth - padding : input.height - xAxis - padding,
   );
-  const linear = { ...input, chart: { ...input.chart, log_y: false } };
   const room = labelRoom(input, texts, { horizontal, length });
-  const scale = valueScale(linear, withRoom(totals, room, length), {
+  const scale = valueScale(input, withRoom(totals, room, length), {
     range: [0, length],
     zero: true,
   });

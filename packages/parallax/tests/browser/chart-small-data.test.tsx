@@ -7,11 +7,12 @@ import { describe, expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 
 import { Chart } from "#chart/chart.tsx";
+import type { RowsChartProps } from "#chart/chart.tsx";
 import type { ToWorker } from "#engine/messages.ts";
 import type { WorkerPort } from "#engine/port.ts";
 import { ParallaxProvider } from "#react/provider.tsx";
 
-import { rest, summaryOf } from "./chart-reads.ts";
+import { rest, summaryOf, wordsOf } from "./chart-reads.ts";
 import { exposures } from "./chart-data.ts";
 import { startWorker } from "./data.ts";
 
@@ -134,6 +135,69 @@ describe("Chart's small-data form, over dates written as text", () => {
   }
 });
 
+/** Three prices of a morning, with their times as an API writes them, the last written first. */
+const ticks = [
+  { price: 101.5, time: "2026-11-12T14:32:00Z" },
+  { price: 101.2, time: "2026-11-12T14:30:00Z" },
+  { price: 101.4, time: "2026-11-12T14:31:00Z" },
+];
+
+describe("Chart's small-data form, over ISO timestamps", () => {
+  test("draws them along a line chart's axis", async () => {
+    const screen = await render(
+      <ParallaxProvider worker={startWorker}>
+        <Chart rows={ticks} kind="line" x="time" y="price" className="h-80 w-160" />
+      </ParallaxProvider>,
+    );
+    await expect.poll(() => summaryOf(screen.container), firstDraw).toBe("3 points drawn");
+    expect(alertOf(screen.container)).toBe("");
+  });
+
+  test("keeps a bar chart's groups in the rows' order", async () => {
+    const screen = await render(
+      <ParallaxProvider worker={startWorker}>
+        <Chart rows={ticks} kind="bar" x="time" y="price" className="h-80 w-160" />
+      </ParallaxProvider>,
+    );
+    await expect.poll(() => summaryOf(screen.container), firstDraw).toBe("3 groups");
+    expect(wordsOf(screen.container)).toBe(
+      "3 groups. 2026-11-12 09:32:00: price 101.50. 2026-11-12 09:30:00: price 101.20. 2026-11-12 09:31:00: price 101.40",
+    );
+  });
+});
+
+describe("Chart's small-data form, over rows that share an x", () => {
+  const lots = [
+    { fund: "Atlas", sector: "Rates", yield: 0.04 },
+    { fund: "Boreal", sector: "Rates", yield: 0.05 },
+    { fund: "Atlas", sector: "Credit", yield: 0.06 },
+  ];
+  const lotsChart = (
+    props: Pick<RowsChartProps, "aggregate" | "kind"> & { readonly series?: "fund" },
+  ): ReactNode => (
+    <ParallaxProvider worker={startWorker}>
+      <Chart rows={lots} x="sector" y="yield" className="h-80 w-160" {...props} />
+    </ParallaxProvider>
+  );
+
+  test("asks how to combine them rather than add them up", async () => {
+    const screen = await render(lotsChart({ kind: "bar" }));
+    await expect
+      .poll(() => alertOf(screen.container), firstDraw)
+      .toMatch(/^Rows 1 and 2 share sector "Rates", and a bar chart draws one value for each: /u);
+    await screen.rerender(lotsChart({ aggregate: "mean", kind: "bar" }));
+    await expect
+      .poll(() => wordsOf(screen.container), firstDraw)
+      .toBe("2 groups. Rates: mean(yield) 0.05. Credit: mean(yield) 0.06");
+    expect(alertOf(screen.container)).toBe("");
+  });
+
+  test("draws them split by a series that tells them apart", async () => {
+    const screen = await render(lotsChart({ kind: "bar", series: "fund" }));
+    await expect.poll(() => summaryOf(screen.container), firstDraw).toBe("2 groups");
+  });
+});
+
 /** A row as an API types it: an optional field, and a nested one the chart does not plot. */
 interface ApiRow {
   readonly sector: string;
@@ -219,6 +283,60 @@ function Rebuilding(): ReactNode {
     </>
   );
 }
+
+describe("Chart's small-data form, as its rows change", () => {
+  const sectors = [
+    { exposure: 3, share: 0.4, sector: "Rates", since: "2026-11-12" },
+    { exposure: 5, share: 0.6, sector: "Credit", since: "2026-11-13" },
+    { exposure: 2, share: 0.1, sector: "Munis", since: "2026-11-14" },
+  ];
+  const numbered = sectors.map((row) => ({ ...row, since: 1 + row.share }));
+  interface Step {
+    readonly rows: readonly Record<string, string | number>[];
+    readonly x: string;
+    readonly y: string;
+  }
+  /** A chart with no rows yet, with them, with another column plotted, and with a column of another kind; each step
+   * draws another number of groups than the last. */
+  const steps: readonly [Step, ...Step[]] = [
+    { rows: [], x: "sector", y: "exposure" },
+    { rows: sectors, x: "sector", y: "exposure" },
+    { rows: sectors.slice(1), x: "sector", y: "share" },
+    { rows: sectors, x: "since", y: "share" },
+    { rows: numbered.slice(1), x: "since", y: "share" },
+    { rows: [], x: "since", y: "share" },
+  ];
+
+  test("draws rows that arrive after an empty list, and columns of another name or kind", async () => {
+    const errors: (string | null)[] = [];
+    const page = ({ rows, x, y }: Step): ReactNode => (
+      <ParallaxProvider worker={startWorker}>
+        <Chart
+          rows={rows}
+          kind="bar"
+          x={x}
+          y={y}
+          className="h-80 w-160"
+          onError={(error) => {
+            errors.push(error);
+          }}
+        />
+      </ParallaxProvider>
+    );
+    const [first, ...later] = steps;
+    const screen = await render(page(first));
+    await expect.poll(() => summaryOf(screen.container), firstDraw).toBe("No groups to show");
+    for (const step of later) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- each step's chart settles before the next.
+      await screen.rerender(page(step));
+      const drawn =
+        step.rows.length === 0 ? "No groups to show" : `${String(step.rows.length)} groups`;
+      // oxlint-disable-next-line eslint/no-await-in-loop -- as above.
+      await expect.poll(() => summaryOf(screen.container), firstDraw).toBe(drawn);
+    }
+    expect(errors).toStrictEqual([]);
+  });
+});
 
 /** Small multiples: more charts than the 64 tables a cache once kept, each of its own rows. */
 const multiples = 70;

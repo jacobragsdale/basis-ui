@@ -1,7 +1,7 @@
 import { tableFromIPC } from "apache-arrow";
 import { describe, expect, test } from "vite-plus/test";
 
-import { columnsOf } from "#chart/small-data.ts";
+import { aggregateProblem, columnsOf } from "#chart/small-data.ts";
 import { smallTable, tableContent } from "#chart/small-table.ts";
 
 /** The table of one column of `values`, or why there is none. */
@@ -39,7 +39,7 @@ describe("a small chart's table", () => {
       null,
       { day: "date", on: "boolean", pnl: "number", sector: "text" },
     ]);
-    expect(table.xValues).toStrictEqual(["2026-11-12", null, null]);
+    expect(table.values["day"]).toStrictEqual(["2026-11-12", null, null]);
   });
 
   test("refuses a date that is no day, rather than read it as another", () => {
@@ -70,6 +70,38 @@ describe("a small chart's table", () => {
     expect(bytes?.()).not.toBe(made);
   });
 
+  test("makes ISO timestamps times: instants with an offset, wall-clock times without, and text when mixed", () => {
+    const instants = ["2026-11-12T09:30:00-05:00", null, "2026-11-12 14:31Z"];
+    const zoned = tableOf(instants);
+    expect([zoned.kinds, zoned.values]).toStrictEqual([
+      { value: "timestamp" },
+      { value: ["2026-11-12T14:30:00.000000Z", null, "2026-11-12T14:31:00.000000Z"] },
+    ]);
+    const made = zoned.bytes?.();
+    const column = made === undefined ? null : tableFromIPC(new Uint8Array(made)).getChild("value");
+    expect([String(column?.type), column?.get(0)]).toStrictEqual([
+      "Timestamp<MILLISECOND, UTC>",
+      Date.UTC(2026, 10, 12, 14, 30),
+    ]);
+    // Python writes a time without a zone so, to the microsecond; a chart draws it to the millisecond.
+    const local = tableOf(["2026-11-12T09:30:00.123456"]);
+    expect([local.kinds, local.values]).toStrictEqual([
+      { value: "timestamp" },
+      { value: ["2026-11-12T09:30:00.123000"] },
+    ]);
+    expect(tableOf(["2026-11-12T09:30:00", "2026-11-12T09:30:00Z"]).kinds).toStrictEqual({
+      value: "text",
+    });
+  });
+
+  test("refuses a timestamp of no day or no time, rather than read it as another", () => {
+    for (const time of ["2026-02-30T09:30:00Z", "2026-11-12T25:00:00"]) {
+      expect(tableOf([time]).problem).toBe(
+        `Column value holds "${time}" in row 1, which is not a time: give its times as ISO timestamps`,
+      );
+    }
+  });
+
   test("refuses values of several kinds, or of none a chart draws, rather than throw", () => {
     expect(tableOf([3, "N/A"]).problem).toMatch(
       /^Column value mixes kinds of value, such as "N\/A" in row 2/u,
@@ -96,17 +128,17 @@ describe("a small chart's rows", () => {
 
   test("take a Date at a day's midnight in UTC as that day, any other as its timestamp, and refuse an invalid one", () => {
     const day = tableOf([new Date("2026-11-12T00:00:00Z")]);
-    expect([day.problem, day.kinds, day.xValues]).toStrictEqual([
+    expect([day.problem, day.kinds, day.values["value"]]).toStrictEqual([
       null,
       { value: "date" },
       ["2026-11-12"],
     ]);
-    // A local midnight in New York, as `new Date(2026, 10, 12)` makes one there, is 05:00 in UTC: JSON's text.
+    // A local midnight in New York, as `new Date(2026, 10, 12)` makes one there, is 05:00 in UTC.
     const local = tableOf([new Date("2026-11-12T05:00:00Z")]);
-    expect([local.problem, local.kinds, local.xValues]).toStrictEqual([
+    expect([local.problem, local.kinds, local.values["value"]]).toStrictEqual([
       null,
-      { value: "text" },
-      ["2026-11-12T05:00:00.000Z"],
+      { value: "timestamp" },
+      ["2026-11-12T05:00:00.000000Z"],
     ]);
     expect(tableOf([new Date(Number.NaN)]).problem).toMatch(/the Date Invalid Date/u);
   });
@@ -115,7 +147,7 @@ describe("a small chart's rows", () => {
     const decimal = { toJSON: (): string => "101.25" };
     const dated = { toJSON: (): Date => new Date("2026-11-12T00:00:00Z") };
     const table = tableOf([decimal, "99.50"]);
-    expect([table.problem, table.kinds, table.xValues]).toStrictEqual([
+    expect([table.problem, table.kinds, table.values["value"]]).toStrictEqual([
       null,
       { value: "text" },
       ["101.25", "99.50"],
@@ -124,7 +156,7 @@ describe("a small chart's rows", () => {
       value: "number",
     });
     expect(tableOf([dated]).kinds).toStrictEqual({ value: "date" });
-    expect(tableOf([{ toJSON: (): undefined => undefined }]).xValues).toStrictEqual([null]);
+    expect(tableOf([{ toJSON: (): undefined => undefined }]).values["value"]).toStrictEqual([null]);
     const broken = {
       toJSON: (): string => {
         throw new Error("no rate");
@@ -151,9 +183,9 @@ describe("a small chart's rows", () => {
   test("read a column named as every object's member, such as constructor or toString, as none on plain rows", () => {
     const rows: readonly object[] = [{ constructor: 3, value: 1 }, { value: 2 }];
     const table = smallTable(tableContent(rows, ["toString", "constructor"]));
-    expect([table.problem, table.xValues]).toStrictEqual([null, [null, null]]);
+    expect([table.problem, table.values["toString"]]).toStrictEqual([null, [null, null]]);
     const own = tableContent(rows, ["constructor"]);
-    expect(smallTable(own).xValues).toStrictEqual([3, null]);
+    expect(smallTable(own).values["constructor"]).toStrictEqual([3, null]);
   });
 
   test("read a row's inherited properties and getters, as a class's instances have", () => {
@@ -167,7 +199,7 @@ describe("a small chart's rows", () => {
       }
     }
     const table = smallTable(tableContent([new Position(3)], ["exposure"]));
-    expect([table.problem, table.xValues]).toStrictEqual([null, [6]]);
+    expect([table.problem, table.values["exposure"]]).toStrictEqual([null, [6]]);
   });
 });
 
@@ -183,5 +215,32 @@ describe(columnsOf, () => {
       },
     );
     expect(columns).toStrictEqual(["date", "spread", "dividend", "traded", "cusip"]);
+  });
+});
+
+describe("a small chart's aggregate", () => {
+  const rows = [
+    { fund: "Atlas", par: 5, sector: "Rates" },
+    { fund: "Atlas", par: null, sector: "Credit" },
+    { fund: "Atlas", par: 3, sector: "Credit" },
+    { fund: "Boreal", par: 4, sector: "Credit" },
+  ];
+  const table = smallTable(tableContent(rows, ["sector", "par", "fund"]));
+  const bars = { kind: "bar", x: "sector", y: "par" } as const;
+
+  test("is needed once two rows give the same x a value, and not for a row that gives none", () => {
+    expect(aggregateProblem(bars, table)).toBe(
+      'Rows 3 and 4 share sector "Credit", and a bar chart draws one value for each: give aggregate="sum" for amounts that add up, aggregate="mean" for prices or yields, or one row for each',
+    );
+    expect(aggregateProblem({ ...bars, aggregate: "sum" }, table)).toBeNull();
+    expect(aggregateProblem({ ...bars, series: "fund" }, table)).toBeNull();
+  });
+
+  test("is refused by a chart that draws every row", () => {
+    const line = { ...bars, kind: "line" } as const;
+    expect(aggregateProblem(line, table)).toBeNull();
+    expect(aggregateProblem({ ...line, aggregate: "mean" }, table)).toMatch(
+      /^A line chart draws every row, and takes no aggregate/u,
+    );
   });
 });

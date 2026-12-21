@@ -5,6 +5,7 @@ import type { ViewHandle } from "#engine/view.ts";
 import type { FrameData } from "#frame/frame.ts";
 import { parseLayout } from "#layout/layout.ts";
 
+import { arriving, batchedStream } from "./arriving.ts";
 import { byFund, hugeBytes, positionsBytes, startCappedWorker, startWorker } from "./data.ts";
 
 /** Opens a view of `dataset` and waits for its first frame. */
@@ -47,6 +48,37 @@ describe("the engine's real worker", () => {
       ["Boreal", "402.00"],
     ]);
     view.close();
+    engine.close();
+  });
+});
+
+describe("the engine's real worker, while a response is slow to arrive", () => {
+  test("loads and drops other datasets meanwhile, and the slow one in its own order", async () => {
+    const engine = new BrowserEngine(startWorker);
+    // One response stops before its first byte, and another after its first batch.
+    const silent = arriving({ bytes: batchedStream(2).bytes, first: 0 });
+    const slow = arriving(batchedStream(3));
+    const done: string[] = [];
+    const loaded = async (dataset: string, body: ArrayBuffer | Response): Promise<void> => {
+      const { rows } = await engine.load(dataset, body);
+      done.push(`${dataset} ${String(rows)}`);
+    };
+    const waiting = [loaded("silent", silent.response), loaded("slow", slow.response)];
+    await loaded("positions", positionsBytes());
+    await engine.unload("positions");
+    await loaded("positions", positionsBytes());
+    // A reload waits for the load of its own dataset before it.
+    waiting.push(loaded("slow", batchedStream(1).bytes.slice().buffer));
+    await loaded("trades", positionsBytes());
+    expect(done).toStrictEqual(["positions 6", "positions 6", "trades 6"]);
+    slow.release();
+    silent.release();
+    await Promise.all(waiting);
+    expect(done.filter((load) => load.startsWith("slow"))).toStrictEqual([
+      "slow 3000",
+      "slow 1000",
+    ]);
+    expect(done).toContain("silent 2000");
     engine.close();
   });
 });

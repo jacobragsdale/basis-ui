@@ -3,7 +3,8 @@
  * arrives, and its connection answers views of those tables, a first load's from its first rows. The browser's limits
  * are checked before a load costs memory. A load or export that runs the engine out of memory traps it; the worker is
  * then ended, which frees its memory, every waiting request and open view fails with the reason, and a new, empty
- * worker takes its place. A dataset the page unloads gives its memory back as `memory.ts` says. */
+ * worker takes its place. A worker or an engine that does not start ends too, and whoever holds this one hears of it
+ * and starts another. A dataset the page unloads gives its memory back as `memory.ts` says. */
 
 import { Answers } from "./answers.ts";
 import type { Answered } from "./answers.ts";
@@ -29,6 +30,7 @@ import { checkBytes, checkResponse, postingTo, streamBody } from "./stream.ts";
 /** The worker-hosted engine and its connection. */
 class BrowserEngine {
   readonly #start: () => WorkerPort;
+  readonly #failed: (reason: string) => void;
   readonly #answers = new Answers();
   readonly #holdings = new Holdings();
   readonly #restarts = new Restarts();
@@ -36,9 +38,15 @@ class BrowserEngine {
   #running: Running;
   #failure: string | null = null;
 
-  /** `start` makes a worker: once now, and again whenever the engine traps or gives its memory back. */
-  public constructor(start: () => WorkerPort, options: EngineOptions = {}) {
+  /** `start` makes a worker: once now, and again whenever the engine traps or gives its memory back. `failed` hears
+   * why the worker stopped for good, as when it did not start; not that the page closed it. */
+  public constructor(
+    start: () => WorkerPort,
+    options: EngineOptions = {},
+    failed: (reason: string) => void = (): void => undefined,
+  ) {
     this.#start = start;
+    this.#failed = failed;
     this.#memory = new MemoryWatch(options);
     this.#running = this.#spawn();
   }
@@ -139,7 +147,7 @@ class BrowserEngine {
   /** Stops using the worker for good, as when the page no longer shows parallax: every pending and later request
    * fails, every view reports `reason`, and the worker ends, releasing the tables it held. */
   public close(reason = "Parallax was closed in this page."): void {
-    this.#fail(reason);
+    this.#end(reason);
   }
 
   #spawn(): Running {
@@ -284,13 +292,21 @@ class BrowserEngine {
     this.#restarts.tell(reason, planned);
   }
 
-  /** Stops using the worker for good. A worker that cannot start would only fail again, so it is not replaced. */
+  /** Stops using a worker that did not start, or whose messages the page cannot read, and says so. */
   #fail(reason: string): void {
-    if (this.#failure !== null) {
-      return;
+    // A worker the page has closed may still report an error, which is nobody's to hear.
+    if (this.#failure === null) {
+      this.#end(reason);
+      this.#failed(reason);
     }
-    this.#failure = reason;
-    this.#stop(reason, this.#running);
+  }
+
+  /** Stops using the worker for good. */
+  #end(reason: string): void {
+    if (this.#failure === null) {
+      this.#failure = reason;
+      this.#stop(reason, this.#running);
+    }
   }
 }
 

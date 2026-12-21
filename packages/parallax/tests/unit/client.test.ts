@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 
 import { ParallaxClient } from "#engine/client.ts";
 import type { ClientOptions, Restart } from "#engine/client.ts";
@@ -78,9 +78,9 @@ describe(ParallaxClient, () => {
     workers.current().answer(trap);
     expect(restarts).toStrictEqual([
       {
-        planned: false,
         reason: expect.stringContaining("RuntimeError: unreachable") as unknown,
         recover: true,
+        reloadAll: false,
       },
     ]);
     expect(parallax.generation).toBe(2);
@@ -115,11 +115,71 @@ describe(ParallaxClient, () => {
       parallax.renew("another user");
     }
     expect([workers.all.length, workers.current().terminated]).toStrictEqual([1, true]);
-    expect(restarts.at(-1)).toStrictEqual({ planned: true, reason: "another user", recover: true });
+    expect(restarts.at(-1)).toStrictEqual({
+      reason: "another user",
+      recover: true,
+      reloadAll: true,
+    });
     // The next use starts a new engine, and renewals are never counted against recovering.
     parallax.prewarm();
     workers.current().answer(trap);
     expect([workers.all.length, restarts.at(-1)?.recover]).toStrictEqual([3, true]);
+  });
+
+  test("starts another engine after one that did not start, asking for the data again twice, a little later each time", async () => {
+    vi.useFakeTimers();
+    const { parallax, workers, restarts, time } = client();
+    const failed = parallax.load("positions", new ArrayBuffer(8));
+    workers.current().crash("Failed to fetch a worker script");
+    await expect(failed).rejects.toThrow("Failed to fetch a worker script");
+    expect([parallax.running, restarts]).toStrictEqual([false, []]);
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(restarts).toStrictEqual([
+      {
+        reason: expect.stringContaining("Failed to fetch a worker script") as unknown,
+        recover: true,
+        reloadAll: true,
+      },
+    ]);
+    // The listeners load their data again, on a new engine, whose download fails.
+    parallax.prewarm();
+    workers.current().answer({ kind: "fatal", message: "the parallax engine did not start" });
+    await vi.advanceTimersByTimeAsync(4999);
+    expect(restarts).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(restarts).toHaveLength(2);
+    // The third in a row is left until the page asks, as the next component that loads a dataset does.
+    parallax.prewarm();
+    workers.current().crash("Failed to fetch a worker script");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect([restarts.length, workers.all.length]).toStrictEqual([2, 3]);
+    const loaded = parallax.load("positions", new ArrayBuffer(8));
+    workers.current().answer({ id: 1, kind: "loaded", rows: 6 });
+    await expect(loaded).resolves.toStrictEqual({ dataset: "positions", rows: 6 });
+    // Five minutes on, the count starts again.
+    time.now = 300_000;
+    workers.current().crash("the worker stopped");
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(restarts).toHaveLength(3);
+    vi.useRealTimers();
+  });
+
+  test("asks for nothing again once it is closed", async () => {
+    vi.useFakeTimers();
+    const { parallax, workers, restarts } = client();
+    parallax.prewarm();
+    workers.current().crash("Failed to fetch a worker script");
+    parallax.close();
+    // The next engine is another's, whatever the closed one's worker still reports.
+    parallax.prewarm();
+    const [first] = workers.all;
+    parallax.close();
+    parallax.prewarm();
+    workers.all.at(-2)?.crash("the worker stopped");
+    first?.crash("the worker stopped");
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect([restarts, parallax.running]).toStrictEqual([[], true]);
+    vi.useRealTimers();
   });
 
   test("stops telling a listener that stopped listening", () => {

@@ -175,7 +175,7 @@ function waterfallOf(
   // A waterfall stands upright and its steps float: it is neither across nor stacked.
   const upright = {
     ...input,
-    chart: { ...input.chart, horizontal: false, log_y: false, stacked: false },
+    chart: { ...input.chart, horizontal: false, stacked: false },
   };
   const total = first.totalValue ?? Number.NaN;
   const place = placement(upright, { data, steps, total });

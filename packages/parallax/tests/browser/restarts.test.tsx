@@ -1,17 +1,21 @@
 /* The hooks across a planned restart, which gives the engine's memory back once nothing waits on it: a dataset whose
  * load was under way loads again on the new engine, rather than failing as the load that ran it out of memory would.
- * The engine is a fake worker the test answers. */
+ * The engine is a fake worker the test answers. And across an engine that did not start, whose data loads again by
+ * itself on the next. */
 
 import type { ReactNode } from "react";
 import { describe, expect, test, vi } from "vite-plus/test";
 import { render } from "vitest-browser-react";
 
+import type { WorkerPort } from "#engine/port.ts";
 import { ParallaxProvider } from "#react/provider.tsx";
 import { useDataset } from "#react/use-dataset.ts";
 import type { DatasetSource } from "#react/use-dataset.ts";
 
 import { answeredWorkers } from "./answered-workers.ts";
 import type { AnsweredWorkers } from "./answered-workers.ts";
+import { positionsBytes, startWorker } from "./data.ts";
+import { Pivot } from "./pivot.tsx";
 
 const gib = 1024 ** 3;
 
@@ -129,4 +133,31 @@ describe("a planned restart", () => {
       .toStrictEqual(["loaded", "loaded"]);
     expect(workers.current().posted.filter((message) => message.kind === "load")).toHaveLength(1);
   });
+});
+
+test("an engine that did not start is tried again, and the views open on it", async () => {
+  const broken = answeredWorkers();
+  let starts = 0;
+  const start = (): WorkerPort => {
+    starts += 1;
+    return starts === 1 ? broken.start() : startWorker();
+  };
+  const screen = await render(
+    <ParallaxProvider worker={start}>
+      <Pivot positions={positionsBytes} />
+    </ParallaxProvider>,
+  );
+  await vi.waitFor(() => {
+    expect(broken.current().posted.map((message) => message.kind)).toContain("load");
+  });
+  const reason = "The parallax engine did not start: Failed to fetch";
+  broken.current().answer({ kind: "fatal", message: reason });
+  await expect.element(screen.getByLabelText("positions")).toHaveTextContent("failed");
+  await expect
+    .element(screen.getByLabelText("view error"))
+    .toHaveTextContent(`positions did not load: ${reason}`);
+  await expect.element(screen.getByLabelText("positions")).toHaveTextContent("loaded");
+  await expect.element(screen.getByLabelText("view", { exact: true })).toHaveTextContent("open");
+  await expect.element(screen.getByLabelText("view error")).toHaveTextContent("");
+  expect(starts).toBe(2);
 });

@@ -23,7 +23,7 @@ import { useDataset } from "#react/use-dataset.ts";
 
 import { ChartView } from "./chart-view.tsx";
 import type { ChartOptions, ChartViewProps } from "./chart-view.tsx";
-import { axisProblem, columnsOf, smallLayout } from "./small-data.ts";
+import { aggregateProblem, axisProblem, columnsOf, smallLayout } from "./small-data.ts";
 import type { ChartSettings, SmallChart } from "./small-data.ts";
 import { useRowOrder, useSmallTable } from "./use-small-table.ts";
 
@@ -45,7 +45,8 @@ type DatasetChartProps<TRow extends AnyRow = AnyRow> = Omit<
 interface RowsChartProps<TRow extends AnyRow = AnyRow>
   extends ChartOptions<TRow>, SmallChart<ColumnOf<NoInfer<TRow>>> {
   /** The rows, such as an API's; the chart reads only its x, y and series columns, each a number, text, a
-   * `YYYY-MM-DD` date or a boolean, and null or absent where a row has none. */
+   * `YYYY-MM-DD` date, an ISO timestamp such as `2026-11-12T14:30:00Z` or a boolean, and null or absent where a row
+   * has none. */
   readonly rows: readonly TRow[];
   /** More of the chart's settings, such as `stacked` bars or a `donut: false` pie. */
   readonly settings?: ChartSettings<NoInfer<TRow>>;
@@ -60,15 +61,27 @@ type ChartProps = DatasetChartProps | RowsChartProps;
 /**
  * A small chart: the rows made into a table of its own, loaded under a name no other chart takes. The chart keeps its
  * table while the rows' plotted columns hold the same values, however often the page builds them, so it loads them
- * once; rows it cannot type are its own problem, shown in place of the plot.
+ * once; rows it cannot type are its own problem, shown in place of the plot. The name holds the columns and their
+ * kinds, since the engine reloads a dataset only with the columns it has.
  */
 function RowsChart(props: RowsChartProps): ReactNode {
-  const { rows, kind, x, y, series, settings, formats, name, ...options } = props;
-  const small = { kind, x, y, ...(series === undefined ? {} : { series }) };
+  const { rows, kind, x, y, series, aggregate, settings, formats, name, ...options } = props;
+  const small = {
+    kind,
+    x,
+    y,
+    ...(series === undefined ? {} : { series }),
+    ...(aggregate === undefined ? {} : { aggregate }),
+  };
   const id = useId().replaceAll(/[^\w-]/gu, "");
   const table = useSmallTable(rows, columnsOf(small, settings));
-  const problem = table.problem ?? axisProblem(small, table, settings ?? {});
-  const dataset = useDataset(`rows-${id}`, problem === null ? table.bytes : null);
+  const problem =
+    table.problem ?? axisProblem(small, table, settings ?? {}) ?? aggregateProblem(small, table);
+  const columns = Object.entries(table.kinds).map(([column, held]) => `${column}:${held}`);
+  const dataset = useDataset(
+    ["rows", id, ...columns].join("-"),
+    problem === null ? table.bytes : null,
+  );
   // The same layout while its values are, so that a page building its settings afresh each render opens nothing.
   const layout = useSameValue({
     ...smallLayout(small, settings, table),
@@ -79,7 +92,7 @@ function RowsChart(props: RowsChartProps): ReactNode {
       {...options}
       dataset={dataset}
       layout={layout}
-      order={useRowOrder(kind, table.xValues)}
+      order={useRowOrder(kind, table.values[x])}
       problem={problem}
       source={name ?? "rows"}
     />
