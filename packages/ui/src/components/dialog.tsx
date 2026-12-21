@@ -15,7 +15,7 @@ import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
 import { Button } from "./button.tsx";
-import { ShortcutLayer } from "./shortcut-layer.tsx";
+import { ShortcutLayer } from "./shortcuts.tsx";
 
 /** A dialog: a window over the page that holds the user until it closes. Escape, a click outside and its close
  * button close it, and focus returns to the trigger.

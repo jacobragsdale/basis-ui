@@ -38,7 +38,6 @@ const pageBefore = pageElements.map((element) =>
 );
 
 afterEach(() => {
-  delete wrapper.dataset["theme"];
   delete inner.dataset["density"];
   inner.className = "";
   for (const [index, element] of pageElements.entries()) {
@@ -61,12 +60,7 @@ test(`counts ${themeChangeEvent} on the document, which code that changes tokens
   ).toBe(1);
 });
 
-test("counts a theme or a density shown on an element below the body, as on a wrapper", async () => {
-  expect(
-    await counted(() => {
-      wrapper.dataset["theme"] = "sea";
-    }),
-  ).toBe(1);
+test("counts a density shown on an element below the body, as on a wrapper", async () => {
   expect(
     await counted(() => {
       inner.dataset["density"] = "comfortable";

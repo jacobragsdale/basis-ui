@@ -13,7 +13,7 @@ import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
 import { Button } from "./button.tsx";
-import { ShortcutLayer } from "./shortcut-layer.tsx";
+import { ShortcutLayer } from "./shortcuts.tsx";
 import { sheetContentVariants, sheetOverlayVariants } from "./sheet-variants.ts";
 
 /** A sheet: a panel over the page from one edge, for a form or details beside the current page. It is a dialog:
