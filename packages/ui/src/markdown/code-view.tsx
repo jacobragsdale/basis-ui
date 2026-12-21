@@ -57,6 +57,16 @@ function highlightCode(code: string, language?: string): string | null {
   return null;
 }
 
+/** Ink's colours for the classes `highlightCode` gives code, on any element around it. */
+const syntaxColors = cn(
+  "[&_.hljs-comment]:text-syntax-comment [&_.hljs-comment]:italic [&_.hljs-quote]:text-syntax-comment",
+  "[&_.hljs-keyword]:text-syntax-keyword [&_.hljs-selector-tag]:text-syntax-keyword [&_.hljs-attr]:text-syntax-keyword",
+  "[&_.hljs-string]:text-syntax-string [&_.hljs-regexp]:text-syntax-string",
+  "[&_.hljs-number]:text-syntax-number [&_.hljs-literal]:text-syntax-number",
+  "[&_.hljs-title]:text-syntax-type [&_.hljs-type]:text-syntax-type [&_.hljs-built_in]:text-syntax-type",
+  "[&_.hljs-addition]:text-syntax-added [&_.hljs-deletion]:text-syntax-removed",
+);
+
 interface CodeViewProps {
   readonly code: string;
   readonly language?: string | undefined;
@@ -96,6 +106,7 @@ function CodeView({
       data-slot="code-view"
       className={cn(
         "overflow-hidden bg-muted/40 font-mono text-xs",
+        syntaxColors,
         chrome !== "flush" && "rounded-md border border-edge",
         className,
       )}
@@ -139,5 +150,5 @@ function CodeView({
   );
 }
 
-export { CodeView, highlightCode, resolveLanguage };
+export { CodeView, highlightCode, resolveLanguage, syntaxColors };
 export type { CodeViewProps };

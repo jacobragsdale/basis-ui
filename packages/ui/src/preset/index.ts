@@ -97,7 +97,7 @@ function parallaxWorkerPlugin(): Plugin {
   };
 }
 
-const editorDependencies = ["dompurify", "highlight.js/lib/common", "markdown-it"];
+const editorDependencies = ["dompurify", "highlight.js/lib/common", "marked"];
 
 function editorWorkerPlugin(): Plugin {
   return {

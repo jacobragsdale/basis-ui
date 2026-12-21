@@ -78,7 +78,7 @@ describe("tree-shaking", () => {
       "@basis/ui/analytics",
       "@basis/ui/editor",
       "monaco-editor",
-      "markdown-it",
+      "dompurify",
       "dialog-overlay",
       "sidebar-wrapper",
       "data-table",
@@ -110,7 +110,7 @@ describe("tree-shaking", () => {
       "monaco-editor",
       "editor.worker",
       "json.worker",
-      "markdown-it",
+      "dompurify",
       "basis-ink-light",
     ];
     expect(forbidden.filter((text) => code.includes(text))).toStrictEqual([]);

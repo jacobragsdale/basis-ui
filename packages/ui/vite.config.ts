@@ -73,7 +73,7 @@ export default defineConfig({
             {
               optimizeDeps: {
                 exclude: ["monaco-editor"],
-                include: ["dompurify", "highlight.js/lib/common", "markdown-it"],
+                include: ["dompurify", "highlight.js/lib/common", "marked", "mermaid"],
               },
               plugins: [react(), tailwindcss()],
               test: {

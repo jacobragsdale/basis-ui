@@ -1,4 +1,5 @@
-/* Browser tests for @basis/ui/editor: CodeEditor, DiffEditor, MarkdownPreview, MarkdownEditor, Ink theme sync, and JSON Schema wiring. */
+/* Browser tests for @basis/ui/editor: CodeEditor, DiffEditor, MarkdownPreview, MarkdownEditor, Ink theme sync, and JSON
+ * Schema wiring. What Markdown itself draws and refuses is in markdown.browser.test.tsx. */
 
 import { cleanup, configure, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -13,7 +14,6 @@ import {
   jsonDefaults,
   MarkdownEditor,
   MarkdownPreview,
-  renderMarkdownHtml,
 } from "#editor/index.ts";
 
 /** Monaco's first load takes seconds on a loaded build agent, where Testing Library waits one. */
@@ -184,28 +184,30 @@ describe("MarkdownPreview (browser)", () => {
     expect(container.querySelector("pre code")?.textContent).toContain("SELECT");
   });
 
-  test("strips XSS payloads, scripts, event handlers, iframes, and javascript: links", () => {
-    const malicious = [
-      "<script>window.__xss = 1;</script>",
-      '<img src="x" onerror="window.__xss = 2" />',
-      '<iframe src="https://evil.example"></iframe>',
-      '<a href="javascript:alert(1)">Bad link</a>',
-      "[Safe link](https://contoso.example/docs)",
-    ].join("\n\n");
+  test("is as strict as Markdown with what a stranger wrote", () => {
+    const { container } = render(
+      <MarkdownPreview
+        content={[
+          "<style>h1{color:red}</style>",
+          '<form><input type="password"></form>',
+          '<div class="fixed inset-0" style="position:fixed">x</div>',
+          '<img src="https://outside.invalid/a.png" alt="Badge" onerror="window.hacked = 1">',
+          "[Bad](javascript:alert(1)) [Safe](https://contoso.example/docs)",
+        ].join("\n\n")}
+      />,
+    );
+    expect(
+      container.querySelector("style, form, input, img, [style], .fixed, [onerror]"),
+    ).toBeNull();
+    expect(container.textContent).toContain("Badge");
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toStrictEqual([
+      "https://contoso.example/docs",
+    ]);
+  });
 
-    const html = renderMarkdownHtml(malicious);
-    expect(html).not.toContain("<script");
-    expect(html).not.toContain("onerror");
-    expect(html).not.toContain("<iframe");
-    expect(html).not.toContain("javascript:");
-
-    const { container } = render(<MarkdownPreview content={malicious} />);
-    expect(container.querySelector("script")).toBeNull();
-    expect(container.querySelector("iframe")).toBeNull();
-    expect(container.querySelector("[onerror]")).toBeNull();
-    expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
-    const safeLink = screen.getByRole("link", { name: "Safe link" });
-    expect(safeLink.getAttribute("href")).toBe("https://contoso.example/docs");
+  test("leaves figures and punctuation as they were typed", () => {
+    const { container } = render(<MarkdownPreview content={'Moved +-5bp -- "wide" (c)...'} />);
+    expect(container.textContent.trim()).toBe('Moved +-5bp -- "wide" (c)...');
   });
 
   test("renders mermaid fences via the optional diagrams loader", async () => {
