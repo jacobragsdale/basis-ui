@@ -157,9 +157,9 @@ describe("the preset's lint against a plain element's classes the theme lacks", 
 });
 
 describe("the preset's lint against dates, rounding, network calls and libraries the design rejects", () => {
-  test("refuses a date formatted by hand, naming DateTime and relativeTime", () => {
+  test("refuses a date formatted by hand, naming DateTime and RelativeTime", () => {
     const dateHelp =
-      "ERROR an app never formats a date or time itself: show it with DateTime from @basis/ui, whose show prop picks the date or the time, how long ago with relativeTime from @basis/ui/dates, or as text with a Temporal value's toString().";
+      "ERROR an app never formats a date or time itself: show it with DateTime from @basis/ui, whose show prop picks the date or the time, how long ago with RelativeTime, or as text with a Temporal value's toString().";
     expect(at("eslint(no-restricted-properties)", "toLocaleDateString")).toStrictEqual([
       `'toLocaleDateString' is restricted from being used. ${dateHelp}`,
       `'Intl.DateTimeFormat' is restricted from being used. ${dateHelp}`,

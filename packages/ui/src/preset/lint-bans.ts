@@ -5,7 +5,8 @@
  * lint-plugin.ts apply them. */
 
 /* The libraries the platform and @basis/ui replace, so that no app adds them back (docs/design/toolchain.md,
- * Dependencies and the supply chain), and the HTTP client that would bypass the generated one. Each message names what to use instead. */
+ * Dependencies and the supply chain), and the HTTP client that would bypass the generated one. Each message names what
+ * to use instead. */
 const bannedImports = [
   ...["lodash", "lodash-es", "underscore", "es-toolkit", "remeda", "radash"].map((name) => ({
     message:
@@ -14,7 +15,7 @@ const bannedImports = [
   })),
   ...["moment", "date-fns", "dayjs", "luxon", "@date-fns/tz"].map((name) => ({
     message:
-      "Use Temporal and @basis/ui/dates, whose business days follow SIFMA by default, then NYSE and TARGET2.",
+      "Use Temporal, and show a date with DateTime or how long ago it was with RelativeTime, from @basis/ui.",
     name,
   })),
   ...["decimal.js", "decimal.js-light", "big.js", "bignumber.js"].map((name) => ({
@@ -54,7 +55,7 @@ const bannedImports = [
 const showWithComponents =
   "show it with Num, Money, Pct, Bps or Price32 from @basis/ui, or as text with numberText(value, { decimals }), which round once for display by the formatter's rule";
 const showDates =
-  "show it with DateTime from @basis/ui, whose show prop picks the date or the time, how long ago with relativeTime from @basis/ui/dates, or as text with a Temporal value's toString()";
+  "show it with DateTime from @basis/ui, whose show prop picks the date or the time, how long ago with RelativeTime, or as text with a Temporal value's toString()";
 const bannedRounding = [
   {
     message: `ERROR an app never rounds a number for display: ${showWithComponents}.`,
@@ -109,7 +110,7 @@ const bannedPatterns = [
   },
   {
     group: ["date-fns/*", "dayjs/*", "moment/*"],
-    message: "Use Temporal and @basis/ui/dates.",
+    message: "Use Temporal, and DateTime or RelativeTime from @basis/ui.",
   },
   {
     group: ["lucide-react/*"],

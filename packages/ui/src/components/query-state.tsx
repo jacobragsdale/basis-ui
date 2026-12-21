@@ -17,31 +17,11 @@ function isStale(
   return now.epochMilliseconds - instant.epochMilliseconds > limitMs;
 }
 
-function relativeTime(
-  instant: Temporal.Instant,
-  { now }: { readonly now: Temporal.Instant },
-): string {
-  const diffSec = Math.round((now.epochMilliseconds - instant.epochMilliseconds) / 1000);
-  const abs = Math.abs(diffSec);
-  if (abs < 45) {
-    return "just now";
-  }
-  const suffix = diffSec >= 0 ? "ago" : "from now";
-  if (abs < 3600) {
-    const mins = Math.round(abs / 60);
-    return `${String(mins)} ${mins === 1 ? "minute" : "minutes"} ${suffix}`;
-  }
-  if (abs < 86_400) {
-    const hours = Math.round(abs / 3600);
-    return `${String(hours)} ${hours === 1 ? "hour" : "hours"} ${suffix}`;
-  }
-  const days = Math.round(abs / 86_400);
-  return `${String(days)} ${days === 1 ? "day" : "days"} ${suffix}`;
-}
 import { defaultZone } from "#format/settings.ts";
 
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./empty.tsx";
 import { ErrorAlert } from "./error-alert.tsx";
+import { relativeTime } from "./relative-time-text.ts";
 import { useSharedNow } from "./shared-clock.ts";
 import { Skeleton } from "./skeleton.tsx";
 

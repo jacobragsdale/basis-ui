@@ -114,9 +114,9 @@ function show(root: PreferencesRoot, { mode, density, motion }: Shown): void {
 
 /** Puts the preferences on the page's root element: the `dark` class, `color-scheme`, `data-density` and
  * `data-motion`. `data-density` always names the density, so that whatever reads it, such as parallax's canvases, need
- * not know the stylesheet's base. A change to any of them holds every transition off until it is drawn, so the page changes in one
- * frame, as its canvases do, where some sixty controls' colours would otherwise cross-fade and a density change lay
- * the page out frame by frame, and then dispatches `themeChangeEvent` on the root element. */
+ * not know the stylesheet's base. A change to any of them holds every transition off until it is drawn, so the page
+ * changes in one frame, as its canvases do, where some sixty controls' colours would otherwise cross-fade and a density
+ * change lay the page out frame by frame, and then dispatches `themeChangeEvent` on the root element. */
 function applyPreferences(
   root: PreferencesRoot,
   preferences: Preferences,

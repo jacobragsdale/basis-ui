@@ -66,7 +66,7 @@ afterAll(() => {
 describe("the preset's lint against what an app must not import or call", () => {
   test.each([
     ['"lodash"', "Use a native API: Object.groupBy"],
-    ['"dayjs"', "Use Temporal and @basis/ui/dates"],
+    ['"dayjs"', "Use Temporal, and show a date with DateTime"],
     ['"decimal.js"', "show it with Num, Money, Pct, Bps or Price32"],
     ['"lucide-react/dynamic"', "Import icons by name from @basis/ui"],
     ['"axios"', "import the operation's hook from src/api/client.ts"],
