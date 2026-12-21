@@ -108,6 +108,8 @@ jobs:
       - run: vp run @basis/ui#build
       - run: vp run @basis/parallax#build
       - run: git diff --exit-code -- packages/parallax/wasm/parallax_wasm.d.ts
+      # The check job builds no engine, so it leaves the showcase out.
+      - run: vp check packages/showcase
       - name: The engine's WebAssembly is built with SIMD
         run: |
           node -e '
