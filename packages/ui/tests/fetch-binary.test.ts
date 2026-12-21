@@ -4,6 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { z } from "zod";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -15,10 +16,10 @@ describe("apiFetch binary Blob support", () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(
       new Response(bytes, { headers: { "content-type": "application/zip" }, status: 200 }),
     );
-    const result = await apiFetch<{ readonly data: Blob; readonly status: number }>(
-      "/v2/packages/contoso/demo/export/cowork",
-      { headers: { Accept: "application/zip" } },
-    );
+    const result = await apiFetch("/v2/packages/contoso/demo/export/cowork", {
+      headers: { Accept: "application/zip" },
+      schema: z.instanceof(Blob),
+    });
     expect(result.status).toBe(200);
     expect(result.data).toBeInstanceOf(Blob);
     expect(new Uint8Array(await result.data.arrayBuffer())).toStrictEqual(bytes);
@@ -48,7 +49,7 @@ describe("apiFetch binary Blob support", () => {
         status: 200,
       }),
     );
-    const result = await apiFetch<{ readonly data: string }>("/v2/plain", {
+    const result = await apiFetch("/v2/plain", {
       headers: { Accept: "text/plain" },
     });
     expect(result.data).toBe("hello world");

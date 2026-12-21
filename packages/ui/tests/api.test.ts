@@ -14,7 +14,6 @@ import {
   pointerPath,
   setTokenSource,
 } from "#index.ts";
-import type { ApiResponse } from "#index.ts";
 
 import { answer, failureOf, firstRequest, json, tokenSource } from "./api-fakes.ts";
 
@@ -45,7 +44,7 @@ describe("apiFetch", () => {
 
   test("parses the body by its schema, dropping fields the schema does not know", async () => {
     answer(json(200, { added: "by a newer API", id: "p1", quantity: 5 }));
-    const response = await apiFetch<ApiResponse<unknown>>("/positions/p1", { schema: position });
+    const response = await apiFetch("/positions/p1", { schema: position });
     expect(response.data).toEqual({ id: "p1", quantity: 5 });
     expect(response.status).toBe(200);
   });
@@ -62,8 +61,9 @@ describe("apiFetch", () => {
         status: 200,
       }),
     );
-    const response = await apiFetch<ApiResponse<Blob>>("/exposures", {
+    const response = await apiFetch("/exposures", {
       headers: { accept: arrowStream },
+      schema: z.instanceof(Blob),
     });
     expect(response.data).toBeInstanceOf(Blob);
     expect(new Uint8Array(await response.data.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));

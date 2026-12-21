@@ -60,6 +60,8 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
 - `UnsavedChangesGuard` asks only when the path changes, not the search string.
 - A shortcut on Enter or Space leaves both keys to a focused button, link or other control.
 - A page's header is one line when its `layout` is `fill`, which leaves more height to the grid.
+- `apiFetch` gives data of its `schema`'s type, and `unknown` without one, where `apiFetch<Trade>(url)` took the caller's
+  word. The generated hooks are the same.
 - `StatCard` has no `trend`, and its change and `MetricStrip`'s are both `data-slot="stat-change"`.
 - The lint refuses a raw `<select>`, `<input>` or `<textarea>` in an app and names the component to use.
 - Charts take no candlesticks, indicators, drawings or trading axis, and nothing exports Excel files.

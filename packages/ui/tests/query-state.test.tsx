@@ -9,7 +9,8 @@ import { http, HttpResponse } from "msw";
 import type { ReactElement } from "react";
 import { afterAll, afterEach, describe, expect, expectTypeOf, test } from "vite-plus/test";
 
-import { apiFetch, QueryState } from "#index.ts";
+import { apiFetch } from "#api/mutator.ts";
+import { QueryState } from "#index.ts";
 import { mockApi } from "#testing/mock-api.ts";
 
 const api = await mockApi(

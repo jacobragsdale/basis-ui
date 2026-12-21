@@ -4,6 +4,7 @@
 
 import type { ErrorType } from "@basis/ui/mutator";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
+import { z } from "zod";
 import type { ZodError } from "zod";
 
 import {
@@ -14,7 +15,7 @@ import {
   setTokenSource,
   windowsSignIn,
 } from "#index.ts";
-import type { ApiError, ApiResponse, Problem, ValidationProblem } from "#index.ts";
+import type { ApiError, Problem, ValidationProblem } from "#index.ts";
 import { shouldRetry } from "#shell/query-client.ts";
 
 import { answer, failureOf, json, sent, tokenSource } from "./api-fakes.ts";
@@ -40,7 +41,7 @@ describe("responses as a server and an ingress send them", () => {
     ["a 202 of empty text", sent(202, "", "text/plain; charset=utf-8")],
   ])("%s succeeds with no data", async (_name, response) => {
     answer(response);
-    const result = await apiFetch<ApiResponse<unknown>>("/positions/p1", { method: "DELETE" });
+    const result = await apiFetch("/positions/p1", { method: "DELETE" });
     expect(result.data).toBeUndefined();
     expect(result.status).toBe(response.status);
   });
@@ -236,6 +237,20 @@ describe("a request the API did not answer whole", () => {
 
 /* What a generated hook's `error` is typed as: everything `apiFetch` throws, so that only a narrowed `ApiError` is read
  * for its problem. An operation that declares only a 422 still fails with a 502's problem, or a lost connection. */
+test("apiFetch's data is what its schema parses, and unknown without one", async () => {
+  answer(Response.json({ id: "p1" }));
+  const checked = await apiFetch("/positions/p1", { schema: z.object({ id: z.string() }) });
+  expectTypeOf(checked.data).toEqualTypeOf<{ id: string }>();
+  expect(checked.data.id).toBe("p1");
+  answer(Response.json({ id: 7 }));
+  await expect(apiFetch("/positions/p1", { schema: z.object({ id: z.string() }) })).rejects.toThrow(
+    "expected string",
+  );
+  answer(Response.json({ id: "p1" }));
+  const unchecked = await apiFetch("/positions/p1");
+  expectTypeOf(unchecked.data).toEqualTypeOf<unknown>();
+});
+
 test("a hook's error is typed as what apiFetch throws, of any status, or no ApiError at all", () => {
   type HookError = ErrorType<ValidationProblem>;
   expectTypeOf<ApiError<Problem>>().toExtend<HookError>();
