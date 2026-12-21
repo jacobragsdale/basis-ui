@@ -345,12 +345,8 @@ export {
 export { MetricStrip, type Metric, type MetricStripProps } from "./components/metric-strip.tsx";
 export { QueryState, type QueryLike, type QueryStateProps } from "./components/query-state.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./components/section-header.tsx";
-export {
-  StatCard,
-  type StatCardProps,
-  type StatChange,
-  type StatComparison,
-} from "./components/stat-card.tsx";
+export { StatCard, type StatCardProps, type StatComparison } from "./components/stat-card.tsx";
+export { type StatChange } from "./components/stat-change.tsx";
 export { StatusDot, type StatusDotProps } from "./components/status-dot.tsx";
 export type { CssVariable } from "./components/css-variables.ts";
 
