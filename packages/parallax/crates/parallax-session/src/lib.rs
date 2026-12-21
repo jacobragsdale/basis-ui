@@ -21,12 +21,14 @@ use arrow_array::RecordBatch;
 use arrow_schema::Schema;
 use parallax_engine::chart::{ChartRequest, ChartView};
 use parallax_engine::view::{meta, role};
-use parallax_engine::{ChangeSet, LoadError, LoadReport, Staging, Table, TableOptions, View};
+use parallax_engine::{
+    ChangeSet, LoadError, LoadReport, ShowAs, Staging, Table, TableOptions, View,
+};
 use parallax_protocol::PROTOCOL_VERSION;
 use parallax_protocol::ipc::{encode_batch, encode_schema};
 use parallax_protocol::layout::{
     AggregateName, FilterOpName, Layout, LayoutExpanded, LayoutFilter, LayoutMeasure,
-    ResolvedLayout, ShowAsName,
+    ResolvedLayout,
 };
 use parallax_protocol::v1::{
     ClientMessage, ColumnCount, DatasetInfo, DistinctValues, DistinctValuesResult,
@@ -1307,7 +1309,7 @@ impl Session {
                 percentile: None,
                 weight: None,
                 unit_column: None,
-                show_as: ShowAsName::Value,
+                show_as: ShowAs::Value,
                 format: None,
             }],
             // The values show as they do in the view, in the column's order.

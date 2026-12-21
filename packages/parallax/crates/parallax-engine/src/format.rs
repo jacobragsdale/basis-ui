@@ -34,6 +34,7 @@ use arrow_array::types::{
 use arrow_array::{Array, ArrayRef};
 use arrow_schema::{DataType, TimeUnit};
 use jiff::tz::TimeZone;
+use serde::{Deserialize, Serialize};
 
 use crate::types::{ColumnType, Scalar};
 
@@ -55,7 +56,8 @@ pub const UNDEFINED_TEXT: &str = "—";
 pub const OUT_OF_RANGE_TEXT: &str = "out of range";
 
 /// A fixed K, M or B scaling. The suffix is always shown.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Abbreviation {
     /// Thousands, `K`.
     Thousands,
@@ -87,7 +89,8 @@ impl Abbreviation {
 }
 
 /// How an abbreviation is written.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Suffixes {
     /// `K`, `M` and `B`, as amounts are written.
     #[default]
@@ -97,11 +100,19 @@ pub enum Suffixes {
     Par,
 }
 
+impl Suffixes {
+    fn is_amount(&self) -> bool {
+        *self == Self::Amount
+    }
+}
+
 /// The finest step a price in 32nds shows: a 32nd, or a half, quarter or eighth
 /// of one.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ThirtySeconds {
     /// Whole 32nds: `99-16`.
+    #[serde(rename = "thirty_seconds")]
     Whole,
     /// Halves: `99-16+`.
     Halves,
@@ -129,7 +140,8 @@ impl ThirtySeconds {
 const BP_SUFFIX: &str = "\u{a0}bp";
 
 /// How negative numbers are written.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Negative {
     /// `-1,234.50`
     #[default]
@@ -139,7 +151,8 @@ pub enum Negative {
 }
 
 /// The sub-second digits an instant shows.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum TimePrecision {
     /// Whole seconds.
     #[default]
@@ -162,7 +175,8 @@ impl TimePrecision {
 
 /// How a column's values are displayed. Unset fields take the column type's
 /// default.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, expecting = "struct LayoutFormat")]
 pub struct Format {
     /// Digits after the decimal point. The default is the decimal's scale, 0 for
     /// integers, 1 when abbreviating, and 2 otherwise.
@@ -174,11 +188,14 @@ pub struct Format {
     /// Divide by a thousand, million or billion and append the suffix.
     pub abbreviate: Option<Abbreviation>,
     /// How an abbreviation is written.
+    #[serde(skip_serializing_if = "Suffixes::is_amount")]
     pub suffixes: Suffixes,
     /// Show a rate, a fraction, in basis points: multiply by 10,000 and append
     /// ` bp`, so `0.0025` is `25 bp`.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub bps: bool,
     /// Show a price in 32nds, to its finest step: `99-16+`.
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub thirty_seconds: Option<ThirtySeconds>,
     /// How negative numbers are written.
     pub negative: Negative,

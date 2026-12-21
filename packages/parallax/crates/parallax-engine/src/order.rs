@@ -20,12 +20,15 @@
 
 use std::cmp::Ordering;
 
+use serde::{Deserialize, Serialize};
+
 use crate::error::ConfigError;
 use crate::table::Table;
 use crate::types::{ColumnType, Key};
 
 /// How a text column's values are ordered.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Order {
     /// Alphabetically, ignoring case: the engine's text order.
     Text,

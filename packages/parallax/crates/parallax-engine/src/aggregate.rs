@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 
 use arrow_buffer::i256;
 use rustc_hash::FxHashMap;
+use serde::{Deserialize, Serialize};
 
 use crate::bignum::{BigUint, big_ratio_to_f64, ratio_to_f64};
 use crate::exact::ExactSum;
@@ -106,7 +107,8 @@ impl Aggregate {
 }
 
 /// How a measure's value is shown.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum ShowAs {
     /// The value itself.
     #[default]

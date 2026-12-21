@@ -19,6 +19,7 @@ use arrow_array::{
 use arrow_buffer::i256;
 use arrow_schema::{DataType, Field, Schema};
 use rustc_hash::FxHashMap;
+use serde::{Deserialize, Serialize};
 
 use crate::aggregate::{
     Aggregate, CompiledMeasure, Input, KeyValue, Measure, MeasureValue, ShowAs, State, Tally,
@@ -37,25 +38,30 @@ use crate::table::{ChangeSet, RemovedRows, Table};
 use crate::types::{ColumnType, Key, Scalar};
 
 /// A sort on one column of a flat view.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, expecting = "struct LayoutSort")]
 pub struct Sort {
     /// The column.
     pub column: String,
     /// Largest first. Nulls sort last either way.
+    #[serde(default)]
     pub descending: bool,
 }
 
 /// What orders the children of each group.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum GroupOrder {
     /// The group's own value.
+    #[default]
     Key,
     /// The value of a measure, by index.
     Measure(usize),
 }
 
 /// How groups are ordered among their siblings.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, expecting = "struct LayoutGroupSort")]
 pub struct GroupSort {
     /// What to order by.
     pub by: GroupOrder,
@@ -63,17 +69,9 @@ pub struct GroupSort {
     pub descending: bool,
 }
 
-impl Default for GroupSort {
-    fn default() -> Self {
-        Self {
-            by: GroupOrder::Key,
-            descending: false,
-        }
-    }
-}
-
 /// A comparison for aggregate filters.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Comparison {
     /// Greater than.
     Gt,
@@ -91,7 +89,8 @@ pub enum Comparison {
 
 /// An aggregate filter: groups whose measure fails it are hidden. Totals still
 /// include their rows.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, expecting = "struct LayoutHaving")]
 pub struct Having {
     /// The measure tested, by index.
     pub measure: usize,
@@ -102,16 +101,23 @@ pub struct Having {
 }
 
 /// Keep the `n` largest or smallest groups among each set of siblings.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, expecting = "struct LayoutTopN")]
 pub struct TopN {
     /// How many groups to keep.
     pub n: usize,
     /// The measure ranked, by index.
     pub measure: usize,
     /// Keep the largest values rather than the smallest.
+    #[serde(default = "yes")]
     pub largest: bool,
     /// Show the rest as one "Other" row, aggregated from their base rows.
+    #[serde(default = "yes")]
     pub other: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// What a view computes.

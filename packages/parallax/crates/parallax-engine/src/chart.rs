@@ -28,6 +28,7 @@ use std::ops::{Range, RangeInclusive};
 
 use jiff::civil::{Date, DateTime, Time};
 use jiff::tz::TimeZone;
+use serde::{Deserialize, Serialize};
 
 use crate::column::Column;
 use crate::error::ConfigError;
@@ -61,7 +62,8 @@ pub enum XAxis {
 }
 
 /// How a tenor axis spaces tenors.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum TenorSpacing {
     /// The standard tenors of [`TENOR_KNOTS`] one step apart, and a tenor
     /// between two of them placed between them by length.
