@@ -40,8 +40,8 @@ That test replays the protocol conversation in `parallax-session`'s `testing`
 module and checks its fingerprint against the native build's: the browser
 engine must answer byte for byte like the native build, which the other tests
 check. The other WebAssembly tests load an app's Arrow bytes and export them,
-through the methods the browser's worker calls: the row limit, the Excel cell
-cap, and CSV in chunks.
+through the methods the browser's worker calls: the row limit, and CSV in
+chunks.
 
 ## The @basis/parallax package
 
@@ -179,27 +179,7 @@ node tests/perf/bench.ts --prebuilt --sizes 1000000   # from packages/parallax: 
 node tests/perf/bench.ts --check test-results/perf/bench.json --budgets host
 ```
 
-`tests/perf/flags.ts` lists every flag. The engine's phase profile says where
-the time goes: the load split into counting, decoding, staging and appending,
-and the reference pivot into aggregating, sorting the leaves, building the tree,
-merging it and showing its first window, on one thread as in WebAssembly:
-
-```sh
-cargo run --release -p parallax-engine --features profile --example measure -- \
-  tests/perf/data/trades-1000000.arrows tests/perf/data/positions-1000000.arrows
-```
-
-`parallax-export`'s `scale` example times the rest of the engine's work at that
-size on one thread: the reference pivot, candles, a histogram and a dense
-scatter opened, panned and zoomed, a CSV export of every row, an Excel export of
-about a million cells, and a reload that replaces every row of a table with no
-key, each with the memory it added. `--step` runs one of them, and a step's
-memory is right only as the first of its process:
-
-```sh
-cargo run --release -p parallax-export --features parallax-engine/profile --example scale -- \
-  --step pivot tests/perf/data/positions-1000000.arrows
-```
+`tests/perf/flags.ts` lists every flag.
 
 ## The demo
 

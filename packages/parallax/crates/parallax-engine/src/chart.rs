@@ -753,16 +753,6 @@ impl ChartView {
         });
     }
 
-    /// The values of the series column, one per series, in the series' order;
-    /// empty without a series column.
-    #[must_use]
-    pub fn series_keys(&self, table: &Table) -> Vec<Scalar> {
-        self.rows
-            .iter()
-            .filter_map(|(key, _)| self.scalar(table, *key))
-            .collect()
-    }
-
     /// The axis position of a value of the x column, or `None` for a value of
     /// another type, a null or a NaN.
     #[must_use]

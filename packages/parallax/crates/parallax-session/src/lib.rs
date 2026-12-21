@@ -102,13 +102,6 @@ pub struct TableState {
 pub type SharedTable = Arc<RwLock<TableState>>;
 
 impl TableState {
-    /// When the source was read for the current load, in microseconds since the
-    /// Unix epoch.
-    #[must_use]
-    pub fn source_as_of_micros(&self) -> i64 {
-        self.source_as_of_micros
-    }
-
     /// Wraps a table that already holds its first load.
     #[must_use]
     pub fn new(table: Table, loaded_at_micros: i64, source_as_of_micros: i64) -> Self {
@@ -748,12 +741,6 @@ impl Session {
                 Computed::Grid(view) => Some(view.as_mut()),
                 Computed::Chart(_) => None,
             })
-    }
-
-    /// The number of open views.
-    #[must_use]
-    pub fn open_views(&self) -> usize {
-        self.views.len()
     }
 
     /// Decodes a protobuf client message, handles it and encodes the replies.

@@ -5,21 +5,18 @@
 //! byte for byte, which the transcript test checks. The worker never reads a
 //! clock; callers pass times in.
 //!
-//! An app loads its own Arrow bytes within the row limit its caller passes: whole
-//! with [`Worker::load_table`], or a piece at a time as they arrive, with
-//! [`Worker::begin_load`] and the calls after it, so that a first load's views
-//! show its rows batch by batch. Views export as Excel or CSV with
-//! [`Worker::export_xlsx`] and [`Worker::export_csv`], which read the table the
-//! worker already holds.
+//! An app loads its own Arrow bytes within the row limit its caller passes, a
+//! piece at a time as they arrive, with [`Worker::begin_load`] and the calls after
+//! it, so that a first load's views show its rows batch by batch. Views export as
+//! CSV with [`Worker::export_csv`], which reads the table the worker already holds.
 
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::sync::{Arc, RwLock};
 
 use parallax_engine::Staging;
-use parallax_engine::format::Formatter;
 use parallax_engine::{Table, TableOptions, View};
-use parallax_export::{ExportSource, ReadTable, matching_view, write_csv, write_csv_with_view};
+use parallax_export::{ReadTable, matching_view, write_csv, write_csv_with_view};
 use parallax_protocol::ipc::{Pieces, Step, StreamBatches, StreamSource, stream_rows_of};
 use parallax_protocol::layout::Layout;
 use parallax_session::{
@@ -265,32 +262,6 @@ impl Worker {
             session,
             loads: BTreeMap::new(),
         }
-    }
-
-    /// Loads or reloads dataset `name` from an app's Arrow IPC stream, all of it
-    /// at once, as [`Worker::load`] does. Returns the table's rows. The stream
-    /// stays in the page's memory: the load copies its headers to count its rows,
-    /// then one message at a time into WebAssembly's.
-    ///
-    /// # Errors
-    ///
-    /// Returns the reason the load is refused.
-    #[wasm_bindgen(js_name = loadTable)]
-    pub fn load_table(
-        &mut self,
-        name: &str,
-        arrow_ipc: &js_sys::Uint8Array,
-        primary_key: Option<String>,
-        now_micros: f64,
-        source_as_of_micros: Option<f64>,
-        max_rows: u32,
-    ) -> Result<u64, JsError> {
-        self.load(
-            name,
-            JsBytes(arrow_ipc.clone()),
-            &load_of(primary_key, now_micros, source_as_of_micros, max_rows),
-        )
-        .map_err(|e| JsError::new(&e))
     }
 
     /// Starts loading or reloading dataset `name` from a stream whose bytes
@@ -814,10 +785,10 @@ impl Worker {
         load_version: Option<u64>,
         mut out: W,
     ) -> Result<(), String> {
-        let (shared, layout, source) = self.export_source(layout_json, load_version)?;
+        let (shared, layout) = self.export_source(layout_json)?;
         let written = match self.open_view_for(&shared, &layout)? {
-            Some(view) => write_csv_with_view(&shared, &layout, &source, view, &mut out),
-            None => write_csv(&shared, &layout, &source, &mut out),
+            Some(view) => write_csv_with_view(&shared, &layout, load_version, view, &mut out),
+            None => write_csv(&shared, &layout, load_version, &mut out),
         };
         written.map_err(|e| e.to_string())?;
         out.flush().map_err(|e| format!("writing the export: {e}"))
@@ -849,11 +820,8 @@ impl Worker {
         ))
     }
 
-    fn export_source(
-        &self,
-        layout_json: &str,
-        load_version: Option<u64>,
-    ) -> Result<(Shared, Layout, ExportSource), String> {
+    /// The table an export of `layout_json` reads, and the layout.
+    fn export_source(&self, layout_json: &str) -> Result<(Shared, Layout), String> {
         let layout = Layout::from_json(layout_json).map_err(|e| e.to_string())?;
         // A first load's rows so far are not the table: a file has no status bar
         // to say more are coming.
@@ -868,19 +836,7 @@ impl Worker {
             ));
         }
         let table = self.catalog.open(&layout.dataset, &layout.parameters)?;
-        let as_of_micros = read_table(&table)?.source_as_of_micros();
-        let as_of = if as_of_micros == NO_SOURCE_TIME {
-            "unknown".to_owned()
-        } else {
-            let time = Formatter::default().timestamp(as_of_micros, true);
-            format!("{time} New York")
-        };
-        let source = ExportSource {
-            dataset: layout.dataset.clone(),
-            as_of,
-            load_version,
-        };
-        Ok((Shared(table), layout, source))
+        Ok((Shared(table), layout))
     }
 }
 

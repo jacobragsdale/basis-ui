@@ -74,27 +74,6 @@ pub enum ExportError {
     Io(#[from] std::io::Error),
 }
 
-/// What the exported file holds.
-#[derive(Debug, Default)]
-pub struct ExportSummary {
-    /// Data rows written.
-    pub rows: usize,
-    /// Data columns written.
-    pub columns: usize,
-    /// Notes recorded during export.
-    pub notes: Vec<String>,
-}
-
-/// Metadata identifying the dataset and load version being exported.
-pub struct ExportSource {
-    /// The dataset's name.
-    pub dataset: String,
-    /// When the source was read, as text.
-    pub as_of: String,
-    /// Expected table load version, or `None` for latest.
-    pub load_version: Option<u64>,
-}
-
 struct Column<'a> {
     title: String,
     values: &'a ArrayRef,
@@ -120,7 +99,7 @@ struct Tree<'a> {
 }
 
 struct Frame<'a> {
-    tree: Option<Tree<'a>>,
+    tree: Tree<'a>,
     groups: Vec<&'a ArrayRef>,
     columns: Vec<Column<'a>>,
 }
@@ -147,18 +126,14 @@ fn index_of(batch: &RecordBatch, i: usize, key: &str) -> Option<usize> {
 impl<'a> Frame<'a> {
     fn read(batch: &'a RecordBatch) -> Self {
         let schema = batch.schema_ref();
-        let by_role = |r: &str| (0..schema.fields().len()).find(|&i| role_of(batch, i) == r);
-        let tree = match (
-            by_role(role::DEPTH),
-            by_role(role::KIND),
-            by_role(role::LABEL),
-        ) {
-            (Some(d), Some(k), Some(l)) => Some(Tree {
-                depth: batch.column(d).as_primitive(),
-                kind: batch.column(k).as_string(),
-                label: batch.column(l).as_string(),
-            }),
-            _ => None,
+        let by_role = |r: &str| {
+            let i = (0..schema.fields().len()).find(|&i| role_of(batch, i) == r);
+            batch.column(i.expect("a pivot's frame has its tree's columns"))
+        };
+        let tree = Tree {
+            depth: by_role(role::DEPTH).as_primitive(),
+            kind: by_role(role::KIND).as_string(),
+            label: by_role(role::LABEL).as_string(),
         };
         let mut groups: Vec<(usize, &ArrayRef)> = (0..schema.fields().len())
             .filter(|&i| role_of(batch, i) == role::GROUP)
@@ -287,9 +262,9 @@ pub fn matching_view<'v>(
 }
 
 /// The table's load version, refusing one other than the load the screen shows.
-fn check_load(table: &Table, source: &ExportSource) -> Result<u64, ExportError> {
+fn check_load(table: &Table, load_version: Option<u64>) -> Result<u64, ExportError> {
     let current = table.load_version();
-    match source.load_version {
+    match load_version {
         Some(shown) if shown != current => Err(ExportError::Stale { shown, current }),
         _ => Ok(current),
     }
@@ -539,10 +514,10 @@ fn write_flat_csv<T: ReadTable + ?Sized, W: Write>(
 pub fn write_csv<T: ReadTable + ?Sized, W: Write>(
     tables: &T,
     layout: &Layout,
-    source: &ExportSource,
+    load_version: Option<u64>,
     out: W,
-) -> Result<ExportSummary, ExportError> {
-    write_csv_with(tables, layout, source, out, (None, true))
+) -> Result<(), ExportError> {
+    write_csv_with(tables, layout, load_version, None, out)
 }
 
 /// Writes the CSV as [`write_csv`] does, reading `view` rather than building a
@@ -555,52 +530,29 @@ pub fn write_csv<T: ReadTable + ?Sized, W: Write>(
 pub fn write_csv_with_view<T: ReadTable + ?Sized, W: Write>(
     tables: &T,
     layout: &Layout,
-    source: &ExportSource,
+    load_version: Option<u64>,
     view: &mut View,
     out: W,
-) -> Result<ExportSummary, ExportError> {
-    write_csv_with(tables, layout, source, out, (Some(view), true))
-}
-
-/// Writes the CSV as [`write_csv`] does, but a flat view's through frames too,
-/// as every view's was written before flat views were read from the table: for
-/// tests that the two write the same bytes.
-///
-/// # Errors
-///
-/// As [`write_csv`].
-#[doc(hidden)]
-pub fn write_csv_through_frames<T: ReadTable + ?Sized, W: Write>(
-    tables: &T,
-    layout: &Layout,
-    source: &ExportSource,
-    out: W,
-) -> Result<ExportSummary, ExportError> {
-    write_csv_with(tables, layout, source, out, (None, false))
+) -> Result<(), ExportError> {
+    write_csv_with(tables, layout, load_version, Some(view), out)
 }
 
 fn write_csv_with<T: ReadTable + ?Sized, W: Write>(
     tables: &T,
     layout: &Layout,
-    source: &ExportSource,
+    load_version: Option<u64>,
+    open: Option<&mut View>,
     mut out: W,
-    (open, flat_from_table): (Option<&mut View>, bool),
-) -> Result<ExportSummary, ExportError> {
+) -> Result<(), ExportError> {
     let first = tables.read().map_err(ExportError::Read)?;
-    let version = check_load(&first, source)?;
+    let version = check_load(&first, load_version)?;
     let mut built = None;
     let mut view = ShowingAll::new(open, &mut built, &first, layout)?;
     let rows = view.num_rows(&first);
     let columns = view.num_columns(&first);
-    let grouped = view.is_grouped();
-    if flat_from_table && !grouped {
+    if !view.is_grouped() {
         drop(first);
-        write_flat_csv(tables, version, &view, &mut out)?;
-        return Ok(ExportSummary {
-            rows,
-            columns,
-            notes: Vec::new(),
-        });
+        return write_flat_csv(tables, version, &view, &mut out);
     }
     let key_formatters: Vec<Formatter> = layout
         .group_by
@@ -621,16 +573,13 @@ fn write_csv_with<T: ReadTable + ?Sized, W: Write>(
         drop(table);
         let read = Frame::read(&frame.batch);
         if start == 0 {
-            let mut titles: Vec<String> = Vec::new();
-            if grouped {
-                titles.push("level".to_owned());
-                titles.extend(
-                    layout
-                        .group_by
-                        .iter()
-                        .map(|g| layout.titles.get(g).unwrap_or(g).clone()),
-                );
-            }
+            let mut titles = vec!["level".to_owned()];
+            titles.extend(
+                layout
+                    .group_by
+                    .iter()
+                    .map(|g| layout.titles.get(g).unwrap_or(g).clone()),
+            );
             titles.extend(read.columns.iter().map(|c| c.title.clone()));
             writeln!(
                 out,
@@ -660,18 +609,17 @@ fn write_csv_with<T: ReadTable + ?Sized, W: Write>(
             line.clear();
             let mut fields: Vec<String> =
                 Vec::with_capacity(read.columns.len() + read.groups.len() + 1);
-            if let Some(tree) = &read.tree {
-                let depth = usize::try_from(tree.depth.value(i)).unwrap_or(0);
-                fields.push(depth.to_string());
-                for (level, texts) in keys.iter().enumerate() {
-                    fields.push(if level >= depth {
-                        String::new()
-                    } else if tree.kind.value(i) == "other" && level + 1 == depth {
-                        tree.label.value(i).to_owned()
-                    } else {
-                        texts[i].clone()
-                    });
-                }
+            let tree = &read.tree;
+            let depth = usize::try_from(tree.depth.value(i)).unwrap_or(0);
+            fields.push(depth.to_string());
+            for (level, texts) in keys.iter().enumerate() {
+                fields.push(if level >= depth {
+                    String::new()
+                } else if tree.kind.value(i) == "other" && level + 1 == depth {
+                    tree.label.value(i).to_owned()
+                } else {
+                    texts[i].clone()
+                });
             }
             fields.extend(read.columns.iter().map(|c| {
                 let text = exact_text(c, i);
@@ -692,9 +640,5 @@ fn write_csv_with<T: ReadTable + ?Sized, W: Write>(
         }
     }
     out.flush()?;
-    Ok(ExportSummary {
-        rows,
-        columns,
-        notes: Vec::new(),
-    })
+    Ok(())
 }

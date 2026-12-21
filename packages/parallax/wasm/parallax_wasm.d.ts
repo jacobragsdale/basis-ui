@@ -68,17 +68,6 @@ export class Worker {
      */
     heldBytes(): number;
     /**
-     * Loads or reloads dataset `name` from an app's Arrow IPC stream, all of it
-     * at once, as [`Worker::load`] does. Returns the table's rows. The stream
-     * stays in the page's memory: the load copies its headers to count its rows,
-     * then one message at a time into WebAssembly's.
-     *
-     * # Errors
-     *
-     * Returns the reason the load is refused.
-     */
-    loadTable(name: string, arrow_ipc: Uint8Array, primary_key: string | null | undefined, now_micros: number, source_as_of_micros: number | null | undefined, max_rows: number): bigint;
-    /**
      * Creates a worker with no tables.
      */
     constructor();
@@ -125,7 +114,6 @@ export interface InitOutput {
     readonly worker_finishLoad: (a: number, b: number, c: number) => [bigint, number, number];
     readonly worker_handle: (a: number, b: number, c: number) => any;
     readonly worker_heldBytes: (a: number) => number;
-    readonly worker_loadTable: (a: number, b: number, c: number, d: any, e: number, f: number, g: number, h: number, i: number, j: number) => [bigint, number, number];
     readonly worker_new: () => number;
     readonly worker_refresh: (a: number) => any;
     readonly worker_stepLoad: (a: number, b: number, c: number) => [number, number, number];

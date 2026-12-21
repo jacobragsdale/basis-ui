@@ -962,21 +962,6 @@ fn value_error(column: &str, reason: impl Into<String>) -> LayoutError {
     }
 }
 
-/// Parses decimal text, such as `-1234.5` or `1.2e3`, exactly into an unscaled
-/// value at `scale`. More fractional digits than the scale holds are an error
-/// unless they are zeros, so a value is never rounded.
-///
-/// # Errors
-///
-/// Returns a message for text that is not a decimal, does not fit 128 bits, or
-/// has more decimal places than `scale`.
-pub fn parse_exact_decimal(text: &str, scale: i8) -> Result<i128, String> {
-    parse_decimal("value", text, scale).map_err(|e| match e {
-        LayoutError::Value { reason, .. } => reason,
-        other => other.to_string(),
-    })
-}
-
 /// Parses decimal text exactly into an unscaled value at `scale`. More fractional
 /// digits than the scale holds are an error unless they are zeros.
 fn parse_decimal(column: &str, text: &str, scale: i8) -> Result<i128, LayoutError> {
@@ -1464,15 +1449,6 @@ pub fn scalar_to_json(table: &Table, column: &str, value: &Scalar) -> Value {
             (Err(_), _) => Value::from(*t),
         },
     }
-}
-
-/// Converts a group path from the engine to JSON values.
-#[must_use]
-pub fn path_to_json(table: &Table, group_by: &[String], path: &[Scalar]) -> Vec<Value> {
-    path.iter()
-        .zip(group_by)
-        .map(|(s, column)| scalar_to_json(table, column, s))
-        .collect()
 }
 
 impl Layout {

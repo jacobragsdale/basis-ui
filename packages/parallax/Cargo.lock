@@ -1128,7 +1128,6 @@ version = "0.1.0"
 dependencies = [
  "arrow-array",
  "arrow-buffer",
- "arrow-ipc",
  "arrow-schema",
  "arrow-select",
  "duckdb",
@@ -1136,7 +1135,6 @@ dependencies = [
  "jiff",
  "libm",
  "num-bigint 0.4.8",
- "parallax-protocol",
  "proptest",
  "rayon",
  "rustc-hash",
@@ -1180,7 +1178,6 @@ version = "0.1.0"
 dependencies = [
  "arrow-array",
  "arrow-schema",
- "arrow-select",
  "parallax-engine",
  "parallax-protocol",
  "parallax-session",

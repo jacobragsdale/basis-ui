@@ -120,7 +120,6 @@ impl Staging {
     /// cannot be represented without loss. The staging then refuses every batch
     /// and cannot be applied: drop it.
     pub fn push(&mut self, batch: &RecordBatch) -> Result<(), LoadError> {
-        let _phase = crate::profile::span("load: stage");
         assert!(!self.refused, "a staging that refused a batch is dropped");
         let pushed = self.push_columns(batch);
         self.refused = pushed.is_err();
@@ -384,12 +383,6 @@ impl Table {
         self.key_column
     }
 
-    /// Returns `true` if `slot` holds a live row.
-    #[must_use]
-    pub fn is_live(&self, slot: usize) -> bool {
-        self.live.get(slot)
-    }
-
     /// Iterates over live slots in slot order.
     pub fn live_slots(&self) -> impl Iterator<Item = usize> + '_ {
         self.live.ones()
@@ -534,7 +527,6 @@ impl Table {
     /// Panics if the table holds a load that did not grow it this way, or
     /// refused a batch before.
     pub fn extend(&mut self, batch: &RecordBatch) -> Result<(), LoadError> {
-        let _phase = crate::profile::span("load: stage");
         if self.growth.is_none() {
             assert!(
                 self.load_version == 0 && self.columns.first().is_none_or(Column::is_empty),
@@ -894,7 +886,6 @@ impl Table {
             "a first load that grows the table finishes before the next load"
         );
         let (staged, nans_to_null) = staging.finish();
-        let _phase = crate::profile::span("load: append");
         let rows = staged.first().map_or(0, Column::len);
         let mut report = LoadReport {
             rows,

@@ -704,16 +704,10 @@ impl Flat {
     /// The rows that pass `mask`, every live row without one, in the view's
     /// sort: the table's kept order, walked for the rows that pass.
     fn ordered(&self, table: &Table, mask: Option<&Bitmap>) -> FlatOrder {
-        let sorted = {
-            let _phase = crate::profile::span("flat: sort");
-            crate::sort::sorted(table, &self.sort, &self.orders)
-        };
+        let sorted = { crate::sort::sorted(table, &self.sort, &self.orders) };
         match mask {
             None => FlatOrder::All(sorted),
-            Some(mask) => {
-                let _phase = crate::profile::span("flat: filter");
-                FlatOrder::Passing(walk(&sorted.slots, mask))
-            }
+            Some(mask) => FlatOrder::Passing(walk(&sorted.slots, mask)),
         }
     }
 }
@@ -1680,10 +1674,7 @@ impl View {
     /// the session asks [`View::over_limits`].
     fn build(&mut self, table: &Table, opening: bool) -> Result<(), ConfigError> {
         self.load_version = table.load_version();
-        let mask = {
-            let _phase = crate::profile::span("filter");
-            mask(table, &self.filters)
-        };
+        let mask = { mask(table, &self.filters) };
         let passes = |slot: usize| mask.as_ref().is_none_or(|m| m.get(slot));
         let rows = mask
             .as_ref()
@@ -1695,11 +1686,9 @@ impl View {
                 }
                 flat.order = flat.ordered(table, mask.as_ref());
                 if let Some(totals) = &mut flat.totals {
-                    let _phase = crate::profile::span("flat: totals");
                     find_totals(totals, table, &passes, flat.order.slots());
                 }
                 if let Some(domains) = &mut flat.domains {
-                    let _phase = crate::profile::span("flat: domains");
                     domains.find(table, flat.order.slots());
                 }
             }
@@ -1875,18 +1864,6 @@ impl View {
     #[must_use]
     pub fn is_grouped(&self) -> bool {
         matches!(self.kind, Kind::Grouped(_))
-    }
-
-    /// The formatter of measure `measure`, as frames use it.
-    #[must_use]
-    pub fn measure_formatter(&self, measure: usize) -> Option<&Formatter> {
-        self.formatters.measures.get(measure)
-    }
-
-    /// The formatter of the total of source column `name`, as frames use it.
-    #[must_use]
-    pub fn total_formatter(&self, name: &str) -> Option<&Formatter> {
-        self.formatters.totals.get(total_of(&self.config, name)?)
     }
 
     /// The formatter of source column `name`, as frames use it.
@@ -2791,12 +2768,9 @@ enum LeafCells<'a> {
 /// [`Exceeded::Leaves`] once there are more than its limit.
 fn leaf_cells<'t>(leaves: &Leaves<'_, 't>) -> Result<LeafCells<'t>, Exceeded> {
     let (columns, table) = (leaves.columns, leaves.table);
-    let aggregating = crate::profile::span("pivot: aggregate");
     if let Some(keyer) = LeafKeyer::new(table, columns) {
         // One pass finds every cell by its packed key, which sorts as the keys do.
         let (packed, cells) = leaves.packed(&keyer).ok_or(Exceeded::Leaves)?;
-        drop(aggregating);
-        let _phase = crate::profile::span("pivot: leaf sort");
         let mut order: Vec<u32> = (0..packed.len() as u32).collect();
         order.sort_unstable_by_key(|&i| packed[i as usize]);
         return Ok(LeafCells::Packed {
@@ -2832,8 +2806,6 @@ fn leaf_cells<'t>(leaves: &Leaves<'_, 't>) -> Result<LeafCells<'t>, Exceeded> {
         return Err(Exceeded::Leaves);
     }
     let mut cells: Vec<(Box<[Key]>, Cell)> = maps.into_iter().flatten().collect();
-    drop(aggregating);
-    let _phase = crate::profile::span("pivot: leaf sort");
     let order = |a: &(Box<[Key]>, Cell), b: &(Box<[Key]>, Cell)| {
         a.0.iter().map(arrangement).cmp(b.0.iter().map(arrangement))
     };
@@ -3173,7 +3145,6 @@ impl Grouped {
             limit: limits.leaves,
         };
         let leaves = leaf_cells(&leaves)?;
-        let building = crate::profile::span("pivot: tree build");
         // Sorted by their keys, leaves sharing a path come together, so only the
         // levels that change from one leaf to the next need looking up.
         let mut placing = Placing {
@@ -3201,8 +3172,6 @@ impl Grouped {
                 }
             }
         }
-        drop(building);
-        let _phase = crate::profile::span("pivot: merge");
         // A child is always allocated after its parent, so going down the ids
         // reaches every child before its parent.
         let measures = &self.measures;

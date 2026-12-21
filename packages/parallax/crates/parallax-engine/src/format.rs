@@ -1,7 +1,7 @@
 //! Display text for values, following Excel's display rules.
 //!
-//! The screen and the Excel export show the same digits because both use this
-//! formatter. Every number is first turned into an exact decimal:
+//! Every number is first turned into an exact decimal, so that the digits shown are
+//! the ones Excel shows:
 //!
 //! - A double is rounded to 15 significant digits, half away from zero, as Excel
 //!   does. 2.675, whose double is 2.67499999999999982..., becomes 2.67500000000000.
@@ -467,102 +467,6 @@ impl Formatter {
         each(array, |i| self.timestamp_full(values.value(i), zoned))
     }
 
-    /// The Excel number format that shows values of `data_type` with the digits
-    /// this formatter shows, or `None` where Excel's General format already does
-    /// (text and booleans) or cannot (instants to the microsecond, which export
-    /// as text).
-    #[must_use]
-    pub fn excel_format(&self, data_type: &DataType) -> Option<String> {
-        self.excel(data_type, true)
-    }
-
-    /// The same format without a minus sign, for negative values that round to
-    /// zero: Excel would show them as `-0.00`, and this formatter never shows a
-    /// minus sign on zero.
-    #[must_use]
-    pub fn excel_unsigned_format(&self, data_type: &DataType) -> Option<String> {
-        self.excel(data_type, false)
-    }
-
-    fn excel(&self, data_type: &DataType, signed: bool) -> Option<String> {
-        let natural = match data_type {
-            DataType::Float64 => 2,
-            DataType::Decimal128(_, scale) => {
-                u8::try_from((*scale).max(0)).unwrap_or(0).min(MAX_DECIMALS)
-            }
-            DataType::Int64 => 0,
-            DataType::Date32 => return Some("yyyy-mm-dd".to_owned()),
-            DataType::Timestamp(..) => {
-                return match self.precision {
-                    TimePrecision::Seconds => Some("yyyy-mm-dd hh:mm:ss".to_owned()),
-                    TimePrecision::Milliseconds => Some("yyyy-mm-dd hh:mm:ss.000".to_owned()),
-                    TimePrecision::Microseconds => None,
-                };
-            }
-            _ => return None,
-        };
-        let mut body = if self.thousands { "#,##0" } else { "0" }.to_owned();
-        if self.thirty_seconds.is_some() {
-            // Excel has no 32nds: the decimal price, to its 256ths.
-            body.push_str(".00######");
-        } else {
-            // Excel cannot multiply by 10,000, so basis points of a fraction show
-            // as a percentage, the same digits two places over.
-            let percent = self.percent || self.bps;
-            // A decimal's natural decimals on screen are the moved value's.
-            let natural = if self.bps && matches!(data_type, DataType::Decimal128(..)) {
-                natural.saturating_sub(4)
-            } else {
-                natural
-            };
-            let mut decimals = self.decimals_or(natural) as usize;
-            if self.bps {
-                decimals += 2;
-            }
-            if decimals > 0 {
-                body.push('.');
-                body.extend(std::iter::repeat_n('0', decimals));
-            }
-            if let Some(a) = self.abbreviate {
-                // Each trailing comma divides by a thousand.
-                body.extend(std::iter::repeat_n(',', a.shift() as usize / 3));
-                write!(body, "\"{}\"", a.suffix(self.suffixes)).expect("writes to a string");
-            }
-            if percent {
-                body.push('%');
-            }
-        }
-        Some(match (signed, self.negative) {
-            (true, Negative::Minus) => body,
-            (true, Negative::Parentheses) => format!("{body};({body})"),
-            (false, _) => format!("{body};{body}"),
-        })
-    }
-
-    /// What an Excel export says on its Notes sheet about a column this formatter
-    /// shows, where Excel cannot show what the screen does.
-    #[must_use]
-    pub fn excel_note(&self) -> Option<&'static str> {
-        if self.thirty_seconds.is_some() {
-            Some(
-                "Prices shown in 32nds on screen are decimal prices in Excel, which has no format for 32nds.",
-            )
-        } else if self.bps {
-            Some(
-                "Rates shown in basis points on screen are percentages in Excel, the same digits two places over: Excel's formats cannot multiply by 10,000.",
-            )
-        } else {
-            None
-        }
-    }
-
-    /// Whether `text`, made by this formatter, shows a value that rounded to zero.
-    #[must_use]
-    pub fn shows_zero(text: &str) -> bool {
-        text.chars().any(|c| c.is_ascii_digit())
-            && text.chars().filter(char::is_ascii_digit).all(|c| c == '0')
-    }
-
     fn signed(&self, negative: bool, body: String) -> String {
         match (negative, self.negative) {
             (false, _) => body,
@@ -913,18 +817,6 @@ fn json_string(text: &str) -> String {
     out
 }
 
-/// The double nearest `unscaled × 10^-scale`, ties to even: the double that
-/// parsing [`exact_decimal`]'s text gives, found without the text.
-#[must_use]
-pub fn decimal_to_f64(unscaled: i128, scale: i32) -> f64 {
-    match u32::try_from(scale) {
-        Ok(scale) if scale <= 38 => crate::bignum::ratio_to_f64(unscaled, &[10u128.pow(scale)]),
-        _ => exact_decimal(unscaled, scale)
-            .parse()
-            .expect("an exact decimal parses as a double"),
-    }
-}
-
 /// An exact decimal, `unscaled × 10^-scale`, with no grouping, such as
 /// `-1234.50`. A negative scale appends zeros.
 #[must_use]
@@ -1194,84 +1086,6 @@ mod tests {
             "\"1969-12-31T23:59:59.999999Z\""
         );
         assert_eq!(scalar_json(&ColumnType::Utf8, &Scalar::Null), "null");
-    }
-
-    #[test]
-    fn excel_formats_show_the_same_digits() {
-        let f = |format: Format, ty: DataType| Formatter::new(&format).unwrap().excel_format(&ty);
-        assert_eq!(f(Format::default(), DataType::Float64).unwrap(), "#,##0.00");
-        assert_eq!(
-            f(Format::default(), DataType::Decimal128(18, 4)).unwrap(),
-            "#,##0.0000"
-        );
-        assert_eq!(f(Format::default(), DataType::Int64).unwrap(), "#,##0");
-        assert_eq!(
-            f(
-                Format {
-                    thousands: Some(false),
-                    decimals: Some(3),
-                    ..Format::default()
-                },
-                DataType::Float64
-            )
-            .unwrap(),
-            "0.000"
-        );
-        assert_eq!(
-            f(
-                Format {
-                    percent: true,
-                    ..Format::default()
-                },
-                DataType::Float64
-            )
-            .unwrap(),
-            "#,##0.00%"
-        );
-        assert_eq!(
-            f(
-                Format {
-                    abbreviate: Some(Abbreviation::Millions),
-                    negative: Negative::Parentheses,
-                    ..Format::default()
-                },
-                DataType::Float64
-            )
-            .unwrap(),
-            "#,##0.0,,\"M\";(#,##0.0,,\"M\")"
-        );
-        assert_eq!(
-            f(Format::default(), DataType::Date32).unwrap(),
-            "yyyy-mm-dd"
-        );
-        let instant = DataType::Timestamp(TimeUnit::Microsecond, Some("UTC".into()));
-        assert_eq!(
-            f(Format::default(), instant.clone()).unwrap(),
-            "yyyy-mm-dd hh:mm:ss"
-        );
-        assert!(
-            f(
-                Format {
-                    precision: TimePrecision::Microseconds,
-                    ..Format::default()
-                },
-                instant
-            )
-            .is_none()
-        );
-        assert!(f(Format::default(), DataType::Utf8).is_none());
-        let unsigned = Formatter::default().excel_unsigned_format(&DataType::Float64);
-        assert_eq!(unsigned.unwrap(), "#,##0.00;#,##0.00");
-    }
-
-    #[test]
-    fn zero_text_is_recognised() {
-        assert!(Formatter::shows_zero("0.00"));
-        assert!(Formatter::shows_zero("0.0M"));
-        assert!(Formatter::shows_zero("0.00%"));
-        assert!(!Formatter::shows_zero("-0.01"));
-        assert!(!Formatter::shows_zero("—"));
-        assert!(!Formatter::shows_zero(""));
     }
 
     #[test]
