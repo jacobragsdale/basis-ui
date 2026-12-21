@@ -260,7 +260,8 @@ test("nothing but the changelog names what 0.2.0 removed", () => {
         !new RegExp(`(?:function|const|type|interface|public) ${name}\\b`, "u").test(everySource),
     );
   expect(removed).toContain("DataTable");
-  const mention = new RegExp(`\\b(?:${removed.join("|")})\\b`, "gu");
+  // A method of the same name on another library's object, such as Monaco's defineTheme, is that library's.
+  const mention = new RegExp(`(?<!\\.)\\b(?:${removed.join("|")})\\b`, "gu");
   const files = [...guides, ...sources].filter((file) => file !== "docs/decisions.md");
   expect(
     files.flatMap((file) => [...read(file).matchAll(mention)].map(([name]) => `${file}: ${name}`)),
