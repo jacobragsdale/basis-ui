@@ -49,7 +49,7 @@ function dots(total: number): string {
   return `${count.format(total)} ${total === 1 ? "dot" : "dots"}`;
 }
 
-/** How much a frame draws of the series shown, not those `hidden`: points, dots, bins or candles. */
+/** How much a frame draws of the series shown, not those `hidden`: points, dots or bins. */
 function drawnOf(frame: ChartFrameData, hidden: readonly string[]): string {
   const { content } = frame;
   const lengths = (

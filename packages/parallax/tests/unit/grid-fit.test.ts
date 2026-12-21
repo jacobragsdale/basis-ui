@@ -64,7 +64,7 @@ function counting(): { context: CanvasRenderingContext2D; calls: string[] } {
 
 describe(ColumnFitter, () => {
   test("measures a frame's columns once, and sets no font for a frame with none due", () => {
-    const theme = defaultTheme("light");
+    const theme = defaultTheme;
     const { calls, context } = counting();
     const ruler = { context, metrics: metricsOf(theme), theme, widths: new TextWidths() };
     const frame = decodeFrame(frameMessage(frameColumns, 2));

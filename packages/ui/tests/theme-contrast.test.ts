@@ -7,6 +7,15 @@ import { describe, expect, test } from "vite-plus/test";
 
 const css = readFileSync(new URL("../src/styles/theme.css", import.meta.url), "utf8");
 
+test("the copy of Inter that draws digits of one width is the package's file", () => {
+  const file = "inter-latin-opsz-normal.woff2";
+  const bytes = (folder: string): Buffer =>
+    readFileSync(new URL(`${folder}/${file}`, import.meta.url));
+  expect(
+    bytes("../src/styles/fonts").equals(bytes("../node_modules/@fontsource-variable/inter/files")),
+  ).toBe(true);
+});
+
 /** A mode's tokens, by name; dark holds light's where it sets none. */
 function tokensOf(selector: string): Map<string, string> {
   const start = css.indexOf(`\n${selector} {`);

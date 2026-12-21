@@ -1,7 +1,7 @@
 /* The draw model of a heatmap of the layout's grouped view: a row per series, a column per group, each cell shaded on
  * the sequential ramp, or on two arms around a neutral middle when its values take both signs. */
 
-import type { ChartColors } from "#theme/charts.ts";
+import type { ChartColors } from "#theme/tokens.ts";
 
 import { categoryAxis, categoryLabels } from "./model-categories.ts";
 import type {

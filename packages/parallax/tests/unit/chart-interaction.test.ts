@@ -2,11 +2,11 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { categoryAt, markAt, nearestIndex, readSeries } from "#chart/interaction.ts";
 import type { ChartContent } from "#frame/chart-data.ts";
-import { chartColors } from "#theme/charts.ts";
+import { plainChartColors } from "#theme/tokens.ts";
 
 import { chartOf, frameOf, modelOf, pointsOf } from "./chart-pointer-inputs.ts";
 
-const colors = chartColors.light;
+const colors = plainChartColors;
 
 describe(nearestIndex, () => {
   test("finds the nearest value, the earlier on a tie, and -1 for nothing", () => {

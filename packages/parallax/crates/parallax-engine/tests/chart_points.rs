@@ -64,6 +64,7 @@ fn scatter() -> ChartConfig {
         compare: false,
         events: None,
         orders: std::collections::BTreeMap::new(),
+        zone: None,
         points: PointColumns {
             size: Some("size".into()),
             id: Some("cusip".into()),

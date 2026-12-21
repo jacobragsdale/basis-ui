@@ -98,7 +98,8 @@ export function PositionsPage() {
 - **Page filters.** `externalFilters` narrows the rows without showing chips or entering the layout the user edits.
 - **Time.** The status bar shows how old the data is when the load says when its source was read, by `sourceAsOfMicros`.
   For data of a business date, pass `asOf="2026-11-06"`. `staleAfter` marks old data.
-- **Toolbar.** `toolbar={false}` hides it, and `toolbar={{ export: false }}` hides a part. Export writes CSV.
+- **Toolbar.** `toolbar={false}` hides it, and `toolbar={{ export: false }}` hides a part. Export writes CSV,
+  and the grid keeps scrolling meanwhile. If the data reloads before it is done, the export stops and asks to be retried.
 
 ### Draw cells and style them by value
 
@@ -283,8 +284,10 @@ export function RiskCharts() {
 - `axis: "tenor"` puts tenors such as `3M` and `10Y` in order along a line's x axis.
 - `reverse_y` turns the value axis upside down, for yields. `rising: "loss"` colours a rise as a loss.
 - `compare` draws each series as its change from the first point shown.
-- A user zooms with the wheel or `+` and `-`, pans by dragging, and resets with a double click or `0`. Shift and a drag
-  gives `onBrush` the filters for the range, to pass to another component.
+- A user zooms with the wheel or `+` and `-`, pans by dragging, and resets with a double click or `0`. On a line or area
+  chart, Shift and a drag gives `onBrush` the filters for the range, to pass to another component.
+- Times with a zone read in New York on an axis, in cells and in tooltips, unless the column's format names another:
+  `{ zone: "Europe/London" }`. Times without one read as they are stored.
 
 ## Formats and orders
 
@@ -299,6 +302,8 @@ its API declares in the Arrow field's `basis.format` metadata.
 | `{ abbreviate: "millions" }`                | `5.0M`                               |
 | `{ abbreviate: "millions", suffixes: "par" }` | `5.0MM`                            |
 | `{ negative: "parentheses" }`               | `5,000,000.00`; `(5.00)` for −5      |
+
+A column of years needs `{ thousands: false }`, or its cells and tooltips read `2,020`.
 
 Text sorts alphabetically unless the layout's `orders` say otherwise: `"tenor"` by length, `"rating"` best first,
 `{ values: ["Low", "High"] }` as listed, or `{ by: "column" }` by another column's smallest value.

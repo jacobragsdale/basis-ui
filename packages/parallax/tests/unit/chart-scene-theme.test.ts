@@ -28,7 +28,7 @@ describe("a chart's model", () => {
       ],
     });
     scene.size = { height: 300, width: 400 };
-    scene.theme = { ...defaultTheme("light"), lineHeightSmall: "20px", lineWidth: "3px" };
+    scene.theme = { ...defaultTheme, lineHeightSmall: "20px", lineWidth: "3px" };
     const widths = (scene.model(null)?.marks ?? []).flatMap((mark) =>
       mark.kind === "line" ? [mark.width] : [],
     );

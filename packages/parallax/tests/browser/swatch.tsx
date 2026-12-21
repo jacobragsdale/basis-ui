@@ -15,7 +15,7 @@ interface Read {
 }
 
 function Swatch(): ReactNode {
-  const { attributes, read: readTokens, scheme } = useParallaxTheme();
+  const { attributes, read: readTokens } = useParallaxTheme();
   const element = useRef<HTMLDivElement>(null);
   const [read, setRead] = useState<Read | null>(null);
   useEffect(() => {
@@ -33,7 +33,7 @@ function Swatch(): ReactNode {
   }, [readTokens]);
   return (
     <div ref={element} {...attributes}>
-      <output aria-label="scheme">{scheme}</output>
+      <output aria-label="scheme">{attributes["data-px-scheme"]}</output>
       <output aria-label="accent">{read?.accent}</output>
       <output aria-label="background">{read?.background}</output>
       <output aria-label="series">{read?.series}</output>

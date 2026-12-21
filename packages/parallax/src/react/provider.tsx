@@ -1,4 +1,4 @@
-/* `<ParallaxProvider>`: the page's engine and the theme parallax draws in, for the React tree inside it. */
+/* `<ParallaxProvider>`: the page's engine and the tokens parallax draws with, for the React tree inside it. */
 
 import { useEffect, useInsertionEffect, useMemo, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
@@ -6,14 +6,10 @@ import type { ReactNode } from "react";
 import { ParallaxClient } from "#engine/client.ts";
 import { packagedWorker } from "#engine/packaged-worker.ts";
 import type { WorkerSource } from "#engine/client.ts";
-import { basisTheme } from "#theme/basis.ts";
-import type { ParallaxTheme } from "#theme/define.ts";
-import type { ResolvedScheme, Scheme } from "#theme/kinds.ts";
 import { pageWatcher } from "#theme/page.ts";
-import type { PageState } from "#theme/page.ts";
-import { installTheme, installTokenStyles } from "#theme/styles.ts";
+import { installTokenStyles } from "#theme/tokens.ts";
 
-import { ParallaxClientContext, ParallaxThemeContext } from "./context.ts";
+import { ParallaxClientContext, PageStateContext } from "./context.ts";
 
 interface ParallaxProviderProps {
   /**
@@ -29,11 +25,6 @@ interface ParallaxProviderProps {
    * parallax. Off by default.
    */
   readonly prewarm?: boolean;
-  /** The theme parallax draws in: `basisTheme`, `@basis/ui`'s own, by default. */
-  readonly theme?: ParallaxTheme;
-  /** The scheme it draws in: by default the page's mode, as `@basis/ui`'s preferences set it; `auto` follows the
-   * system's. */
-  readonly scheme?: Scheme;
   /** The part of the app that shows parallax: every grid, pivot and chart inside it uses the one engine. */
   readonly children?: ReactNode;
 }
@@ -59,26 +50,16 @@ function useSessionChanges(client: ParallaxClient): void {
   }, [client]);
 }
 
-function resolveScheme(scheme: Scheme | undefined, page: PageState): ResolvedScheme {
-  if (scheme === undefined) {
-    return page.mode;
-  }
-  if (scheme === "auto") {
-    return page.systemDark ? "dark" : "light";
-  }
-  return scheme;
-}
-
 /**
  * Starts parallax's engine for the tree inside it, in a Web Worker, and ends it, freeing its memory, when it unmounts.
- * It installs the theme's stylesheets, and follows the page's mode and density, so that every grid, pivot and chart
+ * It installs the canvases' tokens, and follows the page's mode and density, so that every grid, pivot and chart
  * inside repaints when they change. When `@basis/ui`'s shell says the signed-in user changed, with its
  * `basis:sessionchange` event, it drops every dataset and view, and each dataset loads again for the user now signed
  * in. Without a Web Worker, as in a test's Node DOM, it starts no engine, and its datasets wait as `loading`.
  *
  * @use Once, around the part of the app that shows a Grid, a Pivot or a Chart, since it starts the engine's worker. Put
  * it around only the pages that use parallax: with `prewarm`, every page under it downloads the engine.
- * @see Grid, Pivot, Chart, useDataset, useView, useParallaxTheme, basisTheme
+ * @see Grid, Pivot, Chart, useDataset, useView
  *
  * @example
  * ```tsx
@@ -92,8 +73,6 @@ function resolveScheme(scheme: Scheme | undefined, page: PageState): ResolvedSch
 function ParallaxProvider({
   worker = packagedWorker,
   prewarm = false,
-  theme = basisTheme,
-  scheme,
   children,
 }: ParallaxProviderProps): ReactNode {
   // A new worker source starts a new engine; the old one ends below, freeing its memory.
@@ -119,17 +98,10 @@ function ParallaxProvider({
   // Before any layout effect, so a canvas that reads its tokens on mount finds them declared.
   useInsertionEffect(() => {
     installTokenStyles(document);
-    installTheme(document, theme);
-  }, [theme]);
-  const themed = {
-    changes: page.changes,
-    density: page.density,
-    scheme: resolveScheme(scheme, page),
-    theme,
-  };
+  }, []);
   return (
     <ParallaxClientContext value={client}>
-      <ParallaxThemeContext value={themed}>{children}</ParallaxThemeContext>
+      <PageStateContext value={page}>{children}</PageStateContext>
     </ParallaxClientContext>
   );
 }

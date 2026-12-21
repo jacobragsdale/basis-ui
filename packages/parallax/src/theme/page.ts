@@ -6,26 +6,30 @@
  * class set on any element, such as a wrapper in the other mode; a stylesheet added to or taken from the head,
  * but no other node; `@basis/ui`'s `themeChangeEvent`,
  * which `applyPreferences` dispatches and which code that changes the tokens some other way, such as a variable set on
- * a wrapper, dispatches on the document; the system's colour scheme changing; and a web font arriving after the first
- * paint. Its snapshot suits React's `useSyncExternalStore`. */
+ * a wrapper, dispatches on the document; and a web font arriving after the first paint. Its snapshot suits React's `useSyncExternalStore`. */
 
 import { themeChangeEvent } from "@basis/ui";
-import type { Density, ResolvedMode } from "@basis/ui";
+import type { Density } from "@basis/ui";
+
+import { readChartColors, readTheme } from "./read.ts";
+import type { Theme } from "./read.ts";
+import type { ChartColors, Scheme } from "./tokens.ts";
+
+/** The tokens in effect for an element, as a canvas draws with them. */
+interface CanvasTokens {
+  readonly theme: Theme;
+  readonly colors: ChartColors;
+}
 
 /** The page's mode and density, and a count of the changes that may have changed any token. */
 interface PageState {
   /** The mode `@basis/ui` shows: dark when the root element has the `dark` class. */
-  readonly mode: ResolvedMode;
+  readonly mode: Scheme;
   readonly density: Density;
-  /** Whether the system asks for dark colours, which a scheme of `auto` follows. */
-  readonly systemDark: boolean;
   readonly changes: number;
-}
-
-const darkQuery = "(prefers-color-scheme: dark)";
-
-function systemDark(document: Document): boolean {
-  return document.defaultView?.matchMedia(darkQuery).matches ?? false;
+  /** Reads the tokens in effect for an element. Each state has a function of its own, so an effect that depends on it
+   * reads the tokens again, and repaints, whenever they may have changed. */
+  readonly read: (element: Element) => CanvasTokens;
 }
 
 function readPage(document: Document, changes: number): PageState {
@@ -35,7 +39,11 @@ function readPage(document: Document, changes: number): PageState {
     // Compact is @basis/ui's default, and its stylesheet's base: a page no script has touched shows it.
     density: root.dataset["density"] === "comfortable" ? "comfortable" : "compact",
     mode: root.classList.contains("dark") ? "dark" : "light",
-    systemDark: systemDark(document),
+    read: (element) => {
+      // One computed style for the tokens and the colours.
+      const style = getComputedStyle(element);
+      return { colors: readChartColors(element, style), theme: readTheme(element, style) };
+    },
   };
 }
 
@@ -43,7 +51,7 @@ function readPage(document: Document, changes: number): PageState {
  * is read here, so none is split into a list. */
 const darkClass = /(?:^|\s)dark(?:\s|$)/u;
 
-/** Whether a change of an attribute below the root may change a canvas's tokens: any change of a theme or a density,
+/** Whether a change of an attribute below the root may change a canvas's tokens: any change of a density,
  * and a class that gains or loses `dark`. */
 function themed(record: MutationRecord): boolean {
   if (record.attributeName !== "class") {
@@ -56,7 +64,7 @@ function themed(record: MutationRecord): boolean {
   );
 }
 
-/** Calls `changed` when a theme, a density or a mode is shown on an element below the body. An app changes classes
+/** Calls `changed` when a density or a mode is shown on an element below the body. An app changes classes
  * all the time, so a class counts only when it gains or loses `dark`. */
 function observeBelow(document: Document, changed: () => void): MutationObserver {
   const below = new MutationObserver((records) => {
@@ -127,15 +135,12 @@ function observe(document: Document, changed: () => void): () => void {
   observer.observe(document.body, { attributeFilter: pageAttributes });
   const head = observeHead(document, changed);
   const below = observeBelow(document, changed);
-  const media = document.defaultView?.matchMedia(darkQuery);
-  media?.addEventListener("change", changed);
   const unwatchFonts = watchFonts(document, changed);
   document.addEventListener(themeChangeEvent, changed);
   return () => {
     observer.disconnect();
     head.disconnect();
     below.disconnect();
-    media?.removeEventListener("change", changed);
     unwatchFonts();
     document.removeEventListener(themeChangeEvent, changed);
   };
@@ -188,7 +193,7 @@ class PageWatcher {
   #refresh(): void {
     const now = readPage(this.#document, this.#state.changes);
     const was = this.#state;
-    if (now.mode !== was.mode || now.density !== was.density || now.systemDark !== was.systemDark) {
+    if (now.mode !== was.mode || now.density !== was.density) {
       this.#state = { ...now, changes: was.changes + 1 };
     }
   }
@@ -208,4 +213,4 @@ function pageWatcher(document: Document): PageWatcher {
 }
 
 export { pageWatcher };
-export type { PageState, PageWatcher };
+export type { CanvasTokens, PageState, PageWatcher };

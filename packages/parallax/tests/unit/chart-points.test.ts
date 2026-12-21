@@ -7,11 +7,11 @@ import { chartWords } from "#chart/summary.ts";
 import type { ChartContent, FitLineData, PointSeries } from "#frame/chart-data.ts";
 import { parseLayout } from "#layout/layout.ts";
 import type { LayoutInput } from "#layout/layout.ts";
-import { chartColors } from "#theme/charts.ts";
+import { plainChartColors } from "#theme/tokens.ts";
 
 import { chartOf, frameOf, marksOf, modelOf } from "./chart-model-inputs.ts";
 
-const colors = chartColors.light;
+const colors = plainChartColors;
 
 /** A relative-value scatter, without its id, and with one. */
 const unnamed = {

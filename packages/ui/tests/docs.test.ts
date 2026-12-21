@@ -89,14 +89,26 @@ function missingImports(file: string): string[] {
   });
 }
 
-/** The tasks `vp run NAME` finds in an app on the preset, and those of this repo's own packages. */
+/** The tasks `vp run NAME` finds in an app on the preset. */
 const appTasks = new Set(Object.keys(basisPreset().run?.tasks ?? {}));
+
+const manifestScripts = z.object({ scripts: z.record(z.string(), z.string()).optional() });
+
+/** Whether `vp run @basis/NAME#TASK` runs something: a script of that package, or a task its vite.config.ts defines. */
+function isPackageTask(task: string): boolean {
+  const [name = "", own = ""] = task.replace("@basis/", "").split("#");
+  const { scripts } = manifestScripts.parse(JSON.parse(read(`packages/${name}/package.json`)));
+  return (
+    scripts?.[own] !== undefined ||
+    new RegExp(`^ {6}"?${own}"?: \\{`, "mu").test(read(`packages/${name}/vite.config.ts`))
+  );
+}
 
 /** Each `vp run` command `file` names that runs nothing. */
 function missingTasks(file: string): string[] {
   return [...read(file).matchAll(/vp run (?<task>[@\w][@\w/#-]*)/gu)]
     .map((match) => match.groups?.["task"] ?? "")
-    .filter((task) => !task.includes("#") && !appTasks.has(task))
+    .filter((task) => !(task.includes("#") ? isPackageTask(task) : appTasks.has(task)))
     .map((task) => `${file}: no task vp run ${task}`);
 }
 

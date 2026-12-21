@@ -9,9 +9,8 @@ import { render } from "vitest-browser-react";
 import { inkOn } from "#chart/ink.ts";
 import { ParallaxProvider } from "#react/provider.tsx";
 import { useParallaxTheme } from "#react/use-theme.ts";
-import type { ChartColors } from "#theme/charts.ts";
+import type { ChartColors } from "#theme/tokens.ts";
 import type { Theme } from "#theme/read.ts";
-import { airyTheme } from "#theme/looks.ts";
 
 import { startWorker } from "./data.ts";
 import { Swatch } from "./swatch.tsx";
@@ -89,7 +88,7 @@ async function lineHeightSmall(wrapper: { readonly style?: CSSProperties } = {})
   return tokens.lineHeightSmall;
 }
 
-/** The line height of `text-xs` in the DOM, which takes a ratio or a length as CSS's `line-height` does. */
+/** The line height of `text-xs` in the DOM. */
 function domLineHeight(): string {
   const probe = document.createElement("span");
   probe.className = "block text-xs";
@@ -101,7 +100,6 @@ function domLineHeight(): string {
 
 afterEach(() => {
   document.documentElement.classList.remove("dark");
-  delete document.documentElement.dataset["density"];
 });
 
 describe("ParallaxProvider's theme", () => {
@@ -162,31 +160,12 @@ describe("ParallaxProvider's theme", () => {
       .element(screen.getByLabelText("background"))
       .toHaveTextContent(computed("var(--card)"));
   });
-
-  test("gives its hosts a scheme of its own when told one, and its theme's name", async () => {
-    document.documentElement.dataset["density"] = "compact";
-    const screen = await render(
-      <ParallaxProvider worker={startWorker} scheme="dark" theme={airyTheme}>
-        <Swatch />
-      </ParallaxProvider>,
-    );
-    const host = screen.getByLabelText("scheme").element().parentElement;
-    expect(host?.dataset).toMatchObject({
-      pxScheme: "dark",
-      pxTheme: "airy",
-    });
-  });
 });
 
-describe("the basis theme's line of small text", () => {
-  test("reads @basis/ui's line height given as a ratio of the small text's size", async () => {
+describe("a line of small text", () => {
+  test("is @basis/ui's ratio of the small text's size", async () => {
     const style = { "--text-xs": "10px", "--text-xs--line-height": "calc(3 / 2)" } as CSSProperties;
     expect(await lineHeightSmall({ style })).toBe("15px");
-  });
-
-  test("reads @basis/ui's line height given as a length", async () => {
-    const style = { "--text-xs": "10px", "--text-xs--line-height": "1.375rem" } as CSSProperties;
-    expect(await lineHeightSmall({ style })).toBe("22px");
   });
 
   test("draws in the DOM's line height of text-xs", async () => {

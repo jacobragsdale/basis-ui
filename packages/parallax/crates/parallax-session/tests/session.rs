@@ -523,10 +523,14 @@ mod races {
     /// The x axis's labels of a line chart of `column`, holding `values`, in a
     /// layout with `formats`.
     fn axis_labels(column: &str, values: [i64; 2], formats: &str) -> Vec<String> {
-        let numbers = || Arc::new(arrow_array::Int64Array::from(values.to_vec())) as _;
-        let batch =
-            arrow_array::RecordBatch::try_from_iter([(column, numbers()), ("y", numbers())])
-                .unwrap();
+        let numbers = Arc::new(arrow_array::Int64Array::from(values.to_vec()));
+        labels_of(column, numbers, formats)
+    }
+
+    /// The same, of a column of two values of any type.
+    fn labels_of(column: &str, x: arrow_array::ArrayRef, formats: &str) -> Vec<String> {
+        let y = Arc::new(arrow_array::Int64Array::from(vec![1, 2])) as _;
+        let batch = arrow_array::RecordBatch::try_from_iter([(column, x), ("y", y)]).unwrap();
         let mut table = Table::new(&batch.schema(), TableOptions::default()).unwrap();
         table.load(&[batch]).unwrap();
         let catalog = Arc::new(MemoryCatalog::new());
@@ -574,6 +578,18 @@ mod races {
             axis_labels("trades_a_year", [0, 4_000], "{}")[1..3],
             ["1,000", "2,000"]
         );
+    }
+
+    #[test]
+    fn an_axis_of_instants_reads_in_the_zone_the_layout_names() {
+        // 12:00 to 18:00 in London on November 3, 2026, 07:00 to 13:00 in New York.
+        let noon = 1_793_707_200_000_000;
+        let times = arrow_array::TimestampMicrosecondArray::from(vec![noon, noon + 21_600_000_000])
+            .with_timezone("UTC");
+        let read = |formats| labels_of("at", Arc::new(times.clone()), formats);
+        let london = read(r#"{"at":{"zone":"Europe/London"}}"#);
+        assert_eq!(london, ["12:00", "14:00", "16:00", "18:00"]);
+        assert_eq!(read("{}"), ["08:00", "10:00", "12:00"]);
     }
 
     #[test]

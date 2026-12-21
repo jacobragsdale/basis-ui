@@ -1,11 +1,11 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import type { CategoryData } from "#chart/model-types.ts";
-import { chartColors } from "#theme/charts.ts";
+import { plainChartColors } from "#theme/tokens.ts";
 
 import { categoriesOf, marksOf, modelOf, muted } from "./chart-model-inputs.ts";
 
-const colors = chartColors.light;
+const colors = plainChartColors;
 
 const groups = categoriesOf(
   ["Atlas", "Cobalt"],

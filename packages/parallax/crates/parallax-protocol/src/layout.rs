@@ -304,20 +304,16 @@ pub struct LayoutChart {
 }
 
 impl LayoutChart {
-    /// The engine's chart for this layout chart, with the view's filters and
-    /// orders, or `None` for kinds drawn from the grouped view.
+    /// The engine's chart for this layout chart, with the view's filters,
+    /// orders and formats, or `None` for kinds drawn from the grouped view.
     #[must_use]
-    pub fn to_engine(
-        &self,
-        filters: &[Filter],
-        orders: &BTreeMap<String, Order>,
-    ) -> Option<ChartConfig> {
+    pub fn to_engine(&self, view: &ViewConfig) -> Option<ChartConfig> {
         Some(ChartConfig {
             kind: self.kind.reduced()?,
             x: self.x.clone(),
             y: self.y.iter().chain(&self.y_right).cloned().collect(),
             series: self.series.clone(),
-            filters: filters.to_vec(),
+            filters: view.filters.clone(),
             axis: match self.axis {
                 XAxisName::Value => XAxis::Value,
                 XAxisName::Tenor => XAxis::Tenor(self.tenor_spacing),
@@ -330,7 +326,8 @@ impl LayoutChart {
                 tooltip: self.tooltip.clone(),
                 fit: self.fit.clone(),
             },
-            orders: orders.clone(),
+            orders: view.orders.clone(),
+            zone: view.formats.get(&self.x).and_then(|f| f.zone.clone()),
         })
     }
 
@@ -1011,10 +1008,7 @@ impl Layout {
         if let Some(c) = &self.chart {
             c.check_reversed()?;
         }
-        let chart = self
-            .chart
-            .as_ref()
-            .and_then(|c| c.to_engine(&config.filters, &config.orders));
+        let chart = self.chart.as_ref().and_then(|c| c.to_engine(&config));
         Ok(ResolvedLayout {
             config,
             chart,

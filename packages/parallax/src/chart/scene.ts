@@ -8,7 +8,7 @@ import type { ViewHandle } from "#engine/view.ts";
 import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { Layout, LayoutFilter, LayoutFormat, LayoutScalar } from "#layout/layout.ts";
-import type { ParallaxTokens } from "#react/use-theme.ts";
+import type { PageState } from "#theme/page.ts";
 
 import { HostRelay } from "./host-relay.ts";
 import { TextMeasurer } from "./measurer.ts";
@@ -75,7 +75,7 @@ class ChartScene {
   readonly #host = new HostRelay();
   #handle: ViewHandle | null = null;
   #measurer: TextMeasurer | null = null;
-  #readTokens: ((element: Element) => ParallaxTokens) | null = null;
+  #readTokens: PageState["read"] | null = null;
   #frameRequest: number | null = null;
 
   public constructor() {
@@ -165,7 +165,7 @@ class ChartScene {
   }
 
   /** How to read the theme's tokens for an element: a new reader whenever they may have changed. */
-  public setThemeReader(read: (element: Element) => ParallaxTokens): void {
+  public setThemeReader(read: PageState["read"]): void {
     this.#readTokens = read;
     this.#readTheme();
   }

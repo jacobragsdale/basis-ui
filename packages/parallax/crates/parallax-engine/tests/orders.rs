@@ -496,6 +496,7 @@ fn curve(spacing: TenorSpacing) -> ChartConfig {
         events: None,
         orders: orders(&[("rating", Order::Rating)]),
         points: PointColumns::default(),
+        zone: None,
     }
 }
 

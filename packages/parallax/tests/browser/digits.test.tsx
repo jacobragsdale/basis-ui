@@ -41,7 +41,7 @@ async function basisTokens(): Promise<Theme & { readonly host: HTMLElement }> {
   const theme = await promise;
   await document.fonts.load(theme.font, "0123456789");
   await document.fonts.load(`${theme.fontSizeSmall} ${theme.fontFamily}`, "0123456789");
-  const host = screen.container.querySelector<HTMLElement>("[data-px-theme]");
+  const host = screen.container.querySelector<HTMLElement>("[data-px-scheme]");
   if (host === null) {
     throw new Error("No host.");
   }

@@ -4,7 +4,7 @@
 import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { LayoutChart } from "#layout/chart.ts";
 import type { LayoutFormat } from "#layout/layout.ts";
-import type { ChartColors } from "#theme/charts.ts";
+import type { ChartColors } from "#theme/tokens.ts";
 
 import type { CategoryData } from "./category-data.ts";
 import type { DotsMark } from "./model-dots.ts";

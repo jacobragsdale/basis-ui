@@ -6,8 +6,8 @@ import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { LayoutChart } from "#layout/chart.ts";
 import type { Layout, LayoutFormat } from "#layout/layout.ts";
-import { chartColors } from "#theme/charts.ts";
-import type { ChartColors } from "#theme/charts.ts";
+import { plainChartColors } from "#theme/tokens.ts";
+import type { ChartColors } from "#theme/tokens.ts";
 import { defaultTheme, sameChartColors, sameTheme } from "#theme/read.ts";
 import type { Theme } from "#theme/read.ts";
 
@@ -44,7 +44,7 @@ class SceneModel {
   /** When the data's source was read, in microseconds since the epoch, as the latest frame says. */
   public asOfMicros: bigint | null = null;
   public size: PlotSize = { height: 0, width: 0 };
-  public theme: Theme = defaultTheme("light");
+  public theme: Theme = defaultTheme;
   /** The display formats the view's API declares, by column, which the layout's own override. */
   public declared: Readonly<Record<string, LayoutFormat>> = {};
   #layout: Layout | null = null;
@@ -52,7 +52,7 @@ class SceneModel {
   #shape: string | null = null;
   #rows: string | null = null;
   #compact = false;
-  #colors: ChartColors = chartColors.light;
+  #colors: ChartColors = plainChartColors;
   /** The selected group or dot. */
   #selected: ChartSelection | null = null;
   #version = 0;

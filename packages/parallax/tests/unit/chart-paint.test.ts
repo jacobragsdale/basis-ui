@@ -39,7 +39,7 @@ function recorder(): { readonly ctx: CanvasRenderingContext2D; readonly steps: S
   return { ctx, steps };
 }
 
-const theme = defaultTheme("light");
+const theme = defaultTheme;
 
 describe(paintChart, () => {
   test("says what is missing instead of a plot, on the surface's colour", () => {
