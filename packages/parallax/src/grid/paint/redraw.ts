@@ -5,6 +5,7 @@
 import type { FrameData } from "#frame/frame.ts";
 import type { CellRange, CellRef } from "#grid/selection.ts";
 import type { Layout } from "#layout/layout.ts";
+import { widthsOf } from "#layout/widths.ts";
 
 import { CellMap } from "./cell-map.ts";
 import type { InView } from "./cell-map.ts";
@@ -41,7 +42,7 @@ function decorOf(layout: Layout | null): string | null {
     return known;
   }
   const decor = JSON.stringify([
-    layout.column_widths,
+    widthsOf(layout),
     layout.sort,
     layout.group_sort,
     layout.filters,

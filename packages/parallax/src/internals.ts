@@ -25,7 +25,8 @@ export type {
   SeriesData,
 } from "./frame/chart-data.ts";
 export { exactDecimal, isNegativeText, pathValue, timestampText } from "./format.ts";
-export { layoutSchema, measureOfWidthKey, measureWidthKey, treeWidthKey } from "./layout/layout.ts";
+export { layoutSchema } from "./layout/layout.ts";
+export { treeWidthKey } from "./layout/widths.ts";
 export {
   defaultTheme,
   readChartColors,

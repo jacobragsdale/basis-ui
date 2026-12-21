@@ -15,17 +15,11 @@ const byFund: LayoutFor<Position> = {
   formats: { daily_pnl_usd: inMillions, dv01_usd: { decimals: 0 }, market_value_usd: inMillions },
   group_by: ["fund", "asset_class"],
   measures: [
-    { aggregate: "sum", column: "market_value_usd" },
-    { aggregate: "sum", column: "daily_pnl_usd" },
-    { aggregate: "sum", column: "dv01_usd" },
+    { aggregate: "sum", column: "market_value_usd", title: "Market value" },
+    { aggregate: "sum", column: "daily_pnl_usd", title: "P&L on the day" },
+    { aggregate: "sum", column: "dv01_usd", title: "DV01" },
   ],
   split_by: ["long_short"],
-  // A measure's header is its label, `sum(market_value_usd)`, unless titled here.
-  titles: {
-    "sum(daily_pnl_usd)": "P&L on the day",
-    "sum(dv01_usd)": "DV01",
-    "sum(market_value_usd)": "Market value",
-  },
 };
 
 function PositionsPage(): ReactElement {

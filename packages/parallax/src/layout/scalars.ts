@@ -6,6 +6,10 @@ import { z } from "zod";
 const name = z.string();
 /** A count or an index, from 0. */
 const count = z.int().nonnegative();
+// The engine's bound, as the Rust types state it.
+const maxWidth = 4_294_967_295;
+/** A column's width in CSS pixels. */
+const width = z.int().min(0).max(maxWidth);
 /** A JSON scalar: filter operands and group-path values. */
 const scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
@@ -30,5 +34,5 @@ const filterOps = [
 /** A filter operator. */
 type FilterOp = (typeof filterOps)[number];
 
-export { count, filterOps, name, scalar };
+export { count, filterOps, name, scalar, width };
 export type { FilterOp };

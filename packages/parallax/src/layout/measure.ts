@@ -4,7 +4,7 @@
 
 import { z } from "zod";
 
-import { name } from "./scalars.ts";
+import { name, width } from "./scalars.ts";
 
 // The engine's bound, as the Rust types state it.
 const maxDecimals = 30;
@@ -81,6 +81,10 @@ const measureFields = z.strictObject({
   show_as: z.enum(showAs).default("value"),
   /** The display format, in place of the one taken from the column's. */
   format: formatSchema.nullable().default(null),
+  /** The header text of the measure's columns in a pivot, its export and a chart's legend, such as `Market value`. */
+  title: z.string().nullable().default(null),
+  /** The width of the measure's columns in a pivot, in CSS pixels, as the user set it. The engine ignores it. */
+  width: width.nullable().default(null),
 });
 
 /** The fields every measure has beside its aggregate and column. */
@@ -137,9 +141,9 @@ function percentileName(percentile: number | null): string {
   return `p${String((percentile ?? 0) * 100)}`;
 }
 
-/** A measure's header as the engine names it, and as a layout's `titles` key it: `sum(par)`, `p95(spread)`,
- * `wmean(ytm by market_value)` or `count(*)`, then how it is shown, as `sum(par) % of total`. It mirrors the Rust
- * `Measure::label`. */
+/** A measure's header as the engine names it, and as a layout's `titles` keyed it before version 3: `sum(par)`,
+ * `p95(spread)`, `wmean(ytm by market_value)` or `count(*)`, then how it is shown, as `sum(par) % of total`. It mirrors
+ * the Rust `Measure::label`. */
 function measureHeader(measure: LayoutMeasure): string {
   const { aggregate, column, weight, show_as: shownAs } = measure;
   const end = headerEnds[shownAs];

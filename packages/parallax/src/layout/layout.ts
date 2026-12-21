@@ -9,16 +9,13 @@ import { z } from "zod";
 
 import { chartSchema } from "./chart.ts";
 import { cellFields } from "./cells.ts";
-import { formatSchema, measureSchema } from "./measure.ts";
+import { formatSchema, measureHeader, measureSchema } from "./measure.ts";
 import type { LayoutMeasureInput } from "./measure.ts";
-import { count, filterOps, name, scalar } from "./scalars.ts";
+import { count, filterOps, name, scalar, width } from "./scalars.ts";
 import type { FilterOp } from "./scalars.ts";
 
 /** The layout version this package writes. Older documents are read and brought up to date. */
-const layoutVersion = 2;
-
-// The engine's bound, as the Rust types state it.
-const maxWidth = 4_294_967_295;
+const layoutVersion = 3;
 
 /** The filter operators that match text, which only text columns take. */
 const textFilterOps: readonly FilterOp[] = ["contains", "not_contains", "starts_with", "ends_with"];
@@ -75,16 +72,11 @@ const orderSchema = z.union([
   z.strictObject({ by: name }),
 ]);
 
-/** The schema of a layout document. Unknown fields are errors, as in Rust. */
-const layoutSchema = z.strictObject({
-  /** The layout's version, `layoutVersion` in what this package writes. Older versions are read and brought up to date,
-   * as the Rust crate does. */
-  version: z
-    .int()
-    .min(0)
-    .max(layoutVersion)
-    .optional()
-    .transform((): typeof layoutVersion => layoutVersion),
+/** A layout document's fields. Unknown ones are errors, as in Rust. */
+const layoutFields = z.strictObject({
+  /** The layout's version, `layoutVersion` in what this package writes. Older versions are read and brought up to
+   * date. */
+  version: z.int().min(0).max(layoutVersion).optional(),
   /** The dataset the view reads. A component's or `useView`'s layout may leave it empty, since its dataset names it;
    * when both are given they must agree. */
   dataset: z.string().default(""),
@@ -116,9 +108,9 @@ const layoutSchema = z.strictObject({
   expanded: z.array(expandedSchema).default([]),
   /** Display formats by source column, in place of the API's; a measure takes its column's unless it sets its own. */
   formats: z.record(name, formatSchema).default({}),
-  /** Column widths in CSS pixels, as the user set them: by source column in a flat view, `__measure:0`, `__measure:1`
-   * and so on for a grouped view's data columns, and `__tree` for its group column. The engine ignores them. */
-  column_widths: z.record(z.string(), z.int().min(0).max(maxWidth)).default({}),
+  /** Column widths in CSS pixels, as the user set them, by source column, and `__tree` for a grouped view's group
+   * column. A pivot's measures hold their own `width`. The engine ignores them. */
+  column_widths: z.record(z.string(), width).default({}),
   /** Draws the view as a chart: its kind, columns and axis, which `<Chart>` reads. */
   chart: chartSchema.nullable().default(null),
   /** Text a row must hold, ignoring case, in one of the searched columns, as well as pass the filters: a flat view's
@@ -127,8 +119,8 @@ const layoutSchema = z.strictObject({
   /** Columns of a flat or detail view kept at the left while the rest scroll, in order; they come first, whatever
    * `columns` says. */
   pinned: z.array(name).default([]),
-  /** Header text by source column, or by a measure's header such as `sum(par)`; a column without one shows its name. An
-   * export's headers and a chart's legend take them too. */
+  /** Header text by source column; a column without one shows its name. An export's headers and a chart's legend take
+   * them too. A measure holds its own `title`. */
   titles: z.record(name, z.string()).default({}),
   /** The totals row of a flat or detail view: at most one measure of each column, such as its sum. */
   totals: z.array(measureSchema).default([]),
@@ -143,15 +135,21 @@ const layoutSchema = z.strictObject({
 });
 
 /** A complete layout, with every default filled in. */
-type Layout = z.output<typeof layoutSchema>;
+type Layout = Omit<z.output<typeof layoutFields>, "version"> & {
+  /** The layout's version: always this package's. */
+  version: typeof layoutVersion;
+};
 /** A layout as written by hand: every field may be left out, and a measure names its column unless it counts rows. */
-type LayoutInput = Omit<z.input<typeof layoutSchema>, "measures" | "totals"> & {
+type LayoutInput = Omit<z.input<typeof layoutFields>, "measures" | "totals"> & {
   /** The measures of a grouped view, each an aggregate of the column it names, such as the sum of
    * `market_value_usd`, or `count_all`, which counts the rows and names none. */
   measures?: LayoutMeasureInput[] | undefined;
-  /** The totals row of a flat or detail view: at most one measure of each column, such as its sum. */
-  totals?: LayoutMeasureInput[] | undefined;
+  /** The totals row of a flat or detail view: at most one measure of each column, such as its sum. A total sits under
+   * its column, whose title and width it takes. */
+  totals?: TotalInput<LayoutMeasureInput>[] | undefined;
 };
+/** A measure as a total: it has no title or width of its own. */
+type TotalInput<TMeasure> = TMeasure extends unknown ? Omit<TMeasure, "title" | "width"> : never;
 /** One filter of a layout. */
 type LayoutFilter = z.output<typeof filterSchema>;
 /** A display format. */
@@ -160,6 +158,34 @@ type LayoutFormat = z.output<typeof formatSchema>;
 type LayoutScalar = z.output<typeof scalar>;
 /** How a text column's values are ordered. */
 type LayoutOrder = z.output<typeof orderSchema>;
+
+/** The start of the key a measure's width had in `column_widths` before version 3, then its position. */
+const measureWidthPrefix = "__measure:";
+
+/** `layout`, from before version 3, with what it says of its measures moved onto them: a title was kept under the
+ * measure's header, such as `sum(par)`, and a width under its position, as `__measure:0`. */
+function withMeasuresOwn<TLayout extends Omit<Layout, "version">>(layout: TLayout): TLayout {
+  const { column_widths: widths, titles } = layout;
+  const headers = new Set(layout.measures.map((measure) => measureHeader(measure)));
+  return {
+    ...layout,
+    column_widths: Object.fromEntries(
+      Object.entries(widths).filter(([key]) => !key.startsWith(measureWidthPrefix)),
+    ),
+    measures: layout.measures.map((measure, index) => ({
+      ...measure,
+      title: measure.title ?? titles[measureHeader(measure)] ?? null,
+      width: measure.width ?? widths[`${measureWidthPrefix}${String(index)}`] ?? null,
+    })),
+    titles: Object.fromEntries(Object.entries(titles).filter(([key]) => !headers.has(key))),
+  };
+}
+
+/** The schema of a layout document, which brings an older one up to date. One with no version may be of any. */
+const layoutSchema = layoutFields.transform(({ version, ...layout }): Layout => ({
+  version: layoutVersion,
+  ...(version === layoutVersion ? layout : withMeasuresOwn(layout)),
+}));
 
 /** Reads and checks a layout from any source, filling in defaults. Throws a `ZodError` that says what is wrong. */
 function parseLayout(value: unknown): Layout {
@@ -202,42 +228,16 @@ function checkLayout(value: unknown): LayoutCheck {
     : { error: problemLine(result.error), ok: false };
 }
 
-/** The prefix of measure keys in `column_widths`, which no column name is expected to start with. */
-const measureWidthPrefix = "__measure:";
-
-/** The key a measure's width is stored under in `column_widths`. */
-function measureWidthKey(measure: number): string {
-  return `${measureWidthPrefix}${String(measure)}`;
-}
-
-/** The measure a `column_widths` key belongs to, or null for a column name. */
-function measureOfWidthKey(key: string): number | null {
-  const rest = key.startsWith(measureWidthPrefix) ? key.slice(measureWidthPrefix.length) : "";
-  return /^\d+$/u.test(rest) ? Number(rest) : null;
-}
-
-/** The key the group column's width is stored under in `column_widths`. */
-const treeWidthKey = "__tree";
-
 export { filterOps } from "./scalars.ts";
 export type { FilterOp } from "./scalars.ts";
-export { aggregates, measureHeader, measureOf, showAs } from "./measure.ts";
+export { aggregates, measureOf, showAs } from "./measure.ts";
 export type {
   ColumnAggregate,
   LayoutMeasure,
   LayoutMeasureInput,
   MeasureDraft,
 } from "./measure.ts";
-export {
-  checkLayout,
-  layoutSchema,
-  layoutVersion,
-  measureOfWidthKey,
-  measureWidthKey,
-  parseLayout,
-  textFilterOps,
-  treeWidthKey,
-};
+export { checkLayout, layoutSchema, layoutVersion, parseLayout, textFilterOps };
 export type {
   Layout,
   LayoutCheck,

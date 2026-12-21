@@ -1307,6 +1307,8 @@ impl Session {
                 unit_column: None,
                 show_as: ShowAs::Value,
                 format: None,
+                title: None,
+                width: None,
             }],
             // The values show as they do in the view, in the column's order.
             formats: open

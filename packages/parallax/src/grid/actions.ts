@@ -6,6 +6,7 @@ import type { CellValue } from "#frame/cell.ts";
 import { pathValue } from "#format.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { Layout, LayoutFilter, LayoutScalar } from "#layout/layout.ts";
+import { withWidths } from "#layout/widths.ts";
 
 import { countOf, rangeText, windowOf } from "./copy.ts";
 import { withPinned, withSort } from "./edit.ts";
@@ -186,10 +187,7 @@ class GridActions {
     const widths = Object.fromEntries(
       columns.map((each) => [model.widthKey(each), this.#host.fitWidth(each)] as const),
     );
-    this.#host.change((layout) => ({
-      ...layout,
-      column_widths: { ...layout.column_widths, ...widths },
-    }));
+    this.#host.change((layout) => withWidths(layout, widths));
   }
 }
 

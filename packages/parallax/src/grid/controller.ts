@@ -8,6 +8,7 @@ import type { ViewHandle } from "#engine/view.ts";
 import type { Viewport } from "#engine/view-types.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { Layout } from "#layout/layout.ts";
+import { withWidths } from "#layout/widths.ts";
 import { measuresDiffer, sameGridTheme } from "#theme/read.ts";
 import type { GridTheme } from "#theme/read.ts";
 
@@ -169,10 +170,7 @@ class GridController {
   public fitColumn(column: number): void {
     const width = this.#fitWidth(column);
     const key = this.#model.widthKey(column);
-    this.#change((layout) => ({
-      ...layout,
-      column_widths: { ...layout.column_widths, [key]: width },
-    }));
+    this.#change((layout) => withWidths(layout, { [key]: width }));
   }
 
   /** The grid as its input handlers see it. */

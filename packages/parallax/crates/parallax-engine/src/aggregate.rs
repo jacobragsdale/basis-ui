@@ -152,6 +152,8 @@ pub struct Measure {
     pub show_as: ShowAs,
     /// The display format; `None` derives one from the column's.
     pub format: Option<Format>,
+    /// The header text of a grouped view's columns; `None` shows the label.
+    pub title: Option<String>,
 }
 
 impl Measure {
@@ -165,6 +167,7 @@ impl Measure {
             unit_column: None,
             show_as: ShowAs::Value,
             format: None,
+            title: None,
         }
     }
 
@@ -178,6 +181,7 @@ impl Measure {
             unit_column: None,
             show_as: ShowAs::Value,
             format: None,
+            title: None,
         }
     }
 
@@ -201,6 +205,13 @@ impl Measure {
     #[must_use]
     pub fn show_as(mut self, show_as: ShowAs) -> Self {
         self.show_as = show_as;
+        self
+    }
+
+    /// Sets the header text.
+    #[must_use]
+    pub fn with_title(mut self, title: &str) -> Self {
+        self.title = Some(title.to_owned());
         self
     }
 

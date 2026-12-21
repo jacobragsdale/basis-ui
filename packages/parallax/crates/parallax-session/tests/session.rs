@@ -317,7 +317,7 @@ fn chart_frames_carry_reduced_data_and_exact_text() {
 
 /// The WebAssembly test suite checks the same value, so both builds must answer
 /// byte for byte the same.
-pub const TRANSCRIPT_FINGERPRINT: u64 = 9_558_501_224_252_710_672;
+pub const TRANSCRIPT_FINGERPRINT: u64 = 17_587_941_012_606_674_428;
 
 #[test]
 fn transcript_fingerprint_is_stable() {
@@ -1175,14 +1175,14 @@ mod requests {
     }
 
     #[test]
-    fn titles_name_a_pivot_s_measures_by_their_headers() {
+    fn a_pivot_s_measures_show_the_titles_they_hold() {
         let mut s = session();
         open(
             &mut s,
             r#"{"group_by":["fund"],"split_by":["long_short"],
-                "measures":[{"column":"market_value_usd","aggregate":"sum"},
-                            {"column":"beta","aggregate":"weighted_mean","weight":"market_value_usd"}],
-                "titles":{"sum(market_value_usd)":"Market value","wmean(beta by market_value_usd)":"Beta"}}"#,
+                "measures":[{"column":"market_value_usd","aggregate":"sum","title":"Market value"},
+                            {"column":"beta","aggregate":"weighted_mean","weight":"market_value_usd",
+                             "title":"Beta"}]}"#,
         );
         let frame = viewport_frame(&mut s, 2);
         let batch = &decode_batches(&frame.batch).unwrap()[0];
@@ -1225,12 +1225,12 @@ mod requests {
         };
         assert!(
             e.message
-                .contains("titles: sum(par) is neither a column nor a measure"),
+                .contains("titles: sum(par) is not a column; the columns are"),
             "{e:?}"
         );
         assert!(e.message.contains("position_id, as_of_date, fund"), "{e:?}");
         assert!(
-            e.message.ends_with("and the measures are sum(beta)"),
+            e.message.ends_with("A measure takes a title of its own"),
             "{e:?}"
         );
     }

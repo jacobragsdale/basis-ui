@@ -1,24 +1,20 @@
-/* A pivot's measures as the engine heads them, and what an edit of one does to its title and its format. */
+/* A pivot's measures: the headers the engine gives them, which older layouts keyed titles by, and what an edit of one
+ * does to its title and its format. */
 
 import { describe, expect, test } from "vite-plus/test";
 
-import { measureHeader, parseLayout } from "#layout/layout.ts";
-import { removeMeasure, updateMeasure, withMeasureFormat } from "#pivot/measures.ts";
+import { parseLayout } from "#layout/layout.ts";
+import { measureHeader } from "#layout/measure.ts";
+import { updateMeasure, withMeasureFormat } from "#pivot/measures.ts";
 
 const titled = parseLayout({
   dataset: "bonds",
   group_by: ["sector"],
   measures: [
-    { aggregate: "sum", column: "par" },
-    { aggregate: "percentile", column: "spread", percentile: 0.95 },
-    { aggregate: "weighted_mean", column: "ytm", weight: "par" },
+    { aggregate: "sum", column: "par", title: "Par" },
+    { aggregate: "percentile", column: "spread", percentile: 0.95, title: "P95 Spread", width: 90 },
   ],
-  titles: {
-    "p95(spread)": "P95 Spread",
-    sector: "Sector",
-    "sum(par)": "Par",
-    "wmean(ytm by par)": "Yield",
-  },
+  titles: { sector: "Sector" },
 });
 
 describe("a measure's header", () => {
@@ -40,47 +36,10 @@ describe("a measure's header", () => {
   });
 });
 
-describe("an edit of a titled measure", () => {
-  test("removing it takes its title, and keeps the others'", () => {
-    expect(removeMeasure(titled, 1).titles).toStrictEqual({
-      sector: "Sector",
-      "sum(par)": "Par",
-      "wmean(ytm by par)": "Yield",
-    });
-  });
-
-  test("removing one of two measures with the same header keeps the title the other still has", () => {
-    const twice = { ...titled, measures: [...titled.measures, ...titled.measures.slice(0, 1)] };
-    expect(removeMeasure(twice, 0).titles).toStrictEqual(titled.titles);
-  });
-
-  test("changing its header carries its title to the new header", () => {
-    const edited = updateMeasure(titled, 1, { percentile: 0.995 });
-    expect(edited.titles).toStrictEqual({
-      "p99.5(spread)": "P95 Spread",
-      sector: "Sector",
-      "sum(par)": "Par",
-      "wmean(ytm by par)": "Yield",
-    });
-    expect(updateMeasure(titled, 0, { show_as: "percent_of_grand_total" }).titles).toMatchObject({
-      "sum(par) % of total": "Par",
-    });
-  });
-
-  test("changing it to a header that has a title already drops its own", () => {
-    const edited = updateMeasure(titled, 1, { aggregate: "sum", column: "par", percentile: null });
-    expect(edited.titles).toStrictEqual({
-      sector: "Sector",
-      "sum(par)": "Par",
-      "wmean(ytm by par)": "Yield",
-    });
-  });
-
-  test("leaves the titles as they are when its header stays", () => {
-    expect(updateMeasure(titled, 0, { unit_column: "currency" }).titles).toStrictEqual(
-      titled.titles,
-    );
-  });
+test("a measure keeps its title and width when an edit changes how it is computed or shown", () => {
+  const edited = updateMeasure(titled, 1, { percentile: 0.995, show_as: "running_total" });
+  expect(edited.measures[1]).toMatchObject({ percentile: 0.995, title: "P95 Spread", width: 90 });
+  expect(edited.titles).toStrictEqual({ sector: "Sector" });
 });
 
 describe("a measure's format", () => {

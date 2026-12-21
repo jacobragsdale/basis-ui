@@ -49,7 +49,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": null,
@@ -77,8 +77,10 @@
         "format": null,
         "percentile": null,
         "show_as": "value",
+        "title": null,
         "unit_column": null,
-        "weight": null
+        "weight": null,
+        "width": null
       }
     ],
     "orders": {
@@ -105,7 +107,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": {
@@ -151,7 +153,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": null,
@@ -209,7 +211,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": {
@@ -252,8 +254,10 @@
         "format": null,
         "percentile": null,
         "show_as": "value",
+        "title": null,
         "unit_column": null,
-        "weight": null
+        "weight": null,
+        "width": null
       },
       {
         "aggregate": "sum",
@@ -261,8 +265,10 @@
         "format": null,
         "percentile": null,
         "show_as": "running_total",
+        "title": null,
         "unit_column": null,
-        "weight": null
+        "weight": null,
+        "width": null
       }
     ],
     "orders": {
@@ -282,7 +288,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "cells": {
@@ -345,7 +351,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": {
@@ -395,7 +401,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": {
@@ -442,6 +448,6 @@
     },
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   }
 ]

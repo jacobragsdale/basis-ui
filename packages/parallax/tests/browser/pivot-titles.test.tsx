@@ -1,5 +1,5 @@
-/* A pivot whose measures have titles, against the engine: the titles name the headers the engine gives its measures,
- * a drill into a value opens with none of them, and every edit of a titled measure, or that takes it away, opens. */
+/* A pivot whose measures have titles, against the engine: it opens, and so does what is made of it: a drill into a
+ * value, a grid of its rows, a waterfall of its first measure. */
 
 import type { ReactNode } from "react";
 import { describe, expect, test } from "vite-plus/test";
@@ -10,8 +10,7 @@ import { withGroupedBy, withoutArrangement } from "#grid/edit.ts";
 import { parseLayout } from "#layout/layout.ts";
 import type { LayoutInput } from "#layout/layout.ts";
 import { drillLayout } from "#pivot/drill.ts";
-import { withoutField } from "#pivot/edit.ts";
-import { moveMeasure, removeMeasure, updateMeasure } from "#pivot/measures.ts";
+import { moveMeasure } from "#pivot/measures.ts";
 import { ParallaxProvider } from "#react/provider.tsx";
 
 import { startWorker } from "./data.ts";
@@ -20,18 +19,15 @@ import { Pivot } from "./pivot.tsx";
 const titled = parseLayout({
   group_by: ["fund"],
   measures: [
-    { aggregate: "percentile", column: "market_value", percentile: 0.95 },
-    { aggregate: "percentile", column: "market_value", percentile: 0.995 },
-    { aggregate: "weighted_mean", column: "market_value", weight: "market_value" },
-    { aggregate: "count_all" },
+    {
+      aggregate: "percentile",
+      column: "market_value",
+      percentile: 0.95,
+      title: "P95 Market value",
+    },
+    { aggregate: "count_all", title: "Positions" },
   ],
-  titles: {
-    "count(*)": "Positions",
-    fund: "Fund",
-    "p95(market_value)": "P95 Market value",
-    "p99.5(market_value)": "P99.5",
-    "wmean(market_value by market_value)": "Weighted",
-  },
+  titles: { fund: "Fund" },
 });
 
 /** A page with a pivot of `layout`. */
@@ -47,23 +43,11 @@ describe("a pivot with titled measures", () => {
   test.each([
     ["as titled", titled],
     ["drilled into a fund", drillLayout(titled, ["Atlas"])],
-    ["with a titled percentile removed", removeMeasure(titled, 1)],
-    ["with a titled percentile changed", updateMeasure(titled, 0, { percentile: 0.5 })],
-    [
-      "with a titled count changed",
-      updateMeasure(titled, 3, { aggregate: "sum", column: "market_value" }),
-    ],
-    [
-      "with a titled measure shown as a share",
-      updateMeasure(titled, 3, { show_as: "percent_of_grand_total" }),
-    ],
-    ["with a titled measure's field unticked", withoutField(titled, "market_value")],
     ["cleared", withoutArrangement(titled)],
-    ["cleared, from a pivot with its rows", withoutArrangement(withGroupedBy(titled, "fund"))],
     ["grouped with its rows", withGroupedBy(titled, "desk")],
     [
       "drawn as a waterfall, which draws the first measure alone",
-      engineLayout(parseLayout({ ...moveMeasure(titled, 3, -3), chart: { kind: "waterfall" } })),
+      engineLayout(parseLayout({ ...moveMeasure(titled, 1, -1), chart: { kind: "waterfall" } })),
     ],
   ])("opens %s", async (_name, layout) => {
     const screen = await render(pivotOf(layout));

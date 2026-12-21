@@ -69,8 +69,7 @@ describe("Grid", () => {
   test("says a group's total from the keyboard, as an app's page test reads it", async () => {
     const byDesk = {
       group_by: ["desk"],
-      measures: [{ aggregate: "sum" as const, column: "market_value" }],
-      titles: { "sum(market_value)": "Market value" },
+      measures: [{ aggregate: "sum" as const, column: "market_value", title: "Market value" }],
     };
     // The total's row, then a row for each desk, in order.
     const { grid, screen } = await renderGrid({ layout: byDesk }, "3");

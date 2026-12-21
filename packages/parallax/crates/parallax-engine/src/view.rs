@@ -968,6 +968,7 @@ fn without_display(config: &ViewConfig) -> ViewConfig {
     stripped.domains.clear();
     for m in &mut stripped.measures {
         m.format = None;
+        m.title = None;
     }
     stripped
 }
@@ -977,6 +978,7 @@ fn totals_computed(config: &ViewConfig) -> Vec<Measure> {
     let mut totals = config.totals.clone();
     for m in &mut totals {
         m.format = None;
+        m.title = None;
     }
     totals
 }
@@ -3882,7 +3884,10 @@ impl Grouped {
                 .map(|v| self.shown(table, &ids_of(v), split, m))
                 .collect();
             let label = config.measures[m].label();
-            let header = title_of(config, &label);
+            let header = config.measures[m]
+                .title
+                .clone()
+                .unwrap_or_else(|| label.clone());
             let (name, title, split_json) = match split {
                 ROW_TOTAL if self.split_columns.is_empty() => (label, header, None),
                 ROW_TOTAL => (
@@ -4189,15 +4194,6 @@ fn column_title(config: &ViewConfig, name: &str) -> String {
         .get(name)
         .cloned()
         .unwrap_or_else(|| crate::titles::readable(name))
-}
-
-/// The header text of a measure, by its label: its title, else the label.
-fn title_of(config: &ViewConfig, name: &str) -> String {
-    config
-        .titles
-        .get(name)
-        .cloned()
-        .unwrap_or_else(|| name.to_owned())
 }
 
 /// A group value as a row label or column-pivot header: `(blank)` for null, and

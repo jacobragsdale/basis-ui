@@ -3,7 +3,6 @@
 
 import { groupedKinds } from "#layout/chart.ts";
 import type { LayoutChart } from "#layout/chart.ts";
-import { measureHeader } from "#layout/layout.ts";
 import type { ColumnAggregate, LayoutInput, LayoutScalar } from "#layout/layout.ts";
 import type { AnyRow, LayoutFor } from "#layout/typed.ts";
 import { measure } from "#pivot/measures.ts";
@@ -134,19 +133,17 @@ function rowsOrders(table: SmallTable, x: string): LayoutInput["orders"] {
     : undefined;
 }
 
-/** The measures a grouped small chart draws, and their titles: each y by the chart's aggregate, or, without one, the
- * one value its rows give each x, a sum of one, headed by its column. */
+/** The measures a grouped small chart draws: each y by the chart's aggregate, or, without one, the one value its rows
+ * give each x, a sum of one, headed by its column. */
 function smallMeasures(
   ys: readonly string[],
   aggregate: SmallAggregate | undefined,
-): Pick<LayoutInput, "measures" | "titles"> {
-  const measures = ys.map((column) => measure(aggregate ?? "sum", column));
-  return aggregate === undefined
-    ? {
-        measures,
-        titles: Object.fromEntries(measures.map((one, at) => [measureHeader(one), ys[at] ?? ""])),
-      }
-    : { measures };
+): NonNullable<LayoutInput["measures"]> {
+  return ys.map((column) =>
+    aggregate === undefined
+      ? { ...measure("sum", column), title: column }
+      : measure(aggregate, column),
+  );
 }
 
 /**
@@ -166,7 +163,7 @@ function smallLayout(
     return {
       chart: { ...options, kind: chart.kind },
       group_by: [chart.x],
-      ...smallMeasures(ys, chart.aggregate),
+      measures: smallMeasures(ys, chart.aggregate),
       split_by: split,
       ...(orders === undefined ? {} : { orders }),
     };

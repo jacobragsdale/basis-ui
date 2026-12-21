@@ -196,12 +196,11 @@ const byFund: LayoutFor<Position> = {
   group_by: ["fund", "asset_class"],
   split_by: ["long_short"],
   measures: [
-    { aggregate: "sum", column: "market_value_usd" },
-    { aggregate: "weighted_mean", column: "ytm", weight: "market_value_usd" },
-    { aggregate: "count_all" },
+    { aggregate: "sum", column: "market_value_usd", title: "Market value" },
+    { aggregate: "weighted_mean", column: "ytm", weight: "market_value_usd", title: "Yield" },
+    { aggregate: "count_all", title: "Positions" },
   ],
   formats: { ytm: { percent: true } },
-  titles: { "sum(market_value_usd)": "Market value", "wmean(ytm by market_value_usd)": "Yield" },
 };
 
 export function ExposurePage() {
@@ -213,7 +212,8 @@ export function ExposurePage() {
 }
 ```
 
-- A measure's title is keyed by its header, as above: `sum(par)`, `p95(spread)`, `count(*)`.
+- A measure's `title` is its header, its export's and a chart's legend. A column's goes in the layout's `titles`.
+- `group_sort`, `having` and `top_n` name a measure by its place in `measures`: change them when you reorder it.
 - Every measure but `count_all`, which counts rows, names its column.
 - Groups open one level at a time. `expand_depth: 2` opens two from the start.
 - `show_as` shows a share or a running total, such as `percent_of_parent`.

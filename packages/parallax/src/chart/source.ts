@@ -13,7 +13,7 @@ import type { FrameData } from "#frame/frame.ts";
 import { groupedKinds } from "#layout/chart.ts";
 import { parseLayout } from "#layout/layout.ts";
 import type { Layout } from "#layout/layout.ts";
-import { titlesWith } from "#pivot/measures.ts";
+import { withoutWidths } from "#layout/widths.ts";
 
 import { unreadOf } from "./group-limits.ts";
 import type { CategoryData, CategorySeries } from "./model-types.ts";
@@ -74,8 +74,7 @@ function groupsProblem(layout: Layout): string | null {
 
 /**
  * A layout as the engine computes a waterfall from it: its first measure's value, and the engine's running total of
- * it among the groups in their order, from which each step floats. Its other measures are not drawn, so their titles
- * go too.
+ * it among the groups in their order, from which each step floats. Its other measures are not drawn.
  */
 function withWaterfallRun(layout: Layout): Layout {
   const [first] = layout.measures;
@@ -86,7 +85,7 @@ function withWaterfallRun(layout: Layout): Layout {
     { ...first, show_as: "value" },
     { ...first, show_as: "running_total" },
   ];
-  return { ...layout, measures, titles: titlesWith(layout, measures) };
+  return { ...layout, measures };
 }
 
 /**
@@ -122,7 +121,7 @@ function computedPart(layout: Layout): string {
           range: null,
           stacked: false,
         };
-  return JSON.stringify({ ...layout, chart, column_widths: {} });
+  return JSON.stringify({ ...withoutWidths(layout), chart });
 }
 
 /** Which rows a chart draws: a brush selects among them, so a change here leaves a brush selecting nothing it shows. */

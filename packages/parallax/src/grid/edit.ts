@@ -104,8 +104,10 @@ function withTotal(layout: Layout, column: string, aggregate: Aggregate | null):
     format: null,
     percentile: null,
     show_as: "value",
+    title: null,
     unit_column: null,
     weight: null,
+    width: null,
   };
   return { ...layout, totals: [...others, total] };
 }

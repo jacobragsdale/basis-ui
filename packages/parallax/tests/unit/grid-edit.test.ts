@@ -166,13 +166,13 @@ describe("clearing a grid's arrangement", () => {
   test("leaves nothing that names a measure, or groups the rows, and keeps the columns' own settings", () => {
     const cleared = withoutArrangement(
       parseLayout({
-        column_widths: { "__measure:0": 90, fund: 120 },
+        column_widths: { fund: 120 },
         detail: true,
         group_by: ["fund"],
         group_sort: { by: { measure: 0 }, descending: true },
         having: [{ measure: 0, op: "gt", value: 1 }],
-        measures: [{ aggregate: "sum", column: "price" }],
-        titles: { fund: "Fund", "mean(price)": "Average", "sum(price)": "Price" },
+        measures: [{ aggregate: "sum", column: "price", title: "Price", width: 90 }],
+        titles: { fund: "Fund" },
       }),
     );
     expect(cleared).toStrictEqual(
@@ -182,7 +182,7 @@ describe("clearing a grid's arrangement", () => {
   });
 
   test("keeps the title of a column that is named as a measure is, in a grid with no measures", () => {
-    expect(arranged(parseLayout({ titles: { "count(*)": "Trades" } }))).toBe(false);
+    expect(arranged(parseLayout({ titles: { "count(*)": "Trades" }, version: 3 }))).toBe(false);
   });
 });
 

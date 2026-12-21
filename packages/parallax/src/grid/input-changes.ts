@@ -3,6 +3,7 @@
  * same layout object writes no JSON. */
 
 import type { Layout } from "#layout/layout.ts";
+import { withoutWidths } from "#layout/widths.ts";
 
 import type { SourceField } from "./fields.ts";
 import type { GridInputs } from "./types.ts";
@@ -20,7 +21,7 @@ const unchanged: Changed = { changed: false, moved: false };
 function rowOrderOf(layout: Layout | null): string | null {
   return layout === null
     ? null
-    : JSON.stringify({ ...layout, cells: null, column_widths: null, pinned: null, rules: null });
+    : JSON.stringify({ ...withoutWidths(layout), cells: null, pinned: null, rules: null });
 }
 
 /** Tells what changed from one render's layout and fields to the next. */

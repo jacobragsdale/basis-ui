@@ -3,6 +3,7 @@
  * zoom sends nothing (the zoom goes as the chart window instead). */
 
 import type { Layout } from "#layout/layout.ts";
+import { withoutWidths } from "#layout/widths.ts";
 
 import { withPieLimit, withWaterfallRun } from "./source.ts";
 
@@ -10,7 +11,7 @@ import { withPieLimit, withWaterfallRun } from "./source.ts";
 function engineLayout(layout: Layout): Layout {
   const limited = withWaterfallRun(withPieLimit(layout) ?? layout);
   if (limited.chart === null) {
-    return { ...limited, column_widths: {} };
+    return withoutWidths(limited);
   }
   // oxlint-disable-next-line eslint/no-unused-vars -- what only the drawing reads is left out of what is sent.
   const { reverse_y, reverse_y_right, rising, ...computed } = limited.chart;
@@ -24,7 +25,7 @@ function engineLayout(layout: Layout): Layout {
     range: null,
     stacked: false,
   };
-  return { ...limited, chart, column_widths: {} };
+  return { ...withoutWidths(limited), chart };
 }
 
 export { engineLayout };

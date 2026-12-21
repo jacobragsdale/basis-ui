@@ -4,8 +4,9 @@
 
 import type { Viewport } from "#engine/view-types.ts";
 import type { FrameData } from "#frame/frame.ts";
-import { treeWidthKey } from "#layout/layout.ts";
 import type { Layout } from "#layout/layout.ts";
+import { treeWidthKey, widthsOf } from "#layout/widths.ts";
+import type { Widths } from "#layout/widths.ts";
 import type { GridTheme, Theme } from "#theme/read.ts";
 
 import { sortMarkOf } from "./changes.ts";
@@ -260,9 +261,12 @@ class GridModel {
   }
 
   /** The layout's widths, with the one being dragged. */
-  #widths(): Readonly<Record<string, number>> {
+  #widths(): Widths {
     const live = this.liveWidth;
-    return { ...this.layout?.column_widths, ...(live === null ? {} : { [live.key]: live.width }) };
+    return {
+      ...(this.layout === null ? {} : widthsOf(this.layout)),
+      ...(live === null ? {} : { [live.key]: live.width }),
+    };
   }
 
   #columns(): ColumnGeometry {

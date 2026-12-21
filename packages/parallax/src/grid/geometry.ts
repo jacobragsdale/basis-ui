@@ -3,7 +3,8 @@
  * so its widths repeat with a period of one set of measures, and a column far to the right is placed without knowing
  * the columns before it. */
 
-import { measureWidthKey, treeWidthKey } from "#layout/layout.ts";
+import { measureWidthKey, treeWidthKey } from "#layout/widths.ts";
+import type { Widths } from "#layout/widths.ts";
 
 /** Width of a data column the user has not resized, in CSS pixels. */
 const defaultWidth = 140;
@@ -41,11 +42,9 @@ interface ColumnGeometry {
   readonly width: (column: number) => number;
   /** The data column at content offset `x`, clamped to the view's columns. */
   readonly indexAt: (x: number) => number;
-  /** The `column_widths` key that data column `column` reads its width from. */
+  /** The key data column `column`'s width is under among the layout's `widthsOf`: a flat view's is its name. */
   readonly widthKey: (column: number) => string;
 }
-
-type Widths = Readonly<Record<string, number>>;
 
 /** A flat view's columns: their names in order, how many are pinned, the widths fitted to their values, the group
  * column of a detail view before them, and the checkbox column before that, each 0 wide for none. */

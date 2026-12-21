@@ -27,13 +27,7 @@ import {
 } from "#pivot/measures.ts";
 
 const base = parseLayout({
-  column_widths: {
-    "2024": 90,
-    "__measure:0": 100,
-    "__measure:1": 110,
-    "__measure:2": 120,
-    __tree: 300,
-  },
+  column_widths: { "2024": 90, __tree: 300 },
   dataset: "positions",
   expanded: [{ expanded: false, path: ["Atlas"] }],
   group_by: ["fund", "strategy"],
@@ -43,9 +37,9 @@ const base = parseLayout({
     { measure: 2, op: "ge", value: 10 },
   ],
   measures: [
-    { aggregate: "sum", column: "market_value_usd" },
-    { aggregate: "sum", column: "daily_pnl_usd" },
-    { aggregate: "count_all" },
+    { aggregate: "sum", column: "market_value_usd", width: 100 },
+    { aggregate: "sum", column: "daily_pnl_usd", title: "P&L", width: 110 },
+    { aggregate: "count_all", width: 120 },
   ],
   split_by: ["asset_class"],
   top_n: topN(5, 2),
@@ -102,19 +96,15 @@ describe("measures", () => {
       { measure: 1, op: "ge", value: 10 },
     ]);
     expect(removed.top_n?.measure).toBe(1);
-    expect(removed.column_widths).toStrictEqual({
-      "2024": 90,
-      "__measure:0": 100,
-      "__measure:1": 120,
-      __tree: 300,
-    });
+    expect(removed.measures.map((entry) => entry.width)).toStrictEqual([100, 120]);
+    expect(removed.column_widths).toStrictEqual({ "2024": 90, __tree: 300 });
   });
 
   test("removing the top-N measure clears top-N", () => {
     expect(removeMeasure(base, 2).top_n).toBeNull();
   });
 
-  test("moving one carries its sort, filters and width with it", () => {
+  test("moving one carries its sort, filters, title and width with it", () => {
     const moved = moveMeasure(base, 1, -1);
     expect(moved.measures.map((entry) => entry.column)).toStrictEqual([
       "daily_pnl_usd",
@@ -123,13 +113,11 @@ describe("measures", () => {
     ]);
     expect(moved.group_sort).toStrictEqual({ by: { measure: 0 }, descending: true });
     expect(moved.having[0]).toStrictEqual({ measure: 1, op: "gt", value: 0 });
-    expect(moved.column_widths).toStrictEqual({
-      "2024": 90,
-      "__measure:0": 110,
-      "__measure:1": 100,
-      "__measure:2": 120,
-      __tree: 300,
-    });
+    expect(moved.measures.map(({ title, width }) => [title, width])).toStrictEqual([
+      ["P&L", 110],
+      [null, 100],
+      [null, 120],
+    ]);
     expect(moveMeasure(base, 0, -1)).toBe(base);
   });
 
@@ -141,8 +129,10 @@ describe("measures", () => {
       format: null,
       percentile: 0.5,
       show_as: "value",
+      title: null,
       unit_column: null,
       weight: null,
+      width: null,
     });
   });
 

@@ -6,7 +6,8 @@
 import type { FrameColumn } from "#frame/columns.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { TreeRows } from "#frame/tree.ts";
-import { measureWidthKey } from "#layout/layout.ts";
+import { measureWidthKey, widthsOf } from "#layout/widths.ts";
+import type { Widths } from "#layout/widths.ts";
 import type { Layout } from "#layout/layout.ts";
 import type { Theme } from "#theme/read.ts";
 
@@ -22,8 +23,6 @@ const maxFitted = 320;
 const arrowGap = 2;
 /** A pin's gap after it. */
 const pinGap = 2;
-
-type Widths = Readonly<Record<string, number>>;
 
 /** What fitting measures with: the canvas's context and its text widths, the tokens and the sizes they give. */
 interface Ruler {
@@ -162,7 +161,7 @@ class ColumnFitter {
   #fitted: Widths = {};
   #over = new Map<string, Measured>();
 
-  /** The widths fitted so far, by `column_widths` key. */
+  /** The widths fitted so far. */
   public get fitted(): Widths {
     return this.#fitted;
   }
@@ -193,7 +192,8 @@ class ColumnFitter {
       rows: frame.rowCount,
       whole: frame.firstRow === 0 && frame.rowCount >= frame.totalRows,
     };
-    const fitting = keyed.filter(({ key }) => this.#due(layout, key, measuring));
+    const sized = widthsOf(layout);
+    const fitting = keyed.filter(({ key }) => this.#due(sized, key, measuring));
     // Most frames, as a scroll's, have no column due: setting the fonts to measure nothing is slow.
     if (fitting.length === 0) {
       return false;
@@ -247,11 +247,11 @@ class ColumnFitter {
    * the frame is of a later load, whose values may be wider.
    */
   #due(
-    layout: Layout,
+    sized: Widths,
     key: string,
     { rows, load, whole }: Measured & { readonly whole: boolean },
   ): boolean {
-    if (layout.column_widths[key] !== undefined) {
+    if (sized[key] !== undefined) {
       return false;
     }
     const over = this.#over.get(key);

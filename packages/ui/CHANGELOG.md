@@ -83,6 +83,22 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
   <DiffEditor original={before} modified={after} onChange={setAfter} />
   ```
 
+- A pivot's measure holds its own title and width. The layout's `titles` and `column_widths` are for columns, and a
+  layout saved by an earlier version is brought up to date when it is read.
+
+  ```tsx
+  // Before
+  const layout: LayoutInput = {
+    measures: [{ aggregate: "sum", column: "par" }],
+    titles: { "sum(par)": "Par" },
+    column_widths: { "__measure:0": 120 },
+  };
+  // After
+  const layout: LayoutInput = {
+    measures: [{ aggregate: "sum", column: "par", title: "Par", width: 120 }],
+  };
+  ```
+
 - Charts take no candlesticks, indicators, drawings or trading axis, and nothing exports Excel files.
 
 ### Added

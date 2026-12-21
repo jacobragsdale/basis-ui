@@ -26,8 +26,10 @@ pub use cells::{BarFrom, HeatScale, LayoutCell, LayoutRule, RuleFormat, RuleWhen
 
 /// The current layout version. Version 2 added `search`, filters across several
 /// columns, two text conditions, `pinned`, `titles`, `totals`, `detail` and pie
-/// charts; a version 1 document reads unchanged.
-pub const LAYOUT_VERSION: u32 = 2;
+/// charts; a version 1 document reads unchanged. Version 3 gave each measure its
+/// own `title` and `width`. The web library, which every layout passes through on
+/// its way here, moves an older layout's onto its measures.
+pub const LAYOUT_VERSION: u32 = 3;
 
 /// A view, as saved and sent.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -66,9 +68,8 @@ pub struct Layout {
     /// Display formats by source column. Measures take their column's format
     /// unless they set their own.
     pub formats: BTreeMap<String, Format>,
-    /// Column widths in CSS pixels, chosen by the user. Keys are source column
-    /// names for flat views, `"__measure:0"`, `"__measure:1"` and so on for the
-    /// data columns of grouped views, and `"__tree"` for the group column. The
+    /// Column widths in CSS pixels, chosen by the user, by source column, and
+    /// `"__tree"` for the group column. A pivot's measures hold their own. The
     /// engine ignores them.
     pub column_widths: BTreeMap<String, u32>,
     /// Draws the view as a chart instead of a grid.
@@ -81,10 +82,9 @@ pub struct Layout {
     /// Columns of a flat or detail view kept at the left while the rest scroll,
     /// in order. They come first, whatever `columns` says.
     pub pinned: Vec<String>,
-    /// Header text by source column, or by a measure's header, such as
-    /// `sum(par)` or `wmean(ytm by market_value)`; a column or measure without
-    /// one shows its name. The export's headers and a chart's legend are the
-    /// same.
+    /// Header text by source column; a column without one shows its name. The
+    /// export's headers and a chart's legend are the same. A measure holds its
+    /// own.
     pub titles: BTreeMap<String, String>,
     /// The totals row of a flat or detail view: at most one total per column,
     /// each a measure of its column. A detail view's group rows show them too.
@@ -417,6 +417,15 @@ pub struct LayoutMeasure {
     /// The display format, overriding the one derived from the column's.
     #[serde(default)]
     pub format: Option<Format>,
+    /// The header text of the measure's columns in a pivot, its export and a
+    /// chart's legend, in place of a name such as `sum(par)`. A total has none:
+    /// it sits under its column.
+    #[serde(default)]
+    pub title: Option<String>,
+    /// The width of the measure's columns in a pivot, in CSS pixels, chosen by
+    /// the user. The engine ignores it.
+    #[serde(default)]
+    pub width: Option<u32>,
 }
 
 impl LayoutMeasure {
@@ -456,6 +465,7 @@ impl LayoutMeasure {
             unit_column: self.unit_column.clone(),
             show_as: self.show_as,
             format: self.format.clone(),
+            title: self.title.clone(),
         })
     }
 }
@@ -562,41 +572,32 @@ pub enum LayoutError {
     /// A total is incomplete.
     #[error("total {0}: {1}")]
     Total(usize, String),
-    /// A title names neither a column of the table nor a measure.
+    /// A title names no column of the table.
     #[error(
-        "titles: {name} is neither a column nor a measure; the columns are {columns}{measures}"
+        "titles: {name} is not a column; the columns are {columns}. A measure takes a title of its own"
     )]
     UnknownTitle {
         /// The title's key.
         name: String,
         /// The table's columns, comma-separated.
         columns: String,
-        /// The layout's measures by their headers, after "and the measures
-        /// are", or empty when it has none.
-        measures: String,
     },
     /// A search has no column to search.
     #[error("the search for {0:?} has no text column to search")]
     Search(String),
 }
 
-/// The error for a title naming neither a column nor a measure, listing both.
-fn unknown_title(table: &Table, measures: &[Measure], name: &str) -> LayoutError {
+/// The error for a title naming no column, listing the columns.
+fn unknown_title(table: &Table, name: &str) -> LayoutError {
     let columns: Vec<&str> = table
         .schema()
         .fields()
         .iter()
         .map(|f| f.name().as_str())
         .collect();
-    let labels: Vec<String> = measures.iter().map(Measure::label).collect();
     LayoutError::UnknownTitle {
         name: name.to_owned(),
         columns: columns.join(", "),
-        measures: if labels.is_empty() {
-            String::new()
-        } else {
-            format!(", and the measures are {}", labels.join(", "))
-        },
     }
 }
 
@@ -760,8 +761,8 @@ impl Layout {
                 return Err(LayoutError::Version(version));
             }
         }
-        // Migrations from older versions go here, one step at a time. Version 2
-        // only added fields, whose defaults mean what version 1 did.
+        // Migrations from older versions go here, one step at a time. Versions 2
+        // and 3 only added fields, whose defaults mean what the version before did.
         if let Some(object) = value.as_object_mut() {
             object.insert("version".into(), Value::from(LAYOUT_VERSION));
         }
@@ -959,16 +960,12 @@ impl Layout {
                 Ok((path, e.expanded))
             })
             .collect::<Result<Vec<_>, LayoutError>>()?;
-        // A title names a column, or a measure by its header, such as
-        // `sum(par)`, which a grouped view's header and a bar chart's legend
-        // then say instead.
         let titles = self
             .titles
             .iter()
             .map(|(name, title)| {
-                let measure = measures.iter().any(|m| m.label() == *name);
-                if !measure && table.column_index(name).is_none() {
-                    return Err(unknown_title(table, &measures, name));
+                if table.column_index(name).is_none() {
+                    return Err(unknown_title(table, name));
                 }
                 Ok((name.clone(), title.clone()))
             })
@@ -1199,7 +1196,7 @@ mod tests {
     }
 
     #[test]
-    fn a_version_1_layout_reads_as_version_2_with_nothing_new_set() {
+    fn a_version_1_layout_reads_as_this_version_with_nothing_new_set() {
         let v1 = r#"{"version":1,"dataset":"positions","group_by":["fund"],
             "measures":[{"column":"market_value_usd","aggregate":"sum"}],
             "filters":[{"column":"fund","op":"contains","value":"a"}],
@@ -1248,7 +1245,12 @@ mod tests {
                 "{wrong}: {error}"
             );
         }
-        for right in [r#"{"version":2}"#, r#"{"version":1}"#, "{}"] {
+        for right in [
+            r#"{"version":3}"#,
+            r#"{"version":2}"#,
+            r#"{"version":1}"#,
+            "{}",
+        ] {
             assert_eq!(
                 Layout::from_json(right).unwrap().version,
                 LAYOUT_VERSION,
@@ -1261,7 +1263,7 @@ mod tests {
     /// web library's schema must read each one back unchanged.
     fn fixture_layouts() -> Vec<Value> {
         let full = r#"{
-            "version": 2,
+            "version": 3,
             "dataset": "positions",
             "parameters": {"as_of": "2026-11-02"},
             "columns": ["fund", "ticker"],
@@ -1273,7 +1275,8 @@ mod tests {
                  "format": {"decimals": 1, "thousands": false, "percent": true,
                             "negative": "parentheses", "zone": "Europe/London",
                             "precision": "milliseconds"}},
-                {"column": "price_local", "aggregate": "percentile", "percentile": 0.9},
+                {"column": "price_local", "aggregate": "percentile", "percentile": 0.9,
+                 "title": "Price, 90th", "width": 120},
                 {"column": "beta", "aggregate": "weighted_mean", "weight": "market_value_usd"},
                 {"aggregate": "count_all"}
             ],
@@ -1291,7 +1294,7 @@ mod tests {
             "expand_depth": 2,
             "expanded": [{"path": ["Atlas", null, 1.5, true], "expanded": false}],
             "formats": {"quantity": {"abbreviate": "thousands"}, "trade_time": {"precision": "microseconds"}},
-            "column_widths": {"fund": 180, "__tree": 300, "__measure:0": 120, "region": 0},
+            "column_widths": {"fund": 180, "__tree": 300, "region": 0},
             "search": "atl",
             "pinned": ["ticker"],
             "titles": {"fund": "Fund", "market_value_usd": "Market value (USD)"},
