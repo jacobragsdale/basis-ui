@@ -5,7 +5,14 @@ import type { ViewHandle } from "#engine/view.ts";
 import type { FrameData } from "#frame/frame.ts";
 import { parseLayout } from "#layout/layout.ts";
 
-import { byFund, hugeBytes, positionsBytes, startCappedWorker, startWorker } from "./data.ts";
+import {
+  byFund,
+  countedBytes,
+  hugeBytes,
+  positionsBytes,
+  startCappedWorker,
+  startWorker,
+} from "./data.ts";
 
 /** Opens a view of `dataset` and waits for its first frame. */
 async function firstFrame(
@@ -47,6 +54,38 @@ describe("the engine's real worker", () => {
       ["Boreal", "402.00"],
     ]);
     view.close();
+    engine.close();
+  });
+
+  test("answers a scroll while it writes a large export", async () => {
+    const worker = startWorker();
+    const sent: unknown[] = [];
+    worker.addEventListener("message", ({ data }: MessageEvent<{ readonly kind: unknown }>) => {
+      sent.push(data.kind);
+    });
+    const engine = new BrowserEngine(() => worker);
+    const rows = 200_000;
+    await engine.load("counted", countedBytes(rows));
+    const connection = await engine.connectionFor("counted");
+    const layout = JSON.stringify(parseLayout({ dataset: "counted" }));
+    let { promise, resolve } = Promise.withResolvers<FrameData>();
+    const view = connection.open("counted", layout, {
+      frame: (frame) => {
+        resolve(frame);
+      },
+    });
+    view.setViewport({ columnCount: 1, firstColumn: 0, firstRow: 0, rowCount: 10 });
+    await promise;
+    sent.length = 0;
+    ({ promise, resolve } = Promise.withResolvers<FrameData>());
+    const exported = engine.export(layout, "csv");
+    view.setViewport({ columnCount: 1, firstColumn: 0, firstRow: 150_000, rowCount: 10 });
+    expect((await promise).columns[0]?.text(0)).toBe("150,000.00");
+    const lines = (await (await exported).text()).trimEnd().split("\n");
+    expect(lines).toHaveLength(rows + 1);
+    expect(lines.at(-1)).toBe("199999.0");
+    expect(sent.slice(0, 3)).toStrictEqual(["chunk", "reply", "chunk"]);
+    expect(sent.at(-1)).toBe("exported");
     engine.close();
   });
 });

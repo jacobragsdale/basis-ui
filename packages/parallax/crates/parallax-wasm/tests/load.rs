@@ -1,15 +1,12 @@
 //! An app's Arrow bytes, loaded and exported as WebAssembly, through the methods
 //! the browser's worker calls.
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use arrow_array::{Float64Array, Int64Array, RecordBatch, StringArray};
 use arrow_schema::{DataType, Field, Schema};
-use parallax_wasm::{CSV_CHUNK_BYTES, Worker};
+use parallax_wasm::Worker;
 use wasm_bindgen::JsCast;
-use wasm_bindgen::closure::Closure;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 /// An Arrow IPC stream of `rows` rows, as an app's API would send it, in the
@@ -103,40 +100,38 @@ fn message(error: wasm_bindgen::JsError) -> String {
     String::from(value.dyn_into::<js_sys::Error>().unwrap().message())
 }
 
+/// The file of a whole export, through the calls the page's worker makes.
+fn csv(worker: &mut Worker) -> Vec<u8> {
+    let layout = r#"{"version":1,"dataset":"positions"}"#;
+    worker.begin_csv(1, layout, None).unwrap();
+    let mut file = Vec::new();
+    while let Some(rows) = worker.step_csv(1).unwrap() {
+        file.extend(rows.to_vec());
+    }
+    file
+}
+
 #[wasm_bindgen_test]
-fn csv_reaches_the_page_in_chunks_that_make_the_whole_file() {
+fn an_export_reaches_the_page_a_step_at_a_time() {
     let mut worker = Worker::new();
     load(&mut worker, "positions", &stream(150_000), false, 150_000).unwrap();
     let layout = r#"{"version":1,"dataset":"positions"}"#;
-    let mut whole = Vec::new();
-    worker.write_csv_to(layout, None, &mut whole).unwrap();
-    let chunks: Rc<RefCell<Vec<Vec<u8>>>> = Rc::default();
-    let received = Rc::clone(&chunks);
-    let sink = Closure::<dyn FnMut(js_sys::Uint8Array)>::new(move |chunk: js_sys::Uint8Array| {
-        received.borrow_mut().push(chunk.to_vec());
-    });
-    let written = worker
-        .export_csv(layout, None, sink.as_ref().unchecked_ref())
-        .unwrap();
-    let chunks = chunks.borrow();
-    assert_eq!(written, whole.len() as f64);
-    assert!(chunks.len() >= 3, "{} chunks", chunks.len());
-    assert!(
-        chunks[..chunks.len() - 1]
-            .iter()
-            .all(|c| c.len() >= CSV_CHUNK_BYTES)
+    worker.begin_csv(7, layout, None).unwrap();
+    let first = worker.step_csv(7).unwrap().unwrap().to_vec();
+    assert!(first.starts_with("\u{feff}ID,Fund,Value\n0,Fund 0,0.0\n".as_bytes()));
+    let whole = csv(&mut worker);
+    assert!(first.len() * 4 < whole.len());
+    assert!(whole.starts_with(&first));
+    assert_eq!(whole.iter().filter(|&&b| b == b'\n').count(), 150_001);
+    // A load other than the one shown is refused.
+    assert_eq!(
+        message(worker.begin_csv(8, layout, Some(1.0)).unwrap_err()),
+        "the table reloaded since the view was drawn (shown load 1, current 3); refresh before exporting"
     );
-    assert_eq!(chunks.concat(), whole);
 }
 
 #[wasm_bindgen_test]
 fn a_stream_the_page_holds_loads_as_the_same_bytes_do_in_webassembly() {
-    let layout = r#"{"version":1,"dataset":"positions"}"#;
-    let csv = |worker: &mut Worker| {
-        let mut out = Vec::new();
-        worker.write_csv_to(layout, None, &mut out).unwrap();
-        out
-    };
     let mut from_page = Worker::new();
     load(&mut from_page, "positions", &stream(70_000), true, 70_000).unwrap();
     let mut from_memory = Worker::new();
@@ -205,11 +200,5 @@ fn a_stream_the_page_posts_in_pieces_loads_through_the_calls_its_worker_makes() 
     // The table it built exports as the one a whole load builds.
     let mut whole = Worker::new();
     load(&mut whole, "positions", &stream(150_000), true, 200_000).unwrap();
-    let layout = r#"{"version":1,"dataset":"positions"}"#;
-    let csv = |worker: &mut Worker| {
-        let mut out = Vec::new();
-        worker.write_csv_to(layout, None, &mut out).unwrap();
-        out
-    };
     assert_eq!(csv(&mut worker), csv(&mut whole));
 }
