@@ -16,6 +16,8 @@ describe("value scales", () => {
     expect(niceDomain(3, 97, { count: 5, zero: false })).toStrictEqual([0, 100]);
     expect(niceDomain(30, 97, { count: 5, zero: true })).toStrictEqual([0, 100]);
     expect(niceDomain(-12, 37, { count: 5, zero: false })).toStrictEqual([-20, 40]);
+    // 4.25 less 4.05 is a hair over 0.2 in floating point, and still two steps of 0.1.
+    expect(niceDomain(4.05, 4.25, { count: 2, zero: false })[1]).toBeCloseTo(4.3, 9);
     expect(niceDomain(5, 5, { count: 5, zero: false })[0]).toBeLessThan(5);
     expect(niceDomain(Number.NaN, 1, { count: 5, zero: false })).toStrictEqual([0, 1]);
   });

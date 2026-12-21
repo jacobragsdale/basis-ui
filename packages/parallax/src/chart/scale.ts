@@ -83,7 +83,10 @@ function niceStep(span: number, count: number): number {
     return Number.NaN;
   }
   const power = ten ** Math.floor(Math.log10(raw));
-  return roundSteps.map((multiple) => multiple * power).find((step) => step >= raw) ?? ten * power;
+  const least = raw * (1 - epsilon);
+  return (
+    roundSteps.map((multiple) => multiple * power).find((step) => step >= least) ?? ten * power
+  );
 }
 
 /** Whether `low..high` is too narrow for its values' size to step across, and so is one value to an axis. */

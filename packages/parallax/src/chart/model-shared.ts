@@ -23,6 +23,8 @@ import { hiddenLabels } from "./series-keys.ts";
 /** The padding around the plot, and a compact chart's. */
 const pad = 8;
 const compactPad = 4;
+/** The room a label beside the plot takes past its own width: its gap from the plot, and from the canvas's edge. */
+const labelRoom = 8;
 /** The x axis's height under the plot. */
 const xAxisHeight = 22;
 /** The thickest a bar of a grouped view is drawn, so that a big chart's bars are solid but a few bars don't fill it. */
@@ -212,9 +214,16 @@ function axis(
   };
 }
 
+/** The width the widest of `labels` takes beside the plot. */
+function besidePlot(input: ModelInput, labels: readonly string[]): number {
+  const widest = Math.max(0, ...labels.map((label) => input.measure(label)));
+  return Math.ceil(widest) + Math.max(labelRoom, padOf(input) + 2);
+}
+
 function gutter(input: ModelInput, ticks: readonly ValueTick[]): number {
-  return (
-    Math.ceil(Math.max(0, ...ticks.map((tick) => input.measure(tick.label)))) + padOf(input) + 2
+  return besidePlot(
+    input,
+    ticks.map((tick) => tick.label),
   );
 }
 
@@ -225,16 +234,18 @@ interface Gutters {
   readonly xAxis?: number;
 }
 
-/** The plot area once the value axes' labels have room, over an x axis `xAxis` pixels tall. */
+/** The plot area once the value axes' labels have room, the top one's upper half too, over an x axis `xAxis` pixels
+ * tall. */
 function plotFor(input: ModelInput, { left, right, xAxis = xAxisHeight }: Gutters): Rect {
   const padding = padOf(input);
+  const top = Math.max(padding, lineHeightOf(input) / 2);
   const x = gutter(input, left);
   const width = input.width - x - (right === null ? padding : gutter(input, right));
   return {
-    height: Math.max(1, input.height - padding - xAxis),
+    height: Math.max(1, input.height - top - xAxis),
     width: Math.max(1, width),
     x,
-    y: padding,
+    y: top,
   };
 }
 
@@ -280,6 +291,7 @@ function columnWidth(space: number): number {
 
 export {
   axis,
+  besidePlot,
   columnStyle,
   columnWidth,
   count,

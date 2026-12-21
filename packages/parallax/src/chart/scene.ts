@@ -138,6 +138,7 @@ class ChartScene {
   public setFrame(frame: ChartFrameData, handle: ViewHandle): void {
     this.#handle = handle;
     this.#model.setFrame(frame, handle);
+    this.#unselectGone();
   }
 
   /** A grouped view's frame, which bar charts, heatmaps and pies draw; `order` may put its groups in another order. */
@@ -147,6 +148,14 @@ class ChartScene {
   ): void {
     if (frame !== null) {
       this.#model.setGroups(frame, { handle: this.#handle, order });
+      this.#unselectGone();
+    }
+  }
+
+  /** Clears a selection of what the data no longer holds, and says so. */
+  #unselectGone(): void {
+    if (this.#model.unselectGone()) {
+      this.#host.host?.selected(null);
     }
   }
 

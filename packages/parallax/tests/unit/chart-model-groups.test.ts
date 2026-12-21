@@ -258,8 +258,9 @@ describe("the draw model of pies", () => {
   });
 
   test("pads a compact tile's plot less", () => {
-    const roomy = modelOf({ kind: "bar" }, { categories: classes });
-    const compact = modelOf({ kind: "bar" }, { categories: classes }, { compact: true });
+    const bars = { horizontal: true, kind: "bar" } as const;
+    const roomy = modelOf(bars, { categories: classes });
+    const compact = modelOf(bars, { categories: classes }, { compact: true });
     expect(compact.plot.y).toBeLessThan(roomy.plot.y);
     expect(compact.plot.height).toBeGreaterThan(roomy.plot.height);
   });
