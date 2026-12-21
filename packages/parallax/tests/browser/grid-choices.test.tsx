@@ -3,6 +3,7 @@
  * keys a fetch takes, an app that takes keys is refused rather than left holding none. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import type { ReactNode } from "react";
 import { describe, expect, test } from "vite-plus/test";

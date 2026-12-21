@@ -3,7 +3,7 @@
  * package's worker entry, `src/worker.ts`, calls it.
  *
  * Loads read their streams a record batch at a time, answering the page's other messages in between, as
- * `worker-loads.ts` says.
+ * `worker-loads.ts` says, and exports write their files a few rows at a time the same way.
  *
  * A WebAssembly trap, such as running out of memory, leaves the engine unusable: its state may be half-changed and
  * its object stays borrowed. The worker then sends `trapped` and answers nothing more, and the page ends it, which
@@ -14,7 +14,7 @@ import init, { Worker as Engine, takePanic } from "#wasm/parallax_wasm.js";
 
 import { parseToWorker } from "./messages.ts";
 import type { ExportRequest, FromWorker, UnloadRequest } from "./messages.ts";
-import { WorkerLoads } from "./worker-loads.ts";
+import { openTurns, WorkerLoads } from "./worker-loads.ts";
 
 /** Sends the page a message, moving the buffers in `transfer` rather than copying them. */
 function post(message: FromWorker, transfer: Transferable[] = []): void {
@@ -82,7 +82,7 @@ function reply(replies: readonly unknown[]): void {
   }
 }
 
-/** The loads the page asks for, one after another. */
+/** The loads the page asks for. */
 const loads = new WorkerLoads({
   post: (message): void => {
     post(message);
@@ -92,28 +92,45 @@ const loads = new WorkerLoads({
   trapped: (): boolean => trapped,
 });
 
-/** Writes an export: CSV bytes stream back in chunks as they are written. */
-function exportView(engine: Engine, request: ExportRequest): void {
-  run(
-    () => {
-      const loadVersion = request.loadVersion ?? undefined;
-      engine.exportCsv(request.layout, loadVersion, (bytes: Uint8Array) => {
-        post({ bytes, id: request.id, kind: "chunk" }, [bytes.buffer]);
-      });
-      post({ bytes: null, id: request.id, kind: "exported" });
-    },
-    (message) => {
-      post({ id: request.id, kind: "failed", message });
-    },
-  );
+/** Sends the page the next rows of an export, or says it has them all. Returns whether more may follow. */
+function exportStep(engine: Engine, id: number): boolean {
+  const bytes = engine.stepCsv(id);
+  if (bytes === undefined) {
+    post({ bytes: null, id, kind: "exported" });
+    return false;
+  }
+  post({ bytes, id, kind: "chunk" }, [bytes.buffer]);
+  return true;
+}
+
+/** Writes an export's CSV a few rows at a time, answering the page's other messages, such as a scroll, in between. */
+async function exportView(
+  engine: Engine,
+  { id, layout, loadVersion }: ExportRequest,
+): Promise<void> {
+  const step = (work: () => boolean): boolean =>
+    run(work, (message) => {
+      post({ id, kind: "failed", message });
+    }) === true;
+  const turns = openTurns();
+  let more = step(() => {
+    engine.beginCsv(id, layout, loadVersion ?? undefined);
+    return true;
+  });
+  while (more) {
+    more = step(() => exportStep(engine, id));
+    // oxlint-disable-next-line eslint/no-await-in-loop -- an export writes a few rows at a time, letting the page in between.
+    await turns.yieldToPage();
+  }
+  turns.close();
 }
 
 /** The engine's WebAssembly memory, once it has started. */
 let memory: WebAssembly.Memory | null = null;
 
-/** Drops a dataset once the loads before it have ended, and says what the memory holds then. */
+/** Drops a dataset once its loads before it have ended, and says what the memory holds then. */
 function unload(engine: Engine, request: UnloadRequest): void {
-  loads.after(() => {
+  loads.after(request.dataset, () => {
     run(
       () => {
         engine.unloadTable(request.dataset);
@@ -160,7 +177,9 @@ function handle(engine: Engine, data: unknown): void {
   } else if (message.kind === "unload") {
     unload(engine, message);
   } else {
-    exportView(engine, message);
+    exportView(engine, message).catch((error: unknown) => {
+      post({ kind: "fatal", message: `The parallax engine failed: ${describe(error)}` });
+    });
   }
 }
 

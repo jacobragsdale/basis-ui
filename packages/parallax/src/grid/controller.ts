@@ -8,12 +8,14 @@ import type { ViewHandle } from "#engine/view.ts";
 import type { Viewport } from "#engine/view-types.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { Layout } from "#layout/layout.ts";
-import { measuresDiffer, sameGridTheme } from "#theme/read.ts";
-import type { GridTheme } from "#theme/read.ts";
+import { withWidths } from "#layout/widths.ts";
+import { measuresDiffer, sameTheme } from "#theme/read.ts";
+import type { Theme } from "#theme/read.ts";
 
 import type { GridParts } from "./dom.ts";
 import { drillAt, toggleAt } from "./groups.ts";
 import { hitAt } from "./hit.ts";
+import { InputChanges, sameInputs } from "./input-changes.ts";
 import type { Hit } from "./hit.ts";
 import type { GridHost } from "./host.ts";
 import { GridModel } from "./model.ts";
@@ -25,17 +27,15 @@ import { Snapshots } from "./snapshot.ts";
 import { RowChecks } from "./row-checks.ts";
 import type { GridSnapshot } from "./snapshot.ts";
 import { GridSurface } from "./surface.ts";
-import type { RowSelectionInputs } from "./row-selection.ts";
 import type { GridInputs } from "./types.ts";
 import { frameToShow, missingWindow, rowsDiffer, windowFor } from "./window.ts";
 
-/** A grid's controller. */
 class GridController {
   readonly #model = new GridModel();
   readonly #painter = new GridPainter();
   readonly #snapshots = new Snapshots(() => this.#handle);
   #inputs: GridInputs | null = null;
-  #layoutJson: string | null = null;
+  readonly #changes = new InputChanges();
   #surface: GridSurface | null = null;
   #handle: ViewHandle | null = null;
   /** The next frame's drawing. */
@@ -45,7 +45,7 @@ class GridController {
   #focusSearch: (() => boolean) | null = null;
   readonly #rows = new RowChecks({
     handle: (): ViewHandle | null => this.#handle,
-    inputs: (): RowSelectionInputs | null => this.#inputs?.rowSelection ?? null,
+    inputs: (): GridInputs["rowSelection"] => this.#inputs?.rowSelection ?? null,
     model: this.#model,
     say: (message: string): void => {
       this.say(message);
@@ -79,45 +79,48 @@ class GridController {
     return this.#painter.stats;
   }
 
-  /** Starts driving the elements React rendered; returns a function that stops. */
+  /** Starts driving the elements React rendered; returns a function that stops, dropping a reading on its way. */
   public attach(parts: GridParts, groupPanel: () => HTMLElement | null): () => void {
     const surface = new GridSurface(parts, { groupPanel, host: this.host() });
     this.#surface = surface;
     const stop = surface.listen(() => {
       this.#update();
-    }, this);
+    });
     this.#painter.opening(performance.now());
     this.#update();
     return () => {
       stop();
       this.#surface = null;
+      this.#painter.release();
       this.#draw.cancel();
+      this.#snapshots.cancel();
     };
   }
 
-  /** Takes React's newest inputs. */
+  /** Takes React's newest inputs; the very inputs it holds change nothing. A layout is the same when its JSON is. */
   public setInputs(inputs: GridInputs): void {
+    if (sameInputs(inputs, this.#inputs)) {
+      return;
+    }
     const { layout, fields, measureMenus } = inputs;
-    // A layout is checked again on every render, so it is the same layout when its JSON is.
-    const json = layout === null ? null : JSON.stringify(layout);
-    const changed = json !== this.#layoutJson || fields !== this.#model.fields;
+    const { changed, moved } = this.#changes.take(layout, fields);
     this.#inputs = inputs;
-    this.#layoutJson = json;
     Object.assign(this.#model, changed ? { fields, layout, measureMenus } : { measureMenus });
-    this.#rows.take(inputs, changed);
+    this.#rows.take(inputs, moved);
     if (changed) {
       this.#fit();
     }
     this.#update();
   }
 
-  /** Takes the tokens in effect, read again whenever they may have changed. Equal tokens change nothing. */
-  public setTokens(theme: GridTheme): void {
+  /** Takes the theme in effect, read again whenever it may have changed; an equal one changes nothing. */
+  public setTheme(theme: Theme): void {
     const was = this.#model.theme;
-    if (was !== null && sameGridTheme(was, theme)) {
+    if (was !== null && sameTheme(was, theme)) {
       return;
     }
     this.#model.theme = theme;
+    this.#surface?.measure();
     if (was !== null && measuresDiffer(was, theme)) {
       // Widths measured in the old font, padding or header icons are wrong now: fit them again.
       this.#painter.widths.clear();
@@ -167,10 +170,7 @@ class GridController {
   public fitColumn(column: number): void {
     const width = this.#fitWidth(column);
     const key = this.#model.widthKey(column);
-    this.#change((layout) => ({
-      ...layout,
-      column_widths: { ...layout.column_widths, [key]: width },
-    }));
+    this.#change((layout) => withWidths(layout, { [key]: width }));
   }
 
   /** The grid as its input handlers see it. */
@@ -197,7 +197,7 @@ class GridController {
       hit: (x, y) => this.#hit(x, y),
       metrics: () => model.metrics,
       model,
-      note: (key) => this.#painter.note(key),
+      note: (row, column) => this.#painter.note(row, column),
       openMenu: (column) => {
         this.openMenu(column);
       },
@@ -265,10 +265,8 @@ class GridController {
 
   /** The window the view opens with: what is in view at the top, once the grid knows its size and tokens. */
   #opening(metrics: Metrics | null): Viewport | null {
-    if (this.#snapshots.current.opening !== null) {
-      return null;
-    }
-    if (metrics === null || this.#surface === null || this.#model.area.height === 0) {
+    const shown = this.#snapshots.current.opening !== null;
+    if (shown || metrics === null || this.#surface === null || this.#model.area.height === 0) {
       return null;
     }
     return windowFor(this.#model.visible(metrics), null);

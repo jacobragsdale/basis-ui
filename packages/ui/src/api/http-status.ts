@@ -10,6 +10,7 @@ const httpStatus = {
   conflict: 409,
   contentTooLarge: 413,
   unprocessableContent: 422,
+  requestHeaderFieldsTooLarge: 431,
   internalServerError: 500,
   badGateway: 502,
   serviceUnavailable: 503,

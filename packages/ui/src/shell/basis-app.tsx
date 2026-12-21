@@ -57,12 +57,12 @@ interface BasisAppProps {
   readonly telemetry?: Telemetry;
   /** The query client, for a test that reads its cache; one from `createQueryClient()` by default. */
   readonly queryClient?: QueryClient;
-  /** The mode, density, motion and theme to show in place of the stored choice, which it otherwise follows: for a page
-   * told them another way, as the gallery is by its query. A choice made in the user menu is still stored, and shown at
+  /** The mode, density and motion to show in place of the stored choice, which it otherwise follows: for a page
+   * told them another way, such as by its address. A choice made in the user menu is still stored, and shown at
    * once. */
   readonly preferences?: Preferences | undefined;
   /** The parent domain the firm's apps share, such as `apps.example.com`, for the cookie that holds the user's mode,
-   * density, motion and theme, so that a choice made in one app is every app's, and a page left open follows it. On a
+   * density and motion, so that a choice made in one app is every app's, and a page left open follows it. On a
    * host that is neither the domain nor under it, such as `localhost` in development, the choice is this app's alone,
    * as it is without this. */
   readonly preferencesDomain?: string | undefined;
@@ -203,21 +203,20 @@ function useFollowPreferences(shown: Preferences | undefined, domain: string | u
   const mode = shown?.mode;
   const density = shown?.density;
   const motion = shown?.motion;
-  const theme = shown?.theme;
   useEffect(
     () =>
       followPreferences(
-        mode === undefined || density === undefined || motion === undefined || theme === undefined
+        mode === undefined || density === undefined || motion === undefined
           ? undefined
-          : { density, mode, motion, theme },
+          : { density, mode, motion },
         { domain },
       ),
-    [mode, density, motion, theme, domain],
+    [mode, density, motion, domain],
   );
 }
 
 /** The app's providers: telemetry, the query client, the toasts, an error boundary round everything, the signed-in
- * session, and the router. It also keeps the page in the user's mode, density, motion and theme as they change them, in
+ * session, and the router. It also keeps the page in the user's mode, density and motion as they change them, in
  * this app or another on the `preferencesDomain` it is given, or in the `preferences` it is given, signs the user out when the API says their session has ended, and asks them to sign in
  * when it says a request needs them to.
  *

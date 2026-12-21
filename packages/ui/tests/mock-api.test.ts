@@ -1,10 +1,10 @@
 // @vitest-environment happy-dom
 /* `mockApi` in the Node DOM: its log of what the app sent to `/api`, complete once the answer is, and emptied by
  * `reset`; a test's handlers before the ones it was started with; and a request to `/api` no handler takes, answered
- * 501 at once and failing the test that made it. */
+ * 501 at once and failing the test that made it, though the file resets it after each test, as the README's does. */
 
 import { http, HttpResponse } from "msw";
-import { afterAll, describe, expect, test } from "vite-plus/test";
+import { afterAll, afterEach, describe, expect, test } from "vite-plus/test";
 
 import { apiFetch, isApiError } from "#api/fetch.ts";
 import { mockApi } from "#testing/mock-api.ts";
@@ -23,7 +23,7 @@ const failures: string[] = [];
 
 /** The data the API answers `GET /api/PATH` with. */
 async function dataOf(path: string): Promise<unknown> {
-  const { data } = await apiFetch<{ readonly data: unknown }>(path);
+  const { data } = await apiFetch(path);
   return data;
 }
 
@@ -79,6 +79,34 @@ describe(mockApi, () => {
   test("its line names the request and the fix", () => {
     expect(failures).toStrictEqual([
       "ERROR mockApi has no handler for GET /api/positions?desk=US, so it was answered 501: answer each request the test makes, with mockApi(handler) or api.use(handler), such as the generated client's get<Operation>MockHandler from #api/mocks.ts.",
+    ]);
+  });
+});
+
+/* The README's file resets `mockApi` in an `afterEach` of its own, which Vitest runs before the check `mockApi` added,
+ * as it runs a hook added later, or in a describe, first. So `reset` leaves the requests no handler took for the
+ * check: were it to drop them, no test of such a file would fail on one. */
+describe("a file that resets mockApi after each test", () => {
+  afterEach(() => {
+    api.reset();
+  });
+
+  /** What the test that failed failed with. */
+  const resetFailures: string[] = [];
+
+  test.fails("still fails the test that made a request to /api no handler takes", async ({
+    onTestFailed,
+  }) => {
+    onTestFailed(({ task }) => {
+      resetFailures.push(...(task.result?.errors ?? []).map(({ message }) => message));
+    });
+    const failed = await apiFetch("/curves").catch((error: unknown) => error);
+    expect(isApiError(failed) && failed.status).toBe(501);
+  });
+
+  test("with the line that names the request", () => {
+    expect(resetFailures).toStrictEqual([
+      "ERROR mockApi has no handler for GET /api/curves, so it was answered 501: answer each request the test makes, with mockApi(handler) or api.use(handler), such as the generated client's get<Operation>MockHandler from #api/mocks.ts.",
     ]);
   });
 });

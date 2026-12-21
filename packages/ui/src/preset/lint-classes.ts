@@ -59,7 +59,7 @@ const classRules: readonly {
     breaks: ({ utility }) =>
       utility.startsWith("!") || (utility.endsWith("!") && utility.length > 1),
     message: (token) =>
-      `ERROR "${token}" forces its style with !important over the theme's: drop the !, and where a component's own style wins, set its variant or size instead, as vp run docs NAME shows them.`,
+      `ERROR "${token}" forces its style with !important over the theme's: drop the !, and where a component's own style wins, set its variant or size instead, which its props' types list.`,
   },
   {
     breaks: ({ bare }) => filters.test(bare) && !bare.endsWith("-none"),
@@ -78,7 +78,7 @@ const classRules: readonly {
   {
     breaks: ({ bare }) => tracking.test(bare),
     message: (token) =>
-      `ERROR "${token}" sets a letter spacing, which @basis/ui's theme gives each text size and each heading: drop it, and for a heading or a label in capitals use the component whose look it is, as TypographyH2 or TypographyEyebrow, which vp run docs --search heading finds.`,
+      `ERROR "${token}" sets a letter spacing, which @basis/ui's theme gives each text size and each heading: drop it, and for a heading or a label in capitals use the component whose look it is, such as TypographyH2 or TypographyEyebrow.`,
   },
 ];
 
@@ -111,7 +111,7 @@ function linkProblem(token: string): string | undefined {
   const { bare } = partsOfClass(token);
   const colour = (bare.startsWith("text-") && !textNotColour.test(bare)) || bare.startsWith("bg-");
   if (colour || decoration.test(bare)) {
-    return `ERROR "${token}" gives the router's Link a look of its own, where every link takes the theme's: write a link in text or a table's cell as <TextLink render={<Link to="..." />}>, and one that looks like a button as <ButtonLink render={<Link to="..." />}>, both from @basis/ui, and give Link no classes of colour or decoration, as vp run docs TextLink shows.`;
+    return `ERROR "${token}" gives the router's Link a look of its own, where every link takes the theme's: write a link in text or a table's cell as <TextLink render={<Link to="..." />}>, and one that looks like a button as <ButtonLink render={<Link to="..." />}>, both from @basis/ui, and give Link no classes of colour or decoration.`;
   }
   return classProblem(token);
 }

@@ -3,9 +3,9 @@
 //! Text sorts alphabetically, so a DV01 ladder reads `10Y, 1Y, 20Y, 2Y` and
 //! ratings put `A` ahead of `AA`. A view can give a text column another order:
 //!
-//! - [`Order::Tenor`]: by length, `1D` before `1W`, `3M`, `1Y` and `10Y`, read as
-//!   `@basis/ui/dates` reads a tenor: a whole number from 1 to 9999, then `D`, `W`,
-//!   `M` or `Y` in either case, a month being a twelfth of a Julian year.
+//! - [`Order::Tenor`]: by length, `1D` before `1W`, `3M`, `1Y` and `10Y`: a whole
+//!   number from 1 to 9999, then `D`, `W`, `M` or `Y` in either case, a month being a
+//!   twelfth of a Julian year.
 //! - [`Order::Rating`]: best first, on S&P's and Fitch's scale (`AAA` to `D`) and
 //!   Moody's (`Aaa` to `C`), a notch of one equal to the same notch of the other.
 //! - [`Order::Values`]: as listed.
@@ -20,12 +20,15 @@
 
 use std::cmp::Ordering;
 
+use serde::{Deserialize, Serialize};
+
 use crate::error::ConfigError;
 use crate::table::Table;
 use crate::types::{ColumnType, Key};
 
 /// How a text column's values are ordered.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Order {
     /// Alphabetically, ignoring case: the engine's text order.
     Text,
@@ -46,9 +49,8 @@ const WEEK: u64 = 7 * DAY;
 const MONTH: u64 = 1_461;
 const YEAR: u64 = 12 * MONTH;
 
-/// A tenor's length, by the grammar `@basis/ui/dates` reads: a whole number from 1
-/// to 9999 and `D`, `W`, `M` or `Y`, in either case, around spaces. `None` for
-/// anything else.
+/// A tenor's length: a whole number from 1 to 9999 and `D`, `W`, `M` or `Y`, in
+/// either case, around spaces. `None` for anything else.
 #[must_use]
 pub fn tenor_length(text: &str) -> Option<u64> {
     let text = text.trim();
@@ -286,8 +288,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tenors_read_as_basis_ui_reads_them() {
-        // @basis/ui/dates' parseTenor cases.
+    fn tenors_read_as_a_number_and_a_unit() {
         for (text, years) in [
             ("1D", 1.0 / 365.25),
             ("2W", 14.0 / 365.25),

@@ -123,7 +123,7 @@ function bodyProblems(fixture: LoadedFixture, operation: Operation): string[] {
     `response.body is not what operation ${operation.id} answers ${status} with in openapi.json: ${issue}`;
   return schemaIssues(operation.document, objectOf(schema), response.body).map((issue) =>
     fixture.source === "fixture"
-      ? `ERROR ${fixture.file}: ${reason(issue)}; correct the body, or replace the file with one vp run fixtures new ${operation.id} --status ${status} writes.`
+      ? `ERROR ${fixture.file}: ${reason(issue)}; correct the body, or delete the file.`
       : fixtureProblem(fixture.source, fixture.file, reason(issue)),
   );
 }
@@ -168,7 +168,7 @@ function decodedSegment(segment: string): string {
 }
 
 /** The values a fixture's path gives its operation's path parameters, each under its name in the API, as `book_id`,
- * and the name orval and `vp run new` give it, as `bookId`: `{ security: "US91282CRF04" }` for
+ * and the name orval gives it, as `bookId`: `{ security: "US91282CRF04" }` for
  * `GET /bonds/US91282CRF04` of `/bonds/{security}`. Empty for a fixture of no operation in the document. */
 function pathParameters(
   fixture: LoadedFixture,

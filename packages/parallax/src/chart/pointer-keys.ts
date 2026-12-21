@@ -12,7 +12,7 @@ const zoomOut = 1.25;
 const panSteps = 10;
 
 /** What a key does to the plot. */
-type KeyAction = "in" | "out" | "left" | "right" | "all" | "clear" | "remove";
+type KeyAction = "in" | "out" | "left" | "right" | "all" | "clear";
 
 const keys: Readonly<Partial<Record<string, KeyAction>>> = {
   "+": "in",
@@ -21,8 +21,6 @@ const keys: Readonly<Partial<Record<string, KeyAction>>> = {
   "=": "in",
   ArrowLeft: "left",
   ArrowRight: "right",
-  Backspace: "remove",
-  Delete: "remove",
   Escape: "clear",
 };
 
@@ -94,5 +92,26 @@ function wheelZoom(event: WheelEvent, { at, x, full, zoom }: WheelAt): void {
   }
 }
 
-export { browsers, keyed, keys, wheeled, wheelZoom, zoomIn, zoomOut };
+/** What a key acts on: the zoom, the data's extent and the brush. */
+interface KeyScene {
+  readonly zoom: ChartZoom;
+  readonly extent: () => Range | null;
+  readonly clearBrush: () => boolean;
+}
+
+/** Does what a key asks of `scene`, showing `range`; returns whether it did anything. */
+function act(scene: KeyScene, action: KeyAction, range: Range): boolean {
+  if (action === "clear") {
+    return scene.clearBrush();
+  }
+  if (action === "all") {
+    scene.zoom.reset();
+  } else {
+    scene.zoom.schedule(keyed(action, range, scene.extent()));
+    scene.zoom.settle("now");
+  }
+  return true;
+}
+
+export { act, browsers, keyed, keys, wheeled, wheelZoom, zoomIn, zoomOut };
 export type { KeyAction };

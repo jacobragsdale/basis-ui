@@ -67,6 +67,16 @@ function gridWindow(viewport: Viewport): {
   };
 }
 
+/** The largest number a protocol `uint32` holds. */
+const maxUint32 = 0xff_ff_ff_ff;
+
+/** A plot's size in whole pixels, at least one, as a protocol `uint32` holds it: a size that is not a number, as a
+ * box not yet laid out may measure, is one pixel rather than a message that cannot be encoded. The engine holds the
+ * size to its own limit. */
+function pixels(size: number): number {
+  return Number.isFinite(size) ? Math.min(maxUint32, Math.max(1, Math.round(size))) : 1;
+}
+
 /** A chart window as the protocol's message holds it, at least a pixel each way. */
 function chartWindowMessage(
   viewId: number,
@@ -81,9 +91,9 @@ function chartWindowMessage(
   readonly yTo?: number;
 } {
   return {
-    height: Math.max(1, Math.round(window.height)),
+    height: pixels(window.height),
     viewId,
-    width: Math.max(1, Math.round(window.width)),
+    width: pixels(window.width),
     ...(window.x === undefined ? {} : { xFrom: window.x[0], xTo: window.x[1] }),
     ...(window.y === undefined ? {} : { yFrom: window.y[0], yTo: window.y[1] }),
   };

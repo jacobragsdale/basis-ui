@@ -1,21 +1,20 @@
-/* What the preset's lint refuses in an app, each with a message that names the fix (docs/design/scope.md, The idea):
+/* What the preset's lint refuses in an app, each with a message that names the fix:
  * the libraries @basis/ui replaces and those the design decided against, the generated files outside the client layer,
  * `fetch` and the browser's other ways out to the network, display rounding and date formatting, and Vitest's browser
  * API outside a browser-only test, and React's APIs that React 19 and the React Compiler made obsolete. lint.ts and
  * lint-plugin.ts apply them. */
 
-/* The libraries @basis/ui's utilities and icons replace, so that no app adds them back (docs/design/numbers.md,
- * Utilities, and docs/design/toolchain.md, Dependencies and the supply chain), and the HTTP client that would bypass
- * the generated one. Each message names what to use instead. */
+/* The libraries the platform and @basis/ui replace, so that no app adds them back, and the HTTP client that would bypass the generated one. Each message names what
+ * to use instead. */
 const bannedImports = [
   ...["lodash", "lodash-es", "underscore", "es-toolkit", "remeda", "radash"].map((name) => ({
     message:
-      "Use @basis/ui/utils, or a native API: Object.groupBy, structuredClone, the Set methods, toSorted; vp run docs @basis/ui/utils lists the module.",
+      "Use a native API: Object.groupBy, structuredClone, the Set methods or toSorted, and setTimeout to wait for a pause in typing.",
     name,
   })),
   ...["moment", "date-fns", "dayjs", "luxon", "@date-fns/tz"].map((name) => ({
     message:
-      "Use Temporal and @basis/ui/dates, whose business days follow SIFMA by default, then NYSE and TARGET2.",
+      "Use Temporal, and show a date with DateTime or how long ago it was with RelativeTime, from @basis/ui.",
     name,
   })),
   ...["decimal.js", "decimal.js-light", "big.js", "bignumber.js"].map((name) => ({
@@ -25,42 +24,36 @@ const bannedImports = [
   })),
   {
     message:
-      "Import icons from @basis/ui under lucide's names; add a missing one to @basis/ui, as its README says.",
-    name: "lucide-react",
-  },
-  {
-    message:
       "ERROR feature code calls the API only through the generated client: import the operation's hook from src/api/client.ts.",
     name: "axios",
   },
-  /* The libraries the design decided against (docs/decisions.md, Decided against), each with what replaces it; the
-   * drift check refuses them in package.json too (dependencies.ts). */
+  /* The libraries the design decided against (docs/decisions.md), each with what replaces it. */
   {
     message:
-      "ERROR basis-ui decided against Recharts, since a second chart library means a second look and formatter: draw the chart with Chart from @basis/ui/analytics; vp run docs Chart shows it.",
+      "ERROR basis-ui decided against Recharts, since a second chart library means a second look and formatter: draw the chart with Chart from @basis/ui/analytics.",
     name: "recharts",
   },
   {
     message:
-      "ERROR basis-ui decided against React Hook Form, which the React Compiler cannot optimize: build the form with useForm from @tanstack/react-form and Field from @basis/ui; vp run docs Field shows it.",
+      "ERROR basis-ui decided against React Hook Form, which the React Compiler cannot optimize: build the form with useForm from @tanstack/react-form and Field from @basis/ui.",
     name: "react-hook-form",
   },
   {
     message:
-      "ERROR basis-ui decided against Sonner, since Base UI ships a toast: raise it with toast from @basis/ui, under one Toaster; vp run docs toast shows it.",
+      "ERROR basis-ui decided against Sonner, since Base UI ships a toast: raise it with toast from @basis/ui, under one Toaster.",
     name: "sonner",
   },
   ...["react-aria", "react-aria-components", "react-stately"].map((name) => ({
-    message: `ERROR basis-ui decided against ${name} as a second component base, since one base keeps every component alike: use @basis/ui's components, which are on Base UI, and find one with vp run docs --search WORDS.`,
+    message: `ERROR basis-ui decided against ${name} as a second component base, since one base keeps every component alike: use @basis/ui's components, which are on Base UI.`,
     name,
   })),
 ];
 /* Display rounding, which only the number components and parallax do, once, by the formatter's rule
- * (docs/design/numbers.md, Numbers). Each message names the component to use instead. */
+ *. Each message names the component to use instead. */
 const showWithComponents =
   "show it with Num, Money, Pct, Bps or Price32 from @basis/ui, or as text with numberText(value, { decimals }), which round once for display by the formatter's rule";
 const showDates =
-  "show it with DateTime from @basis/ui, whose show prop picks the date or the time, how long ago with relativeTime from @basis/ui/dates, or as text with a Temporal value's toString()";
+  "show it with DateTime from @basis/ui, whose show prop picks the date or the time, how long ago with RelativeTime, or as text with a Temporal value's toString()";
 const bannedRounding = [
   {
     message: `ERROR an app never rounds a number for display: ${showWithComponents}.`,
@@ -95,7 +88,7 @@ const bannedRounding = [
   },
 ];
 
-/* A test runs both in Chromium and in a Node DOM (docs/design/scope.md, Consumers), so it is written with
+/* A test runs both in Chromium and in a Node DOM, so it is written with
  * @basis/ui/testing; Vitest's browser API, which only Chromium runs, belongs only in a `*.browser.test.ts` file, or
  * `*.browser.test.tsx` for one that holds JSX. */
 const browserOnly =
@@ -111,17 +104,21 @@ const browserTestImports = [
 const bannedPatterns = [
   {
     group: ["lodash/*", "lodash.*", "es-toolkit/*"],
-    message: "Use @basis/ui/utils or a native API.",
+    message: "Use a native API: Object.groupBy, structuredClone, the Set methods or toSorted.",
   },
   {
     group: ["date-fns/*", "dayjs/*", "moment/*"],
-    message: "Use Temporal and @basis/ui/dates.",
+    message: "Use Temporal, and DateTime or RelativeTime from @basis/ui.",
   },
-  { group: ["lucide-react/*"], message: "Import icons from @basis/ui." },
+  {
+    group: ["lucide-react/*"],
+    message:
+      "Import icons by name from @basis/ui, or from lucide-react for one it does not export.",
+  },
   {
     group: ["@react-aria/*", "@react-stately/*"],
     message:
-      "ERROR basis-ui decided against React Aria as a second component base: use @basis/ui's components, which are on Base UI, and find one with vp run docs --search WORDS.",
+      "ERROR basis-ui decided against React Aria as a second component base: use @basis/ui's components, which are on Base UI.",
   },
 ];
 /* The generated client's own files, however the import names them (`#api/generated/...`, `../api/generated/...`):
@@ -153,7 +150,7 @@ const clientImports = ["@basis/ui", "@basis/ui/mutator"].map((name) => ({
 /** The network APIs besides `fetch`, by the global that opens one, with what to use instead. */
 const bannedNetwork: Readonly<Record<string, string>> = {
   EventSource:
-    "ERROR an app reaches its API only through the generated client, and a basis API serves no event stream: poll the operation's hook with refetchInterval, imported from src/api/client.ts.",
+    "ERROR EventSource sends the API no token and hides why it failed: read the operation's events with apiEvents from @basis/ui, given its URL from src/api/client.ts, as in for await (const { data } of apiEvents(getChangesUrl(), { signal })).",
   WebSocket:
     "ERROR an app reaches its API only through the generated client, and a basis API serves no WebSocket: poll the operation's hook with refetchInterval, imported from src/api/client.ts.",
   XMLHttpRequest: bannedFetch.message,

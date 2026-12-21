@@ -1,35 +1,22 @@
 /* StatCard: a dashboard's figure. A label, the value in large tabular figures, its change with an arrow and a sign as
- * well as a colour, a comparison with a prior figure or a target, and a sparkline of its recent values, on a small
- * card, or a smaller one for a row of many. The value is the app's number component,
- * so it is formatted as anywhere else; the change is formatted here, as a percentage, basis points or a number. */
+ * well as a colour, and a comparison with a prior figure or a target, on a small card, or a smaller one for a row of
+ * many. The value is the app's number component, so it is formatted as anywhere else; the change is formatted here, as
+ * a percentage, basis points or a number. */
 
+import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
-import { ArrowDownIcon } from "#vendor/lucide/arrow-down.tsx";
-import { ArrowUpIcon } from "#vendor/lucide/arrow-up.tsx";
-
 import { Card, CardContent, CardDescription, CardHeader } from "./card.tsx";
-import { bpsText, numText, pctText, signedText } from "./num-text.ts";
-import type { NumericValue, Shown } from "./num-text.ts";
+import type { NumericValue } from "./num-text.ts";
 import { Skeleton } from "./skeleton.tsx";
-
-/** A value's change, and how to show it. */
-interface StatChange {
-  /** The change, as the API sends it: a fraction for `pct`, such as 0.021 for 2.1%. */
-  readonly value: NumericValue;
-  /** How it is written: a percentage, the default, basis points, or a number like the value's. */
-  readonly as?: "pct" | "bps" | "num" | undefined;
-  /** Digits after the point; the format's default unless set. */
-  readonly decimals?: number | undefined;
-  /** What it is measured against, such as "vs yesterday". */
-  readonly label?: string | undefined;
-  /** Which colour a rise takes: the gain colour, or the loss colour, as a rising yield or a rising loss is to the desk. */
-  readonly rising?: "gain" | "loss" | undefined;
-}
+import { Change, Difference } from "./stat-change.tsx";
+import type { DifferenceFormat, StatChange } from "./stat-change.tsx";
+import { StatusDot } from "./status-dot.tsx";
+import type { StatusDotProps } from "./status-dot.tsx";
 
 /** A figure the value is set beside, such as last month's or the target, and how far the value is from it. */
-interface StatComparison {
+interface StatComparison extends DifferenceFormat {
   /** What the figure is, such as "Target" or "Prior month". */
   readonly label: string;
   /** The figure, as one of the number components, such as `<Money value={target} abbreviate="M" />`. */
@@ -37,12 +24,6 @@ interface StatComparison {
   /** The value's distance from the figure, as the API sends it, signed and coloured as a change is, without an
    * arrow; none unless set. */
   readonly difference?: NumericValue | undefined;
-  /** How the difference is written: a percentage, the default, basis points, or a number like the value's. */
-  readonly as?: "pct" | "bps" | "num" | undefined;
-  /** Digits after the point of the difference; the format's default unless set. */
-  readonly decimals?: number | undefined;
-  /** Which colour a value above the figure takes: the gain colour, or the loss colour. */
-  readonly rising?: "gain" | "loss" | undefined;
 }
 
 interface StatCardProps extends Omit<ComponentProps<"div">, "children"> {
@@ -50,6 +31,12 @@ interface StatCardProps extends Omit<ComponentProps<"div">, "children"> {
   readonly label: string;
   /** The figure, as one of the number components, such as `<Money value={nav} abbreviate="M" />`. */
   readonly value: ReactNode;
+  /** The figure's status, as a dot before its label and the value's colour, such as `destructive` for failed jobs;
+   * `neutral`, the default, shows neither. The label says what the status is of, since a colour alone does not. */
+  readonly tone?: NonNullable<StatusDotProps["variant"]> | undefined;
+  /** The page the figure opens, as the router's Link: `link={<Link to="/orders" />}`. Its text is the label, and a
+   * click anywhere on the card follows it. */
+  readonly link?: ReactElement | undefined;
   /** The figure's change, with an arrow and a sign beside its colour. */
   readonly change?: StatChange | undefined;
   /** A figure the value is set beside, such as the target or the prior period's, with the value's signed distance
@@ -64,56 +51,32 @@ interface StatCardProps extends Omit<ComponentProps<"div">, "children"> {
   readonly loading?: boolean | undefined;
 }
 
-/** The change's text by its kind. */
-function changeText({ value, as = "pct", decimals }: StatChange): Shown {
-  const format = decimals === undefined ? {} : { decimals };
-  if (as === "bps") {
-    return bpsText(value, format);
-  }
-  return as === "num" ? numText(value, format) : pctText(value, format);
+const valueTones = {
+  neutral: "",
+  success: "text-success",
+  warning: "text-warning",
+  info: "text-info",
+  destructive: "text-destructive",
+};
+
+/** The label, a link over the whole card when the figure opens a page. */
+function StatLabel({ label, link }: Pick<StatCardProps, "label" | "link">): ReactElement {
+  return useRender({
+    defaultTagName: "span",
+    props: {
+      children: label,
+      className: cn(
+        link !== undefined &&
+          "outline-none after:absolute after:inset-0 after:rounded-xl hover:underline focus-visible:after:outline-solid focus-visible:after:outline focus-visible:after:-outline-offset-(--focus-width) focus-visible:after:outline-ring",
+      ),
+    },
+    render: link,
+  });
 }
 
-/** The colour of a change: the gain colour where its direction is the good one, the loss colour where not, and muted
- * for none. */
-function toneOf({ direction }: Shown, rising: "gain" | "loss"): string {
-  if (direction === "none") {
-    return "text-muted-foreground";
-  }
-  return (direction === "gain") === (rising === "gain") ? "text-gain" : "text-loss";
-}
-
-/** The change: an arrow for its direction, its signed text in the colour its direction means here, and what it is
- * against. No change takes no arrow and no colour. */
-function Change({ change }: { readonly change: StatChange }): ReactElement {
-  const shown = changeText(change);
-  const tone = toneOf(shown, change.rising ?? "gain");
-  return (
-    <p data-slot="stat-card-change" className="flex items-center gap-1 text-xs">
-      <span
-        data-direction={shown.direction}
-        className={cn("flex items-center gap-0.5 font-medium", tone)}
-      >
-        {shown.direction === "gain" ? <ArrowUpIcon aria-hidden="true" className="size-3" /> : null}
-        {shown.direction === "loss" ? (
-          <ArrowDownIcon aria-hidden="true" className="size-3" />
-        ) : null}
-        {signedText(shown.text, shown.direction)}
-      </span>
-      {change.label === undefined ? null : (
-        <span className="text-muted-foreground">{change.label}</span>
-      )}
-    </p>
-  );
-}
-
-/** The comparison: what the figure is, the figure, and the value's signed distance from it in the colour that
- * direction means here. */
+/** The comparison: what the figure is, the figure, and the value's signed distance from it. */
 function Comparison({ comparison }: { readonly comparison: StatComparison }): ReactElement {
-  const { label, value, difference, rising = "gain" } = comparison;
-  const shown =
-    difference === undefined
-      ? undefined
-      : changeText({ as: comparison.as, decimals: comparison.decimals, value: difference });
+  const { label, value, difference, ...format } = comparison;
   return (
     <p
       data-slot="stat-card-comparison"
@@ -121,14 +84,7 @@ function Comparison({ comparison }: { readonly comparison: StatComparison }): Re
     >
       <span>{label}</span>
       <span className="font-medium text-foreground tabular-nums">{value}</span>
-      {shown === undefined ? null : (
-        <span
-          data-direction={shown.direction}
-          className={cn("font-medium tabular-nums", toneOf(shown, rising))}
-        >
-          {signedText(shown.text, shown.direction)}
-        </span>
-      )}
+      {difference === undefined ? null : <Difference {...format} value={difference} />}
     </p>
   );
 }
@@ -159,32 +115,35 @@ function Details({
   );
 }
 
-/**
- * A dashboard's figure on a small card: its label, its value in large tabular figures, its change with an arrow, a
- * sign and a colour, and a sparkline of its recent values.
+/** A dashboard's figure on a small card: its label, its value in large tabular figures, and its change with an arrow, a
+ * sign and a colour. `tone` gives it a status, and `link` makes the card open a page.
  *
- * @use For a KPI at the top of a dashboard or a page; `size="sm"` for a row of many. For a figure inside a table, use the number components; for a
- * chart with axes, parallax's Chart.
- * @see Card, Sparkline, Money, Pct, Num
+ * @use For a KPI at the top of a dashboard or a page; `size="sm"` for a row of many. For several figures in one strip,
+ * use MetricStrip; for a figure inside a table, the number components; for a chart with axes, parallax's Chart.
+ * @see MetricStrip, Card, StatusDot, Money, Pct, Num
  *
  * @example
  * ```tsx
- * import { Money, StatCard } from "@basis/ui";
+ * import { Money, Num, StatCard } from "@basis/ui";
+ * import { Link } from "@tanstack/react-router";
  *
- * <StatCard
- *   label="NAV"
- *   value={<Money value={1_284_500_000} abbreviate="M" />}
- *   change={{ value: 0.021, label: "vs yesterday" }}
- *   comparison={{ label: "Target", value: <Money value={1_300_000_000} abbreviate="M" />, difference: -0.012 }}
- *   trend={[1240, 1251, 1248, 1262, 1270, 1284.5]}
- *   trendLabel="NAV over the last six days, in millions"
- *   footnote="As of the 4:00 p.m. close"
- * />;
+ * <>
+ *   <StatCard
+ *     label="NAV"
+ *     value={<Money value={1_284_500_000} abbreviate="M" />}
+ *     change={{ value: 0.021, label: "vs yesterday" }}
+ *     comparison={{ label: "Target", value: <Money value={1_300_000_000} abbreviate="M" />, difference: -0.012 }}
+ *     footnote="As of the 4:00 p.m. close"
+ *   />
+ *   <StatCard label="Failed trades" value={<Num value={3} />} tone="destructive" link={<Link to="/trades" />} />
+ * </>;
  * ```
  */
 function StatCard({
   label,
   value,
+  tone = "neutral",
+  link,
   change,
   comparison,
   size = "default",
@@ -202,13 +161,22 @@ function StatCard({
       {...props}
     >
       <CardHeader>
-        <CardDescription>{label}</CardDescription>
+        <CardDescription>
+          {tone === "neutral" ? (
+            <StatLabel label={label} link={link} />
+          ) : (
+            <StatusDot variant={tone} className="flex">
+              <StatLabel label={label} link={link} />
+            </StatusDot>
+          )}
+        </CardDescription>
         {loading ? null : (
           <p
             data-slot="stat-card-value"
             className={cn(
               "font-(--font-weight-heading) tabular-nums",
               size === "sm" ? "text-lg" : "text-2xl",
+              valueTones[tone],
             )}
           >
             {value}
@@ -229,4 +197,4 @@ function StatCard({
 }
 
 export { StatCard };
-export type { StatCardProps, StatChange, StatComparison };
+export type { StatCardProps, StatComparison };

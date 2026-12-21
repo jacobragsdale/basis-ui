@@ -1,8 +1,6 @@
 /* What `basis:test-dependencies` names in `optimizeDeps.include` for `vp test`: the package modules an app's own
  * modules import a value from, so that a page's first import of one changes Vite's hash of the configuration and the
- * optimizer bundles it before the tests start, rather than mid-run, reloading the tests' page onto a second React. The
- * end-to-end proof, a fresh app's first run after a form page, is the template's `first-imports` stage
- * (packages/create/scripts/prove.ts). */
+ * optimizer bundles it before the tests start, rather than mid-run, reloading the tests' page onto a second React. */
 
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -41,7 +39,7 @@ import "@basis/ui/styles.css";
 import { routeTree } from "#routes.ts";
 `,
   "src/pages/booking.tsx": `import { FormTextField, type FieldBinding } from "@basis/ui";
-import { addBusinessDays } from "@basis/ui/dates";
+import { Markdown } from "@basis/ui/markdown";
 import { useForm } from "@tanstack/react-form";
 import type { ReactElement } from "react";
 import type { z } from "zod";
@@ -100,7 +98,7 @@ describe(importedDependencies, () => {
   test("names each installed package module the app's modules import a value from, once, in order", () => {
     expect(importedDependencies(root)).toStrictEqual([
       "@basis/ui",
-      "@basis/ui/dates",
+      "@basis/ui/markdown",
       "@basis/ui/numbers",
       "@basis/ui/testing",
       "@faker-js/faker",
@@ -110,7 +108,7 @@ describe(importedDependencies, () => {
   });
 
   test("leaves out what the app's configuration excludes, by its package or its module", () => {
-    expect(importedDependencies(root, ["@basis/ui/dates", "@faker-js/faker"])).toStrictEqual([
+    expect(importedDependencies(root, ["@basis/ui/markdown", "@faker-js/faker"])).toStrictEqual([
       "@basis/ui",
       "@basis/ui/numbers",
       "@basis/ui/testing",
@@ -151,7 +149,7 @@ describe(testDependenciesPlugin, () => {
     expect(tested.entries).toStrictEqual(["src/**/*.{ts,tsx}"]);
     expect(tested.include).toStrictEqual([
       "@basis/ui",
-      "@basis/ui/dates",
+      "@basis/ui/markdown",
       "@basis/ui/numbers",
       "@basis/ui/testing",
       "@faker-js/faker",

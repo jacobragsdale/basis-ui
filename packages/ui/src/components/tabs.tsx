@@ -60,7 +60,7 @@ type TabsContentProps<TValue extends string = string> = Omit<TabsPrimitive.Panel
  *
  * @use For panels of one subject shown one at a time, such as a security's summary, cash flows and history. For the
  * app's pages, use routes; for a choice that changes one view, ToggleGroup.
- * @see ToggleGroup, Card, Accordion
+ * @see ToggleGroup, Card
  *
  * @controls
  * - tablist "{label}": the triggers, named by TabsList's `aria-label` when it has one.

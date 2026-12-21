@@ -2,6 +2,7 @@
  * percentage, 100 is 100%. Escape puts the box back, and leaving a box unchanged keeps the filter. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { describe, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -21,7 +22,7 @@ async function condition(
 ): Promise<ReturnType<Rendered["screen"]["getByRole"]>> {
   await pressAt(grid, { x: 40, y: 42 });
   await userEvent.keyboard("{ArrowRight}{ArrowRight}{Alt>}{ArrowDown}{/Alt}");
-  const menu = screen.getByRole("dialog", { name: "Column market_value" });
+  const menu = screen.getByRole("dialog", { name: "Column Market value" });
   await menu.getByRole("combobox", { name: "Keep rows where" }).selectOptions(mode);
   return menu.getByRole("textbox", { name: "Value" });
 }
@@ -33,7 +34,7 @@ async function deskContains({
 }: Rendered): Promise<ReturnType<Rendered["screen"]["getByRole"]>> {
   await pressAt(grid, { x: 40, y: 42 });
   await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
-  const menu = screen.getByRole("dialog", { name: "Column desk" });
+  const menu = screen.getByRole("dialog", { name: "Column Desk" });
   await menu.getByRole("combobox", { name: "Keep rows where" }).selectOptions("Contains");
   return menu.getByRole("textbox", { name: "Value" });
 }

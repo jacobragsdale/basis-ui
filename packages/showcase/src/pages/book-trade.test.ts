@@ -75,6 +75,19 @@ describe("booking a trade", () => {
   });
 });
 
+describe("a ticket the schema refuses", () => {
+  test("shows its fields' errors and asks for no CUSIP, rather than confirming a ticket that cannot be booked", async () => {
+    const user = userEvent.setup();
+    renderApp(routeTree, "/book");
+    await user.click(await screen.findByRole("button", { name: "Book trade" }));
+    await waitFor(() => {
+      expect(screen.getByLabelText("Face").getAttribute("aria-invalid")).toBe("true");
+    });
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
 describe("booking a trade in fixture mode", () => {
   beforeEach(() => {
     expect(booking.problems).toStrictEqual([]);

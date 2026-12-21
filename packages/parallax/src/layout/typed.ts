@@ -1,6 +1,6 @@
 /* Layouts typed by a dataset's rows. `useDataset<Position>(...)` gives a dataset whose views' layouts name only the
- * columns of `Position`: a column, a group, a pin, a sort, a filter, a measure's column, weight or unit, a format, a
- * cell kind, a rule or an order naming any other is a type error where it is written, not the engine's refusal when it
+ * columns of `Position`: a column, a group, a pin, a sort, a filter, a measure's column, weight or unit, a title, a
+ * format, a cell kind, a rule or an order naming any other is a type error where it is written, not the engine's refusal when it
  * runs. A dataset of rows of no known type takes any name, as `LayoutInput` does. */
 
 import type { Layout, LayoutInput } from "./layout.ts";
@@ -34,13 +34,10 @@ type RetypedMeasure<TMeasure, TColumn extends string> = Omit<
     ? { readonly column?: TColumn | null }
     : { readonly column: TColumn });
 
-/** A measure or a total whose column, weight and unit are columns of `TColumn`. */
-type MeasureOf<TColumn extends string> =
-  ItemOf<"measures"> extends infer TMeasure
-    ? TMeasure extends unknown
-      ? RetypedMeasure<TMeasure, TColumn>
-      : never
-    : never;
+/** Each kind of `TMeasure`, a measure or a total, its column, weight and unit columns of `TColumn`. */
+type MeasureOf<TMeasure, TColumn extends string> = TMeasure extends unknown
+  ? RetypedMeasure<TMeasure, TColumn>
+  : never;
 
 type ChartInput = NonNullable<LayoutInput["chart"]>;
 type SourceField = "x" | "y" | "y_right" | "series" | "events" | "size" | "id" | "tooltip" | "fit";
@@ -73,6 +70,7 @@ type ColumnFields =
   | "rules"
   | "sort"
   | "split_by"
+  | "titles"
   | "totals";
 
 /** A layout as written whose every column name is one of `TColumn`. */
@@ -87,13 +85,13 @@ type TypedLayout<TColumn extends string> = Omit<LayoutInput, ColumnFields> & {
     column: TColumn;
     columns?: TColumn[];
   })[];
-  measures?: MeasureOf<TColumn>[];
-  totals?: MeasureOf<TColumn>[];
+  measures?: MeasureOf<ItemOf<"measures">, TColumn>[];
+  totals?: MeasureOf<ItemOf<"totals">, TColumn>[];
   formats?: Partial<Record<TColumn, ValueOf<"formats">>>;
   cells?: Partial<Record<TColumn, ValueOf<"cells">>>;
   rules?: Partial<Record<TColumn, ValueOf<"rules">>>;
-  column_widths?: Partial<Record<TColumn | "__tree", number>> &
-    Record<`__measure:${number}`, number>;
+  column_widths?: Partial<Record<TColumn | "__tree", number>>;
+  titles?: Partial<Record<TColumn, string>>;
   orders?: Partial<Record<TColumn, Exclude<ValueOf<"orders">, { by: string }> | { by: TColumn }>>;
 };
 

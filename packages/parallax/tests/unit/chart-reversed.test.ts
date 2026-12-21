@@ -4,11 +4,10 @@ import type { ChartModel, Scale } from "#chart/model-types.ts";
 import { brushFilters, zoomRange } from "#chart/range.ts";
 import type { ChartContent } from "#frame/chart-data.ts";
 import type { LayoutChart } from "#layout/chart.ts";
-import { chartColors } from "#theme/charts.ts";
+
+import { colors } from "../theme-inputs.ts";
 
 import { chartOf, frameOf, modelOf, pointsOf } from "./chart-pointer-inputs.ts";
-
-const colors = chartColors.light;
 
 function leftOf(model: ChartModel): Scale {
   const scale = model.yAxes[0]?.scale;

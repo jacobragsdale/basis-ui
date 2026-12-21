@@ -26,7 +26,7 @@ describe("the layout schema", () => {
   });
 
   test("refuses values the engine would refuse", () => {
-    expect(layoutSchema.safeParse({ version: 3 }).success).toBe(false);
+    expect(layoutSchema.safeParse({ version: 4 }).success).toBe(false);
     expect(layoutSchema.safeParse({ column_widths: { x: -1 } }).success).toBe(false);
     expect(
       layoutSchema.safeParse({ measures: [{ aggregate: "percentile", percentile: 1.5 }] }).success,
@@ -52,7 +52,53 @@ describe("the layout schema", () => {
 
   test("brings older versions up to date, as the Rust crate does", () => {
     expect(parseLayout({ version: 0 }).version).toBe(layoutVersion);
-    expect(parseLayout({ version: 1 }).version).toBe(2);
+    expect(parseLayout({ version: 1 }).version).toBe(3);
+  });
+
+  const measures = [
+    { aggregate: "sum", column: "par" },
+    { aggregate: "percentile", column: "spread", percentile: 0.995 },
+    { aggregate: "weighted_mean", column: "ytm", weight: "par" },
+    { aggregate: "count_all" },
+    { aggregate: "sum", column: "par", show_as: "percent_of_grand_total" },
+    { aggregate: "std_dev", column: "spread" },
+  ];
+
+  test.each([undefined, 1, 2])(
+    "moves the titles and widths a version %s layout kept beside its measures onto them",
+    (version) => {
+      const old = parseLayout({
+        column_widths: { "__measure:0": 90, "__measure:3": 70, __tree: 200, sector: 120 },
+        measures,
+        titles: {
+          "count(*)": "Bonds",
+          "p99.5(spread)": "Spread, worst",
+          sector: "Sector",
+          "sum(par)": "Par",
+          "sum(par) % of total": "Share",
+          "wmean(ytm by par)": "Yield",
+        },
+        ...(version === undefined ? {} : { version }),
+      });
+      expect(old.measures.map(({ title, width }) => [title, width])).toStrictEqual([
+        ["Par", 90],
+        ["Spread, worst", null],
+        ["Yield", null],
+        ["Bonds", 70],
+        ["Share", null],
+        [null, null],
+      ]);
+      expect(old.titles).toStrictEqual({ sector: "Sector" });
+      expect(old.column_widths).toStrictEqual({ __tree: 200, sector: 120 });
+      // Read again, as from storage, it stays as it is.
+      expect(parseLayout(old)).toStrictEqual(old);
+    },
+  );
+
+  test("leaves a current layout's titles alone, as of a column whose name reads like a measure's header", () => {
+    const now = parseLayout({ measures, titles: { "sum(par)": "Par, as sent" }, version: 3 });
+    expect(now.titles).toStrictEqual({ "sum(par)": "Par, as sent" });
+    expect(now.measures[0]?.title).toBeNull();
   });
 
   test("says what is wrong in English, and leaves Zod's settings for the host alone", () => {

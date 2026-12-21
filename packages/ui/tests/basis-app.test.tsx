@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 /* BasisApp's reports in a Node DOM: a telemetry that throws never stops the shell's answer to a failure, and the
- * page's own uncaught errors, in an event handler or a promise nobody awaited, reach telemetry. The rest of BasisApp is
- * tested in a browser, in packages/example. */
+ * page's own uncaught errors, in an event handler or a promise nobody awaited, reach telemetry. */
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router";
@@ -162,6 +161,30 @@ test("an adapter whose methods read this gives every request its token", async (
   expect(sent[0]?.get("authorization")).toBe("Bearer token-for-dev-user");
 });
 
+test("a request sent once the app has unmounted carries no token of the user it held", async () => {
+  const sent: Headers[] = [];
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (_url: unknown, init?: RequestInit) => {
+      sent.push(new Headers(init?.headers));
+      return Promise.resolve(Response.json({}));
+    }),
+  );
+  const shown = render(
+    <BasisApp
+      router={routerOf(() => (
+        <p>Home</p>
+      ))}
+      signIn={new ClassSignIn()}
+    />,
+  );
+  await screen.findByText("Home");
+  shown.unmount();
+  await apiFetch("/positions");
+  vi.unstubAllGlobals();
+  expect(sent[0]?.has("authorization")).toBe(false);
+});
+
 /** A page whose buttons sign the user out and in, and that names who is signed in, as `useUser` gives them. */
 function SessionButtons(): ReactElement {
   const { signIn, signOut } = useSession();
@@ -218,8 +241,11 @@ test("basis:sessionchange is raised on window when the user becomes nobody or an
   expect(heard).toStrictEqual([]);
   await clickThenFind("Sign out", "nobody");
   await clickThenFind("Sign in", "Dev User, trader");
+  // The event follows the render that shows the user, in an effect.
+  await vi.waitFor(() => {
+    expect(heard).toStrictEqual([{ userId: null }, { userId: "dev-user" }]);
+  });
   stop();
-  expect(heard).toStrictEqual([{ userId: null }, { userId: "dev-user" }]);
 });
 
 test("a dataset's invalid-token is answered as a query's: reported, and the ended session signed out", async () => {

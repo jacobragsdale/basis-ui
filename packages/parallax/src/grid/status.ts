@@ -3,6 +3,7 @@
 
 import type { LoadProgress } from "#engine/limits.ts";
 import type { TableStatus } from "#proto/parallax_pb.ts";
+import type { Dataset } from "#react/use-dataset.ts";
 
 const time = new Intl.DateTimeFormat("en-US", {
   day: "2-digit",
@@ -159,18 +160,38 @@ function nansOf(status: TableStatus | null): Note | null {
   };
 }
 
-/** A refresh that failed, or null. */
-function failedOf(status: TableStatus | null): Note | null {
-  if (status === null || status.refreshError === "") {
+/** Why a refresh failed, and when. */
+interface Refresh {
+  readonly error: string;
+  readonly atMicros: bigint;
+}
+
+/** What a dataset says of its latest reload. */
+type Refreshed = Pick<Dataset, "refreshError" | "refreshFailedAtMicros">;
+
+/** The refresh that failed, or null: the dataset's, which hears of one that never reached the engine, or else the
+ * table's, which the engine refused. */
+function refreshOf(
+  { refreshError, refreshFailedAtMicros }: Refreshed,
+  status: TableStatus | null,
+): Refresh | null {
+  if (refreshError !== null) {
+    return { atMicros: BigInt(refreshFailedAtMicros ?? 0), error: refreshError };
+  }
+  return status === null || status.refreshError === ""
+    ? null
+    : { atMicros: status.refreshFailedAtMicros, error: status.refreshError };
+}
+
+/** What the bar says of a refresh that failed, or null. */
+function failedOf(refresh: Refresh | null): Note | null {
+  if (refresh === null) {
     return null;
   }
-  const at =
-    status.refreshFailedAtMicros === noTime
-      ? ""
-      : ` at ${statusTime(status.refreshFailedAtMicros)}`;
+  const { atMicros, error } = refresh;
   return {
-    text: `refresh failed${at}`,
-    title: `${status.refreshError}. The grid still shows the last good load.`,
+    text: `refresh failed${atMicros === noTime ? "" : ` at ${statusTime(atMicros)}`}`,
+    title: `${error.replace(/\.$/u, "")}. The last good load still shows.`,
   };
 }
 
@@ -184,11 +205,13 @@ function detailsOf({
   dataset,
   rows,
   asOf,
+  refresh,
   status,
 }: {
   readonly dataset: string;
   readonly rows: string;
   readonly asOf: AsOf | null;
+  readonly refresh: Refresh | null;
   readonly status: TableStatus | null;
 }): readonly { readonly term: string; readonly value: string }[] {
   const loadedAt =
@@ -203,9 +226,7 @@ function detailsOf({
     { term: "Loaded at", value: loadedAt },
     { term: "Source read at", value: asOf?.time ?? "unknown" },
   ];
-  return status === null || status.refreshError === ""
-    ? items
-    : [...items, { term: "Last refresh", value: status.refreshError }];
+  return refresh === null ? items : [...items, { term: "Last refresh", value: refresh.error }];
 }
 
 export {
@@ -218,7 +239,8 @@ export {
   isStale,
   loadingText,
   nansOf,
+  refreshOf,
   rowsText,
   statusTime,
 };
-export type { AsOf, DateCheck };
+export type { AsOf, DateCheck, Refresh, Refreshed };

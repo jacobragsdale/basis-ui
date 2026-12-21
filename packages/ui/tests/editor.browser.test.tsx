@@ -1,8 +1,10 @@
-/* Browser tests for @basis/ui/editor: CodeEditor, DiffEditor, MarkdownPreview, MarkdownEditor, Ink theme sync, and JSON Schema wiring. */
+/* Browser tests for @basis/ui/editor: CodeEditor, DiffEditor, MarkdownPreview, MarkdownEditor, Ink theme sync, and JSON
+ * Schema wiring. What Markdown itself draws and refuses is in markdown.browser.test.tsx. */
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, configure, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { userEvent as keyboard } from "vite-plus/test/browser";
 
 import "#styles/styles.css";
 import {
@@ -13,8 +15,11 @@ import {
   jsonDefaults,
   MarkdownEditor,
   MarkdownPreview,
-  renderMarkdownHtml,
 } from "#editor/index.ts";
+
+/** Monaco's first load takes seconds on a loaded build agent, where Testing Library waits one. */
+const monacoLoad = 10_000;
+configure({ asyncUtilTimeout: monacoLoad });
 
 afterEach(() => {
   cleanup();
@@ -108,7 +113,50 @@ describe("CodeEditor (browser)", () => {
   });
 });
 
+/** The modified side of the one diff on the page, once it is ready. */
+async function modifiedSide(container: HTMLElement): Promise<HTMLElement> {
+  const root = container.querySelector<HTMLElement>('[data-slot="diff-editor"]');
+  await waitFor(() => {
+    expect(root?.dataset["ready"]).toBe("true");
+    expect(container.querySelector(".modified .view-line")).not.toBeNull();
+  });
+  const side = container.querySelector<HTMLElement>(".modified .view-lines");
+  expect(side).not.toBeNull();
+  return side ?? container;
+}
+
 describe("DiffEditor (browser)", () => {
+  test("is read-only without onChange, whatever readOnly says", async () => {
+    const { container } = render(
+      <DiffEditor original="limit 50" modified="limit 100" readOnly={false} />,
+    );
+    const side = await modifiedSide(container);
+    await keyboard.click(side);
+    await keyboard.keyboard("typed");
+    expect(side.textContent).toMatch(/^limit.100$/u);
+    expect(
+      container.querySelector<HTMLElement>('[data-slot="diff-editor"]')?.dataset["readonly"],
+    ).toBe("true");
+  });
+
+  test("gives onChange what the user types, and not what the app sets", async () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(
+      <DiffEditor original="limit 50" modified="limit 100" onChange={onChange} />,
+    );
+    const side = await modifiedSide(container);
+    rerender(<DiffEditor original="limit 50" modified="limit 75" onChange={onChange} />);
+    await waitFor(() => {
+      expect(side.textContent).toMatch(/^limit.75$/u);
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    await keyboard.click(side);
+    await keyboard.keyboard("{Control>}{End}{/Control}0");
+    await waitFor(() => {
+      expect(onChange.mock.calls).toStrictEqual([["limit 750"]]);
+    });
+  });
+
   test("renders original and modified content side by side", async () => {
     const { container } = render(
       <DiffEditor
@@ -180,28 +228,30 @@ describe("MarkdownPreview (browser)", () => {
     expect(container.querySelector("pre code")?.textContent).toContain("SELECT");
   });
 
-  test("strips XSS payloads, scripts, event handlers, iframes, and javascript: links", () => {
-    const malicious = [
-      "<script>window.__xss = 1;</script>",
-      '<img src="x" onerror="window.__xss = 2" />',
-      '<iframe src="https://evil.example"></iframe>',
-      '<a href="javascript:alert(1)">Bad link</a>',
-      "[Safe link](https://contoso.example/docs)",
-    ].join("\n\n");
+  test("is as strict as Markdown with what a stranger wrote", () => {
+    const { container } = render(
+      <MarkdownPreview
+        content={[
+          "<style>h1{color:red}</style>",
+          '<form><input type="password"></form>',
+          '<div class="fixed inset-0" style="position:fixed">x</div>',
+          '<img src="https://outside.invalid/a.png" alt="Badge" onerror="window.hacked = 1">',
+          "[Bad](javascript:alert(1)) [Safe](https://contoso.example/docs)",
+        ].join("\n\n")}
+      />,
+    );
+    expect(
+      container.querySelector("style, form, input, img, [style], .fixed, [onerror]"),
+    ).toBeNull();
+    expect(container.textContent).toContain("Badge");
+    expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toStrictEqual([
+      "https://contoso.example/docs",
+    ]);
+  });
 
-    const html = renderMarkdownHtml(malicious);
-    expect(html).not.toContain("<script");
-    expect(html).not.toContain("onerror");
-    expect(html).not.toContain("<iframe");
-    expect(html).not.toContain("javascript:");
-
-    const { container } = render(<MarkdownPreview content={malicious} />);
-    expect(container.querySelector("script")).toBeNull();
-    expect(container.querySelector("iframe")).toBeNull();
-    expect(container.querySelector("[onerror]")).toBeNull();
-    expect(container.querySelector('a[href^="javascript:"]')).toBeNull();
-    const safeLink = screen.getByRole("link", { name: "Safe link" });
-    expect(safeLink.getAttribute("href")).toBe("https://contoso.example/docs");
+  test("leaves figures and punctuation as they were typed", () => {
+    const { container } = render(<MarkdownPreview content={'Moved +-5bp -- "wide" (c)...'} />);
+    expect(container.textContent.trim()).toBe('Moved +-5bp -- "wide" (c)...');
   });
 
   test("renders mermaid fences via the optional diagrams loader", async () => {

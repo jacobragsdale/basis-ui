@@ -247,6 +247,12 @@ class SelectionReading {
     return none;
   }
 
+  /** Drops the reading and any fetch for it, as when the grid lets go of its view: a fetch on its way is not
+   * started, and one already asked for is not heard. */
+  public cancel(): void {
+    this.#settle("", none);
+  }
+
   /** Fetches the rows a selection of up to `cellCap` cells needs, once it has rested. */
   #later(model: GridModel, asked: Asked): void {
     if (cellsOf(asked.range) <= cellCap) {
@@ -274,7 +280,14 @@ class SelectionReading {
 
   async #fetch(model: GridModel, { key, range }: Asked): Promise<void> {
     this.#timer = null;
-    const frame = await this.#handle()?.fetch(windowOf(range));
+    const frame = await this.#handle()
+      ?.fetch(windowOf(range))
+      .catch((error: unknown) => {
+        // A fetch for a reading dropped since, as when the grid let go of its view and closed it, fails unheard.
+        if (this.#key === key) {
+          throw error;
+        }
+      });
     if (frame !== undefined && this.#key === key && holds(frame, range)) {
       this.#figures = readingOf(model, frame, range);
       this.#changed();

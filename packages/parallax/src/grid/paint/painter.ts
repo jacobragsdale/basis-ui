@@ -1,6 +1,6 @@
 /* The grid's canvas painter. Only the visible rows and columns are drawn, and when a frame arrives for rows already on
  * screen only the cells whose text changed are redrawn, which keeps both the CPU and a remote-display protocol such as
- * Citrix's as idle as possible. A scroll by rows, or across, moves the pixels that stay and paints only what it exposed
+ * Citrix's as idle as possible: a reload repaints the values it changed. A scroll by rows, or across, moves the pixels that stay and paints only what it exposed
  * (scroll.ts, passes.ts). Anything else that moves the cells, such as a new layout, new tokens, a new size or ratio, or
  * rows that arrive for a table still loading, redraws everything. */
 
@@ -9,11 +9,10 @@ import type { FrameData } from "#frame/frame.ts";
 import { rangeOf } from "#grid/selection.ts";
 import type { Theme } from "#theme/read.ts";
 
-import { invisible } from "./metrics.ts";
 import { paintChanged, paintCopy, paintWhole } from "./passes.ts";
 import type { Draw, Mode, Painted } from "./passes.ts";
-import { Memory, nothingShown, rowsToRedraw, shapeOf } from "./redraw.ts";
-import type { RowsToRedraw, Shown } from "./redraw.ts";
+import { Memory, nothingShown, rowsToRedraw, sameParts, shapeOf } from "./redraw.ts";
+import type { Parts, RowsToRedraw, Shown } from "./redraw.ts";
 import type { Area, Pass, Scene } from "./scene.ts";
 import { columnEdges, scrollCopy } from "./scroll.ts";
 import type { Board, Copy, Place } from "./scroll.ts";
@@ -25,8 +24,8 @@ import { TextWidths } from "./text.ts";
 function fontsOf(theme: Theme): Pass["fonts"] {
   return {
     body: theme.font,
-    group: `${theme.groupFontWeight} ${theme.font}`,
-    header: `${theme.headerFontWeight} ${theme.font}`,
+    group: theme.strongFont,
+    header: theme.strongFont,
   };
 }
 
@@ -58,12 +57,8 @@ function scenePart(
     detail: scene.layout?.detail ?? false,
     fonts: fontsOf(theme),
     geometry: scene.geometry,
-    hover:
-      hoverRow === null || invisible(theme.rowHover)
-        ? null
-        : { color: theme.rowHover, row: hoverRow },
+    hoverRow,
     metrics,
-    rowRule: invisible(theme.rowBorder) ? null : theme.rowBorder,
     scene,
     scrollLeft: scene.scrollLeft,
     theme,
@@ -130,7 +125,7 @@ class GridPainter {
   public readonly widths = new TextWidths();
   readonly #stats = new DrawCounter();
   readonly #memory = new Memory();
-  #shape = "";
+  #shape: Parts | null = null;
   /** The tokens of the last full redraw. */
   #tokens: Theme | null = null;
   #shown: Shown = nothingShown;
@@ -145,8 +140,16 @@ class GridPainter {
   }
 
   /** What a cell's tooltip says: its full text when drawn cut short, or the note of a flagged cell. */
-  public note(key: string): string | undefined {
-    return this.#memory.notes.get(key);
+  public note(row: number, column: number): string | undefined {
+    return this.#memory.notes.get(row, column);
+  }
+
+  /** Gives back the memory of the canvas a scroll's pixels are copied through, as when the grid detaches. */
+  public release(): void {
+    if (this.#scratch !== null) {
+      Object.assign(this.#scratch, { height: 0, width: 0 });
+      this.#scratch = null;
+    }
   }
 
   /** Records when the view began opening, so the first rows drawn after it are timed. */
@@ -175,8 +178,8 @@ class GridPainter {
   /** Draws as `plan` says, counting it. */
   #paint(plan: Plan, draw: Draw): Painted {
     this.#stats.began(plan.kind);
-    this.widths.track(draw.scene.theme.tracking);
-    this.widths.use(draw.context, draw.scene.theme.font);
+    // A resized canvas has lost its font, so the draw sets it again.
+    this.widths.track(draw.scene.theme.tracking).forget().use(draw.context, draw.scene.theme.font);
     Object.assign(draw.context, { textBaseline: "middle" });
     if (plan.kind === "copy") {
       return paintCopy(draw, plan);
@@ -208,8 +211,9 @@ class GridPainter {
     const { selection } = scene;
     const range = selection === null ? null : rangeOf(selection);
     const focus = selection?.focus ?? null;
-    const { stale, touched } = this.#staleRows(scene, { focus, hover: scene.hoverRow, range }, at);
     const sameFrame = this.#memory.drawingWith(scene);
+    const now = { focus, hover: scene.hoverRow, range };
+    const { stale, touched } = this.#staleRows(scene, { now, sameFrame }, at);
     return {
       bodyBottom: bodyBottomOf(scene, at.height),
       focus,
@@ -230,7 +234,7 @@ class GridPainter {
   ): Plan {
     const shape = shapeOf(scene, area, prepared.ratio);
     // A new size, as a new ratio gives, cleared the canvas.
-    const full = prepared.resized || scene.theme !== this.#tokens || shape !== this.#shape;
+    const full = prepared.resized || scene.theme !== this.#tokens || !sameParts(this.#shape, shape);
     const was = this.#remember(scene.theme, { area, shape });
     const { frame } = scene;
     if (full || was === null || frame === null) {
@@ -246,7 +250,7 @@ class GridPainter {
   /** Remembers the tokens, shape and place of this draw; returns the place of the one before. */
   #remember(
     theme: Theme,
-    { area, shape }: { readonly area: Area; readonly shape: string },
+    { area, shape }: { readonly area: Area; readonly shape: Parts },
   ): Place | null {
     const was = this.#place;
     this.#tokens = theme;
@@ -256,11 +260,15 @@ class GridPainter {
   }
 
   /** The rows to look at again although their text is unchanged, as `rowsToRedraw` says. */
-  #staleRows(scene: Scene, now: Shown, at: Area): RowsToRedraw {
+  #staleRows(
+    scene: Scene,
+    { now, sameFrame }: { readonly now: Shown; readonly sameFrame: boolean },
+    at: Area,
+  ): RowsToRedraw {
     const was = this.#shown;
     this.#shown = now;
     const count = Math.ceil(at.height / scene.metrics.rowPx);
-    return rowsToRedraw(now, was, { count, first: at.first });
+    return rowsToRedraw(now, was, { count, first: at.first, sameFrame });
   }
 
   #pass(context: CanvasRenderingContext2D, scene: Scene, drawing: Drawing & Mode): Pass {

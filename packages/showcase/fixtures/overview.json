@@ -1,0 +1,254 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "overview",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/overview"
+  },
+  "response": {
+    "body": {
+      "alerts": [
+        {
+          "detail": "Meridian Long/Short lost the most on the day.",
+          "id": "a1",
+          "raised_at": "2026-10-30T20:15:00Z",
+          "severity": "warning",
+          "title": "Largest loss by fund"
+        },
+        {
+          "detail": "Three trades failed to settle on T+1 and wait on the counterparty.",
+          "id": "a2",
+          "raised_at": "2026-10-30T18:40:00Z",
+          "severity": "critical",
+          "title": "Settlement fails"
+        },
+        {
+          "detail": "The Treasury curve's 2s10s spread moved 8 bp on the day.",
+          "id": "a3",
+          "raised_at": "2026-10-30T16:05:00Z",
+          "severity": "info",
+          "title": "Curve steepened"
+        }
+      ],
+      "as_of": "2026-10-30",
+      "exposure_by_rating": [
+        {
+          "dv01_usd": 16959.637587671965,
+          "group": "BBB-",
+          "market_value_usd": 28178775.759999998
+        },
+        {
+          "dv01_usd": 16060.5608306853,
+          "group": "BBB",
+          "market_value_usd": 14669070.370000001
+        },
+        {
+          "dv01_usd": -13433.522166084933,
+          "group": "BB+",
+          "market_value_usd": -9360481.499999998
+        },
+        {
+          "dv01_usd": 4555.933499379965,
+          "group": "AA+",
+          "market_value_usd": 2856449.67
+        },
+        {
+          "dv01_usd": 17568.94269185732,
+          "group": "A",
+          "market_value_usd": 21533712.490000002
+        },
+        {
+          "dv01_usd": 7900.802328389816,
+          "group": "AA-",
+          "market_value_usd": 5720115.59
+        },
+        {
+          "dv01_usd": 27194.32387885834,
+          "group": "BB",
+          "market_value_usd": 39954863.980000004
+        },
+        {
+          "dv01_usd": -387.72260422810155,
+          "group": "A-",
+          "market_value_usd": 276601.2400000002
+        },
+        {
+          "dv01_usd": 25502.660688308664,
+          "group": "BBB+",
+          "market_value_usd": 20243405.74
+        },
+        {
+          "dv01_usd": 14556.188700749219,
+          "group": "A+",
+          "market_value_usd": 12048985.920000002
+        },
+        {
+          "dv01_usd": 3386.833020732999,
+          "group": "AAA",
+          "market_value_usd": 5273009.92
+        },
+        {
+          "dv01_usd": 33668.244899287914,
+          "group": "B",
+          "market_value_usd": 23546132.509999998
+        },
+        {
+          "dv01_usd": 3039.761849248225,
+          "group": "AA",
+          "market_value_usd": 1882638.17
+        },
+        {
+          "dv01_usd": 878.374543806486,
+          "group": "CCC",
+          "market_value_usd": 3589930.64
+        }
+      ],
+      "exposure_by_sector": [
+        {
+          "dv01_usd": 16604.99603172331,
+          "group": "Consumer Staples",
+          "market_value_usd": 55740710.14999999
+        },
+        {
+          "dv01_usd": 37483.52115476968,
+          "group": "Communication Services",
+          "market_value_usd": 193445449.31000003
+        },
+        {
+          "dv01_usd": -1127.2351667862263,
+          "group": "Industrials",
+          "market_value_usd": 139911250.41000003
+        },
+        {
+          "dv01_usd": 19059.392155301513,
+          "group": "Real Estate",
+          "market_value_usd": 269947400.7800001
+        },
+        {
+          "dv01_usd": 13703.040285717972,
+          "group": "Utilities",
+          "market_value_usd": 69984031.04000002
+        },
+        {
+          "dv01_usd": 10272.012377170744,
+          "group": "Information Technology",
+          "market_value_usd": 16375332.96
+        },
+        {
+          "dv01_usd": 35336.53019166997,
+          "group": "Consumer Discretionary",
+          "market_value_usd": 59316633.26999999
+        },
+        {
+          "dv01_usd": 16139.996166392842,
+          "group": "Financials",
+          "market_value_usd": 14091908.490000002
+        },
+        {
+          "dv01_usd": 6744.58827704094,
+          "group": "Health Care",
+          "market_value_usd": 43525115.480000004
+        },
+        {
+          "dv01_usd": -1135.4623577103632,
+          "group": "Materials",
+          "market_value_usd": 48154963.59000001
+        },
+        {
+          "dv01_usd": 4369.640633372801,
+          "group": "Energy",
+          "market_value_usd": 15332916.760000002
+        }
+      ],
+      "kpis": [
+        {
+          "change": 0.0038973727627373564,
+          "id": "market_value",
+          "kind": "money",
+          "label": "Market value",
+          "trend": [
+            2321288657.495861, 2361500253.9277077, 2377971713.4804006, 2337381437.503066,
+            2292832724.5541096, 2281837902.5378284, 2240018614.626171, 2286749842.2150974,
+            2257668929.130962, 2230131863.7235236, 2277300569.3217697, 2236953659.865094,
+            2276341428.455658, 2311420524.6406054, 2314190004.322985, 2330519321.042083,
+            2376712999.0144095, 2380723788.314401, 2361686933.600871, 2370891307.93
+          ],
+          "value": 2370891307.93
+        },
+        {
+          "change": 0.006063544083152113,
+          "id": "day_pnl",
+          "kind": "money",
+          "label": "P&L on the day",
+          "trend": [
+            -22829606.307786293, -22881998.981729213, -22485394.473305684, -22914641.829886705,
+            -22794232.402155433, -22574845.55940781, -22934840.554063972, -22657397.973996177,
+            -22794809.323293835, -22520285.22033318, -22419677.759938348, -22791996.467011917,
+            -22611804.861434046, -22338607.885328434, -22178235.775873814, -22276725.416153282,
+            -22436448.670545857, -22141781.48742142, -22246489.761363428, -22111597.19000001
+          ],
+          "value": -22111597.19000001
+        },
+        {
+          "change": 0.007262038291500619,
+          "id": "dv01",
+          "kind": "money",
+          "label": "DV01",
+          "trend": [
+            158772.39021263065, 159203.7965108137, 157613.61818182713, 156905.66324377275,
+            157040.29719509417, 155173.25414576472, 156635.03548185635, 157485.90609251938,
+            156293.96888653364, 154965.4729042644, 157731.97248729205, 155254.7351490898,
+            152666.81990632927, 155271.36353456398, 155472.9928440354, 153878.79856625432,
+            156936.9544596745, 156802.1299966674, 156315.84807437865, 157451.01974866318
+          ],
+          "value": 157451.01974866318
+        }
+      ],
+      "pnl_by_fund": [
+        {
+          "aum_usd": 1110143157.35,
+          "fund": "Meridian Long/Short",
+          "pnl_usd": -19218113.390000008
+        },
+        {
+          "aum_usd": 155266193.99,
+          "fund": "Summit Quant Equity",
+          "pnl_usd": -654701.8899999995
+        },
+        {
+          "aum_usd": 676441117.4799999,
+          "fund": "Granite Multi-Strategy",
+          "pnl_usd": -18172.769999999906
+        },
+        {
+          "aum_usd": 44096720.91999998,
+          "fund": "Northwind Rates",
+          "pnl_usd": -502600.29000000004
+        },
+        {
+          "aum_usd": 15564451.730000012,
+          "fund": "Juniper Emerging Markets",
+          "pnl_usd": -108989.12999999998
+        },
+        {
+          "aum_usd": 86209144.42999996,
+          "fund": "Atlas Global Macro",
+          "pnl_usd": -332457.1899999998
+        },
+        {
+          "aum_usd": 192256892.89000013,
+          "fund": "Harbor Credit Opportunities",
+          "pnl_usd": -421291.5800000001
+        },
+        {
+          "aum_usd": 90913629.14,
+          "fund": "Cobalt Event Driven",
+          "pnl_usd": -855270.9499999996
+        }
+      ]
+    },
+    "media_type": "application/json",
+    "status": 200
+  }
+}

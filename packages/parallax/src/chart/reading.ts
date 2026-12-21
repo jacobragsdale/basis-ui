@@ -2,8 +2,9 @@
 
 import type { ChartFrameData } from "#frame/chart-data.ts";
 
-import { eventRows, markAt, readSeries } from "./interaction.ts";
+import { eventRows, readSeries } from "./interaction.ts";
 import type { Reading } from "./interaction.ts";
+import { markAt } from "./marks-at.ts";
 import { plotBottom } from "./model.ts";
 import type { ChartModel, Point } from "./model-types.ts";
 
@@ -47,7 +48,7 @@ function readingOf({ model, frame, hidden, hover }: ReadingInput): Reading | nul
       : markAt(model, hover.x, hover.y);
   return reading === null || frame === null
     ? reading
-    : { ...reading, rows: [...reading.rows, ...eventRows(frame, model, x)] };
+    : { ...reading, rows: [...reading.rows, ...eventRows(model, x)] };
 }
 
 /** A reading placed beside its crosshair or the pointer, flipped near the plot's right edge. */

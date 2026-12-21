@@ -1,8 +1,11 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { paintChart } from "#chart/paint.ts";
-import { defaultTheme } from "#theme/read.ts";
 
+import { theme } from "../theme-inputs.ts";
+
+import { categoriesOf, modelOf as smallModel } from "./chart-model-inputs.ts";
+import type { GroupSeries } from "./chart-model-inputs.ts";
 import { chartOf, frameOf, modelOf, pointsOf } from "./chart-pointer-inputs.ts";
 
 /** One call or property set on a context, by name, with its arguments or value. */
@@ -37,7 +40,11 @@ function recorder(): { readonly ctx: CanvasRenderingContext2D; readonly steps: S
   return { ctx, steps };
 }
 
-const theme = defaultTheme("light");
+/** How many times `steps` set the gridlines' colour. */
+function gridlines(steps: readonly Step[]): number {
+  return steps.filter(([name, value]) => name === "strokeStyle=" && value === theme.gridline)
+    .length;
+}
 
 describe(paintChart, () => {
   test("says what is missing instead of a plot, on the surface's colour", () => {
@@ -75,8 +82,6 @@ describe(paintChart, () => {
       { xTo: 2 },
     );
     paintChart(line.ctx, modelOf(chartOf({ kind: "line" }), { frame }), { theme });
-    const gridlines = (steps: readonly Step[]): number =>
-      steps.filter(([name, value]) => name === "strokeStyle=" && value === theme.gridline).length;
     expect([gridlines(pie.steps), gridlines(line.steps)]).toStrictEqual([0, 1]);
   });
 
@@ -94,11 +99,51 @@ describe(paintChart, () => {
     const written = steps.filter(
       ([name, text]) => name === "fillText" && ticks.some((tick) => tick.label === text),
     );
-    // At 6 px a character, the first and last are kept whole on the 400 px canvas, against its edges.
+    // At 6 px a character, the first and last are kept whole on the 400 px canvas, 2 px inside its edges.
     expect(written.map(([, text, x]) => [text, x])).toStrictEqual([
-      ["1M", 6],
+      ["1M", 8],
       ["10Y", 200],
-      ["30Y", model.width - 9],
+      ["30Y", model.width - 11],
     ]);
   });
+});
+
+/** A series of a grouped view, each value written as it is. */
+function series(label: string, values: readonly number[]): GroupSeries {
+  return { label, texts: values.map(String), values };
+}
+
+describe("a small chart's labels", () => {
+  const sectors = ["Consumer staples", "Consumer discretionary", "Financials", "Energy", "Tech"];
+  const categories = categoriesOf(sectors, [
+    series("pnl", [1.2e6, -3e5, 9e5, 1e5, 6e5]),
+    series("pnl running total", [1.2e6, 9e5, 1.8e6, 1.9e6, 2.5e6]),
+  ]);
+  const small = { compact: true, height: 116, width: 240 };
+
+  /** What a chart of the sectors writes, with where the last move of the canvas or the text itself put it. */
+  function writtenBy(chart: Parameters<typeof smallModel>[0]): readonly (readonly unknown[])[] {
+    const { ctx, steps } = recorder();
+    paintChart(ctx, smallModel(chart, { categories }, small), { theme });
+    return steps.filter(([name]) => name === "fillText").map(([, ...written]) => written);
+  }
+
+  test("keep the top value's whole height and the widest's whole width on the canvas", () => {
+    const values = writtenBy({ kind: "bar" }).filter(([text]) => /^-?\d+M$/u.test(String(text)));
+    expect(values.length).toBeGreaterThan(1);
+    // A label is a 16 px line about its middle, 6 px a character wide, and ends at its place.
+    expect(Math.min(...values.map(([, , y]) => Number(y)))).toBeGreaterThanOrEqual(8);
+    expect(
+      Math.min(...values.map(([text, x]) => Number(x) - String(text).length * 6)),
+    ).toBeGreaterThanOrEqual(2);
+  });
+
+  test.each([{ kind: "bar" }, { kind: "bar", horizontal: true }, { kind: "waterfall" }] as const)(
+    "tell categories that start alike apart: %o",
+    (chart) => {
+      const texts = writtenBy(chart).map(([text]) => String(text));
+      expect(texts.filter((text) => text.includes("stap"))).toHaveLength(1);
+      expect(texts.filter((text) => text.includes("disc"))).toHaveLength(1);
+    },
+  );
 });

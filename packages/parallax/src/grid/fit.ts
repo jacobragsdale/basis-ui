@@ -6,7 +6,8 @@
 import type { FrameColumn } from "#frame/columns.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { TreeRows } from "#frame/tree.ts";
-import { measureWidthKey } from "#layout/layout.ts";
+import { measureWidthKey, widthsOf } from "#layout/widths.ts";
+import type { Widths } from "#layout/widths.ts";
 import type { Layout } from "#layout/layout.ts";
 import type { Theme } from "#theme/read.ts";
 
@@ -22,8 +23,6 @@ const maxFitted = 320;
 const arrowGap = 2;
 /** A pin's gap after it. */
 const pinGap = 2;
-
-type Widths = Readonly<Record<string, number>>;
 
 /** What fitting measures with: the canvas's context and its text widths, the tokens and the sizes they give. */
 interface Ruler {
@@ -57,7 +56,7 @@ function widestTexts(
   const { context, widths, theme } = ruler;
   const widest = texts.map(() => 0);
   for (const strong of tree === null ? [false] : [false, true]) {
-    widths.use(context, strong ? `${theme.groupFontWeight} ${theme.font}` : theme.font);
+    widths.use(context, strong ? theme.strongFont : theme.font);
     for (let local = 0; local < rows; local += 1) {
       const kind = tree?.kind(local) ?? null;
       if ((kind === "group" || kind === "total") === strong) {
@@ -90,7 +89,7 @@ function fittedWidths(
 ): readonly number[] {
   const { context, widths, theme, metrics } = ruler;
   const { padding, funnelPx, iconPx, arrowPx } = metrics;
-  widths.use(context, `${theme.headerFontWeight} ${theme.font}`);
+  widths.use(context, theme.strongFont);
   const { pinned } = view;
   const titles = columns.map((data) => {
     if (pinned === null) {
@@ -128,7 +127,7 @@ function treeWidth(ruler: Ruler, frame: FrameData, tree: TreeRows): number {
 /** The width of a header's title in the header's font, with room for an unsorted mark. */
 function titleWidth(ruler: Ruler, title: string): number {
   const { context, widths, theme, metrics } = ruler;
-  widths.use(context, `${theme.headerFontWeight} ${theme.font}`);
+  widths.use(context, theme.strongFont);
   const width = widths.measure(context, title) + metrics.arrowPx + arrowGap;
   widths.use(context, theme.font);
   return width;
@@ -162,7 +161,7 @@ class ColumnFitter {
   #fitted: Widths = {};
   #over = new Map<string, Measured>();
 
-  /** The widths fitted so far, by `column_widths` key. */
+  /** The widths fitted so far. */
   public get fitted(): Widths {
     return this.#fitted;
   }
@@ -193,8 +192,30 @@ class ColumnFitter {
       rows: frame.rowCount,
       whole: frame.firstRow === 0 && frame.rowCount >= frame.totalRows,
     };
-    const fitting = keyed.filter(({ key }) => this.#due(layout, key, measuring));
+    const sized = widthsOf(layout);
+    const fitting = keyed.filter(({ key }) => this.#due(sized, key, measuring));
+    // Most frames, as a scroll's, have no column due: setting the fonts to measure nothing is slow.
+    if (fitting.length === 0) {
+      return false;
+    }
     const view = { pinned: pivot ? null : layout.pinned, rows: frame.rowCount, tree: frame.tree };
+    return this.#measure(ruler, { fitting, measuring, view });
+  }
+
+  /** Measures the columns `fitting` over `view`, remembering what each was measured over, and widens each to its new
+   * width where that is wider. Returns whether any grew. */
+  #measure(
+    ruler: Ruler,
+    {
+      fitting,
+      measuring,
+      view,
+    }: {
+      readonly fitting: readonly { readonly data: FrameColumn; readonly key: string }[];
+      readonly measuring: Measured;
+      readonly view: Parameters<typeof fittedWidths>[2];
+    },
+  ): boolean {
     const widths = fittedWidths(
       ruler,
       fitting.map(({ data }) => data),
@@ -226,11 +247,11 @@ class ColumnFitter {
    * the frame is of a later load, whose values may be wider.
    */
   #due(
-    layout: Layout,
+    sized: Widths,
     key: string,
     { rows, load, whole }: Measured & { readonly whole: boolean },
   ): boolean {
-    if (layout.column_widths[key] !== undefined) {
+    if (sized[key] !== undefined) {
       return false;
     }
     const over = this.#over.get(key);

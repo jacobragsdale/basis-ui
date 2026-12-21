@@ -8,6 +8,18 @@ import { FrameError } from "./readers.ts";
 /** The rows of one series in a chart batch, from its first to the one after its last. */
 type Span = readonly [from: number, to: number];
 
+/** Text of some rows of a column, decoded the first time it is read. */
+type LazyTexts = () => readonly (string | null)[];
+
+/** `make`'s result, made the first time it is asked for and kept. */
+function once<Made>(make: () => Made): () => Made {
+  let made: { readonly value: Made } | null = null;
+  return () => {
+    made ??= { value: make() };
+    return made.value;
+  };
+}
+
 const largestCount = BigInt(Number.MAX_SAFE_INTEGER);
 
 /** The columns of a chart batch, by name. */
@@ -54,15 +66,28 @@ class ChartColumns {
     });
   }
 
-  public texts(name: string): readonly (string | null)[] {
+  /**
+   * A text column, checked now and read later: for rows `from` to `to`, their text, decoded from the vector the first
+   * time it is read and then kept. A tooltip or a summary reads a few columns of a few series, so the text of the
+   * rest of a frame is never decoded.
+   */
+  public lazyTexts(name: string): (from: number, to: number) => LazyTexts {
     const vector = this.#vector(name);
     if (!DataType.isUtf8(vector.type)) {
       throw new FrameError(`A chart frame's ${name} column must hold text.`);
     }
-    return Array.from({ length: vector.length }, (_entry, row): string | null => {
-      const value: unknown = vector.get(row);
-      return typeof value === "string" ? value : null;
-    });
+    return (from, to) =>
+      once(() =>
+        Array.from({ length: Math.max(to - from, 0) }, (_entry, row): string | null => {
+          const value: unknown = vector.get(from + row);
+          return typeof value === "string" ? value : null;
+        }),
+      );
+  }
+
+  /** Every row of a text column, read when first asked for. */
+  public texts(name: string): LazyTexts {
+    return this.lazyTexts(name)(0, this.#vector(name).length);
   }
 
   #vector(name: string): Vector {
@@ -100,5 +125,5 @@ function runs(ids: Uint32Array, count: number): readonly Span[] {
   return spans;
 }
 
-export { ChartColumns, runs };
-export type { Span };
+export { ChartColumns, once, runs };
+export type { LazyTexts, Span };

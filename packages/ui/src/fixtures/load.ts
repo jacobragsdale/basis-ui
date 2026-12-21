@@ -72,7 +72,7 @@ const folders: Readonly<Record<FixtureSource, string>> = {
 /** What fixes a file of each source: a synthetic response is the app's to correct; a record is basis's to write. */
 const fixes: Readonly<Record<FixtureSource, string>> = {
   fixture:
-    "correct it by the record format in @basis/ui's README, under Running the app in fixture mode, or delete it",
+    "correct it by the record format in @basis/ui's README, under Work without the API, or delete it",
   record:
     "export the record again with basis records export from the API this app's openapi.json came from, or delete it",
 };

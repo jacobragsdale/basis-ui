@@ -14,6 +14,8 @@ import type { Rounding } from "#numbers/rounding.ts";
 import { formatThirtySeconds } from "#numbers/thirty-seconds.ts";
 import type { ThirtySecondsPrecision } from "#numbers/thirty-seconds.ts";
 
+import { currencyOf } from "./currency-parts.ts";
+
 /** A number as an API sends it: a double. `null` and `undefined` show the formatter's text for null, NaN its `—`. */
 type NumericValue = number | null | undefined;
 
@@ -68,17 +70,11 @@ function madeFormatter(format: Format): Formatter | null {
 /** The formatter for a format, made once, or `null` for a format it refuses. `createFormatter` builds a time zone
  * formatter, too costly per cell. */
 function formatterFor(format: Format): Formatter | null {
-  // NaN decimals are a format of their own, which JSON would write as null, the format's default.
-  const key = JSON.stringify([
-    format.decimals === undefined || format.decimals === null ? null : String(format.decimals),
-    format.thousands,
-    format.percent,
+  // Every field is a number, a boolean, one of a few words, null or undefined, none holding "|"; NaN decimals are a
+  // format of their own, which String writes as NaN.
+  const key = `${String(format.decimals)}|${String(format.thousands)}|${String(format.percent)}|${String(
     format.abbreviate,
-    format.suffixes,
-    format.bps,
-    format.thirtySeconds,
-    format.negative,
-  ]);
+  )}|${String(format.suffixes)}|${String(format.bps)}|${String(format.thirtySeconds)}|${String(format.negative)}`;
   const cached = formatters.get(key);
   if (cached !== undefined) {
     return cached;
@@ -147,7 +143,7 @@ const doubleDecimals = 2;
 
 /** A number as `Num` and `numberText` show it: as `numText`, except that a whole number shows no decimals unless
  * `decimals` is set, as the formatter writes an integer, so a count reads `58`, not `58.00`. A display format's
- * meaning does not change: `Formatted` and a DataTable's column show by `numText`, two decimals for every double
+ * meaning does not change: a grid's column shows by `numText`, two decimals for every double
  * unless the format sets them, so a column's figures line up. */
 function numShown(value: NumericValue, format: NumberFormat = {}): Shown {
   if (typeof value === "number" && format.decimals === undefined && Number.isSafeInteger(value)) {
@@ -191,29 +187,6 @@ function bpsText(value: NumericValue, format: NumberFormat = {}): Shown {
     return noValue;
   }
   return shown(formattedText(value, numberFormatter(format, { bps: true })));
-}
-
-/** US English's format for a currency, or `undefined` for a code that is not one. */
-function currencyFormat(currency: string): Intl.NumberFormat | undefined {
-  try {
-    return new Intl.NumberFormat("en-US", { currency, style: "currency" });
-  } catch {
-    return undefined;
-  }
-}
-
-/** A currency's symbol and minor units, as US English writes them: `$` and 2 for USD, `€` and 2 for EUR, `¥` and 0
- * for JPY; `undefined` for a code that is not a currency. */
-function currencyOf(
-  currency: string,
-): { readonly symbol: string; readonly decimals: number } | undefined {
-  const format = currencyFormat(currency);
-  if (format === undefined) {
-    return undefined;
-  }
-  const symbol = format.formatToParts(0).find((part) => part.type === "currency")?.value;
-  const decimals = format.resolvedOptions().maximumFractionDigits ?? 2;
-  return { decimals, symbol: symbol ?? currency };
 }
 
 /** Puts a currency's symbol after the sign: `$1,234.50`, `-$1,234.50`, `($1,234.50)`; a symbol of letters, such as

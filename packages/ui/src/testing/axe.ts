@@ -1,12 +1,11 @@
-/* axe in a test: the rules and Base UI's exceptions `vp run shot` runs (axe-rules.ts), on the DOM the test rendered.
+/* axe in a test: its rules, less Base UI's exceptions (axe-rules.ts), on the DOM the test rendered.
  * A test runs in a Node DOM, which has no layout, or in Chromium without the app's stylesheet, so axe's rules that
- * measure the page as drawn are left to `vp run shot`, which pictures it styled: colour contrast, a link told apart by
- * its colour, the size of a target, and a region that scrolls. Leaving them out in both keeps a test's verdict the same
+ * measure the page as drawn are left out: colour contrast, a link told apart by its colour, the size of a target, and
+ * a region that scrolls. Leaving them out in both keeps a test's verdict the same
  * with a browser or without. What it does check is the most of WCAG an agent breaks: names, labels, roles, ARIA,
  * landmarks, headings, lists, tables, ids and focus. A Node DOM also reads an element a class would hide as shown.
  *
- * The rules that read the page's own document, its title, language and viewport, are left to `vp run shot` too, since
- * a test's document is the test runner's, never the app's index.html. A check of one element rather than the whole
+ * The rules that read the page's own document, its title, language and viewport, are left out too, since a test's document is the test runner's, never the app's index.html. A check of one element rather than the whole
  * document also leaves out `region`, since a component a test renders alone sits in no landmark.
  *
  * A Node DOM, happy-dom, lacks the browser's own rule that hides an element marked `hidden`, so axe read such an
@@ -126,13 +125,12 @@ async function axeViolations(context: Document | Element = document): Promise<Ax
 }
 
 /** Fails, with one `ERROR` line for each element at fault, when axe finds `container` breaks a rule the firm's apps
- * are held to: WCAG 2.2 at A and AA and axe's best practices, less Base UI's known exceptions, as `vp run shot` runs
- * them. Without `container` it checks the whole document, landmarks included, as after `renderApp`; with one, such as
+ * are held to: WCAG 2.2 at A and AA and axe's best practices, less Base UI's known exceptions. Without `container` it checks the whole document, landmarks included, as after `renderApp`; with one, such as
  * the `container` `render` returns, only what is inside it.
  *
  * It checks what needs no layout or stylesheet, in a Node DOM and in Chromium alike: names, labels, roles, ARIA,
  * landmarks, headings, lists, tables, ids and focus. Colour contrast and the size of a target need the page drawn
- * with its styles, and `vp run shot` checks them.
+ * with its styles, so look at those in `vp dev`.
  *
  * @example
  * ```tsx

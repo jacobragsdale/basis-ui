@@ -4,7 +4,7 @@
 import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { LayoutChart } from "#layout/chart.ts";
 import type { LayoutFormat } from "#layout/layout.ts";
-import type { ChartColors } from "#theme/charts.ts";
+import type { ChartColors } from "#theme/read.ts";
 
 import type { CategoryData } from "./category-data.ts";
 import type { DotsMark } from "./model-dots.ts";
@@ -174,8 +174,6 @@ interface ModelInput {
   readonly measure: (text: string) => number;
   /** The height of a line of label text, the theme's `lineHeightSmall`; 16 pixels if not given. */
   readonly lineHeight?: number;
-  /** A series' line width, the theme's `lineWidth`; 2 pixels if not given. */
-  readonly lineWidth?: number;
   readonly frame: ChartFrameData | null;
   readonly categories: CategoryData | null;
   /** A small tile's chart: less padding around the plot. */

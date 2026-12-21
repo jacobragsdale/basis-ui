@@ -6,6 +6,7 @@ import type { ReactElement } from "react";
 
 import { CopyButton } from "#components/copy-button.tsx";
 
+import { LoadFailure } from "./load-failure.tsx";
 import {
   citrixEditorOptions,
   editor,
@@ -200,6 +201,7 @@ function CodeEditor({
   const safeId = rawId.replaceAll(/[^a-zA-Z0-9_-]/gu, "");
   const [themeName, setThemeName] = useState<InkThemeName>(getActiveInkThemeName);
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -210,6 +212,9 @@ function CodeEditor({
   }, [onScrollFraction]);
 
   useEffect(() => {
+    if (failed) {
+      return undefined;
+    }
     const state = { cancelled: false };
 
     const mount = async (): Promise<void> => {
@@ -230,7 +235,11 @@ function CodeEditor({
       setReady(true);
     };
 
-    void mount();
+    mount().catch(() => {
+      if (!state.cancelled) {
+        setFailed(true);
+      }
+    });
 
     return () => {
       state.cancelled = true;
@@ -238,7 +247,7 @@ function CodeEditor({
       mountedRef.current = null;
       unregisterJsonSchema(safeId);
     };
-  }, [safeId]);
+  }, [failed, safeId]);
 
   useEffect(() => {
     if (!ready) {
@@ -337,14 +346,24 @@ function CodeEditor({
           ) : null}
         </div>
       ) : null}
-      <div
-        ref={hostRef}
-        className="h-(--editor-height) min-h-0 w-full"
-        style={{ "--editor-height": resolvedHeight }}
-      />
+      {failed ? (
+        <LoadFailure
+          texts={[{ name: label ?? `${language} code`, text: value }]}
+          height={resolvedHeight}
+          onRetry={() => {
+            setFailed(false);
+          }}
+        />
+      ) : (
+        <div
+          ref={hostRef}
+          className="h-(--editor-height) min-h-0 w-full"
+          style={{ "--editor-height": resolvedHeight }}
+        />
+      )}
     </div>
   );
 }
 
-export { CodeEditor };
+export { CodeEditor, setModelValueSilently };
 export type { CodeEditorProps, EditorLanguage, JsonSchemaConfig, JsonSchemaInput };

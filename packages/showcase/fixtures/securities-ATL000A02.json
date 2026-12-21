@@ -1,0 +1,23 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "securities",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/securities",
+    "query": {
+      "id": ["ATL000A02"]
+    }
+  },
+  "response": {
+    "body": [
+      {
+        "cusip": "ATL000A02",
+        "description": "Atlas Corp 5.250% 2031-08-18",
+        "isin": "USATL000A027"
+      }
+    ],
+    "media_type": "application/json",
+    "status": 200
+  }
+}

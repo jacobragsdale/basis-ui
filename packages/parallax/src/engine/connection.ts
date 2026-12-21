@@ -46,10 +46,21 @@ function decoded<TEncoded, TFrame>(
   }
 }
 
+/** An engine's message, decoded, or why it cannot be. */
+function decodedMessage(bytes: Uint8Array): ServerMessage | string {
+  try {
+    return fromBinary(ServerMessageSchema, bytes);
+  } catch (error: unknown) {
+    return error instanceof Error ? error.message : String(error);
+  }
+}
+
 /** A protocol connection over one transport. */
 class Connection implements ViewChannel {
   readonly #transport: Transport;
   readonly #views = new Map<number, OpenView>();
+  /** Each view's last frame decoded, whose totals and domains the next frame may keep. */
+  readonly #frames = new Map<number, FrameData>();
   readonly #errors: ((message: string) => void)[] = [];
   #nextRequest = firstRequest;
   #nextView = 1;
@@ -93,12 +104,14 @@ class Connection implements ViewChannel {
   /** @internal Forgets a closed view. */
   public readonly forget = (viewId: number): void => {
     this.#views.delete(viewId);
+    this.#frames.delete(viewId);
   };
 
   /** Marks every view disconnected: their requests fail and each view reports `reason`. */
   public disconnect(reason: string): void {
     const views = [...this.#views.values()];
     this.#views.clear();
+    this.#frames.clear();
     for (const view of views) {
       view.receiveDisconnect(reason);
     }
@@ -107,16 +120,22 @@ class Connection implements ViewChannel {
     }
   }
 
-  /** Handles one encoded message from the engine. */
+  /** Handles one encoded message from the engine. One that cannot be decoded goes to every error listener, since it
+   * names no view. */
   public receive(bytes: Uint8Array): void {
-    const { requestId, body } = fromBinary(ServerMessageSchema, bytes);
+    const message = decodedMessage(bytes);
+    if (typeof message === "string") {
+      this.#report(`The engine sent a message that could not be read: ${message}`);
+      return;
+    }
+    const { requestId, body } = message;
     if (body.case === "frame") {
       this.#receiveFrame(body.value, requestId);
     } else if (body.case === "chartFrame") {
       this.#receiveChartFrame(body.value, requestId);
     } else if (body.case === "error") {
       this.#receiveError(body.value.viewId, body.value.message, requestId);
-    } else if (body.case !== undefined && body.case !== "welcome" && body.case !== "chartMeasure") {
+    } else if (body.case !== undefined && body.case !== "welcome") {
       this.#receiveForView(body, requestId);
     }
   }
@@ -139,8 +158,10 @@ class Connection implements ViewChannel {
     if (view === undefined) {
       return;
     }
-    const result = decoded<Frame, FrameData>(decodeFrame, encoded);
+    const previous = this.#frames.get(encoded.viewId);
+    const result = decoded<Frame, FrameData>((frame) => decodeFrame(frame, previous), encoded);
     if (result.ok) {
+      this.#frames.set(encoded.viewId, result.frame);
       view.receiveFrame(result.frame, requestId);
     } else {
       view.receiveError(result.reason, requestId);
@@ -168,6 +189,11 @@ class Connection implements ViewChannel {
       view.receiveError(message, requestId);
       return;
     }
+    this.#report(message);
+  }
+
+  /** Tells every error listener of an error tied to no view. */
+  #report(message: string): void {
     for (const listener of this.#errors) {
       listener(message);
     }

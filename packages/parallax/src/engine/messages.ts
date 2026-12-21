@@ -6,7 +6,7 @@
  *   body has ended, or why it failed on its way. Every buffer moves to the worker in the message's transfer list, so
  *   the bytes are never copied between threads. The worker answers `progress` as the load reads its rows, and
  *   `loaded` with the rows once it is done.
- * - `export` asks for a view's xlsx, which comes back whole as `exported`, or its CSV, which comes back as `chunk`s and
+ * - `export` asks for a view's CSV, which comes back as `chunk`s and
  *   then `exported`, so the whole file is never held in the worker.
  * - `message` carries one encoded protocol message each way; the worker's replies come back as `reply`, in order.
  * - `unload` drops a dataset the page no longer shows, after any load before it, and the worker answers `unloaded`
@@ -89,7 +89,7 @@ interface UnloadedReply {
   readonly id: number;
   /** The WebAssembly memory's size, its high-water mark. */
   readonly memoryBytes: number;
-  /** About how many bytes the tables still held take. */
+  /** About how many bytes the tables still held take, with what the views open on them hold besides. */
   readonly heldBytes: number;
 }
 
@@ -199,15 +199,19 @@ const parsers: Readonly<
   unload: parseUnload,
 };
 
+/** Whether `kind` names a message the page sends: one of the parsers' own keys, not an object's inherited one. */
+function isKind(kind: unknown): kind is ToWorker["kind"] {
+  return typeof kind === "string" && Object.hasOwn(parsers, kind);
+}
+
 /** Reads a message the page sent, or null if it is not one the worker knows. The worker checks it by hand, so that
- * its bundle carries no schema library. */
+ * its bundle carries no schema library; its kind finds its parser directly, as each message of a load comes. */
 function parseToWorker(data: unknown): ToWorker | null {
   if (!isRecord(data)) {
     return null;
   }
   const { kind } = data;
-  const parse = Object.entries(parsers).find(([name]) => name === kind)?.[1];
-  return parse === undefined ? null : parse(data);
+  return isKind(kind) ? parsers[kind](data) : null;
 }
 
 export { parseToWorker };

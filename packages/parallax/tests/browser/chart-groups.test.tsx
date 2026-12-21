@@ -1,4 +1,5 @@
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { describe, expect, test } from "vite-plus/test";
 import { render } from "vitest-browser-react";

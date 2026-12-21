@@ -22,7 +22,7 @@ import { treeCell } from "./tree.ts";
 function stripeOf(pass: Pass, kind: RowKind | null, row: number): string {
   const { theme } = pass;
   if (kind === "group" && pass.detail) {
-    return theme.groupBackground;
+    return theme.chromeBackground;
   }
   return row % 2 === 0 ? theme.background : theme.stripe;
 }
@@ -135,12 +135,7 @@ function clearRow(
     const rect = [0, at.y, pass.width, pass.metrics.rowPx] as const;
     fillRect(pass, pass.theme.background, rect);
     pass.tally.cell(rect, bodyOf(pass));
-    const prefix = `${String(at.row)}:`;
-    for (const key of pass.drawn.keys()) {
-      if (key.startsWith(prefix)) {
-        pass.drawn.delete(key);
-      }
-    }
+    pass.drawn.deleteRow(at.row);
   }
 }
 
@@ -148,7 +143,7 @@ function clearRow(
  * collapsed, and null. */
 function placeRow(
   pass: Pass,
-  at: Omit<RowAt, "chosen" | "stripe">,
+  at: Omit<RowAt, "chosen" | "kind" | "stripe">,
   chosen: boolean,
 ): Placed | null {
   pass.chosenRows.set(at.row, chosen);
@@ -156,7 +151,7 @@ function placeRow(
     pass.drawnRows.add(at.row);
     const kind = at.frame.tree?.kind(at.local) ?? null;
     const strong = kind === "group" || kind === "total";
-    return { ...at, chosen, stripe: stripeOf(pass, kind, at.row), strong };
+    return { ...at, chosen, kind, stripe: stripeOf(pass, kind, at.row), strong };
   }
   clearRow(pass, at);
   return null;
@@ -255,8 +250,8 @@ function drawFooter(pass: Pass, frame: FrameData, height: number): void {
   if (frame.totals === null) {
     return;
   }
-  fillRect(pass, theme.totalBackground, [0, y, pass.width, metrics.rowPx]);
-  pen.widths.use(context, `${theme.totalFontWeight} ${theme.font}`);
+  fillRect(pass, theme.chromeBackground, [0, y, pass.width, metrics.rowPx]);
+  pen.widths.use(context, theme.strongFont);
   totalLabel(pass, y);
   totalCells(pass, frame, y);
   pen.widths.use(context, theme.font);

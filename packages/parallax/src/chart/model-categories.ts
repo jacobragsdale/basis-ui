@@ -7,9 +7,8 @@ import { wrapText } from "./text.ts";
 
 /** The most lines a level label breaks onto. */
 const mostLines = 2;
-/** The share of the chart's height a turned label may take, and a compact chart's. */
+/** The share of the chart's height a turned label may take. */
 const turnedShare = 0.4;
-const compactTurnedShare = 0.25;
 /** The room under a turned label's end, in pixels. */
 const turnedMargin = 6;
 
@@ -39,10 +38,9 @@ function sideTicks(
 function turnedAxis(input: ModelInput, band: number, widest: number): CategoryAxis {
   const lineHeight = lineHeightOf(input);
   const every = Math.max(1, Math.ceil((lineHeight * Math.SQRT2) / Math.max(1, band)));
-  const share = input.compact === true ? compactTurnedShare : turnedShare;
   const room = Math.max(
     0,
-    Math.min(widest, maxLabel, input.height * share * Math.SQRT2 - lineHeight),
+    Math.min(widest, maxLabel, input.height * turnedShare * Math.SQRT2 - lineHeight),
   );
   return {
     every,

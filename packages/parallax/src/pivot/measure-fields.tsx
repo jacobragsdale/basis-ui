@@ -91,7 +91,7 @@ function AggregateInputs(part: MeasurePart): ReactNode {
       {current.aggregate === "count_all" ? null : (
         <SelectSetting
           label="Column"
-          choices={fieldChoices(columnsFor(current.aggregate, fields))}
+          choices={fieldChoices(layout, columnsFor(current.aggregate, fields))}
           value={current.column ?? ""}
           onPick={(column) => {
             patch({ column });
@@ -101,7 +101,10 @@ function AggregateInputs(part: MeasurePart): ReactNode {
       {current.aggregate === "weighted_mean" ? (
         <SelectSetting
           label="Weight"
-          choices={[{ text: "weight…", value: "" }, ...fieldChoices(columnsFor("sum", fields))]}
+          choices={[
+            { text: "weight…", value: "" },
+            ...fieldChoices(layout, columnsFor("sum", fields)),
+          ]}
           value={current.weight ?? ""}
           onPick={(weight) => {
             patch({ weight: weight === "" ? null : weight });

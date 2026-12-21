@@ -7,9 +7,8 @@
 //! so basis can add to the object.
 
 use arrow_schema::Field;
+use parallax_engine::format::{Format, ThirtySeconds};
 use serde::Deserialize;
-
-use crate::layout::{LayoutFormat, ThirtySecondsName};
 
 /// The field metadata key that holds a column's display format.
 pub const DISPLAY_FORMAT_METADATA: &str = "basis.format";
@@ -39,12 +38,12 @@ fn minor_units(currency: &str) -> u8 {
 }
 
 /// A price32 step as the layout names it; `32nd` unless set.
-fn step_of(step: Option<&str>) -> Option<ThirtySecondsName> {
+fn step_of(step: Option<&str>) -> Option<ThirtySeconds> {
     match step.unwrap_or("32nd") {
-        "32nd" => Some(ThirtySecondsName::ThirtySeconds),
-        "half" => Some(ThirtySecondsName::Halves),
-        "quarter" => Some(ThirtySecondsName::Quarters),
-        "eighth" => Some(ThirtySecondsName::Eighths),
+        "32nd" => Some(ThirtySeconds::Whole),
+        "half" => Some(ThirtySeconds::Halves),
+        "quarter" => Some(ThirtySeconds::Quarters),
+        "eighth" => Some(ThirtySeconds::Eighths),
         _ => None,
     }
 }
@@ -52,12 +51,12 @@ fn step_of(step: Option<&str>) -> Option<ThirtySecondsName> {
 /// The layout format the display format `text` declares, or `None` for text
 /// that is not one, or a kind this version does not know.
 #[must_use]
-pub fn layout_format_of(text: &str) -> Option<LayoutFormat> {
+pub fn layout_format_of(text: &str) -> Option<Format> {
     let declared: DisplayFormat = serde_json::from_str(text).ok()?;
     let decimals = declared.decimals.filter(|d| *d <= MAX_DECIMALS);
-    let mut format = LayoutFormat {
+    let mut format = Format {
         decimals,
-        ..LayoutFormat::default()
+        ..Format::default()
     };
     match declared.kind.as_str() {
         "number" | "price" => {}
@@ -78,7 +77,7 @@ pub fn layout_format_of(text: &str) -> Option<LayoutFormat> {
 
 /// The display format a field's metadata declares, if any.
 #[must_use]
-pub fn field_format(field: &Field) -> Option<LayoutFormat> {
+pub fn field_format(field: &Field) -> Option<Format> {
     field
         .metadata()
         .get(DISPLAY_FORMAT_METADATA)
@@ -98,11 +97,11 @@ mod tests {
         let bps = layout_format_of(r#"{"kind":"bps","decimals":1}"#).unwrap();
         assert!(bps.bps && bps.decimals == Some(1));
         let number = layout_format_of(r#"{"kind":"number"}"#).unwrap();
-        assert_eq!(number, LayoutFormat::default());
+        assert_eq!(number, Format::default());
         let half = layout_format_of(r#"{"kind":"price32","step":"half"}"#).unwrap();
-        assert_eq!(half.thirty_seconds, Some(ThirtySecondsName::Halves));
+        assert_eq!(half.thirty_seconds, Some(ThirtySeconds::Halves));
         let whole = layout_format_of(r#"{"kind":"price32"}"#).unwrap();
-        assert_eq!(whole.thirty_seconds, Some(ThirtySecondsName::ThirtySeconds));
+        assert_eq!(whole.thirty_seconds, Some(ThirtySeconds::Whole));
     }
 
     #[test]

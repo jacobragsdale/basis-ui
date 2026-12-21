@@ -1,6 +1,7 @@
 /* What a rich cell reads: its value as a number, its column's domain, and the first of its column's rules its value
  * meets, with a filter's operators. The engine gives a flat view's domains; a detail view's are the frame's rows'. */
 
+import { exactDecimal } from "#format.ts";
 import type { CellValue } from "#frame/cell.ts";
 import type { FrameColumn } from "#frame/columns.ts";
 import type { FrameData } from "#frame/frame.ts";
@@ -10,9 +11,7 @@ import type { LayoutScalar } from "#layout/layout.ts";
 /** A column's least and greatest value. */
 type Domain = readonly [low: number, high: number];
 
-const decimalBase = 10;
-
-/** A value as a number, or null for one that is not a number. */
+/** A value as a number, a decimal's from its exact digits, or null for one that is not a number. */
 function numberOf(value: CellValue): number | null {
   if (value.kind === "number") {
     return value.value;
@@ -20,18 +19,19 @@ function numberOf(value: CellValue): number | null {
   if (value.kind === "integer") {
     return Number(value.value);
   }
-  return value.kind === "decimal" ? Number(value.unscaled) / decimalBase ** value.scale : null;
+  return value.kind === "decimal" ? Number(exactDecimal(value.unscaled, value.scale)) : null;
 }
 
 /** The domains a frame's rows give, by data column, for a view the engine gives none. */
 const frameDomains = new WeakMap<FrameData, Map<number, Domain | null>>();
 
-/** The least and greatest of `data`'s values over the frame's rows. */
+/** The least and greatest of `data`'s values over the frame's rows; NaN and infinities, which no bar or heat can place,
+ * are left out. */
 function rowsDomain(data: FrameColumn, rows: number): Domain | null {
   let [low, high] = [Infinity, -Infinity];
   for (let row = 0; row < rows; row += 1) {
     const value = numberOf(data.value(row));
-    if (value !== null) {
+    if (value !== null && Number.isFinite(value)) {
       [low, high] = [Math.min(low, value), Math.max(high, value)];
     }
   }

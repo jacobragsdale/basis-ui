@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
 import type { Mock } from "vite-plus/test";
 
 import { apiFetch, SessionEndedError, setTokenSource, windowsSignIn } from "#index.ts";
-import type { ApiResponse, SignIn, WindowsSignInOptions } from "#index.ts";
+import type { SignIn, WindowsSignInOptions } from "#index.ts";
 import { signInProblem } from "#shell/sign-in-problems.ts";
 
 import type { Fetch } from "./api-fakes.ts";
@@ -137,6 +137,31 @@ describe(windowsSignIn, () => {
     expect(fake.calls()).toBe(1);
     expect(await signIn.token()).toBe(renewed);
     expect(fake.calls()).toBe(1);
+  });
+
+  test.each([503, 403])(
+    "uses the token until it expires when the endpoint answers its renewal with a %i",
+    async (status) => {
+      const storage = memoryStorage();
+      const held = jwt({ ...claims, exp: nowSeconds + 200 });
+      storage.setItem("basis-ui-token", held);
+      const renewed = jwt({ ...claims, exp: nowSeconds + 3600 });
+      const failing = (): Response => new Response("", { status });
+      const fake = endpoint(failing, failing, text(renewed));
+      const { signIn } = adapter({ fetch: fake.fetch, storage });
+      expect(await signIn.token()).toBe(held);
+      expect(await signIn.currentUser()).toHaveProperty("id", "a.trader");
+      expect(await signIn.token()).toBe(renewed);
+    },
+  );
+
+  test("fails a renewal once the token has expired", async () => {
+    const storage = memoryStorage();
+    storage.setItem("basis-ui-token", jwt({ ...claims, exp: nowSeconds + 200 }));
+    const fake = endpoint((): Response => new Response("", { status: 403 }));
+    const { signIn } = adapter({ fetch: fake.fetch, storage });
+    vi.setSystemTime(now + 200_000);
+    await expect(signIn.token()).rejects.toBeInstanceOf(SessionEndedError);
   });
 
   test("keeps a token with no exp until an API refuses it", async () => {
@@ -270,7 +295,7 @@ describe("an API that answers invalid-token", () => {
         );
       }),
     );
-    const response = await apiFetch<ApiResponse<unknown>>("/positions/p1");
+    const response = await apiFetch("/positions/p1");
     expect(response.data).toStrictEqual({ id: "p1" });
     expect(sent).toStrictEqual([`Bearer ${first}`, `Bearer ${second}`]);
   });

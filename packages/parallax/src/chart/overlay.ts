@@ -22,14 +22,47 @@ function pixels(value: number): string {
   return `${String(value)}px`;
 }
 
-/** Places `element` over `rect`, or hides it for null. */
+/** The style values the overlay last wrote, by element and property, so that it writes only those that change: every
+ * write makes the browser work out the page's styles again, and the pointer moves at 60 frames a second. */
+const written = new WeakMap<HTMLElement, Map<string, string>>();
+
+/** Sets `target`'s style properties that changed since the overlay last set them. */
+function setStyle(target: HTMLElement, values: Readonly<Record<string, string>>): void {
+  const known = written.get(target) ?? new Map<string, string>();
+  written.set(target, known);
+  for (const [name, value] of Object.entries(values)) {
+    if (known.get(name) !== value) {
+      known.set(name, value);
+      target.style.setProperty(name, value);
+    }
+  }
+}
+
+/** Shows `target`, or hides it, if it does not already. */
+function show(target: HTMLElement, shown: boolean): void {
+  if (target.hidden === shown) {
+    Object.assign(target, { hidden: !shown });
+  }
+}
+
+/** Sets `target`'s text, if it changed. */
+function setText(target: HTMLElement, text: string): void {
+  if (target.textContent !== text) {
+    Object.assign(target, { textContent: text });
+  }
+}
+
+/** Places `element` over `rect`, or hides it for null. Placing by `left` and `top`, not a transform, keeps a 1-pixel
+ * crosshair on whole device pixels, as layout snaps a box and a transform would not. */
 function place(target: HTMLElement, rect: Rect | null): void {
-  target.hidden = rect === null;
+  show(target, rect !== null);
   if (rect !== null) {
-    target.style.left = pixels(rect.x);
-    target.style.top = pixels(rect.y);
-    target.style.width = pixels(rect.width);
-    target.style.height = pixels(rect.height);
+    setStyle(target, {
+      height: pixels(rect.height),
+      left: pixels(rect.x),
+      top: pixels(rect.y),
+      width: pixels(rect.width),
+    });
   }
 }
 
@@ -45,22 +78,40 @@ function element(
   return made;
 }
 
-/** One row of a tooltip: the value leads, the label follows, the series' colour keys it. */
-function tipRow(document: Document, row: PlacedReading["rows"][number]): HTMLElement {
+/** One row of a tooltip, kept to show any reading's row: the value leads, the label follows, the series' colour keys
+ * it. */
+interface TipLine {
+  readonly line: HTMLElement;
+  readonly key: HTMLElement;
+  readonly value: HTMLElement;
+  readonly label: HTMLElement;
+}
+
+function tipLine(document: Document): TipLine {
   const line = element(document, "div", { classes: rowClasses, text: "" });
   line.dataset["slot"] = "chart-tip-row";
   const key = element(document, "span", { classes: keyClasses, text: "" });
-  key.style.setProperty("--key", row.color ?? "transparent");
-  const value = element(document, "strong", { classes: "", text: row.value });
-  line.append(key, value, element(document, "span", { classes: labelClasses, text: row.label }));
-  return line;
+  const value = element(document, "strong", { classes: "", text: "" });
+  const label = element(document, "span", { classes: labelClasses, text: "" });
+  line.append(key, value, label);
+  return { key, label, line, value };
+}
+
+/** Shows `row` in `line`, writing only what changed. */
+function fill(line: TipLine, row: PlacedReading["rows"][number]): void {
+  setStyle(line.key, { "--key": row.color ?? "transparent" });
+  setText(line.value, row.value);
+  setText(line.label, row.label);
 }
 
 /** The moving parts over one chart's canvas. */
 class ChartOverlay {
   readonly #elements: OverlayElements;
-  /** What the tooltip shows now, so that its rows are written again only when they change. */
-  #tipText = "";
+  /** The tooltip's title and its rows, made once and kept: a reading's rows are written into them in place, and the
+   * rows past a reading's are taken out of the tooltip, not made again. */
+  #title: HTMLElement | null = null;
+  readonly #lines: TipLine[] = [];
+  #shownLines = 0;
 
   public constructor(elements: OverlayElements) {
     this.#elements = elements;
@@ -69,16 +120,15 @@ class ChartOverlay {
   /** Shows a reading's crosshair and tooltip, or hides them for null. */
   public reading(reading: PlacedReading | null): void {
     const { crosshair, tip } = this.#elements;
-    tip.hidden = reading === null;
-    crosshair.hidden = reading?.crosshair === null || reading === null;
+    show(tip, reading !== null);
+    show(crosshair, reading !== null && reading.crosshair !== null);
     if (reading === null) {
       return;
     }
     if (reading.crosshair !== null) {
       place(crosshair, { height: reading.height, width: 1, x: reading.crosshair, y: reading.top });
     }
-    tip.style.left = pixels(reading.left);
-    tip.style.top = pixels(reading.tipTop);
+    setStyle(tip, { left: pixels(reading.left), top: pixels(reading.tipTop) });
     this.#tipRows(reading);
   }
 
@@ -88,16 +138,36 @@ class ChartOverlay {
   }
 
   #tipRows(reading: PlacedReading): void {
-    const text = JSON.stringify([reading.title, reading.rows]);
-    if (text === this.#tipText) {
-      return;
+    const document = this.#elements.tip.ownerDocument;
+    setText(this.#titleIn(document), reading.title);
+    for (const [index, row] of reading.rows.entries()) {
+      const line = this.#lines[index] ?? tipLine(document);
+      this.#lines[index] = line;
+      fill(line, row);
     }
-    this.#tipText = text;
+    this.#showLines(reading.rows.length);
+  }
+
+  /** The tooltip's title, made and put in the tooltip the first time. */
+  #titleIn(document: Document): HTMLElement {
+    if (this.#title === null) {
+      this.#title = element(document, "div", { classes: titleClasses, text: "" });
+      this.#title.dataset["slot"] = "chart-tip-title";
+      this.#elements.tip.replaceChildren(this.#title);
+    }
+    return this.#title;
+  }
+
+  /** Keeps the first `count` rows in the tooltip, in order, and takes the rest out. */
+  #showLines(count: number): void {
     const { tip } = this.#elements;
-    const document = tip.ownerDocument;
-    const title = element(document, "div", { classes: titleClasses, text: reading.title });
-    title.dataset["slot"] = "chart-tip-title";
-    tip.replaceChildren(title, ...reading.rows.map((row) => tipRow(document, row)));
+    if (count > this.#shownLines) {
+      tip.append(...this.#lines.slice(this.#shownLines, count).map(({ line }) => line));
+    }
+    for (const { line } of this.#lines.slice(count, this.#shownLines)) {
+      line.remove();
+    }
+    this.#shownLines = count;
   }
 }
 

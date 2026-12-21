@@ -1,4 +1,4 @@
-/* Positions: the pivot over 1,000,000 position lots, by fund and asset class against the long or short side, its
+/* Positions: the pivot over the position lots, by fund and asset class against the long or short side, its
  * settings beside it. A double click on a value opens the rows behind it. */
 
 import { Pivot } from "@basis/ui/analytics";
@@ -15,17 +15,11 @@ const byFund: LayoutFor<Position> = {
   formats: { daily_pnl_usd: inMillions, dv01_usd: { decimals: 0 }, market_value_usd: inMillions },
   group_by: ["fund", "asset_class"],
   measures: [
-    { aggregate: "sum", column: "market_value_usd" },
-    { aggregate: "sum", column: "daily_pnl_usd" },
-    { aggregate: "sum", column: "dv01_usd" },
+    { aggregate: "sum", column: "market_value_usd", title: "Market value" },
+    { aggregate: "sum", column: "daily_pnl_usd", title: "P&L on the day" },
+    { aggregate: "sum", column: "dv01_usd", title: "DV01" },
   ],
   split_by: ["long_short"],
-  // A measure's header is its label, `sum(market_value_usd)`, unless titled here.
-  titles: {
-    "sum(daily_pnl_usd)": "P&L on the day",
-    "sum(dv01_usd)": "DV01",
-    "sum(market_value_usd)": "Market value",
-  },
 };
 
 function PositionsPage(): ReactElement {
@@ -33,7 +27,7 @@ function PositionsPage(): ReactElement {
   return (
     <Page
       title="Positions"
-      description="Every lot on 30 October, 1,000,000 of them, pivoted: regroup with the settings, and double-click a value for the rows behind it."
+      description="Every lot on 30 October, pivoted: regroup with the settings, and double-click a value for the rows behind it."
       layout="fill"
     >
       <Pivot dataset={positions} layout={byFund} />

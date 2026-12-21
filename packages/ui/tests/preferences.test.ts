@@ -2,7 +2,6 @@ import { runInNewContext } from "node:vm";
 
 import { describe, expect, test } from "vite-plus/test";
 
-import { themeChoices } from "#components/theme-choices.ts";
 import {
   applyPreferences,
   defaultPreferences,
@@ -11,9 +10,8 @@ import {
   preferencesCookie,
   resolveMode,
   serializePreferences,
-  themeNames,
 } from "#index.ts";
-import type { Density, ModePreference, Motion, Preferences, ThemeName } from "#index.ts";
+import type { Density, ModePreference, Motion, Preferences } from "#index.ts";
 import { cookieDomain } from "#theme/preferences.ts";
 
 import { fakeRoot, state } from "./preferences-fakes.ts";
@@ -30,20 +28,14 @@ function page(cookie: string, root: FakeRoot, systemDark: boolean): object {
 const modes: readonly ModePreference[] = ["system", "light", "dark"];
 const densities: readonly Density[] = ["comfortable", "compact"];
 const motions: readonly Motion[] = ["full", "reduced"];
-const themes: readonly ThemeName[] = themeNames;
 const every: readonly Preferences[] = modes.flatMap((mode) =>
-  densities.flatMap((density) =>
-    motions.flatMap((motion) => themes.map((theme) => ({ density, mode, motion, theme }))),
-  ),
+  densities.flatMap((density) => motions.map((motion) => ({ density, mode, motion }))),
 );
 
-/** Each preferences' name in a test title: the cookie's value, such as `dark.compact.full.ink`. */
+/** Each preferences' name in a test title: the cookie's value, such as `dark.compact.full`. */
 const named = every.map(
   (preferences) =>
-    [
-      [preferences.mode, preferences.density, preferences.motion, preferences.theme].join("."),
-      preferences,
-    ] as const,
+    [[preferences.mode, preferences.density, preferences.motion].join("."), preferences] as const,
 );
 
 describe("the cookie", () => {
@@ -65,36 +57,28 @@ describe("the cookie", () => {
       density: "compact",
       mode: "system",
       motion: "full",
-      theme: "ink",
     });
   });
 
-  test("reads a cookie written before the motion or the theme was as full motion and the default theme", () => {
+  test("reads a cookie written before the motion was as full motion", () => {
     expect(parsePreferences(`${preferencesCookie}=light.comfortable`)).toEqual({
       density: "comfortable",
       mode: "light",
       motion: "full",
-      theme: "ink",
     });
     expect(parsePreferences(`${preferencesCookie}=dark.compact.reduced`)).toEqual({
       density: "compact",
       mode: "dark",
       motion: "reduced",
-      theme: "ink",
     });
   });
 
-  test("reads a theme no longer shipped as the default, keeping the rest", () => {
+  test("ignores a theme's name, which an older cookie holds after the motion", () => {
     expect(parsePreferences(`${preferencesCookie}=dark.comfortable.reduced.retired`)).toEqual({
       density: "comfortable",
       mode: "dark",
       motion: "reduced",
-      theme: "ink",
     });
-  });
-
-  test("the default theme is the generator's first", () => {
-    expect(defaultPreferences.theme).toBe(themeNames[0]);
   });
 
   test("names the shared parent domain only when the app gives one", () => {
@@ -147,11 +131,10 @@ describe("the head script agrees with applyPreferences", () => {
       dark: false,
       density: "compact",
       motion: undefined,
-      theme: "ink",
     });
   });
 
-  /* Cookies that are not the user menu's latest: older, shorter values, a theme no longer shipped, values no build
+  /* Cookies that are not the user menu's latest: older values, shorter or with a theme, values no build
    * wrote, and the cookie among others, one with a name that ends in the cookie's. */
   const odd = [
     `${preferencesCookie}=dark.comfortable`,
@@ -168,6 +151,7 @@ describe("the head script agrees with applyPreferences", () => {
     `${preferencesCookie}=dark.compact.full.ink; ${preferencesCookie}=light.comfortable.reduced.ink.host`,
     `${preferencesCookie}=light.comfortable.reduced.ink.host; ${preferencesCookie}=dark.compact`,
     `${preferencesCookie}=dark.compact.full.ink.shared`,
+    `${preferencesCookie}=dark.compact.full; ${preferencesCookie}=light.comfortable.reduced.host`,
   ];
   const oddCases = odd.flatMap((cookie) =>
     [true, false].map((systemDark) => [cookie, systemDark] as const),
@@ -179,10 +163,6 @@ describe("the head script agrees with applyPreferences", () => {
     const actual = fakeRoot();
     runInNewContext(headScript, page(cookie, actual, systemDark));
     expect(state(actual)).toEqual(state(expected));
-  });
-
-  test("and names every shipped theme, in the generator's order", () => {
-    expect(headScript).toContain(`const themes = ${JSON.stringify(themeNames)};`);
   });
 });
 
@@ -226,7 +206,6 @@ const light: Preferences = {
   density: "comfortable",
   mode: "light",
   motion: "full",
-  theme: "ink",
 };
 
 describe("a change of preferences holds transitions off until it is drawn", () => {
@@ -236,17 +215,6 @@ describe("a change of preferences holds transitions off until it is drawn", () =
     ["motion", { ...light, motion: "reduced" }],
   ] as const)("a change of %s sets data-switching for two frames", (_name, changed) => {
     expect(holdsAcrossFrames(light, changed)).toStrictEqual(["1", "1", undefined]);
-  });
-
-  test("a change of theme, from one the page shows, sets data-switching for two frames", () => {
-    const { root, frame } = rootInWindow();
-    root.dataset["theme"] = "studio";
-    applyPreferences(root, light, false);
-    const held = [root.dataset["switching"]];
-    frame();
-    frame();
-    held.push(root.dataset["switching"]);
-    expect([held, root.dataset["theme"]]).toStrictEqual([["1", undefined], "ink"]);
   });
 
   test("applying what is already shown holds nothing, so a running transition, such as the sidebar's, carries on", () => {
@@ -270,29 +238,5 @@ describe("a change of preferences holds transitions off until it is drawn", () =
     expect(root.dataset["motion"]).toBe("reduced");
     applyPreferences(root, light, false);
     expect(root.dataset["motion"]).toBeUndefined();
-  });
-});
-
-describe("the theme on the page", () => {
-  test("data-theme always names the theme, the default's too, as data-density names the density", () => {
-    const root = fakeRoot();
-    applyPreferences(root, light, false);
-    expect(root.dataset["theme"]).toBe("ink");
-  });
-});
-
-describe("the user menu's themes", () => {
-  test("hides the choice while one theme ships, since a choice of one is no choice", () => {
-    expect(themeChoices(["ink"])).toStrictEqual([]);
-    expect(themeNames).toStrictEqual(["ink"]);
-    expect(themeChoices(themeNames)).toStrictEqual([]);
-  });
-
-  test("offers every theme in the generator's order, by its name in words", () => {
-    expect(themeChoices(["default", "dense-dark", "high-contrast"])).toStrictEqual([
-      ["default", "Default"],
-      ["dense-dark", "Dense dark"],
-      ["high-contrast", "High contrast"],
-    ]);
   });
 });

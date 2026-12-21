@@ -2,6 +2,7 @@
  * and never verified, since the API verifies it. */
 
 import { ApiError } from "#api/fetch.ts";
+import { overNetwork } from "#api/network-error.ts";
 import { requestToken } from "#api/token-endpoint.ts";
 import type { Fetch } from "#api/token-endpoint.ts";
 
@@ -49,7 +50,11 @@ const base64Block = 4;
 function decodePart(part: string): unknown {
   const base64 = part.replaceAll("-", "+").replaceAll("_", "/");
   const padded = base64.padEnd(Math.ceil(base64.length / base64Block) * base64Block, "=");
-  const bytes = Uint8Array.from(atob(padded), (character) => character.codePointAt(0) ?? 0);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.codePointAt(index) ?? 0;
+  }
   return JSON.parse(new TextDecoder().decode(bytes));
 }
 
@@ -75,17 +80,22 @@ function payloadOf(token: string): Readonly<Record<string, unknown>> | undefined
 
 function textClaim(payload: Readonly<Record<string, unknown>>, name: string): string | undefined {
   const value = payload[name];
-  return typeof value === "string" && value !== "" ? value : undefined;
+  return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
 
-/** The roles a claim holds: a list of strings, or one string as one role. */
+/** The roles a claim holds: a deduplicated list of non-empty strings, or one non-empty string as one role. */
 function rolesClaim(value: unknown): readonly string[] {
   if (typeof value === "string") {
-    return value === "" ? [] : [value];
+    return value.trim() === "" ? [] : [value];
   }
-  return Array.isArray(value)
-    ? value.filter((role): role is string => typeof role === "string")
-    : [];
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return [
+    ...new Set(
+      value.filter((role): role is string => typeof role === "string" && role.trim() !== ""),
+    ),
+  ];
 }
 
 /** What the adapter holds for `token`, read with `claims`, or `undefined` for a token it cannot read a user from. */
@@ -98,7 +108,7 @@ function heldOf(token: string, claims: Required<WindowsClaims>): Held | undefine
   const email = textClaim(payload, claims.email);
   const { exp } = payload;
   return {
-    expires: typeof exp === "number" ? exp * millisecondsPerSecond : null,
+    expires: typeof exp === "number" && Number.isFinite(exp) ? exp * millisecondsPerSecond : null,
     token,
     user: {
       id,
@@ -112,7 +122,7 @@ function heldOf(token: string, claims: Required<WindowsClaims>): Held | undefine
 /** The token a JSON answer holds: a JSON string, or a string under `field` or one of `tokenFields`. */
 function jsonToken(answer: unknown, field: string | undefined): string | undefined {
   if (typeof answer === "string") {
-    return answer;
+    return answer === "" ? undefined : answer;
   }
   const members = membersOf(answer) ?? {};
   const found = [field, ...tokenFields].flatMap((name) => {
@@ -122,23 +132,44 @@ function jsonToken(answer: unknown, field: string | undefined): string | undefin
   return found[0];
 }
 
+/** A JSON answer's value, or `undefined` for an empty answer or one that is not JSON, as a proxy's error page sent as
+ * JSON is, so it reads as no token rather than throwing the parser's own error. */
+function parsedJson(body: string): unknown {
+  if (body === "") {
+    return undefined;
+  }
+  try {
+    return JSON.parse(body);
+  } catch {
+    return undefined;
+  }
+}
+
 /** The token the endpoint's answer holds: text, or JSON as `jsonToken` reads it. */
 async function tokenOf(response: Response, field: string | undefined): Promise<string | undefined> {
-  const text = await response.text();
+  const text = await overNetwork(async () => response.text());
   const body = text.trim();
-  if (!(response.headers.get("content-type") ?? "").includes("json")) {
-    return body === "" ? undefined : body;
+  if (body === "") {
+    return undefined;
   }
-  return jsonToken(JSON.parse(body), field);
+  if (!(response.headers.get("content-type") ?? "").includes("json")) {
+    return body;
+  }
+  return jsonToken(parsedJson(body), field);
 }
 
 /** Throws for an answer that is not a token: a refusal, a 401 or a 403, ends the session; any other failure is an
  * `ApiError` with its status, which the shell retries as it would an API's. */
 function refuseFailure(response: Response, tokenUrl: string): void {
   const { status } = response;
-  if (status === unauthorized || status === forbidden) {
+  if (status === unauthorized) {
     throw new SessionEndedError(
-      `The sign-in endpoint ${tokenUrl} refused to sign you in (${String(status)}): sign in to Windows as a user it allows, then sign in again.`,
+      `Your Windows account could not be signed in at ${tokenUrl} (401). Check your Windows sign-in, then try again.`,
+    );
+  }
+  if (status === forbidden) {
+    throw new SessionEndedError(
+      `Your Windows account does not have access to sign in at ${tokenUrl} (403). Your account may be disabled or not permitted for this app; contact support, then try again.`,
     );
   }
   if (!response.ok) {

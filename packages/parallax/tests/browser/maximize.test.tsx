@@ -1,4 +1,5 @@
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { describe, expect, test } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
@@ -118,7 +119,7 @@ describe("Maximize", () => {
     await altEnterFrom(grid);
     await expectMaximized(screen, "grid", "positions");
     await userEvent.keyboard("{ArrowRight}{Alt>}{ArrowDown}{/Alt}");
-    const menu = screen.getByRole("dialog", { name: "Column fund" });
+    const menu = screen.getByRole("dialog", { name: "Column Fund" });
     await menu.getByRole("menuitem", { name: "Hide column" }).click();
     await expect.element(grid).toHaveAttribute("aria-colcount", "2");
     // Hiding the column closed the menu; the grid still fills the window.

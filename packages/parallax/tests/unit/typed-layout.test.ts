@@ -36,7 +36,7 @@ describe("a layout typed by a dataset's rows", () => {
     expect([good, column, sort, format]).toHaveLength(4);
   });
 
-  test("checks keys, chart settings, external filters and width keys", () => {
+  test("checks keys, chart settings, external filters, titles and width keys", () => {
     type Chart = NonNullable<LayoutFor<Position>["chart"]>;
     expectTypeOf<GridProps<Position>["rowKey"]>().toEqualTypeOf<keyof Position | undefined>();
     expectTypeOf<LoadOptions<Position>["primaryKey"]>().toEqualTypeOf<
@@ -48,11 +48,15 @@ describe("a layout typed by a dataset's rows", () => {
       NonNullable<GridProps<Position>["externalFilters"]>[number]["column"]
     >().toEqualTypeOf<keyof Position>();
     const widths: LayoutFor<Position> = {
-      column_widths: { desk: 150, __tree: 80, "__measure:0": 120 },
+      column_widths: { desk: 150, __tree: 80 },
     };
     // @ts-expect-error -- unknown width key.
     const bad: LayoutFor<Position> = { column_widths: { tickr: 120 } };
-    expect([widths, bad]).toHaveLength(2);
+    // @ts-expect-error -- a measure's title goes on the measure.
+    const title: LayoutFor<Position> = { titles: { "sum(market_value)": "Market value" } };
+    // @ts-expect-error -- a total sits under its column, whose title it takes.
+    const total: LayoutInput = { totals: [{ aggregate: "sum", column: "x", title: "X" }] };
+    expect([widths, bad, title, total]).toHaveLength(4);
   });
 
   test("names the column of every measure but a count of the rows, as the engine needs", () => {

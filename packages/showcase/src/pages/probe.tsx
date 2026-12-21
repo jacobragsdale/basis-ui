@@ -1,6 +1,7 @@
 /* The probe: what this desktop is, and how fast parallax runs on it. It reads the processors, the memory, the device
- * pixel ratio, reduced motion and WebGL's renderer, then times a load of 1,000,000 trades, a sort of them and a pivot,
- * each from its request to the engine's first answer, and copies the report for step 6.10. */
+ * pixel ratio, reduced motion and WebGL's renderer, then times a load of the trades, a sort of them and a pivot, each
+ * from its request to the engine's first answer, and copies the report. The trades in git are a thousand: for a real
+ * desktop's figures, point `BASIS_API_URL` at an API that sends more. */
 
 import { useDataset, useView } from "@basis/ui/analytics";
 import type { FrameData, LayoutFor } from "@basis/ui/analytics";
@@ -71,14 +72,16 @@ function desktop(): Readonly<Record<string, string>> {
   };
 }
 
-/** The timings, in milliseconds, each from its request to the engine's first answer. */
+/** The timings, in milliseconds, each from its request to the engine's first answer, and the rows they are of. */
 function useTimings(): {
   readonly phase: Phase;
+  readonly rows: number | undefined;
   readonly timings: Readonly<Partial<Record<Phase, number>>>;
 } {
   const dataset = useDataset<Trade>("probe-trades", trades, { primaryKey: "trade_id" });
   const [phase, setPhase] = useState<Phase>("load");
   const [timings, setTimings] = useState<Readonly<Partial<Record<Phase, number>>>>({});
+  const [rows, setRows] = useState<number>();
   const opened = useRef(0);
   useEffect(() => {
     opened.current = performance.now();
@@ -86,9 +89,12 @@ function useTimings(): {
   // A frame that first answers a layout change carries when the change was asked for, so a sort or a pivot is timed
   // from its request to the engine's answer.
   const onFrame = (frame: FrameData): void => {
-    const { changedAtMs } = frame;
+    const { changedAtMs, totalRows } = frame;
     if ((phase === "sort" || phase === "pivot") && changedAtMs !== undefined) {
       setTimings((done) => ({ ...done, [phase]: performance.now() - changedAtMs }));
+      if (phase === "sort") {
+        setRows(totalRows);
+      }
       setPhase(next[phase]);
     }
   };
@@ -99,12 +105,12 @@ function useTimings(): {
       setPhase("sort");
     }
   }, [dataset.status, phase]);
-  return { phase, timings };
+  return { phase, rows, timings };
 }
 
 /** A failure the page did not expect, as a toast. */
 function reportFailure(error: unknown): void {
-  toast.add({ description: String(error), title: "Something failed", type: "error" });
+  toast.add({ description: String(error), title: "Something failed", type: "destructive" });
 }
 
 function milliseconds(value: number | undefined): string {
@@ -114,11 +120,12 @@ function milliseconds(value: number | undefined): string {
 function ProbePage(): ReactElement {
   // Read once for the page's life, not on each render: desktop() opens a WebGL context, and a browser keeps few.
   const [facts] = useState(desktop);
-  const { phase, timings } = useTimings();
+  const { phase, rows, timings } = useTimings();
   const measured = {
-    "Load 1,000,000 trades": milliseconds(timings.load),
+    Load: milliseconds(timings.load),
     "Pivot by fund and asset class, by side": milliseconds(timings.pivot),
     "Sort by net amount": milliseconds(timings.sort),
+    Trades: rows === undefined ? "…" : numberText(rows),
   };
   const report = Object.entries({ ...facts, ...measured })
     .map(([term, value]) => `${term}: ${value}`)
@@ -128,13 +135,13 @@ function ProbePage(): ReactElement {
       await navigator.clipboard.writeText(`${report}\nTaken: ${new Date().toISOString()}`);
       toast.add({ title: "Copied the probe's report", type: "success" });
     } catch (error) {
-      toast.add({ description: String(error), title: "Could not copy", type: "error" });
+      toast.add({ description: String(error), title: "Could not copy", type: "destructive" });
     }
   };
   return (
     <Page
       title="Probe"
-      description="What this desktop is, and how fast parallax loads, sorts and pivots 1,000,000 trades on it."
+      description="What this desktop is, and how fast parallax loads, sorts and pivots the trades on it."
       actions={
         <Button
           disabled={phase !== "done"}

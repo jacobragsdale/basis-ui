@@ -1,31 +1,28 @@
-/* The flat view a pivot's drill gives: what it keeps of the pivot's titles. */
+/* The flat view a pivot's drill gives: what it keeps of the pivot. */
 
 import { expect, test } from "vite-plus/test";
 
 import { parseLayout } from "#layout/layout.ts";
 import { drillLayout } from "#pivot/drill.ts";
 
-test("drillLayout keeps the titles of columns and leaves out those of the pivot's measures, which a flat view has no column for", () => {
-  const titled = parseLayout({
-    dataset: "positions",
-    group_by: ["fund", "strategy"],
+test("drillLayout keeps the columns' titles, and leaves out the pivot's measures, chart, detail and totals", () => {
+  const pivot = parseLayout({
+    chart: { kind: "bar", x: "fund", y: ["sum(spread)"] },
+    dataset: "bonds",
+    detail: true,
+    group_by: ["sector"],
     measures: [
-      { aggregate: "sum", column: "market_value_usd" },
-      { aggregate: "weighted_mean", column: "ytm", weight: "market_value_usd" },
-      { aggregate: "count_all" },
-      { aggregate: "sum", column: "market_value_usd", show_as: "percent_of_grand_total" },
+      { aggregate: "percentile", column: "spread", percentile: 0.95, title: "P95 Spread" },
     ],
-    titles: {
-      "count(*)": "Positions",
-      fund: "Fund",
-      "sum(market_value_usd)": "Market value",
-      "sum(market_value_usd) % of total": "Share",
-      "sum(other)": "Kept, since no measure of the pivot is named so",
-      "wmean(ytm by market_value_usd)": "Yield",
-    },
+    titles: { sector: "Sector", spread: "Spread" },
+    totals: [{ aggregate: "sum", column: "spread" }],
   });
-  expect(drillLayout(titled, ["Atlas"]).titles).toStrictEqual({
-    fund: "Fund",
-    "sum(other)": "Kept, since no measure of the pivot is named so",
-  });
+  const drilled = drillLayout(pivot, ["Banks"]);
+  expect(drilled.titles).toStrictEqual({ sector: "Sector", spread: "Spread" });
+  expect([drilled.measures, drilled.chart, drilled.detail, drilled.totals]).toStrictEqual([
+    [],
+    null,
+    false,
+    [],
+  ]);
 });

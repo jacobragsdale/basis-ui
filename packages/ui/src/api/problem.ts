@@ -5,19 +5,20 @@
 import { z } from "zod";
 
 /** Problem details. Every member is optional in RFC 9457; `type` defaults to `about:blank`. basis's document declares
- * `detail` and `instance` as a string or `null`. Unknown members are kept, since a problem type may add its own, as
- * basis's `data` does. */
+ * `detail` and `instance` as a string or `null`. A member of another type reads as absent, as RFC 9457 has a client
+ * do, so the rest still say what went wrong. Unknown members are kept, since a problem type may add its own, as basis's
+ * `data` does. */
 const problemSchema = z.looseObject({
   /** What went wrong with this request, in the API's words, for the user: show it as it is. */
-  detail: z.string().nullish(),
+  detail: z.string().nullish().catch(undefined),
   /** The request it happened on, such as `/trades/1001`. */
-  instance: z.string().nullish(),
+  instance: z.string().nullish().catch(undefined),
   /** The HTTP status, as the response's. */
-  status: z.number().int().optional(),
+  status: z.number().int().optional().catch(undefined),
   /** What kind of problem it is, in a few words, the same for every request of its `type`. */
-  title: z.string().optional(),
+  title: z.string().optional().catch(undefined),
   /** The problem's kind, as a word or a URI, such as `stale-version` or `invalid-token`: what code branches on. */
-  type: z.string().default("about:blank"),
+  type: z.string().default("about:blank").catch("about:blank"),
 });
 
 /** One field's error in a 422: a request-body field named by a JSON Pointer, or a query or path parameter by name. */

@@ -1,5 +1,5 @@
 /* The preset's own lint rules, as the Oxlint JS plugin `basis`, for the checks no stock rule makes or whose stock rule
- * could not say what an app should do (docs/design/toolchain.md, The toolchain, at its strictest): `fetch` and the
+ * could not say what an app should do: `fetch` and the
  * browser's other network APIs, which `eslint/no-restricted-globals` followed with advice to shadow them; a number with
  * no name, which an app may write inside JSX; rounding by hand to decimals; a comment that turns a check off; Radix's
  * `asChild`, which Base UI's `render` replaces; and a plain element's classes (lint-classes.ts), the network
@@ -12,6 +12,7 @@ import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
 
 import { showWithComponents } from "./lint-bans.ts";
 import { themeClasses } from "./lint-classes.ts";
+import { noRawControl } from "./lint-controls.ts";
 import { noVagueDialogAction } from "./lint-dialog.ts";
 import { noFetch } from "./lint-fetch.ts";
 import { noContextProvider, noObsoleteReact } from "./lint-react.ts";
@@ -206,6 +207,7 @@ const plugin = definePlugin({
     "no-hand-rounding": noHandRounding,
     "no-magic-numbers": noMagicNumbers,
     "no-obsolete-react": noObsoleteReact,
+    "no-raw-control": noRawControl,
     "no-suppressions": noSuppressions,
     "no-vague-dialog-action": noVagueDialogAction,
     "theme-classes": themeClasses,

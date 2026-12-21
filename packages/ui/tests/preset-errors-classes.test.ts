@@ -1,4 +1,4 @@
-/* `basis/theme-classes` judged both ways (docs/design/toolchain.md, The toolchain, at its strictest): an ordinary page,
+/* `basis/theme-classes` judged both ways: an ordinary page,
  * whose classes are chosen with `cn` by comparisons, by a status map and by a helper, passes the app's whole lint with
  * no finding; and each way the review of 2026-11-13 found to slip a class past it now fails, reported where the class
  * is written. The probe runs `vp lint` in packages/consumer, configured as ctzd configures an app. */
@@ -149,7 +149,7 @@ const darkMode = (token: string): string =>
 const filter = (token: string): string =>
   `ERROR "${token}" is a filter, which a Citrix desktop draws on the CPU, standing in for a colour the theme has a token for: use text-muted-foreground or bg-muted for something dimmed, and opacity-disabled for something off.`;
 const spacing = (token: string): string =>
-  `ERROR "${token}" sets a letter spacing, which @basis/ui's theme gives each text size and each heading: drop it, and for a heading or a label in capitals use the component whose look it is, as TypographyH2 or TypographyEyebrow, which vp run docs --search heading finds.`;
+  `ERROR "${token}" sets a letter spacing, which @basis/ui's theme gives each text size and each heading: drop it, and for a heading or a label in capitals use the component whose look it is, such as TypographyH2 or TypographyEyebrow.`;
 const cannotRead =
   'ERROR these classes come from another module or a function\'s result, where neither the lint nor Tailwind can read them: write them in this file, whole, inline or in a constant or an object of classes, and choose between them with a condition, as cn("p-2", wide && "p-4") with cn from @basis/ui.';
 
@@ -179,7 +179,7 @@ describe("basis/theme-classes on a class written away from its element", () => {
   test("reads what a helper of the file returns, a constant, a nested object and a spread", () => {
     expect(at(rule, '"brightness-50"')).toStrictEqual([filter("brightness-50")]);
     expect(at(rule, "const cellClasses")).toStrictEqual([
-      "ERROR \"!p-4\" forces its style with !important over the theme's: drop the !, and where a component's own style wins, set its variant or size instead, as vp run docs NAME shows them.",
+      "ERROR \"!p-4\" forces its style with !important over the theme's: drop the !, and where a component's own style wins, set its variant or size instead, which its props' types list.",
       filter("grayscale"),
     ]);
     expect(at(rule, "const nested")).toStrictEqual([
@@ -213,7 +213,7 @@ describe("basis/theme-classes on a class written away from its element", () => {
 });
 
 const ownLook = (token: string): string =>
-  `ERROR "${token}" gives the router's Link a look of its own, where every link takes the theme's: write a link in text or a table's cell as <TextLink render={<Link to="..." />}>, and one that looks like a button as <ButtonLink render={<Link to="..." />}>, both from @basis/ui, and give Link no classes of colour or decoration, as vp run docs TextLink shows.`;
+  `ERROR "${token}" gives the router's Link a look of its own, where every link takes the theme's: write a link in text or a table's cell as <TextLink render={<Link to="..." />}>, and one that looks like a button as <ButtonLink render={<Link to="..." />}>, both from @basis/ui, and give Link no classes of colour or decoration.`;
 
 describe("basis/theme-classes on the router's Link", () => {
   const atLink = findingsIn(linksFound, links);

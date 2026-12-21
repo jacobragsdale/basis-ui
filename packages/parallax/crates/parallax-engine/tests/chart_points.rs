@@ -64,6 +64,7 @@ fn scatter() -> ChartConfig {
         compare: false,
         events: None,
         orders: std::collections::BTreeMap::new(),
+        zone: None,
         points: PointColumns {
             size: Some("size".into()),
             id: Some("cusip".into()),
@@ -135,6 +136,18 @@ fn every_row_is_a_dot_up_to_the_cap_and_a_density_past_it() {
         .count();
     assert_eq!(shown[0].1.len(), expected);
     assert!(shown[0].1.iter().all(|d| (100.0..=300.0).contains(&d.x)));
+}
+
+#[test]
+fn a_density_counts_every_row_once() {
+    let rows = MAX_POINTS + 1;
+    let past_cap = table(&spread(rows));
+    let view = ChartView::new(&past_cap, scatter()).unwrap();
+    let ChartData::Density { counts, .. } = view.reduce(&past_cap, &request(None)).data else {
+        panic!("not a density")
+    };
+    let counted: u64 = counts.iter().map(|&count| u64::from(count)).sum();
+    assert_eq!(counted, rows as u64);
 }
 
 #[test]

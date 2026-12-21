@@ -103,7 +103,7 @@ function BondPage(): ReactElement {
         <>
           <CopyButton value={cusip} label="Copy the CUSIP" />
           {bond.data === undefined ? undefined : (
-            <Badge variant="secondary">{bond.data.data.rating}</Badge>
+            <Badge variant="neutral">{bond.data.data.rating}</Badge>
           )}
         </>
       }

@@ -1,10 +1,11 @@
 /* ToggleGroup and ToggleGroupItem, from @jacobragsdale/ui 1.5.1 (shadcn's Base UI source): Base UI's toggle group, a
  * row or column of toggles of which one, or with `multiple` several, are pressed; the arrow keys move between them.
  *
- * Changed from shadcn: the gap between items is `--toggle-group-gap`, set from `spacing` in steps of the spacing scale
- * and read by `gap-(--toggle-group-gap)`, where shadcn used an arbitrary `gap-[--spacing(var(--gap))]`; `orientation`
- * reaches Base UI too, so the arrow keys follow a vertical group; shadcn's `data-horizontal` and `data-vertical`
- * variants, which the theme lacks, read `data-orientation`; and items outside a group keep their own variant and size.
+ * Changed from shadcn: without `multiple` the value is the pressed toggle's own, or null, where Base UI takes a list;
+ * the gap between items is `--toggle-group-gap`, set from `spacing` in steps of the spacing scale and read by
+ * `gap-(--toggle-group-gap)`, where shadcn used an arbitrary `gap-[--spacing(var(--gap))]`; `orientation` reaches Base
+ * UI too, so the arrow keys follow a vertical group; shadcn's `data-horizontal` and `data-vertical` variants, which the
+ * theme lacks, read `data-orientation`; and items outside a group keep their own variant and size.
  *
  * Both components take Toggle's `variant` and `size`, so they import Toggle's classes under their own names, which
  * `shadcn/no-restyle`'s errors then list. */
@@ -37,9 +38,30 @@ const ToggleGroupContext = createContext<ToggleGroupSettings>({
   spacing: 2,
 });
 
-/** ToggleGroup's props: Base UI's, whose `value`, `defaultValue` and `onValueChange` take a list of `TValue`, the
- * values of the toggles pressed, and its look and spacing. */
-type ToggleGroupProps<TValue extends string = string> = ToggleGroupPrimitive.Props<TValue> &
+/** The pressed toggle of a group that takes one: its value, or null for none. */
+interface SingleValue<TValue extends string> {
+  readonly multiple?: false | undefined;
+  /** The pressed toggle's value, or null for none, when the page holds it. */
+  readonly value?: TValue | null | undefined;
+  /** The value of the toggle pressed at first, when the group holds it itself. */
+  readonly defaultValue?: TValue | null | undefined;
+  /** Called with the pressed toggle's value, or with null once the user presses that toggle again. */
+  readonly onValueChange?:
+    | ((value: TValue | null, details: ToggleGroupPrimitive.ChangeEventDetails) => void)
+    | undefined;
+}
+
+/** The parts of Base UI's props that hold a group's value, as a list of the toggles pressed. */
+type ValueProps = "defaultValue" | "onValueChange" | "value";
+type ListValue<TValue extends string> = Pick<ToggleGroupPrimitive.Props<TValue>, ValueProps>;
+
+/** ToggleGroup's props: the value of the toggle pressed, or with `multiple` the list of them, and its look and
+ * spacing. */
+type ToggleGroupProps<TValue extends string = string> = Omit<
+  ToggleGroupPrimitive.Props<TValue>,
+  ValueProps | "multiple"
+> &
+  (SingleValue<TValue> | (ListValue<TValue> & { readonly multiple: true })) &
   VariantProps<typeof toggleGroupVariants> & {
     readonly className?: string;
     /** The gap between the toggles, in steps of the spacing scale: 2 by default, and 0 joins them into one control. */
@@ -52,18 +74,45 @@ type ToggleGroupProps<TValue extends string = string> = ToggleGroupPrimitive.Pro
 type ToggleGroupItemProps<TValue extends string = string> = TogglePrimitive.Props<TValue> &
   VariantProps<typeof toggleGroupItemVariants> & { readonly className?: string };
 
-/** A group of toggles in one look and size. `spacing` is the gap between them in steps of the spacing scale; at 0 they
- * join into one control. Name the group with `aria-label`.
+/** One value as the list Base UI takes: none for null, and undefined where the group holds the value itself. */
+function listOf<TValue extends string>(value: TValue | null | undefined): TValue[] | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  return value === null ? [] : [value];
+}
+
+/** A group's value as Base UI takes it, a list whether the group takes one toggle or several. */
+function listValue<TValue extends string>(
+  props: SingleValue<TValue> | (ListValue<TValue> & { readonly multiple: true }),
+): { readonly [Key in ValueProps]: ListValue<TValue>[Key] } {
+  if (props.multiple === true) {
+    const { defaultValue, onValueChange, value } = props;
+    return { defaultValue, onValueChange, value };
+  }
+  const { defaultValue, onValueChange, value } = props;
+  return {
+    defaultValue: listOf(defaultValue),
+    onValueChange: ([pressed = null], details) => {
+      onValueChange?.(pressed, details);
+    },
+    value: listOf(value),
+  };
+}
+
+/** A group of toggles in one look and size, of which one is pressed, or with `multiple` several. `spacing` is the gap
+ * between them in steps of the spacing scale; at 0 they join into one control. Name the group with `aria-label`.
  *
- * @use For a set of toggles of which one, or several with `multiple`, are on, such as a chart's period. For a choice a
- * form submits, use RadioGroup; for actions, ButtonGroup.
+ * @use For a set of toggles of which one, or several with `multiple`, are on, such as a chart's period. Pressing the
+ * pressed toggle again gives null: ignore it where one must stay on. For a choice a form submits, use RadioGroup; for
+ * actions, ButtonGroup.
  * @see Toggle, RadioGroup, ButtonGroup, Tabs
  *
  * @example
  * ```tsx
  * import { ToggleGroup, ToggleGroupItem } from "@basis/ui";
  *
- * <ToggleGroup variant="outline" defaultValue={["1m"]} aria-label="Range">
+ * <ToggleGroup variant="outline" defaultValue="1m" aria-label="Range">
  *   <ToggleGroupItem value="1m">1M</ToggleGroupItem>
  *   <ToggleGroupItem value="3m">3M</ToggleGroupItem>
  *   <ToggleGroupItem value="1y">1Y</ToggleGroupItem>
@@ -97,6 +146,7 @@ function ToggleGroup<TValue extends string>({
         className,
       )}
       {...props}
+      {...listValue(props)}
     >
       <ToggleGroupContext value={settings}>{children}</ToggleGroupContext>
     </ToggleGroupPrimitive>

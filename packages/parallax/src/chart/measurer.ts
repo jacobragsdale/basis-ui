@@ -11,6 +11,8 @@ class TextMeasurer {
   readonly #context: CanvasRenderingContext2D | null;
   readonly #widths = new Map<string, number>();
   #loaded = true;
+  /** The font last set on the canvas, which is set again only when it changes: setting one parses it as CSS. */
+  #font = "";
 
   public constructor(document: Document) {
     this.#context = document.createElement("canvas").getContext("2d");
@@ -35,6 +37,8 @@ class TextMeasurer {
     if (loaded !== this.#loaded) {
       this.#loaded = loaded;
       this.#widths.clear();
+      // The font is set again, so that the canvas measures in the face that loaded rather than the one it set.
+      this.#font = "";
     }
   }
 
@@ -43,7 +47,10 @@ class TextMeasurer {
     if (context === null) {
       return 0;
     }
-    context.font = font;
+    if (font !== this.#font) {
+      context.font = font;
+      this.#font = font;
+    }
     return context.measureText(text).width;
   }
 

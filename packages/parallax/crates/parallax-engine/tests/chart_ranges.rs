@@ -48,6 +48,7 @@ fn config(kind: ChartKind, axis: XAxis) -> ChartConfig {
         events: None,
         points: PointColumns::default(),
         orders: std::collections::BTreeMap::new(),
+        zone: None,
     }
 }
 
@@ -142,4 +143,74 @@ fn a_zoom_past_the_calendar_draws_without_trapping() {
     ] {
         let _ = view.reduce(&instants, &request(Some(x)));
     }
+}
+
+/// A request whose plot is `width` pixels wide, which asks for about one tick
+/// each [`parallax_engine::chart::TICK_SPACING`] pixels.
+fn request_of(x: (f64, f64), width: u32) -> ChartRequest {
+    ChartRequest {
+        x: Some(x),
+        y: None,
+        width,
+        height: 300,
+    }
+}
+
+#[test]
+fn a_number_axis_over_subnormals_or_the_largest_doubles_draws_finite_ticks() {
+    let table = table(Arc::new(Float64Array::from(vec![0.0, 1.0, 2.0])) as ArrayRef);
+    let view = ChartView::new(&table, config(ChartKind::Line, XAxis::Value)).unwrap();
+    for range in [(0.0, 5e-324), (5e-324, 1e-323), (-1e308, 1e307)] {
+        // One tick wanted, and five.
+        for width in [100, 500] {
+            let reduced = view.reduce(&table, &request_of(range, width));
+            assert!(
+                reduced.ticks.len() <= 8,
+                "{range:?} {width}: {:?}",
+                reduced.ticks
+            );
+            assert!(
+                reduced.ticks.iter().all(|t| t.x.is_finite()),
+                "{range:?} {width}: {:?}",
+                reduced.ticks
+            );
+        }
+    }
+}
+
+#[test]
+fn a_number_axis_has_its_ticks_in_order_inside_its_range_each_labelled_apart() {
+    let table = table(Arc::new(Float64Array::from(vec![0.0, 1.0, 2.0])) as ArrayRef);
+    let view = ChartView::new(&table, config(ChartKind::Line, XAxis::Value)).unwrap();
+    for range in [
+        (0.0, 100.0),
+        (-3.7, 12.2),
+        (0.001, 0.0042),
+        (1e6, 1_000_001.0),
+    ] {
+        for width in [200, 500, 1600] {
+            let ticks = view.reduce(&table, &request_of(range, width)).ticks;
+            assert!(!ticks.is_empty(), "{range:?} {width}");
+            assert!(
+                ticks.iter().all(|t| range.0 <= t.x && t.x <= range.1),
+                "{range:?} {width}: {ticks:?}"
+            );
+            assert!(
+                ticks
+                    .windows(2)
+                    .all(|pair| pair[0].x < pair[1].x && pair[0].label != pair[1].label),
+                "{range:?} {width}: {ticks:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_single_huge_x_value_is_shown_over_a_span() {
+    let huge = 2f64.powi(60);
+    let table = table(Arc::new(Float64Array::from(vec![huge])) as ArrayRef);
+    let view = ChartView::new(&table, config(ChartKind::Line, XAxis::Value)).unwrap();
+    let reduced = view.reduce(&table, &request(None));
+    let (from, to) = reduced.x;
+    assert!(from < huge && huge < to, "{from} {to}");
 }

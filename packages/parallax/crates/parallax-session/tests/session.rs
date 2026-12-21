@@ -25,7 +25,6 @@ fn the_conversation_answers_every_request() {
             Body::TableStatus(_) => "status",
             Body::DistinctValues(_) => "distinct",
             Body::ChartFrame(_) => "chart",
-            Body::ChartMeasure(_) => "measure",
         })
         .collect();
     assert_eq!(
@@ -112,16 +111,28 @@ fn text_columns(
     (0..schema.fields().len())
         .filter(|&i| role(i) == "value")
         .map(|i| {
+            // Text shown as it is, without flags, has no display text but its
+            // values, a null shown as nothing.
             let text = (0..schema.fields().len())
                 .find(|&j| role(j) == "text" && index(j) == index(i))
-                .expect("every value has display text");
+                .unwrap_or_else(|| {
+                    assert_eq!(batch.column(i).data_type(), &arrow_schema::DataType::Utf8);
+                    assert!(
+                        !(0..schema.fields().len())
+                            .any(|j| role(j) == "flag" && index(j) == index(i)),
+                        "flagged text has text of its own"
+                    );
+                    i
+                });
             let text = arrow_array::cast::AsArray::as_string::<i32>(batch.column(text).as_ref());
             assert_eq!(text.len(), batch.column(i).len());
             let title = schema.field(i).metadata()["parallax.title"].clone();
             (
                 title,
                 batch.column(i).clone(),
-                text.iter().map(|t| t.unwrap().to_owned()).collect(),
+                text.iter()
+                    .map(|t| t.unwrap_or_default().to_owned())
+                    .collect(),
             )
         })
         .collect()
@@ -306,7 +317,7 @@ fn chart_frames_carry_reduced_data_and_exact_text() {
 
 /// The WebAssembly test suite checks the same value, so both builds must answer
 /// byte for byte the same.
-pub const TRANSCRIPT_FINGERPRINT: u64 = 1_844_173_550_060_003_610;
+pub const TRANSCRIPT_FINGERPRINT: u64 = 17_587_941_012_606_674_428;
 
 #[test]
 fn transcript_fingerprint_is_stable() {
@@ -416,6 +427,169 @@ mod races {
                 .to_vec()
         };
         assert_eq!(ids(&got), ids(&expected));
+    }
+
+    #[test]
+    fn a_scroll_down_the_rows_sends_the_totals_and_domains_once() {
+        let (shared, mut session) = setup(1_000);
+        let layout = |search: &str| {
+            format!(
+                r#"{{"version":1,"columns":["position_id","fund","market_value_usd","beta"],
+                    "totals":[{{"column":"market_value_usd","aggregate":"sum"}}],
+                    "cells":{{"beta":{{"kind":"bar"}}}},"search":{search:?}}}"#
+            )
+        };
+        let answer = ask(
+            &mut session,
+            client_message::Body::OpenView(OpenView {
+                view_id: 1,
+                dataset: "positions".into(),
+                parameters: Default::default(),
+                layout_json: layout(""),
+            }),
+        );
+        assert!(matches!(answer[0], Body::ViewOpened(_)), "{answer:?}");
+        let at = |session: &mut Session, first_row: u64, first_column: u32| {
+            let replies = ask(
+                session,
+                client_message::Body::SetViewport(SetViewport {
+                    view_id: 1,
+                    first_row,
+                    row_count: 40,
+                    first_column,
+                    column_count: 4,
+                }),
+            );
+            match replies.into_iter().next() {
+                Some(Body::Frame(frame)) => frame,
+                other => panic!("a frame, got {other:?}"),
+            }
+        };
+        let carried = |frame: &parallax_protocol::v1::Frame| {
+            assert!(!frame.same_totals && !frame.same_domains);
+            assert!(!frame.totals.is_empty() && !frame.domains.is_empty());
+            (frame.totals.clone(), frame.domains.clone())
+        };
+        let kept = |frame: &parallax_protocol::v1::Frame| {
+            assert!(frame.same_totals && frame.same_domains);
+            assert!(frame.totals.is_empty() && frame.domains.is_empty());
+        };
+        let first = at(&mut session, 0, 0);
+        let parts = carried(&first);
+        // Down the rows: the same totals and domains, not sent again.
+        for row in [40, 400, 960] {
+            let frame = at(&mut session, row, 0);
+            kept(&frame);
+            assert_ne!(frame.batch, first.batch);
+        }
+        // Across the columns, they are sent for the new ones; and back again.
+        assert_ne!(carried(&at(&mut session, 0, 1)), parts);
+        assert_eq!(carried(&at(&mut session, 0, 0)), parts);
+        kept(&at(&mut session, 80, 0));
+        // A new layout sends them, and a scroll after it does not.
+        let replies = ask(
+            &mut session,
+            client_message::Body::UpdateView(parallax_protocol::v1::UpdateView {
+                view_id: 1,
+                layout_json: layout("Atlas"),
+                config_version: 1,
+                viewport: None,
+            }),
+        );
+        let Some(Body::Frame(searched)) = replies.into_iter().next() else {
+            panic!("a frame")
+        };
+        assert_ne!(carried(&searched), parts);
+        kept(&at(&mut session, 40, 0));
+        // So does a load.
+        shared
+            .write()
+            .unwrap()
+            .reload(&[positions(900, 23)], 2, 2)
+            .unwrap();
+        let pushed = session.refresh();
+        let frame = pushed
+            .iter()
+            .find_map(|m| match &m.body {
+                Some(Body::Frame(f)) => Some(f.clone()),
+                _ => None,
+            })
+            .expect("a pushed frame");
+        assert_eq!(frame.load_version, 2);
+        carried(&frame);
+        kept(&at(&mut session, 0, 0));
+    }
+
+    /// The x axis's labels of a line chart of `column`, holding `values`, in a
+    /// layout with `formats`.
+    fn axis_labels(column: &str, values: [i64; 2], formats: &str) -> Vec<String> {
+        let numbers = Arc::new(arrow_array::Int64Array::from(values.to_vec()));
+        labels_of(column, numbers, formats)
+    }
+
+    /// The same, of a column of two values of any type.
+    fn labels_of(column: &str, x: arrow_array::ArrayRef, formats: &str) -> Vec<String> {
+        let y = Arc::new(arrow_array::Int64Array::from(vec![1, 2])) as _;
+        let batch = arrow_array::RecordBatch::try_from_iter([(column, x), ("y", y)]).unwrap();
+        let mut table = Table::new(&batch.schema(), TableOptions::default()).unwrap();
+        table.load(&[batch]).unwrap();
+        let catalog = Arc::new(MemoryCatalog::new());
+        catalog.insert("t", Arc::new(RwLock::new(TableState::new(table, 1, 1))));
+        let mut session = Session::new(catalog);
+        let open = OpenView {
+            view_id: 1,
+            dataset: "t".into(),
+            parameters: Default::default(),
+            layout_json: format!(
+                r#"{{"chart":{{"kind":"line","x":"{column}","y":["y"]}},"formats":{formats}}}"#
+            ),
+        };
+        ask(&mut session, client_message::Body::OpenView(open));
+        let window = parallax_protocol::v1::SetChartWindow {
+            view_id: 1,
+            width: 400,
+            height: 100,
+            ..Default::default()
+        };
+        let replies = ask(&mut session, client_message::Body::SetChartWindow(window));
+        let Some(Body::ChartFrame(frame)) = replies.into_iter().next() else {
+            panic!("a chart")
+        };
+        frame.ticks.into_iter().map(|t| t.label).collect()
+    }
+
+    #[test]
+    fn an_axis_of_years_has_no_commas() {
+        let years = ["2020", "2025", "2030", "2035", "2040"];
+        for column in ["year", "maturity_year", "MATURITY_YEAR", "maturityYear"] {
+            assert_eq!(axis_labels(column, [2_020, 2_040], "{}"), years, "{column}");
+        }
+        // A format that says how its numbers are grouped has the last word.
+        let format = |grouped| format!(r#"{{"year":{{"thousands":{grouped}}}}}"#);
+        assert_eq!(
+            axis_labels("year", [2_020, 2_040], &format(true))[0],
+            "2,020"
+        );
+        let ungrouped = r#"{"vintage":{"thousands":false}}"#;
+        assert_eq!(axis_labels("vintage", [2_020, 2_040], ungrouped), years);
+        // A number that only looks like a year, and a column of years' numbers.
+        assert_eq!(axis_labels("bonds", [2_020, 2_040], "{}")[0], "2,020");
+        assert_eq!(
+            axis_labels("trades_a_year", [0, 4_000], "{}")[1..3],
+            ["1,000", "2,000"]
+        );
+    }
+
+    #[test]
+    fn an_axis_of_instants_reads_in_the_zone_the_layout_names() {
+        // 12:00 to 18:00 in London on November 3, 2026, 07:00 to 13:00 in New York.
+        let noon = 1_793_707_200_000_000;
+        let times = arrow_array::TimestampMicrosecondArray::from(vec![noon, noon + 21_600_000_000])
+            .with_timezone("UTC");
+        let read = |formats| labels_of("at", Arc::new(times.clone()), formats);
+        let london = read(r#"{"at":{"zone":"Europe/London"}}"#);
+        assert_eq!(london, ["12:00", "14:00", "16:00", "18:00"]);
+        assert_eq!(read("{}"), ["08:00", "10:00", "12:00"]);
     }
 
     #[test]
@@ -853,8 +1027,14 @@ mod requests {
         }
     }
 
+    /// A text column's strings, a null as nothing. A display text column that
+    /// is not there is of text shown as it is: its values are read.
     fn strings(batch: &arrow_array::RecordBatch, name: &str) -> Vec<String> {
-        arrow_array::cast::AsArray::as_string::<i32>(batch.column_by_name(name).unwrap().as_ref())
+        let column = batch
+            .column_by_name(name)
+            .or_else(|| batch.column_by_name(name.strip_suffix("#text")?))
+            .unwrap();
+        arrow_array::cast::AsArray::as_string::<i32>(column.as_ref())
             .iter()
             .map(|v| v.unwrap_or_default().to_owned())
             .collect()
@@ -995,14 +1175,14 @@ mod requests {
     }
 
     #[test]
-    fn titles_name_a_pivot_s_measures_by_their_headers() {
+    fn a_pivot_s_measures_show_the_titles_they_hold() {
         let mut s = session();
         open(
             &mut s,
             r#"{"group_by":["fund"],"split_by":["long_short"],
-                "measures":[{"column":"market_value_usd","aggregate":"sum"},
-                            {"column":"beta","aggregate":"weighted_mean","weight":"market_value_usd"}],
-                "titles":{"sum(market_value_usd)":"Market value","wmean(beta by market_value_usd)":"Beta"}}"#,
+                "measures":[{"column":"market_value_usd","aggregate":"sum","title":"Market value"},
+                            {"column":"beta","aggregate":"weighted_mean","weight":"market_value_usd",
+                             "title":"Beta"}]}"#,
         );
         let frame = viewport_frame(&mut s, 2);
         let batch = &decode_batches(&frame.batch).unwrap()[0];
@@ -1045,12 +1225,12 @@ mod requests {
         };
         assert!(
             e.message
-                .contains("titles: sum(par) is neither a column nor a measure"),
+                .contains("titles: sum(par) is not a column; the columns are"),
             "{e:?}"
         );
         assert!(e.message.contains("position_id, as_of_date, fund"), "{e:?}");
         assert!(
-            e.message.ends_with("and the measures are sum(beta)"),
+            e.message.ends_with("A measure takes a title of its own"),
             "{e:?}"
         );
     }
@@ -1092,5 +1272,105 @@ mod requests {
             open(&mut s, r#"{"dataset":"positions"}"#)[0].1,
             Body::ViewOpened(_)
         ));
+    }
+}
+
+mod value_lists {
+    use std::sync::{Arc, RwLock};
+
+    use arrow_array::cast::AsArray;
+    use arrow_array::types::Int64Type;
+    use arrow_array::{ArrayRef, Int64Array, RecordBatch, StringArray};
+    use parallax_engine::{Table, TableOptions};
+    use parallax_protocol::ipc::decode_batches;
+    use parallax_protocol::v1::{
+        ClientMessage, DistinctValues, OpenView, client_message::Body as C, server_message::Body,
+    };
+    use parallax_session::{MemoryCatalog, Session, TableState};
+
+    /// A session over a table whose columns are named as a distinct-values
+    /// window names its own: `__label` and `count(*)`.
+    fn session() -> Session {
+        let batch = RecordBatch::try_from_iter([
+            (
+                "__label",
+                Arc::new(StringArray::from(vec!["b", "a", "b"])) as ArrayRef,
+            ),
+            (
+                "count(*)",
+                Arc::new(Int64Array::from(vec![7, 7, 9])) as ArrayRef,
+            ),
+        ])
+        .unwrap();
+        let mut table = Table::new(&batch.schema(), TableOptions::default()).unwrap();
+        table.load(&[batch]).unwrap();
+        let catalog = Arc::new(MemoryCatalog::new());
+        catalog.insert("named", Arc::new(RwLock::new(TableState::new(table, 1, 1))));
+        let mut session = Session::new(catalog);
+        session.handle(ClientMessage {
+            request_id: 1,
+            body: Some(C::OpenView(OpenView {
+                view_id: 1,
+                dataset: "named".into(),
+                parameters: Default::default(),
+                layout_json: "{}".into(),
+            })),
+        });
+        session
+    }
+
+    fn values(session: &mut Session, column: &str, limit: u32) -> RecordBatch {
+        let replies = session.handle(ClientMessage {
+            request_id: 2,
+            body: Some(C::DistinctValues(DistinctValues {
+                view_id: 1,
+                column: column.into(),
+                search: String::new(),
+                limit,
+            })),
+        });
+        let Some(Body::DistinctValues(list)) = replies.into_iter().next().and_then(|m| m.body)
+        else {
+            panic!("a value list for {column}");
+        };
+        decode_batches(&list.values).unwrap().remove(0)
+    }
+
+    #[test]
+    fn a_column_named_as_the_lists_own_columns_lists_its_values_and_counts() {
+        let mut s = session();
+        let labels = values(&mut s, "__label", 0);
+        let texts: Vec<&str> = labels
+            .column_by_name("value")
+            .unwrap()
+            .as_string::<i32>()
+            .iter()
+            .flatten()
+            .collect();
+        assert_eq!(texts, ["a", "b"]);
+        let counts: Vec<i64> = labels
+            .column_by_name("count")
+            .unwrap()
+            .as_primitive::<Int64Type>()
+            .iter()
+            .flatten()
+            .collect();
+        assert_eq!(counts, [1, 2]);
+        let numbers = values(&mut s, "count(*)", u32::MAX);
+        let listed: Vec<i64> = numbers
+            .column_by_name("value")
+            .unwrap()
+            .as_primitive::<Int64Type>()
+            .iter()
+            .flatten()
+            .collect();
+        let counts: Vec<i64> = numbers
+            .column_by_name("count")
+            .unwrap()
+            .as_primitive::<Int64Type>()
+            .iter()
+            .flatten()
+            .collect();
+        assert_eq!((listed, counts), (vec![7, 9], vec![2, 1]));
     }
 }

@@ -1,16 +1,16 @@
 /* A grid's cells: each one's background, highlight, selection, lines and text. A chosen row is tinted as a selection
- * is. A cell whose text, selection and focus have not changed since it was last drawn, and whose row the choice of
- * rows and the pointer left alone, is not drawn again. */
+ * is. A cell is drawn again only when something it shows changed since it was last drawn, which its drawn key holds, or
+ * when the pointer or the focus came to its row or left it. */
 
+import type { CellFlag } from "#frame/cell.ts";
 import type { FrameColumn } from "#frame/columns.ts";
 import type { FrameData } from "#frame/frame.ts";
+import type { RowKind } from "#frame/tree.ts";
 import { screenX } from "#grid/geometry.ts";
 import { contains } from "#grid/selection.ts";
 
 import { fillRect, withClip } from "./canvas.ts";
 import { cellText } from "./cell-text.ts";
-import { translucent } from "./metrics.ts";
-import { cellKey } from "./scene.ts";
 import type { Pass } from "./scene.ts";
 import { lookKey, lookOf, richBehind } from "./rich.ts";
 import type { Look } from "./rich.ts";
@@ -18,12 +18,13 @@ import type { Look } from "./rich.ts";
 /** The ring's outer edge stops this short of the cell's right and bottom edges, clear of the column's and row's rules. */
 const ringClear = 1;
 
-/** One row being drawn: its view row, its row in the frame, its top, its background, and whether it is chosen, read
- * once for the row rather than for each of its cells. */
+/** One row being drawn: its view row, its row in the frame, its kind in a grouped grid, its top, its background, and
+ * whether it is chosen, read once for the row rather than for each of its cells. */
 interface RowAt {
   readonly frame: FrameData;
   readonly local: number;
   readonly row: number;
+  readonly kind: RowKind | null;
   readonly y: number;
   readonly stripe: string;
   readonly chosen: boolean;
@@ -36,9 +37,15 @@ interface CellAt {
   readonly width: number;
 }
 
-/** What a cell's drawn text is kept with, so that choosing its row or leaving it draws the cell again. */
+/** What a cell's drawn text is kept with of its row, so that choosing the row or leaving it draws the cell again, as
+ * does a reload that makes a group's row of it, which has another background and font. */
 function rowMark(at: RowAt): string {
-  return at.chosen ? "\u0001" : "";
+  return (at.kind === null ? "" : `\u0004${at.kind}`) + (at.chosen ? "\u0001" : "");
+}
+
+/** What a cell's drawn text is kept with of its flag, which mutes it and gives it a note. */
+function flagMark(flag: CellFlag): string {
+  return flag === "ok" ? "" : `\u0005${flag}`;
 }
 
 /** What a cell's drawn text is kept with of the selection, so that a selection that moves into the cell or out of it,
@@ -51,13 +58,15 @@ function selectionMark(pass: Pass, at: RowAt, column: number): string {
   return (selected ? "\u0002" : "") + (focused ? "\u0003" : "");
 }
 
+/** What a cell drawn shows, kept by its data column in its row: -1 for the group column, -2 for the checkboxes. */
+interface Drawn {
+  readonly column: number;
+  readonly text: string;
+}
+
 /** Whether a cell can be left as it was drawn: the pass redraws only what changed, and its text is unchanged. */
-function unchanged(
-  pass: Pass,
-  row: number,
-  drawn: { readonly key: string; readonly text: string },
-): boolean {
-  return !pass.full && !pass.stale.has(row) && pass.drawn.get(drawn.key) === drawn.text;
+function unchanged(pass: Pass, row: number, drawn: Drawn): boolean {
+  return !pass.full && !pass.stale.has(row) && pass.drawn.get(row, drawn.column) === drawn.text;
 }
 
 /** Strokes the focused cell's ring inside it: a stroke is centred on its path, so the path sits half the ring's width
@@ -69,7 +78,7 @@ function ring(pass: Pass, at: RowAt, cell: CellAt): void {
   const { width, radius } = metrics.ring;
   const half = width / 2;
   withClip(pass, [0, at.y, pass.width, metrics.rowPx], () => {
-    Object.assign(context, { lineWidth: width, strokeStyle: theme.selectionBorder });
+    Object.assign(context, { lineWidth: width, strokeStyle: theme.accent });
     context.beginPath();
     context.roundRect(
       cell.x + half,
@@ -96,25 +105,18 @@ function cellTint(pass: Pass, at: RowAt, cell: CellAt): void {
 
 /** Fills a cell's background, highlighting it if its row is under the pointer and marking it if it is selected. */
 function cellBackground(pass: Pass, at: RowAt, cell: CellAt): void {
-  const { theme, metrics, focus, hover } = pass;
+  const { theme, metrics, focus, hoverRow } = pass;
   const rect = [cell.x, at.y, cell.width, metrics.rowPx] as const;
-  const fill = hover?.row === at.row ? hover.color : at.stripe;
-  if (fill !== theme.background && translucent(fill)) {
-    fillRect(pass, theme.background, rect);
-  }
-  fillRect(pass, fill, rect);
+  fillRect(pass, hoverRow === at.row ? theme.rowHover : at.stripe, rect);
   cellTint(pass, at, cell);
   if (focus !== null && focus.row === at.row && focus.column === cell.column) {
     ring(pass, at, cell);
   }
 }
 
-/** Draws the line under a cell, if the theme has one, and the cell's right border. */
-function cellLines(pass: Pass, at: RowAt, cell: CellAt): void {
-  const { rowRule, theme, metrics } = pass;
-  if (rowRule !== null) {
-    fillRect(pass, rowRule, [cell.x, at.y + metrics.rowPx - 1, cell.width, 1]);
-  }
+/** Draws a cell's right border. */
+function cellBorder(pass: Pass, at: RowAt, cell: CellAt): void {
+  const { theme, metrics } = pass;
   fillRect(pass, theme.columnBorder, [cell.x + cell.width - 1, at.y, 1, metrics.rowPx]);
 }
 
@@ -141,11 +143,11 @@ function keepCell(
   }: {
     readonly at: RowAt;
     readonly cell: CellAt;
-    readonly drawn: { readonly key: string; readonly text: string };
+    readonly drawn: Drawn;
   },
 ): void {
   const { metrics } = pass;
-  pass.drawn.set(drawn.key, drawn.text);
+  pass.drawn.set(at.row, drawn.column, drawn.text);
   const [left, right] = columnArea(pass, cell.column);
   const body = [left, metrics.headerPx, right - left, pass.bodyBottom - metrics.headerPx] as const;
   pass.tally.cell([cell.x, at.y, cell.width, metrics.rowPx], body);
@@ -164,35 +166,38 @@ function cellOf(pass: Pass, column: number): CellAt {
 function paintCell(
   pass: Pass,
   at: RowAt,
-  {
-    cell,
-    data,
-    drawn,
-    look,
-  }: { cell: CellAt; data: FrameColumn; drawn: { key: string; text: string }; look: Look | null },
+  { cell, data, drawn, look }: { cell: CellAt; data: FrameColumn; drawn: Drawn; look: Look | null },
 ): void {
   cellBackground(pass, at, cell);
   const ink = look === null ? null : richBehind(pass, { at, cell }, look);
-  cellText(pass, at, { cell, data, ink, key: drawn.key, look });
-  cellLines(pass, at, cell);
+  cellText(pass, at, { cell, data, ink, look });
+  cellBorder(pass, at, cell);
   keepCell(pass, { at, cell, drawn });
 }
 
 /** Draws data column `column`'s cell in a row, if its text, its row or its look changed. Returns whether it drew it. */
 function dataCell(pass: Pass, at: RowAt, column: number): boolean {
-  const data = at.frame.columns[column - at.frame.firstColumn];
-  const look = data === undefined ? null : lookOf(pass, at, data);
+  const index = column - at.frame.firstColumn;
+  const data = at.frame.columns[index];
+  if (data === undefined) {
+    return false;
+  }
+  const look = lookOf(pass, at, { data, index });
   const drawn = {
-    key: cellKey(at.row, column),
+    column,
     text:
-      (data?.text(at.local) ?? "") + rowMark(at) + selectionMark(pass, at, column) + lookKey(look),
+      data.text(at.local) +
+      flagMark(data.flag(at.local)) +
+      rowMark(at) +
+      selectionMark(pass, at, column) +
+      lookKey(look),
   };
-  if (data === undefined || unchanged(pass, at.row, drawn)) {
+  if (unchanged(pass, at.row, drawn)) {
     return false;
   }
   paintCell(pass, at, { cell: cellOf(pass, column), data, drawn, look });
   return true;
 }
 
-export { cellBackground, cellLines, dataCell, keepCell, rowMark, selectionMark, unchanged };
+export { cellBackground, cellBorder, dataCell, keepCell, rowMark, selectionMark, unchanged };
 export type { CellAt, RowAt };

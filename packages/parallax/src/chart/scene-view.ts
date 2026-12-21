@@ -2,18 +2,67 @@
  * tooltip where the pointer is, the brush, the plot's cursor, and the words of its status line and text alternative. */
 
 import { DevicePixels } from "#canvas/device-pixels.ts";
+import type { Theme } from "#theme/read.ts";
 
-import { categoryAt } from "./interaction.ts";
-import type { ChartModel, LegendEntry, Point } from "./model-types.ts";
+import { asOfLine } from "./as-of.ts";
+import { categoryAt } from "./marks-at.ts";
+import { plotBottom } from "./model.ts";
+import type { ChartModel, LegendEntry, Point, Rect } from "./model-types.ts";
 import type { ChartOverlay } from "./overlay.ts";
+import { paintChart } from "./paint.ts";
 import type { Range } from "./range.ts";
 import { placeReading, readingOf } from "./reading.ts";
+import { pixel } from "./scale.ts";
 import type { SceneModel } from "./scene-model.ts";
-import { bandOf, flag, paintCanvas, writeText } from "./scene-paint.ts";
 import type { SceneElements } from "./scene.ts";
 import { hiddenLabels } from "./series-keys.ts";
-import { asOfLine, chartSummary, chartWords } from "./summary.ts";
+import { chartSummary, chartWords } from "./summary.ts";
 import type { ChartZoom } from "./zoom.ts";
+
+/** Paints `model` on `canvas`, which `device` sizes to the model in whole device pixels. */
+function paintCanvas(
+  canvas: HTMLCanvasElement,
+  model: ChartModel,
+  { theme, device }: { readonly theme: Theme; readonly device: DevicePixels },
+): void {
+  const context = canvas.getContext("2d", { alpha: false });
+  if (context === null) {
+    return;
+  }
+  const { ratio } = device.fit(model.width, model.height);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  paintChart(context, model, { ratio, theme });
+}
+
+/** The brushed range on screen, kept within the plot, or null without a brush or an x axis. */
+function bandOf(brush: Range | null, model: ChartModel | null): Rect | null {
+  const x = model?.x ?? null;
+  if (brush === null || model === null || x === null) {
+    return null;
+  }
+  const [from, to] = [pixel(x, brush[0]), pixel(x, brush[1])];
+  const { plot } = model;
+  const left = Math.max(plot.x, Math.min(from, to));
+  const right = Math.min(plot.x + plot.width, Math.max(from, to));
+  return {
+    height: plotBottom(model) - plot.y,
+    width: Math.max(0, right - left),
+    x: left,
+    y: plot.y,
+  };
+}
+
+/** Writes `text` into `element` if it differs from what is there. */
+function writeText(element: HTMLElement | null, text: string): void {
+  if (element !== null && element.textContent !== text) {
+    element.textContent = text;
+  }
+}
+
+/** Sets or removes a data attribute that styles the plot, such as its cursor. */
+function flag(element: HTMLElement, name: string, on: boolean): void {
+  element.toggleAttribute(`data-${name}`, on);
+}
 
 /** What a render reads besides the model. */
 interface RenderParts {
@@ -72,9 +121,16 @@ class SceneView {
     this.#paint(elements.canvas, model);
     this.#over(model, parts);
     this.#cursor(elements.plot, model);
-    if (model !== null && this.#undescribed(model, parts.zoom.zoomed())) {
-      this.#words(parts);
-      this.#noteLegend(model);
+    this.#describe(parts);
+  }
+
+  /** Writes the words and notes the legend, of the model at rest: a pie's slice moved out under the pointer changes
+   * neither, so a hover writes nothing. */
+  #describe(parts: RenderParts): void {
+    const resting = this.#model.resting();
+    if (resting !== null && this.#undescribed(resting, parts.zoom.zoomed())) {
+      this.#words(parts, resting);
+      this.#noteLegend(resting);
     }
   }
 
@@ -89,8 +145,14 @@ class SceneView {
 
   #paint(canvas: HTMLCanvasElement, model: ChartModel | null): void {
     const device = this.#device;
-    if (model !== null && device !== null && (model !== this.#painted || this.#dirty)) {
-      paintCanvas(canvas, model, { device, theme: this.#model.theme });
+    const { theme } = this.#model;
+    if (
+      model !== null &&
+      theme !== null &&
+      device !== null &&
+      (model !== this.#painted || this.#dirty)
+    ) {
+      paintCanvas(canvas, model, { device, theme });
       [this.#painted, this.#dirty] = [model, false];
     }
   }
@@ -116,7 +178,7 @@ class SceneView {
     overlay.band(bandOf(parts.brush, model));
   }
 
-  #words(parts: RenderParts): void {
+  #words(parts: RenderParts, model: ChartModel): void {
     const scene = this.#model;
     const { chart } = scene;
     if (chart === null) {
@@ -126,6 +188,7 @@ class SceneView {
       categories: scene.categories,
       chart,
       frame: scene.frame,
+      refused: model.marks.length === 0 ? model.empty : null,
       zoomed: parts.zoom.zoomed(),
     };
     writeText(this.#elements?.summary ?? null, chartSummary(input));
@@ -154,4 +217,3 @@ class SceneView {
 }
 
 export { SceneView };
-export type { RenderParts };

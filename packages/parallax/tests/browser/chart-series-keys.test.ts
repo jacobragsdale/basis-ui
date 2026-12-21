@@ -7,7 +7,8 @@ import type { ChartFrameData, SeriesData } from "#frame/chart-data.ts";
 import type { LayoutChart } from "#layout/chart.ts";
 import { parseLayout } from "#layout/layout.ts";
 import type { LayoutInput } from "#layout/layout.ts";
-import { chartColors } from "#theme/charts.ts";
+
+import { colors } from "../theme-inputs.ts";
 
 import { reduced } from "./engine-frames.tsx";
 import { plot } from "./ticker-data.ts";
@@ -41,7 +42,7 @@ function modelOf(chart: LayoutChart, frame: ChartFrameData): ChartModel {
   return chartModel({
     categories: null,
     chart,
-    colors: chartColors.light,
+    colors,
     frame,
     height: plot.height,
     measure: (text) => text.length * characterWidth,

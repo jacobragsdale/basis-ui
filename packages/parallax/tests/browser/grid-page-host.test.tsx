@@ -2,6 +2,7 @@
  * rows chosen, and a container that gives the grid no height. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import { useState } from "react";
 import type { ReactNode } from "react";

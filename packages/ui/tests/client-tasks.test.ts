@@ -1,7 +1,7 @@
 /* `vp run client-pull` and `vp run client-check`, run as the preset runs them: Node on src/preset/client.ts, in an
  * app's root. The app is a temporary folder with this package linked in as `node_modules/@basis/ui`, as an installed
  * app has it, so `@basis/ui/mutator` resolves; the API repo is a temporary git repo holding, under a tag, basis's
- * sample document, as packages/example pins it. */
+ * sample document. */
 
 import { execFileSync, spawnSync } from "node:child_process";
 import {
@@ -172,6 +172,24 @@ describe("vp run client-pull", generating, () => {
     expect(result.stderr).toMatch(
       /^ERROR v9\.9\.9 has no .*openapi\.json in its git repo: name a tag/u,
     );
+  });
+});
+
+describe("a client task's arguments", () => {
+  test("print how to run the task for --help or -h, wherever it is", () => {
+    for (const args of [["--help"], ["../positions-api", "--fast", "-h"]]) {
+      const { status, stderr, stdout } = run("pull", ...args);
+      expect([status, stderr]).toStrictEqual([0, ""]);
+      expect(stdout).toMatch(/^Run vp run client-pull PATH TAG.*\.\n$/u);
+    }
+  });
+
+  test("refuse a flag with one line that says how to run the task", () => {
+    expect(run("check", "--full")).toStrictEqual({
+      status: 1,
+      stderr: "ERROR vp run client-check takes no --full: run vp run client-check alone.\n",
+      stdout: "",
+    });
   });
 });
 

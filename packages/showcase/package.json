@@ -2,14 +2,13 @@
   "name": "@basis/showcase",
   "version": "0.0.0",
   "private": true,
-  "description": "The showcase: a fixed-income workbench made from the @basis/create template as an app is, on 1,000,000 generated trades and positions, with no backend.",
+  "description": "The showcase: a fixed-income workbench on @basis/ui, with made-up data and no backend.",
   "license": "MIT",
   "type": "module",
   "imports": {
     "#*": "./src/*"
   },
   "scripts": {
-    "prepare": "vp config",
     "dev": "vp dev",
     "build": "vp build",
     "test": "vp test"
@@ -19,6 +18,7 @@
     "@tanstack/react-form": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
+    "monaco-editor": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "zod": "catalog:"

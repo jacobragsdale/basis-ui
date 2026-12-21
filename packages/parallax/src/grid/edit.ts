@@ -2,8 +2,10 @@
  * what order, sorting, hiding, pinning, titles, totals and grouping. Every edit is a new layout. */
 
 import type { Layout, LayoutMeasure } from "#layout/layout.ts";
+import { withoutMeasures } from "#pivot/measures.ts";
 
 import type { FieldKind, SourceField } from "./fields.ts";
+import { readable } from "./names.ts";
 
 type Aggregate = LayoutMeasure["aggregate"];
 
@@ -66,12 +68,12 @@ function withPinned(layout: Layout, column: string, pinned: boolean): Layout {
   return { ...layout, pinned: pinned ? [...rest, column] : rest };
 }
 
-/** Gives `column` a title, or its name back when `title` is empty. */
+/** Gives `column` a title, or takes it away when `title` is empty or what the column is called without one. */
 function withTitle(layout: Layout, column: string, title: string): Layout {
   const titles = Object.fromEntries(
     Object.entries(layout.titles).filter(([name]) => name !== column),
   );
-  const kept = title.trim() === "" || title === column;
+  const kept = title.trim() === "" || title.trim() === readable(column);
   return { ...layout, titles: kept ? titles : { ...titles, [column]: title.trim() } };
 }
 
@@ -103,8 +105,10 @@ function withTotal(layout: Layout, column: string, aggregate: Aggregate | null):
     format: null,
     percentile: null,
     show_as: "value",
+    title: null,
     unit_column: null,
     weight: null,
+    width: null,
   };
   return { ...layout, totals: [...others, total] };
 }
@@ -169,12 +173,11 @@ function withGroupedBy(layout: Layout, column: string, at: number | null = null)
   const index = at === null ? rest.length : Math.max(0, Math.min(at, rest.length));
   const groupBy = [...rest.slice(0, index), column, ...rest.slice(index)];
   return {
-    ...layout,
+    ...withoutMeasures(layout),
     detail: true,
     expand_depth: groupBy.length,
     expanded: [],
     group_by: groupBy,
-    measures: [],
     split_by: [],
   };
 }
@@ -197,16 +200,16 @@ function withAllExpanded(layout: Layout, expanded: boolean): Layout {
 }
 
 /** A layout with nothing that arranges its rows or names its columns: no sort, filter, search, group, split, measure,
- * pin or chosen columns, keeping its widths, titles, formats and cells. It is what the grid offers when the engine
- * refuses a layout, as one whose sort or pin names a column the data dropped, which no other control can remove. */
-
+ * pin or chosen columns, keeping its columns' widths, titles, formats and cells. It is what the grid offers when the
+ * engine refuses a layout, as one whose sort or pin names a column the data dropped, which no other control can
+ * remove. */
 function withoutArrangement(layout: Layout): Layout {
   return {
-    ...layout,
+    ...withoutMeasures(layout),
     columns: [],
+    detail: false,
     filters: [],
     group_by: [],
-    measures: [],
     pinned: [],
     search: "",
     sort: [],

@@ -1,4 +1,4 @@
-/* The value wrappers' types: RadioGroup, Tabs, Slider, ToggleGroup and the menus' radio groups each take one value
+/* The value wrappers' types: RadioGroup, Tabs, ToggleGroup and the menus' radio groups each take one value
  * type, so `value`, `defaultValue`, `onValueChange` and an item typed with it agree, where Base UI's own props take
  * any value. `vp check` type-checks this file, so each `@ts-expect-error` is an assertion that the line does not
  * compile; the tests themselves only build the elements. */
@@ -10,7 +10,6 @@ import { describe, expect, expectTypeOf, test } from "vite-plus/test";
 import { ContextMenuRadioGroup, ContextMenuRadioItem } from "#components/context-menu.tsx";
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "#components/dropdown-menu-radio.tsx";
 import { RadioGroup, RadioGroupItem } from "#components/radio-group.tsx";
-import { Slider } from "#components/slider.tsx";
 import { Tabs, TabsContent, TabsTrigger } from "#components/tabs.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#components/toggle-group.tsx";
 
@@ -24,6 +23,13 @@ function chosenSide(): Side {
 
 const side = chosenSide();
 const ranges: readonly Range[] = ["1m"];
+
+/** A range, typed as a page's state is, not narrowed to the one it starts as. */
+function chosenRange(): Range {
+  return "1m";
+}
+
+const range = chosenRange();
 
 function built(...elements: readonly ReactElement[]): boolean {
   return elements.every((element) => isValidElement(element));
@@ -93,34 +99,28 @@ describe("Tabs", () => {
   });
 });
 
-describe("Slider", () => {
-  test("hands onValueChange a number for a number, and a list for a range", () => {
+describe("ToggleGroup", () => {
+  test("takes one value, and hands onValueChange its type or null for none pressed", () => {
     expect(
       built(
-        <Slider value={25} onValueChange={setNumber} aria-label="Ratio" />,
-        <Slider
-          defaultValue={[2, 10]}
-          onValueChange={(values) => {
-            expectTypeOf(values).toEqualTypeOf<number[]>();
+        <ToggleGroup
+          value={range}
+          onValueChange={(next) => {
+            expectTypeOf(next).toEqualTypeOf<Range | null>();
           }}
           aria-label="Range"
         />,
+        // @ts-expect-error -- a list is for `multiple`.
+        <ToggleGroup value={ranges} aria-label="Range" />,
       ),
     ).toBe(true);
   });
 
-  test("refuses a number's handler on a range", () => {
-    // @ts-expect-error -- a range hands its handler a list of numbers.
-    const range = <Slider defaultValue={[2, 10]} onValueChange={setNumber} aria-label="Range" />;
-    expect(built(range)).toBe(true);
-  });
-});
-
-describe("ToggleGroup", () => {
-  test("hands onValueChange a list of its values' type, and its items take that type", () => {
+  test("with multiple, takes a list and hands onValueChange a list of its values' type", () => {
     expect(
       built(
         <ToggleGroup
+          multiple
           value={ranges}
           onValueChange={(next) => {
             expectTypeOf(next).toEqualTypeOf<Range[]>();
@@ -136,7 +136,7 @@ describe("ToggleGroup", () => {
     expect(
       built(
         // @ts-expect-error -- "5y" is not a range.
-        <ToggleGroup<Range> defaultValue={["5y"]} aria-label="Range" />,
+        <ToggleGroup<Range> defaultValue="5y" aria-label="Range" />,
         // @ts-expect-error -- "5y" is not a range.
         <ToggleGroupItem<Range> value="5y">5Y</ToggleGroupItem>,
       ),

@@ -1,7 +1,6 @@
 /* Positions, as an app's agent first writes a table page: rows filtered by text and status, sorted by a heading and
  * paged, every amount shown by Money. tests/preset-errors.test.ts holds it to the app's lint as it stands: under
- * basis-ui's own limits it failed six rules, none for a fault in the page. No route draws it, so the budget still
- * weighs the summary alone. */
+ * basis-ui's own limits it failed six rules, none for a fault in the page. No route draws it. */
 
 import {
   Badge,
@@ -107,7 +106,7 @@ function PositionsPage(): ReactElement {
           Clear
         </Button>
       )}
-      {filter !== "" && <Badge variant="secondary">Filtered by {filter}</Badge>}
+      {filter !== "" && <Badge variant="neutral">Filtered by {filter}</Badge>}
       <Table>
         <TableHeader>
           <TableRow>
@@ -148,9 +147,7 @@ function PositionsPage(): ReactElement {
                 <Money value={row.par} />
               </TableCell>
               <TableCell>
-                <Badge variant={row.status === "open" ? "success" : "secondary"}>
-                  {row.status}
-                </Badge>
+                <Badge variant={row.status === "open" ? "success" : "neutral"}>{row.status}</Badge>
               </TableCell>
             </TableRow>
           ))}

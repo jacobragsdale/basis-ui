@@ -73,7 +73,24 @@ impl Clone for SortCache {
     }
 }
 
+impl Sorted {
+    fn heap_bytes(&self) -> usize {
+        let runs = self
+            .runs
+            .as_ref()
+            .map_or(0, |r| size_of_val(r.starts.words()));
+        self.slots.capacity() * 4 + runs
+    }
+}
+
 impl SortCache {
+    /// About how many bytes of the heap the kept orders hold.
+    pub(crate) fn heap_bytes(&self) -> usize {
+        let kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let orders = kept.orders.iter().map(|(_, sorted)| sorted.heap_bytes());
+        kept.ties.iter().map(|t| t.heap_bytes()).chain(orders).sum()
+    }
+
     /// Forgets every order, after the table's rows changed.
     pub(crate) fn clear(&mut self) {
         *self.0.get_mut().unwrap_or_else(PoisonError::into_inner) = Kept::default();
@@ -139,10 +156,7 @@ fn order_of(table: &Table, parts: &[Part], orders: &Orders) -> Arc<Sorted> {
             match cache.find(table, std::slice::from_ref(&other)) {
                 Some(opposite) => reversed(&opposite),
                 None if *descending => reversed(&order_of(table, &[other], orders)),
-                None => {
-                    let _phase = crate::profile::span("sort: a column");
-                    by_column(table, *c, orders, &order_of(table, &[], orders).slots)
-                }
+                None => by_column(table, *c, orders, &order_of(table, &[], orders).slots),
             }
         }
         _ => by_columns(table, parts, orders),
@@ -153,7 +167,6 @@ fn order_of(table: &Table, parts: &[Part], orders: &Orders) -> Arc<Sorted> {
 
 /// The live slots in tie order: by the table's key, or by insertion.
 fn ties(table: &Table) -> Sorted {
-    let _phase = crate::profile::span("sort: ties");
     let mut slots: Vec<u32> = table
         .live_slots()
         .map(|s| u32::try_from(s).expect("fewer than 2^32 slots"))
@@ -195,7 +208,11 @@ fn by_column(table: &Table, c: usize, orders: &Orders, ties: &[u32]) -> Sorted {
 /// Sorts `slots`, none of them null, stably by their values in `column`, or for
 /// text by `ranks` if given, each code's place, or else the dictionary's text
 /// order. Returns where each run of equal values starts, and their number.
-fn sort_column(column: &Column, ranks: Option<&[u32]>, slots: &mut Vec<u32>) -> (Bitmap, u32) {
+pub(crate) fn sort_column(
+    column: &Column,
+    ranks: Option<&[u32]>,
+    slots: &mut Vec<u32>,
+) -> (Bitmap, u32) {
     const SIGN: u64 = 1 << 63;
     match &column.values {
         Values::Boolean(v) => sort_by(slots, |s| u64::from(v[s as usize])),
@@ -333,7 +350,6 @@ fn radix<K: Digits>(slots: &mut Vec<u32>, keys: &mut Vec<K>) {
 /// An order on one column, the other way: its runs backwards, each run's rows
 /// in the order they were, and the nulls still last.
 fn reversed(sorted: &Sorted) -> Sorted {
-    let _phase = crate::profile::span("sort: reverse");
     let runs = sorted.runs.as_ref().expect("an order on one column");
     let values = sorted.slots.len() - runs.nulls;
     let mut slots = Vec::with_capacity(sorted.slots.len());
@@ -364,7 +380,6 @@ fn reversed(sorted: &Sorted) -> Sorted {
 /// The order of a sort on several columns: from the tie order, a stable pass
 /// for each column from the last to the first, on its values' dense ranks.
 fn by_columns(table: &Table, parts: &[Part], orders: &Orders) -> Sorted {
-    let _phase = crate::profile::span("sort: columns");
     let mut slots = order_of(table, &[], orders).slots.clone();
     let mut spare = vec![0u32; slots.len()];
     let mut rank = vec![0u32; table.num_slots()];

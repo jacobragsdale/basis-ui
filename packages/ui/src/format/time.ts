@@ -55,8 +55,8 @@ function utcParts(seconds: number): CivilFields {
   ];
 }
 
-/** The civil fields of instants in an IANA zone. Throws a `RangeError` for a zone the platform does not know. */
-function zonePartsFor(zone: string): ZoneParts {
+/** A zone's civil fields, through a formatter of its own. */
+function madeZoneParts(zone: string): ZoneParts {
   const formatter = new Intl.DateTimeFormat("en-US", {
     day: "numeric",
     hour: "numeric",
@@ -67,9 +67,6 @@ function zonePartsFor(zone: string): ZoneParts {
     timeZone: zone,
     year: "numeric",
   });
-  if (zone === "UTC") {
-    return utcParts;
-  }
   return (seconds) => {
     const fields: Record<string, number> = {};
     for (const part of formatter.formatToParts(new Date(seconds * msPerSecond))) {
@@ -84,6 +81,29 @@ function zonePartsFor(zone: string): ZoneParts {
       fields["second"] ?? 0,
     ];
   };
+}
+
+/** The zones' civil fields made so far: building a zone's `Intl.DateTimeFormat` costs far more than a cell's text, and
+ * every formatter, the number components' included, asks for its zone's. Bounded, as a page may name any zone. */
+const zoneCacheSize = 64;
+const zoneParts = new Map<string, ZoneParts>();
+
+/** The civil fields of instants in an IANA zone, made once per zone; UTC's without a formatter. Throws a `RangeError`
+ * for a zone the platform does not know, which is not kept. */
+function zonePartsFor(zone: string): ZoneParts {
+  if (zone === "UTC") {
+    return utcParts;
+  }
+  const cached = zoneParts.get(zone);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const made = madeZoneParts(zone);
+  if (zoneParts.size >= zoneCacheSize) {
+    zoneParts.clear();
+  }
+  zoneParts.set(zone, made);
+  return made;
 }
 
 /** An instant, in microseconds since the epoch, written `YYYY-MM-DD hh:mm:ss` in a zone with `digits` sub-second

@@ -1,15 +1,13 @@
-/* MarkdownEditor: Monaco Markdown editor paired with VS Code-style MarkdownPreview, mode switcher, and split scroll sync. */
+/* MarkdownEditor: a Monaco editor for Markdown beside its MarkdownPreview, with a mode switcher and split scroll sync. */
 
 import { cn } from "cn";
+import { Columns3Icon, EyeIcon, PencilIcon } from "lucide-react";
 import { useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import { Button } from "#components/button.tsx";
 import { CopyButton } from "#components/copy-button.tsx";
 import type { MermaidLoader } from "#markdown/markdown.tsx";
-import { Columns3Icon } from "#vendor/lucide/columns-3.tsx";
-import { EyeIcon } from "#vendor/lucide/eye.tsx";
-import { PencilIcon } from "#vendor/lucide/pencil.tsx";
 
 import { CodeEditor } from "./code-editor.tsx";
 import { MarkdownPreview } from "./markdown-preview.tsx";

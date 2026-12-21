@@ -1,16 +1,16 @@
 /* MetricStrip: a row of figures, each a small muted label over its value in tabular figures with an optional signed
  * change, split by vertical rules in the edge colour. It fits more figures in view than a row of StatCards, at the head
- * of a page or a record's detail, where everything should be seen at once. The change is written as StatCard's is:
- * an arrow, a sign and a colour that `rising: "loss"` turns round. */
+ * of a page or a record's detail, where everything should be seen at once. */
 
 import { cn } from "cn";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
-import { ArrowDownIcon } from "#vendor/lucide/arrow-down.tsx";
-import { ArrowUpIcon } from "#vendor/lucide/arrow-up.tsx";
 
 import { cva } from "#vendor/cva/cva.ts";
+
+import { Change } from "./stat-change.tsx";
+import type { StatChange } from "./stat-change.tsx";
 
 /** A metric's value by the strip's `size`: `default` a step under StatCard's figure, `sm` for a strip inside a card or
  * a detail's header. */
@@ -25,10 +25,6 @@ const metricStripVariants = cva("font-(--font-weight-heading) tracking-heading t
     size: "default",
   },
 });
-import { bpsText, numText, pctText, signedText } from "./num-text.ts";
-import type { Shown } from "./num-text.ts";
-import type { StatChange } from "./stat-card.tsx";
-
 /** One figure of the strip. */
 interface Metric {
   /** What the figure is, such as "DV01". */
@@ -45,48 +41,6 @@ interface MetricStripProps
   extends Omit<ComponentProps<"dl">, "children">, VariantProps<typeof metricStripVariants> {
   /** The figures, in order. */
   readonly metrics: readonly Metric[];
-}
-
-/** The change's text by its kind. */
-function changeText({ value, as = "pct", decimals }: StatChange): Shown {
-  const format = decimals === undefined ? {} : { decimals };
-  if (as === "bps") {
-    return bpsText(value, format);
-  }
-  return as === "num" ? numText(value, format) : pctText(value, format);
-}
-
-/** The gain colour where the change's direction is the good one, the loss colour where not, and muted for none. */
-function toneOf({ direction }: Shown, rising: "gain" | "loss"): string {
-  if (direction === "none") {
-    return "text-muted-foreground";
-  }
-  return (direction === "gain") === (rising === "gain") ? "text-gain" : "text-loss";
-}
-
-/** A figure's change: an arrow for its direction, its signed text in its colour, and what it is against. */
-function MetricChange({ change }: { readonly change: StatChange }): ReactElement {
-  const shown = changeText(change);
-  return (
-    <span data-slot="metric-strip-change" className="flex items-center gap-1 text-xs">
-      <span
-        data-direction={shown.direction}
-        className={cn(
-          "flex items-center gap-0.5 font-medium tabular-nums",
-          toneOf(shown, change.rising ?? "gain"),
-        )}
-      >
-        {shown.direction === "gain" ? <ArrowUpIcon aria-hidden="true" className="size-3" /> : null}
-        {shown.direction === "loss" ? (
-          <ArrowDownIcon aria-hidden="true" className="size-3" />
-        ) : null}
-        {signedText(shown.text, shown.direction)}
-      </span>
-      {change.label === undefined ? null : (
-        <span className="text-muted-foreground">{change.label}</span>
-      )}
-    </span>
-  );
 }
 
 /** A row of figures, each a label over its value with an optional change, split by vertical rules.
@@ -131,7 +85,7 @@ function MetricStrip({
           <dt className="text-xs text-muted-foreground">{metric.label}</dt>
           <dd className="flex flex-col gap-0.5">
             <span className={metricStripVariants({ size })}>{metric.value}</span>
-            {metric.change === undefined ? null : <MetricChange change={metric.change} />}
+            {metric.change === undefined ? null : <Change change={metric.change} />}
           </dd>
         </div>
       ))}

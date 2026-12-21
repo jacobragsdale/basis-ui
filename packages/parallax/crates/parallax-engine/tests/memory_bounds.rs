@@ -135,3 +135,63 @@ fn a_pivot_of_more_groups_than_memory_allows_is_refused_naming_the_limit() {
     };
     assert!(View::new(&table, counts).is_ok());
 }
+
+#[test]
+fn a_pivot_past_both_limits_is_refused_for_its_columns_as_when_they_were_counted_first() {
+    // 300,000 trades grouped and pivoted by their own id, with three float
+    // sums: past the leaves' memory and past the columns, whose refusal wins.
+    let rows = 300_000;
+    let schema = Arc::new(Schema::new(vec![
+        Field::new("trade", DataType::Int64, false),
+        Field::new("price", DataType::Float64, false),
+    ]));
+    let batch = RecordBatch::try_new(
+        schema,
+        vec![
+            Arc::new(Int64Array::from_iter_values(0..rows)) as ArrayRef,
+            Arc::new(Float64Array::from_iter_values((0..rows).map(|i| i as f64))),
+        ],
+    )
+    .unwrap();
+    let mut table = Table::new(&batch.schema(), TableOptions::default()).unwrap();
+    table.load(&[batch]).unwrap();
+    let config = ViewConfig {
+        group_by: vec!["trade".into()],
+        split_by: vec!["trade".into()],
+        measures: (0..3)
+            .map(|_| Measure::new(Aggregate::Sum, "price"))
+            .collect(),
+        ..ViewConfig::default()
+    };
+    // 3,333 keys of three columns each, and the row total's three, fit; the
+    // count stops one key past them.
+    assert_eq!(
+        View::new(&table, config).expect_err("refused"),
+        ConfigError::TooManyColumns(10_002, 10_000)
+    );
+}
+
+#[test]
+fn a_flat_view_keeps_the_value_of_a_total_and_not_the_rows_values() {
+    let rows = 50_000;
+    let mut table = Table::new(&quotes(0, rows).schema(), TableOptions::default()).unwrap();
+    table.load(&[quotes(0, rows)]).unwrap();
+    for aggregate in [
+        Aggregate::Min,
+        Aggregate::Max,
+        Aggregate::Median,
+        Aggregate::Percentile(0.9),
+        Aggregate::DistinctCount,
+        Aggregate::First,
+        Aggregate::Last,
+    ] {
+        let config = ViewConfig {
+            totals: vec![Measure::new(aggregate.clone(), "price")],
+            ..ViewConfig::default()
+        };
+        let mut view = View::new(&table, config).unwrap();
+        view.totals(&table);
+        let bytes = view.heap_bytes();
+        assert!(bytes < 2_000, "{aggregate:?} keeps {bytes} bytes");
+    }
+}

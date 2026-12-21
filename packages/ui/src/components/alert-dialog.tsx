@@ -19,7 +19,7 @@ import {
   buttonVariants as alertDialogActionVariants,
   buttonVariants as alertDialogCancelVariants,
 } from "./button-variants.ts";
-import { ShortcutLayer } from "./shortcut-layer.tsx";
+import { ShortcutLayer } from "./shortcuts.tsx";
 
 /** An alert dialog: a dialog that asks the user to confirm or cancel an action. Unlike Dialog, a click outside does
  * not close it; Escape and its cancel button do, and focus returns to the trigger.

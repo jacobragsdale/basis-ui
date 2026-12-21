@@ -16,14 +16,16 @@ describe(luminance, () => {
   });
 });
 
+const inks = { dark: "#111827", light: "#ffffff" };
+
 describe(inkOn, () => {
   test("writes white on dark and saturated colours, and near-black on light ones", () => {
     expect(
-      ["#2a78d6", "rgb(237, 161, 0)", "#ffffff", "unreadable"].map((color) => inkOn(color)),
+      ["#2a78d6", "rgb(237, 161, 0)", "#ffffff", "unreadable"].map((color) => inkOn(color, inks)),
     ).toStrictEqual(["#ffffff", "#111827", "#111827", "#ffffff"]);
     // The theme's ramp, from its lightest step to its darkest.
     expect(
-      ["oklch(0.93 0.0361 245)", "oklch(0.37 0.0931 245)"].map((color) => inkOn(color)),
+      ["oklch(0.93 0.0361 245)", "oklch(0.37 0.0931 245)"].map((color) => inkOn(color, inks)),
     ).toStrictEqual(["#111827", "#ffffff"]);
   });
 });

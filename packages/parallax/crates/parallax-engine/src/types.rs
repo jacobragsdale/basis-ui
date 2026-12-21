@@ -48,6 +48,12 @@ impl ColumnType {
             | DataType::UInt16
             | DataType::UInt32 => Self::Int64,
             DataType::Float32 | DataType::Float64 => Self::Float64,
+            // Arrow allows 1 to 38 digits, and a scale no larger than the digits,
+            // but a stream's schema is not checked against either.
+            DataType::Decimal128(precision, _) if !(1..=38).contains(precision) => return None,
+            DataType::Decimal128(precision, scale) if i16::from(*scale) > i16::from(*precision) => {
+                return None;
+            }
             // A negative scale such as Oracle's NUMBER(10, -2) becomes scale 0 with
             // more digits, which is exact; values are multiplied on load.
             DataType::Decimal128(precision, scale) if *scale < 0 => {
@@ -192,6 +198,24 @@ mod tests {
             })
         );
         assert_eq!(ColumnType::from_arrow(&DataType::Decimal128(38, -1)), None);
+    }
+
+    #[test]
+    fn decimals_arrow_does_not_allow_are_unsupported() {
+        for (precision, scale) in [(0, 0), (39, 2), (10, 12), (0, -2), (255, 0)] {
+            assert_eq!(
+                ColumnType::from_arrow(&DataType::Decimal128(precision, scale)),
+                None,
+                "Decimal128({precision}, {scale})"
+            );
+        }
+        assert_eq!(
+            ColumnType::from_arrow(&DataType::Decimal128(38, 38)),
+            Some(ColumnType::Decimal {
+                precision: 38,
+                scale: 38
+            })
+        );
     }
 
     #[test]

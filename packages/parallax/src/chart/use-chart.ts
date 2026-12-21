@@ -5,16 +5,16 @@ import { useEffect, useId, useMemo, useState } from "react";
 import { checkLayout } from "#layout/layout.ts";
 import type { Layout, LayoutCheck, LayoutFilter, LayoutInput } from "#layout/layout.ts";
 import { useLatest } from "#react/latest.ts";
+import { sameValue } from "#react/same-value.ts";
 import type { Dataset } from "#react/use-dataset.ts";
-import { useParallaxTheme } from "#react/use-theme.ts";
-import type { ParallaxThemeAttributes } from "#react/use-theme.ts";
+import { useThemeReader } from "#react/use-theme.ts";
 import { useView } from "#react/use-view.ts";
 import type { View } from "#react/use-view.ts";
 
 import { declaredFormats } from "./axis-styles.ts";
 import { engineLayout } from "./engine-layout.ts";
 import type { CategoryData, LegendEntry } from "./model-types.ts";
-import type { PlotSize } from "./scene-inputs.ts";
+import type { PlotSize } from "./scene-model.ts";
 import { ChartScene } from "./scene.ts";
 import type { ChartSelection } from "./scene.ts";
 import { groupsViewport } from "./group-limits.ts";
@@ -54,7 +54,6 @@ interface ChartState {
   readonly layout: Layout | null;
   readonly view: View;
   readonly legend: readonly LegendEntry[];
-  readonly attributes: ParallaxThemeAttributes;
   readonly wordsId: string;
   /** A small tile's chart: less padding, and no legend. */
   readonly compact: boolean;
@@ -75,21 +74,22 @@ function isCompact(outer: PlotSize): boolean {
   return outer.width > 0 && (outer.width < compactWidth || outer.height < compactHeight);
 }
 
-function sameSizes(first: Sizes, second: Sizes): boolean {
-  return JSON.stringify(first) === JSON.stringify(second);
-}
-
 /** The layout a chart draws: the one it was given, or its own change to it, until it is given another. */
 function useOwnLayout(given: LayoutInput): {
   readonly current: LayoutInput;
   readonly keep: (next: Layout) => void;
 } {
   const [own, setOwn] = useState<Own | null>(null);
-  const givenJson = JSON.stringify(given);
+  // Written as JSON only once the chart has changed its layout: a render of a chart that has not writes none.
+  const stands = own !== null && own.from === JSON.stringify(given);
+  if (own !== null && !stands) {
+    // Forgotten, so that going back to the layout it was made to shows that layout.
+    setOwn(null);
+  }
   return {
-    current: own?.from === givenJson ? own.layout : given,
+    current: stands ? own.layout : given,
     keep: (next) => {
-      setOwn({ from: givenJson, layout: next });
+      setOwn({ from: JSON.stringify(given), layout: next });
     },
   };
 }
@@ -116,7 +116,9 @@ function useChartView(
           },
         }
       : {};
-  return useView(data.dataset, layout === null ? data.current : engineLayout(layout), {
+  const { current } = data;
+  const sent = useMemo(() => (layout === null ? current : engineLayout(layout)), [layout, current]);
+  return useView(data.dataset, sent, {
     ...window,
     onChart: (frame, handle) => {
       scene.setFrame(frame, handle);
@@ -149,7 +151,7 @@ function useSceneHost(
       },
       resized: (plot, outer) => {
         const next = { outer, plot };
-        latestRef.current.setSizes((before) => (sameSizes(before, next) ? before : next));
+        latestRef.current.setSizes((before) => (sameValue(before, next) ? before : next));
       },
       selected: (selection) => latestRef.current.onSelect?.(selection),
     });
@@ -165,9 +167,9 @@ function useSceneInputs(
     readonly plot: PlotSize;
     readonly compact: boolean;
   },
-): ParallaxThemeAttributes {
+): void {
   const { layout, view, order, plot, compact } = inputs;
-  const { attributes, read } = useParallaxTheme();
+  const read = useThemeReader();
   useEffect(() => {
     scene.setLayout(layout);
   }, [scene, layout]);
@@ -185,24 +187,36 @@ function useSceneInputs(
   useEffect(() => {
     scene.setThemeReader(read);
   }, [scene, read]);
-  return attributes;
+}
+
+/** A chart's layout checked for `dataset`, and the layout it draws: a grouped chart given as x and y draws the grouped
+ * view they make, as the small-data form's does. Made once a layout, not once a render. */
+function chartLayout(
+  current: LayoutInput,
+  dataset: string,
+): { readonly checked: ReturnType<typeof checkLayout>; readonly layout: Layout | null } {
+  const checked = checkLayout({ ...current, dataset });
+  return {
+    checked,
+    layout: checked.ok && checked.layout.chart !== null ? withGroupsFromXY(checked.layout) : null,
+  };
 }
 
 /** A chart of a dataset: its layout, its view, and the scene that draws it. */
 function useChart(input: ChartInput): ChartState {
   const { current, keep } = useOwnLayout(input.layout);
-  const checked = checkLayout({ ...current, dataset: input.dataset.name });
-  // A grouped chart given as x and y draws the grouped view they make, as the small-data form's does.
-  const layout =
-    checked.ok && checked.layout.chart !== null ? withGroupsFromXY(checked.layout) : null;
+  const { checked, layout } = useMemo(
+    () => chartLayout(current, input.dataset.name),
+    [current, input.dataset.name],
+  );
   const scene = useMemo(() => new ChartScene(), []);
   const [sizes, setSizes] = useState(noSizes);
   const compact = isCompact(sizes.outer);
   const [legend, setLegend] = useState<readonly LegendEntry[]>([]);
   useSceneHost(scene, { ...input, keep, setLegend, setSizes });
   const view = useChartView(scene, { current, dataset: input.dataset, layout }, sizes.plot);
+  useSceneInputs(scene, { ...input, compact, layout, plot: sizes.plot, view });
   return {
-    attributes: useSceneInputs(scene, { ...input, compact, layout, plot: sizes.plot, view }),
     beside: layout?.chart?.kind === "pie" && !compact && sizes.outer.width >= besideWidth,
     checked,
     compact,

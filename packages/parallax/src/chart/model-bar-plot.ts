@@ -22,6 +22,8 @@ const groupShare = 0.8;
 const besideMargin = 6;
 /** The most of the plot a label beside a bar may take. */
 const labelShare = 4;
+/** How many times its room for a label a bar's length must be for the room to be kept. */
+const roomShare = 1.5;
 
 /** A missing value adds nothing to a stack. */
 function finite(value: number | undefined): number {
@@ -128,10 +130,14 @@ function barLabel(
   return input.chart.labels && !input.chart.stacked && text !== "" ? { label: { room, text } } : {};
 }
 
-/** Values stretched so that a scale over them leaves `room` of `length` pixels past the longest bar, for its label. */
+/** Values stretched so that a scale over them leaves `room` of `length` pixels past the longest bar, for its label;
+ * not when the room would take more than two thirds of the length, which would leave the bars no length to show. */
 function withRoom(values: readonly number[], room: number, length: number): readonly number[] {
-  const stretch = length / Math.max(1, length - room);
-  return room === 0 ? values : values.map((value) => value * stretch);
+  if (room === 0 || length <= room * roomShare) {
+    return values;
+  }
+  const stretch = length / (length - room);
+  return values.map((value) => value * stretch);
 }
 
 /** The values a bar chart's scale covers: each bar's, or each stack's positive and negative sums. */
@@ -173,10 +179,12 @@ function barPlot(
 ): { readonly plot: Rect; readonly value: Scale } {
   const { horizontal } = input.chart;
   const padding = padOf(input);
-  const length = horizontal ? input.width - labelWidth - padding : input.height - xAxis - padding;
-  const linear = { ...input, chart: { ...input.chart, log_y: false } };
+  const length = Math.max(
+    1,
+    horizontal ? input.width - labelWidth - padding : input.height - xAxis - padding,
+  );
   const room = labelRoom(input, texts, { horizontal, length });
-  const scale = valueScale(linear, withRoom(totals, room, length), {
+  const scale = valueScale(input, withRoom(totals, room, length), {
     range: [0, length],
     zero: true,
   });

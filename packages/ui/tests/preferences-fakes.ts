@@ -38,7 +38,6 @@ function state(root: FakeRoot): unknown {
     dark: root.classes.has("dark"),
     density: root.dataset["density"],
     motion: root.dataset["motion"],
-    theme: root.dataset["theme"],
   };
 }
 

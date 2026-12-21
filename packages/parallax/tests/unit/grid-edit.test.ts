@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { sortedBy, sortMarkOf } from "#grid/changes.ts";
 import {
+  arranged,
   defaultTotals,
   searchColumns,
   shownColumns,
@@ -11,6 +12,7 @@ import {
   withColumnBefore,
   withGroupedBy,
   withHidden,
+  withoutArrangement,
   withoutGroup,
   withPinned,
   withShown,
@@ -79,8 +81,11 @@ describe("header menu edits", () => {
       "price",
       "fund",
     ]);
-    expect(withTitle(base, "fund", " Fund ").titles).toStrictEqual({ fund: "Fund" });
-    expect(withTitle(withTitle(base, "fund", "Fund"), "fund", "").titles).toStrictEqual({});
+    const titled = withTitle(base, "fund", " Portfolio ");
+    expect(titled.titles).toStrictEqual({ fund: "Portfolio" });
+    expect(withTitle(titled, "fund", "").titles).toStrictEqual({});
+    // What the column is called without a title is no title.
+    expect(withTitle(titled, "fund", "Fund").titles).toStrictEqual({});
   });
 
   test("keeps the last column shown, since a layout that lists none shows every one", () => {
@@ -157,6 +162,30 @@ describe("grouping a grid", () => {
     });
     expect(withAllExpanded(two, false)).toMatchObject({ expand_depth: 0, expanded: [] });
     expect(withAllExpanded(two, true).expand_depth).toBe(2);
+  });
+});
+
+describe("clearing a grid's arrangement", () => {
+  test("leaves nothing that names a measure, or groups the rows, and keeps the columns' own settings", () => {
+    const cleared = withoutArrangement(
+      parseLayout({
+        column_widths: { fund: 120 },
+        detail: true,
+        group_by: ["fund"],
+        group_sort: { by: { measure: 0 }, descending: true },
+        having: [{ measure: 0, op: "gt", value: 1 }],
+        measures: [{ aggregate: "sum", column: "price", title: "Price", width: 90 }],
+        titles: { fund: "Fund" },
+      }),
+    );
+    expect(cleared).toStrictEqual(
+      parseLayout({ column_widths: { fund: 120 }, titles: { fund: "Fund" } }),
+    );
+    expect(arranged(cleared)).toBe(false);
+  });
+
+  test("keeps the title of a column that is named as a measure is, in a grid with no measures", () => {
+    expect(arranged(parseLayout({ titles: { "count(*)": "Trades" }, version: 3 }))).toBe(false);
   });
 });
 

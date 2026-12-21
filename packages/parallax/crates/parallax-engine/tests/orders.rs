@@ -496,6 +496,7 @@ fn curve(spacing: TenorSpacing) -> ChartConfig {
         events: None,
         orders: orders(&[("rating", Order::Rating)]),
         points: PointColumns::default(),
+        zone: None,
     }
 }
 
@@ -503,13 +504,6 @@ fn curve(spacing: TenorSpacing) -> ChartConfig {
 fn chart_series_follow_their_order_and_a_tenor_axis_places_tenors() {
     let t = book();
     let view = ChartView::new(&t, curve(TenorSpacing::Even)).unwrap();
-    // Series in rating order; NR's one row has an x that is not a tenor, so it
-    // takes no place on the axis, and makes no series.
-    let keys: Vec<Scalar> = view.series_keys(&t);
-    assert_eq!(
-        keys,
-        ["AAA", "AA", "A", "BBB"].map(|k| Scalar::Utf8(k.into()))
-    );
     let request = ChartRequest {
         x: None,
         y: None,
@@ -522,6 +516,13 @@ fn chart_series_follow_their_order_and_a_tenor_axis_places_tenors() {
     let ChartData::Series(series) = &reduced.data else {
         panic!("not lines")
     };
+    // Series in rating order; NR's one row has an x that is not a tenor, so it
+    // takes no place on the axis, and makes no series.
+    let keys: Vec<Option<Scalar>> = series.iter().map(|(s, _)| s.key.clone()).collect();
+    assert_eq!(
+        keys,
+        ["AAA", "AA", "A", "BBB"].map(|k| Some(Scalar::Utf8(k.into())))
+    );
     let a = &series[2].1;
     assert_eq!(
         a.iter().map(|p| p.x).collect::<Vec<_>>(),

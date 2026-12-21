@@ -1,0 +1,23 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "securities",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/securities",
+    "query": {
+      "id": ["PIN00FA54"]
+    }
+  },
+  "response": {
+    "body": [
+      {
+        "cusip": "PIN00FA54",
+        "description": "Pinecrest Corp 5.875% 2031-12-18",
+        "isin": "USPIN00FA543"
+      }
+    ],
+    "media_type": "application/json",
+    "status": 200
+  }
+}

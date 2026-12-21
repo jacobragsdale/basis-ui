@@ -19,12 +19,12 @@ import type {
 } from "./model-types.ts";
 import {
   axis,
+  besidePlot,
   dimmed,
   gap,
   hidden,
   legendOf,
   lineHeightOf,
-  padOf,
   seriesColor,
   xAxisHeight,
 } from "./model-shared.ts";
@@ -56,8 +56,7 @@ function stackOn(stack: Stack, amount: number, stacked: boolean): number {
 
 /** The width of category labels beside bars that run across. */
 function sideLabelWidth(input: ModelInput, data: CategoryData): number {
-  const widest = Math.max(0, ...data.categories.map((category) => input.measure(category)));
-  return Math.min(input.width * labelWidthShare, widest + padOf(input) + 2);
+  return Math.min(input.width * labelWidthShare, besidePlot(input, data.categories));
 }
 
 /** How a bar chart's bars are placed in its plot. */

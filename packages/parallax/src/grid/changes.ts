@@ -1,8 +1,8 @@
 /* The layout changes the grid's canvas makes itself: a header click's sort, a dragged or fitted width, a dropped
  * header's new place, and how a header's sort mark reads the layout. */
 
-import { treeWidthKey } from "#layout/layout.ts";
 import type { Layout } from "#layout/layout.ts";
+import { withWidths } from "#layout/widths.ts";
 
 import { isGroupedLayout, isPivotLayout } from "./edit.ts";
 import { minWidth } from "./geometry.ts";
@@ -78,10 +78,7 @@ function sortedBy(
 
 /** The layout with the column whose width is kept under `key` at `width`, at least the narrowest a column can be. */
 function withWidth(layout: Layout, key: string, width: number): Layout {
-  return {
-    ...layout,
-    column_widths: { ...layout.column_widths, [key]: Math.max(minWidth, Math.round(width)) },
-  };
+  return withWidths(layout, { [key]: Math.max(minWidth, Math.round(width)) });
 }
 
 /** A pivot's or the group column's sort mark: the groups' sort, when it is by this column's measure or keys. */
@@ -110,9 +107,4 @@ function sortMarkOf(layout: Layout | null, column: number, name: string): SortMa
   return { descending: sort.descending, priority: layout.sort.length > 1 ? index + 1 : null };
 }
 
-/** The key the width of data column `column`, -1 for the group column, is kept under; `key` gives a data column's. */
-function widthKeyOf(column: number, key: (column: number) => string): string {
-  return column === -1 ? treeWidthKey : key(column);
-}
-
-export { sortMarkOf, sortedBy, widthKeyOf, withWidth };
+export { sortMarkOf, sortedBy, withWidth };

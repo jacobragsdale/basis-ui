@@ -1,4 +1,5 @@
-/* `@basis/ui/editor`: lean Monaco-based code/JSON/Markdown editor, diff viewer, and VS Code-style Markdown preview. */
+/* `@basis/ui/editor`: Monaco editors for code, JSON and Markdown, a diff viewer and a Markdown preview. The app installs
+ * `monaco-editor` itself. */
 
 export {
   CodeEditor,
@@ -13,11 +14,7 @@ export {
   type MarkdownEditorMode,
   type MarkdownEditorProps,
 } from "./markdown-editor.tsx";
-export {
-  MarkdownPreview,
-  renderMarkdownHtml,
-  type MarkdownPreviewProps,
-} from "./markdown-preview.tsx";
+export { MarkdownPreview, type MarkdownPreviewProps } from "./markdown-preview.tsx";
 export { citrixEditorOptions, ensureMonaco, jsonDefaults, type JsonSchemaEntry } from "./monaco.ts";
 export {
   getActiveInkThemeName,

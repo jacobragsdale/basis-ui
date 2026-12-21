@@ -16,6 +16,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { SourceField } from "#grid/fields.ts";
+import { columnTitle } from "#grid/names.ts";
 import type { Layout } from "#layout/layout.ts";
 
 import { DragList } from "./drag-list.tsx";
@@ -36,6 +37,7 @@ interface FieldListProps {
 /** A field as the list shows it: whether the pivot uses it, and in which areas. */
 interface Line {
   readonly field: SourceField;
+  readonly title: string;
   readonly used: boolean;
   readonly areas: string;
 }
@@ -46,34 +48,43 @@ const placed: readonly ChipArea[] = ["rows", "columns", "values"];
 function linesOf(layout: Layout, fields: readonly SourceField[], search: string): readonly Line[] {
   const needle = search.trim().toLowerCase();
   return fields
-    .filter((field) => needle === "" || field.name.toLowerCase().includes(needle))
-    .map((field) => {
+    .map((field) => ({ field, title: columnTitle(layout, field.name) }))
+    .filter(
+      ({ field, title }) =>
+        needle === "" ||
+        title.toLowerCase().includes(needle) ||
+        field.name.toLowerCase().includes(needle),
+    )
+    .map(({ field, title }) => {
       const areas = areasOf(layout, field.name);
       return {
         areas: areas.map((area) => areaNames[area]).join(", "),
         field,
+        title,
         used: areas.length > 0,
       };
     });
 }
 
+/** What a field's line changes: the layout, and the filters. Each line takes these rather than the list's props, so a
+ * render of the list for anything else, such as a drag, renders no line again. */
+type LineActions = Pick<FieldListProps, "layout" | "onChange" | "onFilter">;
+
 /** A field's menu, which adds it to any area. */
 function AddMenu({
-  props,
-  field,
-}: {
-  readonly props: FieldListProps;
-  readonly field: SourceField;
-}): ReactNode {
-  const { layout, onChange, onFilter } = props;
+  line: { field, title },
+  layout,
+  onChange,
+  onFilter,
+}: LineActions & { readonly line: Line }): ReactNode {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-xs" aria-label={`Add ${field.name} to`} />}
+        render={<Button variant="ghost" size="icon-xs" aria-label={`Add ${title} to`} />}
       >
         <ChevronDownIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44" aria-label={`Add ${field.name}`}>
+      <DropdownMenuContent align="end" className="w-44" aria-label={`Add ${title}`}>
         {placed.map((area) => (
           <DropdownMenuItem
             key={area}
@@ -98,15 +109,11 @@ function AddMenu({
 
 /** One field: its box, its name and where it is used, and its menu. */
 function FieldLine({
-  props,
   line,
   index,
-}: {
-  readonly props: FieldListProps;
-  readonly line: Line;
-  readonly index: number;
-}): ReactNode {
-  const { layout, onChange } = props;
+  ...actions
+}: LineActions & { readonly line: Line; readonly index: number }): ReactNode {
+  const { layout, onChange } = actions;
   const { field } = line;
   return (
     <li
@@ -121,17 +128,16 @@ function FieldLine({
             onChange(checked ? withField(layout, field) : withoutField(layout, field.name));
           }}
         />
-        <span className="truncate">{field.name}</span>
+        <span className="truncate">{line.title}</span>
       </label>
       <span className="text-xs text-muted-foreground">{line.areas}</span>
-      <AddMenu props={props} field={field} />
+      <AddMenu line={line} {...actions} />
     </li>
   );
 }
 
 /** The field list. */
-function FieldList(props: FieldListProps): ReactNode {
-  const { layout, fields, onDrag } = props;
+function FieldList({ layout, fields, onChange, onDrag, onFilter }: FieldListProps): ReactNode {
   const [search, setSearch] = useState("");
   const lines = linesOf(layout, fields, search);
   return (
@@ -162,7 +168,14 @@ function FieldList(props: FieldListProps): ReactNode {
             <li className="px-1.5 py-1 text-xs text-muted-foreground">No field matches</li>
           ) : (
             lines.map((line, index) => (
-              <FieldLine key={line.field.name} props={props} line={line} index={index} />
+              <FieldLine
+                key={line.field.name}
+                line={line}
+                index={index}
+                layout={layout}
+                onChange={onChange}
+                onFilter={onFilter}
+              />
             ))
           )
         }

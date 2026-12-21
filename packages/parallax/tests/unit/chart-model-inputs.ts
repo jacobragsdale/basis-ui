@@ -7,7 +7,8 @@ import type { ChartContent, ChartFrameData, SeriesData } from "#frame/chart-data
 import type { LayoutChart } from "#layout/chart.ts";
 import { parseLayout } from "#layout/layout.ts";
 import type { LayoutInput } from "#layout/layout.ts";
-import { chartColors } from "#theme/charts.ts";
+
+import { colors } from "../theme-inputs.ts";
 
 /** The colour of series past the eighth, and of a pie's "Other". */
 const muted = "#999999";
@@ -58,7 +59,7 @@ function inputOf(chart: LayoutChart, data: Data): ModelInput {
   return {
     categories: data.categories ?? null,
     chart,
-    colors: chartColors.light,
+    colors,
     frame: data.frame ?? null,
     height: modelHeight,
     measure: (text) => text.length * characterWidth,

@@ -3,8 +3,7 @@
  * generated handlers (src/fixtures/handlers.ts). The plugin
  *
  * - serves `vp dev` on a port of the app's own, derived from its folder, so apps in parallel git worktrees never
- *   collide and each keeps its address from one run to the next, names the app's root at `rootPath`, and records its
- *   process and port for `vp run dev-stop` (dev-record.ts);
+ *   collide and each keeps its address from one run to the next;
  * - reads and checks the fixture files, prints an `ERROR` line for each one wrong, and reloads the page when one
  *   changes;
  * - starts fixture mode from index.html before the app's entry module runs, so an app writes no code for it;
@@ -24,7 +23,6 @@ import type { Logger, Plugin, UserConfig, ViteDevServer } from "vite-plus";
 
 import { toDeferredFixture } from "#fixtures/deferred.ts";
 import { fixtureFolders } from "#fixtures/load.ts";
-import { debounce } from "#utils/timing.ts";
 
 import { serveBodyFiles } from "./fixture-bodies.ts";
 import { fixtureOperations, fixtureParameters, readFixtures } from "./fixture-files.ts";
@@ -53,10 +51,6 @@ function testConfig(config: UserConfig): UserConfig {
     server: { fs: { allow: [searchForWorkspaceRoot(root), path.dirname(fixturesSetup)] } },
   };
 }
-
-/** Where `vp dev` answers with the app's root, so `vp run shot` can tell the app's own `vp dev` on its port from
- * another app's, which Vite moved there when its own port was taken, or from another program. */
-const rootPath = "/__basis/root";
 
 /** `vp dev`'s ports: 10,000 of them from 20,000, below every operating system's ephemeral range. */
 const firstPort = 20_000;
@@ -102,13 +96,14 @@ function reloadFixtures(server: ViteDevServer, root: string, logger: Logger): vo
 /** Reloads the fixtures once a burst of changes to them, or to the document, has settled. */
 function watchFixtures(server: ViteDevServer, root: string, logger: Logger): void {
   const watched = [`${fixtureFolders.record}/`, `${fixtureFolders.fixture}/`];
-  const reload = debounce(() => {
-    reloadFixtures(server, root, logger);
-  }, settleMilliseconds);
+  let settled: ReturnType<typeof setTimeout> | undefined = undefined;
   server.watcher.on("all", (_event, file) => {
     const name = path.relative(root, file).split(path.sep).join("/");
     if (name === documentFile || watched.some((folder) => name.startsWith(folder))) {
-      reload();
+      clearTimeout(settled);
+      settled = setTimeout(() => {
+        reloadFixtures(server, root, logger);
+      }, settleMilliseconds);
     }
   });
 }
@@ -217,15 +212,6 @@ function moduleCode(
   return id === resolvedTestFixturesModule ? testFixturesModuleCode(root) : null;
 }
 
-/** Names the app's root at `rootPath`, so a task knows the server is this app's, and records the server's process and
- * port, which `vp run dev-stop` stops (dev-record.ts). */
-function nameServer(server: ViteDevServer, root: string): void {
-  server.middlewares.use(rootPath, (_request, response) => {
-    response.setHeader("content-type", "text/plain; charset=utf-8");
-    response.end(root);
-  });
-}
-
 interface FixtureModePluginOptions {
   /** The live API `vp dev` sends `/api` to, from `BASIS_API_URL`, which turns fixture mode off. */
   readonly liveApi: string | undefined;
@@ -252,7 +238,6 @@ function fixtureModePlugin({ liveApi }: FixtureModePluginOptions): Plugin {
       if (state.test) {
         return;
       }
-      nameServer(server, state.root);
       const on = fixtureModeOn(state.root, liveApi);
       if (!on && liveApi === undefined) {
         return;
@@ -280,5 +265,5 @@ function fixtureModePlugin({ liveApi }: FixtureModePluginOptions): Plugin {
   };
 }
 
-export { devPort, fixtureModePlugin, fixturesModuleCode, rootPath };
+export { devPort, fixtureModePlugin, fixturesModuleCode };
 export type { FixtureModePluginOptions };

@@ -1,6 +1,8 @@
 /* The worker's loads. Each reads its stream a record batch at a time, and between batches the worker answers the page's
  * other messages, so that views open on a first load's rows so far, which reach them each time the engine publishes
- * more. Loads run one after another, in the order the page sent them. A response's body comes chunk by chunk as the
+ * more. One load reads at a time, in the order the page sent them, except that a load waiting for more of its stream
+ * lets the next read, so a slow response holds up only its own dataset. A dataset's loads and unloads run one after
+ * another. A response's body comes chunk by chunk as the
  * page receives it; its chunks wait here until their load reads them, and are handed to the engine, which reads them
  * in place, outside its own memory, and lets each go once it has read past it. */
 
@@ -63,18 +65,36 @@ function steppedOf(value: unknown): Stepped {
   };
 }
 
-/** Lets the worker answer the page's other messages, such as a view opening on the rows so far, before the load reads
- * on: a message to itself runs after what is already queued, without a timer's delay. */
-async function yieldToPage(): Promise<void> {
-  const { promise, resolve } = Promise.withResolvers<null>();
+/** How a load or an export lets the worker answer the page's other messages, such as a view opening on the rows so far,
+ * before it goes on: a message to itself runs after what is already queued, without a timer's delay. One channel serves
+ * the whole load, rather than one for each batch, and is closed when the load ends. */
+interface Turns {
+  /** Waits until the messages queued before it have run. */
+  readonly yieldToPage: () => Promise<void>;
+  readonly close: () => void;
+}
+
+function openTurns(): Turns {
   const channel = new MessageChannel();
+  const waiting: (() => void)[] = [];
   channel.port1.addEventListener("message", () => {
-    channel.port1.close();
-    resolve(null);
+    waiting.shift()?.();
   });
   channel.port1.start();
-  channel.port2.postMessage(null);
-  await promise;
+  return {
+    close: (): void => {
+      channel.port1.close();
+      channel.port2.close();
+    },
+    yieldToPage: async (): Promise<void> => {
+      const { promise, resolve } = Promise.withResolvers<null>();
+      waiting.push(() => {
+        resolve(null);
+      });
+      channel.port2.postMessage(null);
+      await promise;
+    },
+  };
 }
 
 /** Waits until more of a load's stream has come, or it has ended or failed. */
@@ -85,6 +105,22 @@ async function arrival(task: LoadTask): Promise<void> {
     resolve(null);
   };
   await promise;
+}
+
+/** Lets one load read at a time, in the order they ask. */
+class Turn {
+  #last: Promise<unknown> = Promise.resolve();
+
+  /** Waits for the turn, and returns what gives it up. */
+  public async take(): Promise<() => void> {
+    const before = this.#last;
+    const { promise, resolve } = Promise.withResolvers<null>();
+    this.#last = promise;
+    await before;
+    return () => {
+      resolve(null);
+    };
+  }
 }
 
 /** Whether a load has nothing new to read: its step waited, and no piece, end or failure has come since. */
@@ -105,17 +141,19 @@ function feed(engine: Engine, task: LoadTask): void {
   }
 }
 
-/** The worker's loads, one after another. */
+/** The worker's loads: each dataset's one after another, and one of them reading at a time. */
 class WorkerLoads {
   readonly #side: WorkerSide;
   readonly #tasks = new Map<number, LoadTask>();
-  #queue: Promise<void> = Promise.resolve();
+  readonly #turn = new Turn();
+  /** Each dataset's loads and unloads still to end, as a promise of the last. */
+  readonly #queues = new Map<string, Promise<void>>();
 
   public constructor(side: WorkerSide) {
     this.#side = side;
   }
 
-  /** Starts a load once the loads before it have ended; a body's chunks wait meanwhile. */
+  /** Starts a load once its dataset's loads before it have ended; a body's chunks wait meanwhile. */
   public start(engine: Engine, request: LoadRequest): void {
     const whole = request.bytes;
     const task: LoadTask = {
@@ -128,12 +166,20 @@ class WorkerLoads {
       wake: null,
     };
     this.#tasks.set(request.id, task);
-    this.#queue = this.#queue.then(async () => this.#guarded(engine, task));
+    this.after(request.dataset, async () => this.#guarded(engine, task));
   }
 
-  /** Runs `work` once the loads started before it have ended. */
-  public after(work: () => void): void {
-    this.#queue = this.#queue.then(work);
+  /** Runs `work` once the loads of `dataset` started before it have ended. */
+  public after(dataset: string, work: () => void | Promise<void>): void {
+    const last = (this.#queues.get(dataset) ?? Promise.resolve()).then(work);
+    this.#queues.set(dataset, last);
+    last
+      .finally(() => {
+        if (this.#queues.get(dataset) === last) {
+          this.#queues.delete(dataset);
+        }
+      })
+      .catch(reportError);
   }
 
   /** Keeps the next chunk of a load's body for the load to read. */
@@ -168,14 +214,29 @@ class WorkerLoads {
     this.#side.post({ kind: "fatal", message: `The parallax engine failed: ${reason}` });
   }
 
-  /** Runs one load to its end: it starts in the engine, then reads the stream a batch at a time, waiting for pieces
-   * still on their way and letting the page's other messages through between batches. */
+  /** Runs one load to its end: it starts in the engine, then reads the stream a batch at a time, letting other loads
+   * read while it waits for pieces still on their way, and the page's other messages through between batches. */
   async #pump(engine: Engine, task: LoadTask): Promise<void> {
-    let stepped = this.#begin(engine, task) ? this.#step(engine, task) : null;
-    while (stepped !== null && !this.#side.trapped()) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- a load reads a batch at a time, letting the page in between.
-      await (idle(task, stepped) ? arrival(task) : yieldToPage());
-      stepped = this.#step(engine, task);
+    const turns = openTurns();
+    let release = await this.#turn.take();
+    try {
+      let stepped = this.#begin(engine, task) ? this.#step(engine, task) : null;
+      /* oxlint-disable eslint/no-await-in-loop -- a load reads a batch at a time, letting the page and other loads in
+       * between. */
+      while (stepped !== null && !this.#side.trapped()) {
+        if (idle(task, stepped)) {
+          release();
+          await arrival(task);
+          release = await this.#turn.take();
+        } else {
+          await turns.yieldToPage();
+        }
+        stepped = this.#step(engine, task);
+      }
+      /* oxlint-enable eslint/no-await-in-loop */
+    } finally {
+      release();
+      turns.close();
     }
     this.#tasks.delete(task.request.id);
   }
@@ -272,4 +333,4 @@ class WorkerLoads {
   }
 }
 
-export { WorkerLoads };
+export { openTurns, WorkerLoads };

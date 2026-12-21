@@ -45,35 +45,50 @@ function column<TValue>(value: (row: number) => TValue): TValue[] {
 }
 
 /** Text column `index`: a ticker and the row's number. */
-function tickerColumn(index: number): Vector {
+function tickerColumn(index: number, edits: Edits[string] | undefined): Vector {
   const text = (row: number): string =>
     `${tickers[(row + index) % tickers.length] ?? ""} ${String(row)}`;
-  return vectorFromArray(column(text), new Utf8());
+  return vectorFromArray(edited(column(text), edits).map(String), new Utf8());
 }
 
 /** Number column `index`: a spread of values, some negative. */
-function amountColumn(index: number): Vector {
-  const values = Float64Array.from(column((row) => ((row * (index + stride)) % spread) - shift));
-  return makeVector(values);
+function amountColumn(index: number, edits: Edits[string] | undefined): Vector {
+  const values = column((row) => ((row * (index + stride)) % spread) - shift);
+  return makeVector(Float64Array.from(edited(values, edits).map(Number)));
 }
 
-/** Rows of an id, a book, six tickers and six numbers, some negative, so that each row draws differently. */
-function wideBytes(): ArrayBuffer {
+/** Values that replace the table's own, by column and then by row. */
+type Edits = Readonly<Record<string, Readonly<Record<number, number | string>>>>;
+
+/** `values` with a column's edits made. */
+function edited<TValue>(
+  values: readonly TValue[],
+  edits: Edits[string] | undefined,
+): (TValue | string | number)[] {
+  return values.map((value, row) => edits?.[row] ?? value);
+}
+
+/** Rows of an id, a book, six tickers and six numbers, some negative, so that each row draws differently, with `edits`
+ * made to any but the ids. */
+function wideBytes(edits: Edits = {}): ArrayBuffer {
+  const named = column((row) => books[row % books.length] ?? "");
   const vectors: Record<string, Vector> = {
-    book: vectorFromArray(
-      column((row) => books[row % books.length] ?? ""),
-      new Utf8(),
-    ),
+    book: vectorFromArray(edited(named, edits["book"]).map(String), new Utf8()),
     id: makeVector(Int32Array.from(column((row) => row))),
   };
   for (let index = 0; index < textColumns; index += 1) {
-    vectors[`ticker_${String(index)}`] = tickerColumn(index);
+    const name = `ticker_${String(index)}`;
+    vectors[name] = tickerColumn(index, edits[name]);
   }
   for (let index = 0; index < numberColumns; index += 1) {
-    vectors[`amount_${String(index)}`] = amountColumn(index);
+    const name = `amount_${String(index)}`;
+    vectors[name] = amountColumn(index, edits[name]);
   }
   return new Uint8Array(tableToIPC(new Table(vectors), "stream")).buffer;
 }
+
+/** The table as it is, a source of its own so that every render shares it. */
+const wideRows = (): ArrayBuffer => wideBytes();
 
 async function nextFrame(): Promise<number> {
   const { promise, resolve } = Promise.withResolvers<number>();
@@ -148,7 +163,7 @@ async function showGrid({
   const screen = await render(
     <ParallaxProvider worker={worker}>
       <p data-testid="away">Above the grid</p>
-      <GridPage source={wideBytes} layout={layout} grid={grid} gridRef={ref} />
+      <GridPage source={wideRows} layout={layout} grid={grid} gridRef={ref} />
     </ParallaxProvider>,
   );
   return shownOf(screen, { ref, rows });
@@ -160,20 +175,34 @@ function pixels(canvas: HTMLCanvasElement): Uint8ClampedArray {
   return context.getImageData(0, 0, canvas.width, canvas.height).data;
 }
 
-/** How many device pixels differ between two pictures of a canvas, and the first row where one does. */
+/** How two pictures of a canvas differ: how many device pixels, the first row where one does, and the most any
+ * pixel's red, green or blue is off by. */
+interface Difference {
+  readonly count: number;
+  readonly firstRow: number | null;
+  readonly most: number;
+}
+
 function differences(
   canvas: HTMLCanvasElement,
   [first, second]: readonly [Uint8ClampedArray, Uint8ClampedArray],
-): { readonly count: number; readonly firstRow: number | null } {
+): Difference {
   let count = 0;
   let firstRow: number | null = null;
+  let most = 0;
   for (let at = 0; at < first.length; at += channels) {
-    if ([0, 1, 2].some((channel) => first[at + channel] !== second[at + channel])) {
+    const off = Math.max(
+      ...[0, 1, 2].map((channel) =>
+        Math.abs((first[at + channel] ?? 0) - (second[at + channel] ?? 0)),
+      ),
+    );
+    if (off > 0) {
       count += 1;
+      most = Math.max(most, off);
       firstRow ??= Math.floor(at / channels / canvas.width);
     }
   }
-  return { count, firstRow };
+  return { count, firstRow, most };
 }
 
 /** What the canvas shows once it stops changing. */
@@ -224,11 +253,19 @@ async function scrollBy(
   };
 }
 
-/** Expects the canvas, once it stops changing, to be what a full redraw paints, pixel for pixel. */
+/** What a copy may differ from a full redraw by. At a ratio such as 1.25 Chromium smooths the round corners of a check
+ * or a ring a little differently where a copy's edge crosses them: a few pixels, off by less than an eye can see. A row,
+ * a cell or a letter drawn wrongly is hundreds of pixels, or is off by far more. */
+const strayPixels = 24;
+const strayBy = 24;
+
+/** Expects the canvas, once it stops changing, to be what a full redraw paints, but for a few smoothed pixels. */
 async function expectPaintedWhole(shown: Shown): Promise<void> {
   const copied = await settled(shown.canvas);
   const whole = await paintedWhole(shown);
-  expect(differences(shown.canvas, [copied, whole])).toStrictEqual({ count: 0, firstRow: null });
+  const difference = differences(shown.canvas, [copied, whole]);
+  expect(difference.count, JSON.stringify(difference)).toBeLessThanOrEqual(strayPixels);
+  expect(difference.most, JSON.stringify(difference)).toBeLessThanOrEqual(strayBy);
 }
 
 /** The device pixels of `rows` rows across the canvas. */
@@ -246,5 +283,7 @@ export {
   scrollBy,
   settled,
   showGrid,
+  shownOf,
+  wideBytes,
 };
-export type { OneDraw, Shown };
+export type { Edits, OneDraw, Shown };

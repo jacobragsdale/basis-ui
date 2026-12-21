@@ -58,7 +58,7 @@ function configureMonacoEnvironment(): void {
   environmentConfigured = true;
 }
 
-/** Lazily registers core Monaco editor features and the 6 selected Monarch grammars once. */
+/** Loads Monaco's editor features and the 6 grammars, once. A load that fails rejects, and the next call tries again. */
 function ensureMonaco(): Promise<void> {
   configureMonacoEnvironment();
   monacoReady ??= Promise.all([
@@ -69,7 +69,13 @@ function ensureMonaco(): Promise<void> {
     import("monaco-editor/languages/definitions/shell/register"),
     import("monaco-editor/languages/definitions/sql/register"),
     import("monaco-editor/languages/definitions/yaml/register"),
-  ]).then(() => undefined);
+  ]).then(
+    () => undefined,
+    (error: unknown) => {
+      monacoReady = undefined;
+      throw error;
+    },
+  );
   return monacoReady;
 }
 

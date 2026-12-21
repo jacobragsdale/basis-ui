@@ -54,3 +54,76 @@ describe(clipText, () => {
     expect(drawn).toStrictEqual(["abcd", "abc…", "…"]);
   });
 });
+
+/** A context that counts the fonts and letter spacings set on it, which the browser parses as CSS each time, and
+ * measures each character 7 pixels wide in a font, 8 in any other. */
+function countingContext(): { context: CanvasRenderingContext2D; sets: string[] } {
+  const sets: string[] = [];
+  let font = "";
+  const fake: unknown = {
+    get font(): string {
+      return font;
+    },
+    set font(value: string) {
+      sets.push(`font ${value}`);
+      font = value;
+    },
+    get letterSpacing(): string {
+      return "";
+    },
+    set letterSpacing(value: string) {
+      sets.push(`spacing ${value}`);
+    },
+    fillText: (): void => undefined,
+    measureText: (text: string): { width: number } => ({
+      width: (font === "13px Body" ? 7 : 8) * text.length,
+    }),
+  };
+  if (!drawsLikeContext(fake)) {
+    throw new TypeError("The fake is no context.");
+  }
+  return { context: fake, sets };
+}
+
+describe(TextWidths, () => {
+  test("sets a font and letter spacing only where they change from what it last set on the context", () => {
+    const { context, sets } = countingContext();
+    const widths = new TextWidths().track("0.01em");
+    widths.use(context, "13px Body");
+    widths.use(context, "13px Body");
+    widths.use(context, "600 13px Body");
+    widths.use(context, "13px Body");
+    widths.track("0.02em").use(context, "13px Body");
+    expect(sets).toStrictEqual([
+      "font 13px Body",
+      "spacing 0.01em",
+      "font 600 13px Body",
+      "font 13px Body",
+      "spacing 0.02em",
+    ]);
+  });
+
+  test("sets both again on another context, or once told to forget, as after the canvas is resized", () => {
+    const one = countingContext();
+    const other = countingContext();
+    const widths = new TextWidths();
+    widths.use(one.context, "13px Body");
+    widths.use(other.context, "13px Body");
+    widths.forget().use(other.context, "13px Body");
+    expect([one.sets, other.sets]).toStrictEqual([
+      ["font 13px Body", "spacing 0px"],
+      ["font 13px Body", "spacing 0px", "font 13px Body", "spacing 0px"],
+    ]);
+  });
+
+  test("keeps each font's widths apart, measuring a text once in each", () => {
+    const { context } = countingContext();
+    const widths = new TextWidths();
+    widths.use(context, "13px Body");
+    const body = widths.measure(context, "abc");
+    widths.use(context, "600 13px Body");
+    const bold = widths.measure(context, "abc");
+    widths.use(context, "13px Body");
+    expect([body, bold, widths.measure(context, "abc")]).toStrictEqual([21, 24, 21]);
+  });
+});

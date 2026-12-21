@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+
 import { defineConfig } from "vite-plus";
 
 import { basisPreset } from "./packages/ui/src/preset/index.ts";
@@ -8,17 +10,13 @@ const { lint } = preset;
 const browserTestRules = lint.overrides?.find(({ files }) =>
   files.includes("**/*.browser.test.tsx"),
 )?.rules;
-const browserSuites = [
-  "packages/gallery/**/*.test.{ts,tsx}",
-  "packages/parallax/**/*.test.{ts,tsx}",
-];
+const browserSuites = ["packages/parallax/**/*.test.{ts,tsx}"];
 
 const parallax = [
   "packages/parallax/crates/**",
   "packages/parallax/.cargo/**",
   "packages/parallax/*.toml",
   "packages/parallax/docs/**",
-  "packages/parallax/schema/**",
   "packages/parallax/*.md",
 ];
 const parallaxGenerated = [
@@ -26,6 +24,10 @@ const parallaxGenerated = [
   "packages/parallax/src/proto/**",
   "packages/parallax/wasm/**",
 ];
+/** The showcase imports @basis/ui/analytics, whose types exist once Parallax is built, which needs Rust: until then
+ * `vp check` leaves it out. CI builds Parallax, then checks the showcase. */
+const analyticsTypes = new URL("packages/ui/analytics/index.d.mts", import.meta.url);
+const needsAnalytics = existsSync(analyticsTypes) ? [] : ["packages/showcase/**"];
 const generatedFixtures = "packages/*/tests/fixtures/*.json";
 const apps = ["packages/consumer/**"];
 const nodeCode = [
@@ -53,7 +55,7 @@ export default defineConfig({
       ...(lint.ignorePatterns ?? []),
       ...parallax,
       ...parallaxGenerated,
-      "packages/showcase/**",
+      ...needsAnalytics,
     ],
     overrides: [
       { files: apps, rules: appLimits },

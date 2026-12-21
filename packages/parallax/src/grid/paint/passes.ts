@@ -7,11 +7,12 @@ import type { FrameData } from "#frame/frame.ts";
 import { scrolledColumns, selectColumn } from "#grid/geometry.ts";
 
 import { fillRect, withClip } from "./canvas.ts";
+import type { InView } from "./cell-map.ts";
 import { Tally, boxOf, exposedBox } from "./damage.ts";
 import type { Box, Exposed } from "./damage.ts";
 import { drawHeader, titleOf } from "./header.ts";
-import { headerShapeOf } from "./redraw.ts";
-import type { InView, Memory } from "./redraw.ts";
+import { headerShapeOf, sameParts } from "./redraw.ts";
+import type { Memory } from "./redraw.ts";
 import { drawFooter, drawRows } from "./rows.ts";
 import type { Area, Pass, Scene } from "./scene.ts";
 import { blit } from "./scroll.ts";
@@ -77,7 +78,7 @@ function redrawHeader(
   { pass, whole }: { readonly pass: Pass; readonly whole: Pass },
 ): void {
   const header = headerShapeOf(draw.scene);
-  const pointed = header !== draw.memory.header;
+  const pointed = !sameParts(draw.memory.header, header);
   draw.memory.header = header;
   if (!pass.full && (pointed || retitled(draw, pass))) {
     drawHeader(whole);

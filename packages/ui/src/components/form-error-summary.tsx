@@ -1,9 +1,8 @@
 /* FormErrorSummary: aggregates invalid form fields into a single jump-to-field alert for long tickets and multi-section
  * forms, and exports `focusFirstInvalidField` to move focus automatically on failed submit. */
 
+import { TriangleExclamationPointIcon } from "lucide-react";
 import type { ReactElement } from "react";
-
-import { TriangleExclamationPointIcon } from "#vendor/lucide/triangle-exclamation-point.tsx";
 
 import { Alert, AlertDescription, AlertTitle } from "./alert.tsx";
 import { focusField } from "./form-focus.ts";
@@ -32,7 +31,7 @@ interface FormErrorSummaryProps {
  *
  * @use At the top or bottom of multi-section order tickets or settlement forms when submit validation fails. Pair with
  * `focusFirstInvalidField` inside your form's `onSubmitInvalid` handler.
- * @see ErrorAlert, Alert, FormTextField, FormAmountField
+ * @see ErrorAlert, Alert, Field, FieldError
  *
  * @example
  * ```tsx

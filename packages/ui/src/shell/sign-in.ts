@@ -37,10 +37,13 @@ interface SignIn {
    * or when it resolves `false`, the shell answers the `invalid-token` by signing the user out. It throws
    * `SessionEndedError` when the sign-in system refuses. */
   readonly renew?: (refused: string) => Promise<boolean>;
+  /** Subscribes to identity changes discovered outside explicit `signIn`/`signOut` calls, such as a token renewal
+   * that answers a different Windows account. Returns the unsubscribe function. */
+  readonly onUserChange?: (listener: (user: User | null) => void) => () => void;
 }
 
-/** The private part of the development key, which a production build that still holds `fakeSignIn` carries: what
- * `vp run verify`'s build stage looks for. A plain string, so that a build without the fake drops it. */
+/** The private part of the development key, which a production build that still holds `fakeSignIn` carries: a
+ * plain string, so that a build without the fake drops it. */
 const developmentKeyMark = "fKf0qhP6MC3WvrtHFG6hPj1_PuqLmI-xx_mfRylqjmQ";
 
 /** basis's development key, as basis publishes it (`basis.api.tokens.DEVELOPMENT_KEY`): an ES256 key whose private
@@ -71,11 +74,19 @@ const fakeUser: User = {
 /** A user as `fakeSignIn` takes one: its roles may be left out, for none. */
 type FakeUser = Omit<User, "roles"> & { readonly roles?: readonly string[] };
 
+const base64ChunkSize = 8192;
+
 function base64Url(bytes: Uint8Array): string {
-  return btoa(String.fromCodePoint(...bytes))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
+  const parts: string[] = [];
+  for (let offset = 0; offset < bytes.length; offset += base64ChunkSize) {
+    let chunk = "";
+    const end = Math.min(offset + base64ChunkSize, bytes.length);
+    for (let index = offset; index < end; index += 1) {
+      chunk += String.fromCodePoint(bytes[index] ?? 0);
+    }
+    parts.push(chunk);
+  }
+  return btoa(parts.join("")).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
 function encodeJson(value: unknown): string {
@@ -122,7 +133,9 @@ function fakeSignIn({
   audience = developmentKeyId,
   claims = {},
 }: FakeSignInOptions = {}): SignIn {
-  const given: User | null = user === null ? null : { ...user, roles: user.roles ?? [] };
+  const roles =
+    user === null ? [] : [...new Set((user.roles ?? []).filter((role) => role.trim() !== ""))];
+  const given: User | null = user === null ? null : { ...user, roles };
   let current = given;
   let signed: { readonly token: string; readonly expires: number } | null = null;
   return {

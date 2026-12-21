@@ -74,6 +74,8 @@ describe("log axes", () => {
     // The four positive dots are in the plot; the one below zero has no place on a log axis.
     expect(inPlot.length).toBeGreaterThanOrEqual(4);
     expect(model.yAxes[0]?.scale.domain).toStrictEqual([0.0001, 0.1]);
+    // The dot below zero is not drawn at the axis's foot, as if it were its least value.
+    expect(ysDrawn.map((y) => Number.isFinite(y))).toStrictEqual([false, true, true, true, true]);
   });
 
   test("say a density's axis is linear, though the scatter asked for a log one", () => {

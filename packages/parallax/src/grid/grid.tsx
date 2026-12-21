@@ -7,24 +7,22 @@ import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } fro
 import type { ReactNode, Ref, RefObject } from "react";
 
 import type { ExportFormat } from "#engine/messages.ts";
+import { checkLayout } from "#layout/layout.ts";
 import type { Layout } from "#layout/layout.ts";
 import { Maximizable } from "#react/maximize-parts.tsx";
 import type { MaximizeFrame } from "#react/maximize-parts.tsx";
 import type { Dataset } from "#react/use-dataset.ts";
-import { useParallaxTheme } from "#react/use-theme.ts";
 import { useErrorReport, useView } from "#react/use-view.ts";
 import type { View } from "#react/use-view.ts";
 
 import { GridController } from "./controller.ts";
-import { readFields } from "./fields.ts";
-import type { SourceField } from "./fields.ts";
+import { engineLayout } from "./engine-layout.ts";
 import { GridBody } from "./grid-body.tsx";
 import { GridChrome } from "./grid-chrome.tsx";
 import type { MeasureMenuProps } from "./grid-menu.tsx";
 import type { GridSnapshot } from "./snapshot.ts";
 import { StatusBar } from "./status-bar.tsx";
 import type { ToolbarParts } from "./parts.ts";
-import { rowKeyOf, rowSelectionOf } from "./types.ts";
 import type {
   AnyRow,
   ChangedLayout,
@@ -32,9 +30,11 @@ import type {
   GridEventProps,
   GridRowSelection,
   LayoutFor,
+  SourceField,
 } from "./types.ts";
 import { useHandles } from "./use-grid-handles.ts";
 import type { GridHandle } from "./use-grid-handles.ts";
+import { useFields, useGridInputs } from "./use-grid-inputs.ts";
 import { useFilteredLayout } from "./use-grid-layout.ts";
 
 interface GridBaseProps<TRow extends AnyRow = AnyRow> {
@@ -82,7 +82,7 @@ interface GridBaseProps<TRow extends AnyRow = AnyRow> {
   /** Takes the dataset's columns when the view opens, and again whenever they change, as the pivot's field list
    * reads them. */
   readonly onFieldsChange?: ((fields: readonly SourceField[]) => void) | undefined;
-  /** The grid's handle: `drawStats()`, `export(format)` as `xlsx` or `csv`, and `distinctValues(column, search)`. */
+  /** The grid's handle: `drawStats()`, `export("csv")`, and `distinctValues(column, search)`. */
   readonly ref?: Ref<GridHandle> | undefined;
 }
 
@@ -109,27 +109,24 @@ interface GridState {
   readonly change: (layout: Layout) => void;
 }
 
-/** The dataset's columns, from the schema the view opened with, which `onFieldsChange` hears of when they change. */
-function useFields(
-  schema: Uint8Array | null,
-  onFieldsChange: GridProps["onFieldsChange"],
-): readonly SourceField[] {
-  const fields = useMemo(() => readFields(schema ?? new Uint8Array()), [schema]);
-  useEffect(() => {
-    onFieldsChange?.(fields);
-  }, [fields, onFieldsChange]);
-  return fields;
-}
-
 /** Opens the grid's view on the controller, which takes its frames, and keeps the controller's inputs current. */
 function useGrid(props: GridProps): GridState {
-  const { dataset, height = "fill", maxHeight = defaultMaxHeight, onFieldsChange } = props;
+  const { dataset, height = "fill", maxHeight = defaultMaxHeight, onFieldsChange, rowKey } = props;
   const { layout, change, fromEngine, editable } = useFilteredLayout(props);
   // oxlint-disable-next-line react/hook-use-state -- one controller for the grid's life, made once; nothing sets it.
   const [controller] = useState(() => new GridController());
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const { opening } = snapshot;
-  const view = useView(opening === null ? held(dataset) : dataset, layout, {
+  const checked = useMemo(
+    () => checkLayout({ ...layout, dataset: dataset.name }),
+    [layout, dataset.name],
+  );
+  const own = checked.ok ? checked.layout : null;
+  const sent = useMemo(
+    () => (own === null ? layout : engineLayout(own, rowKey)),
+    [own, layout, rowKey],
+  );
+  const view = useView(opening === null ? held(dataset) : dataset, sent, {
     onFrame: controller.receiveFrame,
     ...(opening === null ? {} : { viewport: opening }),
   });
@@ -137,21 +134,13 @@ function useGrid(props: GridProps): GridState {
   useEffect(() => {
     controller.setHandle(view.handle);
   }, [controller, view.handle]);
-  useEffect(() => {
-    const measureMenus = props.measureMenu !== undefined;
-    const drill = props.onDrill ?? null;
-    controller.setInputs({
-      change: fromEngine,
-      drill,
-      fields,
-      layout: view.layout,
-      maxHeight: height === "auto" ? Math.min(maxHeight, mostAutoHeight) : null,
-      measureMenus,
-      rowKey: rowKeyOf(props),
-      rowSelection: rowSelectionOf(props),
-    });
+  useGridInputs(controller, props, {
+    change: fromEngine,
+    fields,
+    layout: own,
+    maxHeight: height === "auto" ? Math.min(maxHeight, mostAutoHeight) : null,
   });
-  return { change, controller, fields, snapshot, view, editable: editable(view.layout) };
+  return { change, controller, fields, snapshot, view, editable: editable(own) };
 }
 
 /** The error the grid shows in place of its rows, which `onError` hears of. */
@@ -210,10 +199,8 @@ function GridFrame(props: GridFrameProps): ReactNode {
   const search = useRef<HTMLInputElement>(null);
   const groupPanel = useRef<HTMLElement>(null);
   const onExport = useHandles(state, { ref, searchBox: search });
-  const { attributes } = useParallaxTheme();
   return (
     <div
-      {...attributes}
       {...maximizing.props}
       ref={root}
       data-slot="grid"
@@ -247,8 +234,8 @@ function GridFrame(props: GridFrameProps): ReactNode {
 }
 
 /** A data grid and pivot table on a canvas, which can fill the window: a grid of `height` `auto` fills it too.
- * @use For many rows the user groups, filters, pivots and exports. For a few hundred with links, use DataTable.
- * @see ParallaxProvider, useDataset, Pivot, Chart, LayoutInput, encodeLayout, DataTable */
+ * @use For many rows the user groups, filters, pivots and exports. For a few hundred with links, use Table.
+ * @see ParallaxProvider, useDataset, Pivot, Chart, LayoutInput, Table */
 function Grid<TRow extends AnyRow = AnyRow>(props: GridProps<TRow>): ReactNode;
 function Grid(props: GridProps): ReactNode {
   return (

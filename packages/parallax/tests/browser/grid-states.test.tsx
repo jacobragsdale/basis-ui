@@ -2,6 +2,7 @@
  * filters. Rows are 24 px under a 30 px header. */
 
 import "@basis/ui/styles.css";
+import "@basis/parallax/styles.css";
 
 import type { ReactNode } from "react";
 import { expect, test } from "vite-plus/test";
@@ -63,9 +64,7 @@ test("draws a skeleton of rows while the first rows load", async () => {
       await drawn();
       const canvas = canvasOf(grid);
       const theme = readTheme(canvas);
-      const header = Number(theme.headerHeight.replace("px", ""));
-      const row = Number(theme.rowHeight.replace("px", ""));
-      return pixelAt(canvas, 20, header + row / 2);
+      return pixelAt(canvas, 20, theme.headerHeight + theme.rowHeight / 2);
     })
     .toBe(bar());
   gate.open();
@@ -77,11 +76,7 @@ test("says no row matches once the filters leave none", async () => {
     "0",
   );
   const canvas = canvasOf(grid);
-  const theme = readTheme(canvas);
-  const [header, row] = [
-    Number(theme.headerHeight.replace("px", "")),
-    Number(theme.rowHeight.replace("px", "")),
-  ];
+  const { headerHeight: header, rowHeight: row } = readTheme(canvas);
   // The line sits two rows below the header, where a skeleton's bar would be had no frame come.
   await expect.poll(() => inkedAcross(canvas, header + 2 * row)).toBeGreaterThan(0);
   // The skeleton's first bar may still be on the canvas for a frame after the line is drawn.

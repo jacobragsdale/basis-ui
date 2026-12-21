@@ -1,10 +1,12 @@
 /* DiffEditor: side-by-side Monaco diff viewer with Citrix VDI defaults and live Ink light/dark theme sync. */
 
 import { cn } from "cn";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
+import { setModelValueSilently } from "./code-editor.tsx";
 import type { EditorLanguage } from "./code-editor.tsx";
+import { LoadFailure } from "./load-failure.tsx";
 import { citrixEditorOptions, editor, ensureMonaco, readInkMonoFont, Uri } from "./monaco.ts";
 import { getActiveInkThemeName, subscribeInkTheme } from "./theme.ts";
 import type { InkThemeName } from "./theme.ts";
@@ -12,6 +14,8 @@ import type { InkThemeName } from "./theme.ts";
 interface DiffEditorProps {
   readonly original: string;
   readonly modified: string;
+  /** Called with the modified side as the user edits it. Without it, the diff is read-only. */
+  readonly onChange?: ((modified: string) => void) | undefined;
   readonly language?: EditorLanguage | (string & {}) | undefined;
   readonly readOnly?: boolean | undefined;
   readonly renderSideBySide?: boolean | undefined;
@@ -41,6 +45,7 @@ function createMountedDiffEditor(
     readonly readOnly: boolean;
     readonly renderSideBySide: boolean;
   },
+  onEdit: (modified: string) => void,
   onTheme: (theme: InkThemeName) => void,
 ): MountedDiffEditor {
   const stopTheme = subscribeInkTheme(onTheme);
@@ -63,10 +68,14 @@ function createMountedDiffEditor(
     theme: getActiveInkThemeName(),
   });
   diff.setModel({ modified: modifiedModel, original: originalModel });
+  const editSub = modifiedModel.onDidChangeContent(() => {
+    onEdit(modifiedModel.getValue());
+  });
 
   return {
     diff,
     dispose: () => {
+      editSub.dispose();
       stopTheme();
       diff.setModel(null);
       diff.dispose();
@@ -78,12 +87,13 @@ function createMountedDiffEditor(
   };
 }
 
-/** Side-by-side Monaco diff editor synchronized to Ink's light and dark themes. */
+/** Two texts side by side with their differences marked, read-only unless it has `onChange`. */
 function DiffEditor({
   original,
   modified,
+  onChange,
   language = "plaintext",
-  readOnly = true,
+  readOnly = false,
   renderSideBySide = true,
   height = 320,
   label,
@@ -91,14 +101,25 @@ function DiffEditor({
 }: DiffEditorProps): ReactElement {
   const hostRef = useRef<HTMLDivElement>(null);
   const mountedRef = useRef<MountedDiffEditor | null>(null);
-  const initialRef = useRef({ language, modified, original, readOnly, renderSideBySide });
+  const syncingRef = useRef(false);
+  const locked = readOnly || onChange === undefined;
+  const initialRef = useRef({ language, modified, original, readOnly: locked, renderSideBySide });
+  const onEdit = useEffectEvent((next: string): void => {
+    if (!syncingRef.current) {
+      onChange?.(next);
+    }
+  });
 
   const rawId = useId();
   const safeId = rawId.replaceAll(/[^a-zA-Z0-9_-]/gu, "");
   const [themeName, setThemeName] = useState<InkThemeName>(getActiveInkThemeName);
   const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
+    if (failed) {
+      return undefined;
+    }
     const state = { cancelled: false };
 
     const mount = async (): Promise<void> => {
@@ -111,6 +132,9 @@ function DiffEditor({
         safeId,
         initialRef.current,
         (next) => {
+          onEdit(next);
+        },
+        (next) => {
           if (!state.cancelled) {
             setThemeName(next);
           }
@@ -119,14 +143,18 @@ function DiffEditor({
       setReady(true);
     };
 
-    void mount();
+    mount().catch(() => {
+      if (!state.cancelled) {
+        setFailed(true);
+      }
+    });
 
     return () => {
       state.cancelled = true;
       mountedRef.current?.dispose();
       mountedRef.current = null;
     };
-  }, [safeId]);
+  }, [failed, safeId]);
 
   useEffect(() => {
     if (!ready) {
@@ -144,7 +172,7 @@ function DiffEditor({
     }
     const modModel = mountedRef.current?.modifiedModel;
     if (modModel !== undefined && modModel.getValue() !== modified) {
-      modModel.setValue(modified);
+      setModelValueSilently(modModel, modified, syncingRef);
     }
   }, [modified, ready]);
 
@@ -169,11 +197,11 @@ function DiffEditor({
       return;
     }
     mountedRef.current?.diff.updateOptions({
-      domReadOnly: readOnly,
-      readOnly,
+      domReadOnly: locked,
+      readOnly: locked,
       renderSideBySide,
     });
-  }, [readOnly, ready, renderSideBySide]);
+  }, [locked, ready, renderSideBySide]);
 
   const resolvedHeight = formatHeight(height);
 
@@ -181,7 +209,7 @@ function DiffEditor({
     <div
       data-slot="diff-editor"
       data-language={language}
-      data-readonly={readOnly ? "true" : "false"}
+      data-readonly={locked ? "true" : "false"}
       data-ready={ready ? "true" : "false"}
       data-theme={themeName}
       aria-label={label ?? `${language} diff editor`}
@@ -196,11 +224,24 @@ function DiffEditor({
           <span className="font-mono text-2xs text-muted-foreground">{language}</span>
         </div>
       ) : null}
-      <div
-        ref={hostRef}
-        className="h-(--editor-height) min-h-0 w-full"
-        style={{ "--editor-height": resolvedHeight }}
-      />
+      {failed ? (
+        <LoadFailure
+          texts={[
+            { name: "Original", text: original },
+            { name: "Modified", text: modified },
+          ]}
+          height={resolvedHeight}
+          onRetry={() => {
+            setFailed(false);
+          }}
+        />
+      ) : (
+        <div
+          ref={hostRef}
+          className="h-(--editor-height) min-h-0 w-full"
+          style={{ "--editor-height": resolvedHeight }}
+        />
+      )}
     </div>
   );
 }

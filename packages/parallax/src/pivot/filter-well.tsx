@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { ColumnFilter } from "#grid/column-filter.tsx";
 import type { SourceField } from "#grid/fields.ts";
 import { filterLabel, withColumnCondition } from "#grid/filters.ts";
+import { columnTitle } from "#grid/names.ts";
 import type { ValueSource } from "#grid/value-picker.tsx";
 import type { Layout } from "#layout/layout.ts";
 
@@ -36,7 +37,7 @@ interface Chip {
 
 /** A chip for each column with filters of its own, then each column added that filters nothing yet. */
 function chipsOf(layout: Layout, added: readonly string[]): readonly Chip[] {
-  const title = (column: string): string => layout.titles[column] ?? column;
+  const title = (column: string): string => columnTitle(layout, column);
   const own = layout.filters.filter((filter) => filter.columns.length === 0);
   const columns = [...new Set([...own.map((filter) => filter.column), ...added])];
   return columns.map((column) => {

@@ -13,6 +13,7 @@ import type { FrameData } from "#frame/frame.ts";
 import { groupedKinds } from "#layout/chart.ts";
 import { parseLayout } from "#layout/layout.ts";
 import type { Layout } from "#layout/layout.ts";
+import { withoutWidths } from "#layout/widths.ts";
 
 import { unreadOf } from "./group-limits.ts";
 import type { CategoryData, CategorySeries } from "./model-types.ts";
@@ -80,13 +81,11 @@ function withWaterfallRun(layout: Layout): Layout {
   if (layout.chart?.kind !== "waterfall" || first === undefined) {
     return layout;
   }
-  return {
-    ...layout,
-    measures: [
-      { ...first, show_as: "value" },
-      { ...first, show_as: "running_total" },
-    ],
-  };
+  const measures: Layout["measures"] = [
+    { ...first, show_as: "value" },
+    { ...first, show_as: "running_total" },
+  ];
+  return { ...layout, measures };
 }
 
 /**
@@ -122,7 +121,7 @@ function computedPart(layout: Layout): string {
           range: null,
           stacked: false,
         };
-  return JSON.stringify({ ...layout, chart, column_widths: {} });
+  return JSON.stringify({ ...withoutWidths(layout), chart });
 }
 
 /** Which rows a chart draws: a brush selects among them, so a change here leaves a brush selecting nothing it shows. */
@@ -140,9 +139,9 @@ function rowsPart(layout: Layout): string {
 }
 
 /**
- * What a frame's data looks like: the chart's kind, the columns it plots and its indicators, whose lines a frame names
- * by their place in the list. It is the same for a layout as for the layout the engine is sent for it, which carries a
- * waterfall's running total, so that the chart takes the frames the engine answers with.
+ * What a frame's data looks like: the chart's kind and the columns it plots. It is the same for a layout as for the
+ * layout the engine is sent for it, which carries a waterfall's running total, so that the chart takes the frames the
+ * engine answers with.
  */
 function shapeOf(given: Layout): string {
   const layout = withWaterfallRun(given);

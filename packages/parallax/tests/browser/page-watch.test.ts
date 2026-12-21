@@ -31,21 +31,13 @@ const inner = document.createElement("div");
 wrapper.append(inner);
 
 /** The attributes of `<html>` and `<body>` the tests change, as they were before them. */
-const pageAttributes = [
-  "class",
-  "style",
-  "aria-hidden",
-  "data-theme",
-  "data-density",
-  "data-motion",
-];
+const pageAttributes = ["class", "style", "aria-hidden", "data-density", "data-motion"];
 const pageElements = [document.documentElement, document.body];
 const pageBefore = pageElements.map((element) =>
   pageAttributes.map((name) => element.getAttribute(name)),
 );
 
 afterEach(() => {
-  delete wrapper.dataset["theme"];
   delete inner.dataset["density"];
   inner.className = "";
   for (const [index, element] of pageElements.entries()) {
@@ -68,12 +60,7 @@ test(`counts ${themeChangeEvent} on the document, which code that changes tokens
   ).toBe(1);
 });
 
-test("counts a theme or a density shown on an element below the body, as on a wrapper", async () => {
-  expect(
-    await counted(() => {
-      wrapper.dataset["theme"] = "sea";
-    }),
-  ).toBe(1);
+test("counts a density shown on an element below the body, as on a wrapper", async () => {
   expect(
     await counted(() => {
       inner.dataset["density"] = "comfortable";
@@ -170,7 +157,6 @@ test("does not count a style written on the root or the body, as a dialog's scro
 });
 
 test.each([
-  ["a theme", "data-theme", "studio"],
   ["a density", "data-density", "comfortable"],
   ["a motion", "data-motion", "reduced"],
   ["a mode", "class", "dark"],

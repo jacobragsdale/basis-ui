@@ -4,6 +4,7 @@
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
+import { refreshOf } from "#grid/status.ts";
 import type { LayoutFilter, LayoutInput } from "#layout/layout.ts";
 import type { AnyRow, ChangedLayout } from "#layout/typed.ts";
 import { MaximizeContext, useMaximize } from "#react/maximize.ts";
@@ -132,7 +133,6 @@ function ChartView(props: ChartViewProps): ReactNode {
     <MaximizeContext value={maximizing.state}>
       {maximize ? <MaximizeBefore maximizing={maximizing} /> : null}
       <div
-        {...chart.attributes}
         {...(maximize ? maximizing.props : {})}
         ref={root}
         data-slot="chart"
@@ -152,7 +152,12 @@ function ChartView(props: ChartViewProps): ReactNode {
           />
         </div>
         {(props.status ?? true) ? (
-          <ChartStatus dataset={source} summaryRef={summary} asOfRef={asOf} />
+          <ChartStatus
+            dataset={source}
+            refresh={refreshOf(props.dataset, chart.view.table)}
+            summaryRef={summary}
+            asOfRef={asOf}
+          />
         ) : null}
         <p ref={words} id={chart.wordsId} className="sr-only" />
         {maximize ? <CornerMaximize /> : null}

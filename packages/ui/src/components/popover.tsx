@@ -5,7 +5,10 @@
 
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 import { cn } from "cn";
+import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
+
+import { ShortcutLayer } from "./shortcuts.tsx";
 
 /** shadcn's gap, in pixels, between the popup and its trigger. */
 const sideGap = 4;
@@ -41,9 +44,10 @@ function PopoverTrigger(props: PopoverPrimitive.Trigger.Props): ReactElement {
 }
 
 /** The panel, in a portal, on the trigger's `side` (`bottom` by default) at `sideOffset` pixels from it. `className`
- * may set its width, such as `w-80`. */
+ * may set its width, such as `w-80`. A shortcut declared inside it runs while it is open, and the page's wait. */
 function PopoverContent({
   className,
+  children,
   align = "center",
   alignOffset = 0,
   side = "bottom",
@@ -54,6 +58,7 @@ function PopoverContent({
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset"
   >): ReactElement {
+  const layer = useId();
   return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
@@ -65,12 +70,15 @@ function PopoverContent({
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
+          data-shortcut-layer={layer}
           className={cn(
             "z-popup flex w-72 origin-(--transform-origin) flex-col gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-edge transition duration-popup outline-hidden data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0",
             className,
           )}
           {...props}
-        />
+        >
+          <ShortcutLayer layer={layer}>{children}</ShortcutLayer>
+        </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>
   );

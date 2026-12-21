@@ -4,7 +4,6 @@
 import { screenX } from "./geometry.ts";
 import type { GridHost } from "./host.ts";
 import type { GridModel } from "./model.ts";
-import { cellKey } from "./paint/scene.ts";
 import type { CellRef, Selection } from "./selection.ts";
 
 /** Tooltip offset from the bottom-left of a keyboard-focused cell. */
@@ -25,7 +24,8 @@ function rowForKey(model: GridModel, key: string): number | null {
   return null;
 }
 
-/** Keeps `selection` pinned to the row carrying `focusKey` after a reload changes row order. */
+/** Keeps `selection` pinned to the row carrying `focusKey` after a reload changes row order: a range moves with its
+ * focus, as many rows as it was. */
 function pinSelectionToKey(
   model: GridModel,
   selection: Selection | null,
@@ -35,14 +35,14 @@ function pinSelectionToKey(
     return selection;
   }
   const nextRow = rowForKey(model, focusKey);
-  if (nextRow === null || nextRow === selection.focus.row) {
+  const { anchor, focus } = selection;
+  if (nextRow === null || nextRow === focus.row) {
     return selection;
   }
-  const single =
-    selection.anchor.row === selection.focus.row &&
-    selection.anchor.column === selection.focus.column;
-  const focus: CellRef = { column: selection.focus.column, row: nextRow };
-  return { anchor: single ? focus : selection.anchor, focus };
+  return {
+    anchor: { ...anchor, row: anchor.row + nextRow - focus.row },
+    focus: { ...focus, row: nextRow },
+  };
 }
 
 function focusTooltipPosition(
@@ -64,7 +64,7 @@ function syncFocusTooltip(host: GridHost, focus: CellRef | null): void {
   if (focus === null || document.activeElement !== host.dom.parts.scroll) {
     return;
   }
-  const text = host.note(cellKey(focus.row, focus.column));
+  const text = host.note(focus.row, focus.column);
   const at = text === undefined ? null : focusTooltipPosition(host.model, focus);
   host.dom.tooltip(text !== undefined && at !== null ? { ...at, text } : null);
 }

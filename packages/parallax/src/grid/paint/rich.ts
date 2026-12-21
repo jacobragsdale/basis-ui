@@ -5,7 +5,7 @@
 import type { CellValue } from "#frame/cell.ts";
 import type { FrameColumn } from "#frame/columns.ts";
 import type { LayoutCell, LayoutRule, Tone } from "#layout/cells.ts";
-import type { GridTheme } from "#theme/read.ts";
+import type { Theme } from "#theme/read.ts";
 
 import { fillRect } from "./canvas.ts";
 import type { CellAt, RowAt } from "./cells.ts";
@@ -32,7 +32,7 @@ interface Look {
 }
 
 /** A tone's ink. */
-function inkOf(theme: GridTheme, tone: Tone): string {
+function inkOf(theme: Theme, tone: Tone): string {
   const inks: Readonly<Record<Tone, string>> = {
     info: theme.info,
     negative: theme.negative,
@@ -44,19 +44,23 @@ function inkOf(theme: GridTheme, tone: Tone): string {
 }
 
 /** A tone's tint. */
-function tintOf(theme: GridTheme, tone: Tone): string {
+function tintOf(theme: Theme, tone: Tone): string {
   const tints: Readonly<Record<Tone, string>> = {
     info: theme.infoSubtle,
     negative: theme.negativeSubtle,
-    neutral: theme.groupBackground,
+    neutral: theme.chromeBackground,
     positive: theme.positiveSubtle,
     warning: theme.warningSubtle,
   };
   return tints[tone];
 }
 
-/** How a data cell of `data` at `at` draws, from the layout, or null for plain text. */
-function lookOf(pass: Pass, at: RowAt, data: FrameColumn): Look | null {
+/** How a data cell of `data`, the frame's column `index`, at `at` draws, from the layout, or null for plain text. */
+function lookOf(
+  pass: Pass,
+  at: RowAt,
+  { data, index }: { readonly data: FrameColumn; readonly index: number },
+): Look | null {
   const { layout } = pass.scene;
   const kind = layout?.cells?.[data.name] ?? null;
   const rules = layout?.rules?.[data.name];
@@ -65,13 +69,22 @@ function lookOf(pass: Pass, at: RowAt, data: FrameColumn): Look | null {
   }
   const value = data.value(at.local);
   const ranged = kind?.kind === "bar" || kind?.kind === "heat";
-  const domain = ranged ? domainOf(at.frame, at.frame.columns.indexOf(data)) : null;
+  const domain = ranged ? domainOf(at.frame, index) : null;
   return { domain, kind, rule: ruleFor(rules, value, data.text(at.local)), value };
 }
 
-/** What a look adds to a cell's drawn text, so that a cell whose domain or rule changed is drawn again. */
+/** What a look adds to a cell's drawn text, so that a cell whose domain or rule changed is drawn again, as is one whose
+ * value moved its bar or its heat without changing its rounded text: written field by field, since every cell of a rich
+ * column has one on every draw. */
 function lookKey(look: Look | null): string {
-  return look === null ? "" : `\u0002${JSON.stringify([look.domain, look.rule])}`;
+  if (look === null) {
+    return "";
+  }
+  const { domain, rule, value } = look;
+  const range = domain === null ? "" : [...domain, numberOf(value)].join(",");
+  const format =
+    rule === null ? "" : `${rule.tone ?? ""},${String(rule.fill)},${String(rule.bold)}`;
+  return `\u0002${range}\u0002${format}`;
 }
 
 /** An sRGB channel's top, and the weights of red, green and blue in a colour's luminance. */
@@ -108,7 +121,7 @@ function step(ramp: readonly string[], fraction: number): string {
 
 /** A heat cell's fill: from the sequential ramp, or for a diverging scale the ramp above zero and the negative ramp
  * below it. */
-function heatFill(theme: GridTheme, look: Look, value: number): string | null {
+function heatFill(theme: Theme, look: Look, value: number): string | null {
   const [low, high] = look.domain ?? [value, value];
   const { ramp, negativeRamp, middle } = theme.colors;
   if (look.kind?.kind === "heat" && look.kind.scale === "diverging") {
@@ -142,7 +155,7 @@ function zeroAxis(pass: Pass, at: RowAt, x: number): void {
 }
 
 /** Tint for a data bar cell: signed columns use gain/loss tints, unsigned use info. */
-function barTint(theme: GridTheme, signed: boolean, value: number): string {
+function barTint(theme: Theme, signed: boolean, value: number): string {
   if (!signed) {
     return theme.infoSubtle;
   }
@@ -187,11 +200,11 @@ function heat(
     return null;
   }
   fillRect(pass, fill, rect);
-  return (lightness(fill) ?? 1) < darkBelow ? theme.lightInk : theme.darkInk;
+  return (lightness(fill) ?? 1) < darkBelow ? theme.inks.light : theme.inks.dark;
 }
 
 /** A rule's ink, or null for the column's. */
-function ruleInk(theme: GridTheme, rule: LayoutRule["format"] | null): string | null {
+function ruleInk(theme: Theme, rule: LayoutRule["format"] | null): string | null {
   return rule?.tone === undefined || rule.tone === null ? null : inkOf(theme, rule.tone);
 }
 

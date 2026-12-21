@@ -54,9 +54,9 @@ const cardHeaderVariants = cva(
  * panel, and `variant="inset"` makes it a muted well; `size="sm"` tightens its spacing.
  *
  * @use For a panel that holds one subject on a page, such as a KPI or a form. Inside another card or a panel, use
- * `variant="flat"`; for a well that holds a list inside a panel, `variant="inset"`. For a row in a list, use Item; for
- * a message, Alert.
- * @see Item, Alert, Sparkline, Num, Button
+ * `variant="flat"`; for a well that holds a list inside a panel, `variant="inset"`. For one figure, use StatCard; for a
+ * message, Alert.
+ * @see StatCard, Alert, Num, Button
  *
  * @example
  * ```tsx

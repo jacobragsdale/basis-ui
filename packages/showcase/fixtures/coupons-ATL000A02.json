@@ -1,0 +1,75 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "coupons",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/ATL000A02/coupons"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": [
+      {
+        "accrual_start": "2026-08-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2027-02-18",
+        "rate": 0.0525
+      },
+      {
+        "accrual_start": "2027-02-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2027-08-18",
+        "rate": 0.0525
+      },
+      {
+        "accrual_start": "2027-08-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2028-02-18",
+        "rate": 0.0525
+      },
+      {
+        "accrual_start": "2028-02-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2028-08-18",
+        "rate": 0.0525
+      },
+      {
+        "accrual_start": "2028-08-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2029-02-18",
+        "rate": 0.0525
+      },
+      {
+        "accrual_start": "2029-02-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2029-08-18",
+        "rate": 0.0525
+      },
+      {
+        "accrual_start": "2029-08-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2030-02-18",
+        "rate": 0.0525
+      },
+      {
+        "accrual_start": "2030-02-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2030-08-18",
+        "rate": 0.0525
+      },
+      {
+        "accrual_start": "2030-08-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2031-02-18",
+        "rate": 0.0525
+      },
+      {
+        "accrual_start": "2031-02-18",
+        "amount_per_100": 2.625,
+        "payment_date": "2031-08-18",
+        "rate": 0.0525
+      }
+    ]
+  }
+}

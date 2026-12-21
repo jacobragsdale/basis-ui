@@ -1,5 +1,5 @@
 /* A temporary app for fixture mode's tests: this package linked in as `node_modules/@basis/ui`, as an installed app
- * has it, basis's sample document, as packages/example pins it, and the files a test gives it. */
+ * has it, basis's sample document, and the files a test gives it. */
 
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

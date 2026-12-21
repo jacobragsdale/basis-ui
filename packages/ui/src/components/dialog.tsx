@@ -10,20 +10,19 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
+import { XIcon } from "lucide-react";
 import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
-import { XIcon } from "#vendor/lucide/x.tsx";
-
 import { Button } from "./button.tsx";
-import { ShortcutLayer } from "./shortcut-layer.tsx";
+import { ShortcutLayer } from "./shortcuts.tsx";
 
 /** A dialog: a window over the page that holds the user until it closes. Escape, a click outside and its close
  * button close it, and focus returns to the trigger.
  *
  * @use For a short task that holds the user before they go back to the page, such as editing a position. For a
  * confirmation, use AlertDialog; for a panel beside the page, Sheet; for a few fields by their button, Popover.
- * @see AlertDialog, Sheet, Drawer, Popover, Button, Field
+ * @see AlertDialog, Sheet, Popover, Button, Field
  *
  * @controls
  * - dialog "{title}": the dialog while open, named by its DialogTitle; find what is in it with

@@ -6,17 +6,17 @@
  * A conflict, two shortcuts taking the same keys at the same depth, is logged with `console.error` as an `ERROR` line
  * with its fix, and the first declared keeps the keys. It is not thrown: the two are often declared by components
  * that meet only on some pages or in some states, and a throw there would take the page down for its users over a
- * key, where the log reaches the developer through the console, the gallery's checks and `vp run shot`. */
+ * key, where the log reaches the developer through the console. */
 
 import { lazy, Suspense, use, useMemo, useRef, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
-import { useKeyListener } from "./shortcut-listener.ts";
 import {
   ShortcutContext,
   ShortcutScopeContext,
   conflictLine,
   conflictOf,
+  useKeyListener,
   useShortcut,
 } from "./shortcuts-context.ts";
 import type { ScopedShortcut, ShortcutRegistry } from "./shortcuts-context.ts";
@@ -154,4 +154,22 @@ function ShortcutScope({
   return <ShortcutScopeContext value={scope}>{children}</ShortcutScopeContext>;
 }
 
-export { ShortcutProvider, ShortcutScope };
+/** The shortcuts declared inside a dialog's popup, in a layer of their own, named by `layer`, the id its popup carries
+ * in `data-shortcut-layer`: DialogContent, AlertDialogContent, SheetContent and PopoverContent hold their children in
+ * one, so these run while the popup is in front, and the page's wait behind it. */
+function ShortcutLayer({
+  layer,
+  children,
+}: {
+  readonly layer: string;
+  readonly children?: ReactNode;
+}): ReactElement {
+  const outer = use(ShortcutScopeContext);
+  const scope = useMemo(
+    () => ({ depth: (outer?.depth ?? 0) + 1, layer, name: "the dialog" }),
+    [outer, layer],
+  );
+  return <ShortcutScopeContext value={scope}>{children}</ShortcutScopeContext>;
+}
+
+export { ShortcutLayer, ShortcutProvider, ShortcutScope };

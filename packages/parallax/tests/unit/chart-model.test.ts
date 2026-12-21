@@ -3,11 +3,10 @@ import { describe, expect, test } from "vite-plus/test";
 import { describeChart } from "#chart/describe.ts";
 import type { ChartContent } from "#frame/chart-data.ts";
 import { parseLayout } from "#layout/layout.ts";
-import { chartColors } from "#theme/charts.ts";
+
+import { colors } from "../theme-inputs.ts";
 
 import { frameOf, marksOf, modelOf, seriesFrame, seriesOf } from "./chart-model-inputs.ts";
-
-const colors = chartColors.light;
 
 describe("the draw model of charts the engine reduces", () => {
   test("keeps each series' colour when another is hidden, and breaks lines at gaps", () => {

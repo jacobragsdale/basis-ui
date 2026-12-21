@@ -48,8 +48,8 @@ function corners(side: Side, round: number): [number, number, number, number] {
 }
 
 /** A bar or column: its data end rounded by the theme's radius, its baseline square. */
-function paintRect({ ctx, sizes }: Painting, rect: Rect, side: Side): void {
-  const round = Math.max(0, Math.min(sizes.barRadius, rect.width / 2, rect.height / 2));
+function paintRect({ ctx, theme }: Painting, rect: Rect, side: Side): void {
+  const round = Math.max(0, Math.min(theme.barRadius, rect.width / 2, rect.height / 2));
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.width, rect.height, corners(side, round));
   ctx.fill();
@@ -91,8 +91,12 @@ function paintStroke({ ctx }: Painting, segment: Float64Array, line: LineMark): 
   ctx.stroke();
 }
 
+/** A line, dashed or not. Every dash set is cleared after it, so a solid line sets none. Its joins stay round however
+ * dense it is: bevelled ones stroke a fifth faster on a software canvas but change thousands of a dense line's pixels. */
 function paintLine(painting: Painting, mark: LineMark): void {
-  painting.ctx.setLineDash(mark.dashed ? dashes : []);
+  if (mark.dashed) {
+    painting.ctx.setLineDash(dashes);
+  }
   for (const segment of mark.segments) {
     if (mark.baseline !== null && segment.length >= minAreaCoords) {
       paintArea(painting, segment, mark);
@@ -101,7 +105,9 @@ function paintLine(painting: Painting, mark: LineMark): void {
       paintStroke(painting, segment, mark);
     }
   }
-  painting.ctx.setLineDash([]);
+  if (mark.dashed) {
+    painting.ctx.setLineDash([]);
+  }
 }
 
 /** A slice's ring segment as a closed path, filled in its colour, faint if another group is selected. */

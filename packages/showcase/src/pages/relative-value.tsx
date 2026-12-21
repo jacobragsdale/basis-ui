@@ -85,7 +85,7 @@ function RelativeValuePage(): ReactElement {
       </Card>
       <section className="flex h-96 flex-col gap-1.5">
         <h2 className="text-sm font-semibold">
-          {selected === null ? "Bonds, richest to their curve first" : `Bond ${selected.label}`}
+          {selected === null ? "Bonds, cheapest to their curve first" : `Bond ${selected.label}`}
         </h2>
         <Grid
           asOf={businessDate}

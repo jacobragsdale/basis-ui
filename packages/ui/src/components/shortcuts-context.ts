@@ -1,5 +1,7 @@
-/* The shortcut registry the shell keeps: every keyboard shortcut declared via useShortcut, scoped by ShortcutScope
- * and layered by dialog/sheet ShortcutLayer so only the frontmost layer answers keys. */
+/* The shortcut registry the shell keeps, and the one key listener that answers it: every keyboard shortcut declared via
+ * useShortcut, scoped by ShortcutScope and layered by dialog/sheet ShortcutLayer so only the frontmost layer answers
+ * keys. The listener takes single combinations and two-key chords, and leaves out plain keys where they are turned off
+ * (WCAG 2.1.4). */
 
 import { createContext, use, useEffect, useRef } from "react";
 
@@ -7,7 +9,8 @@ import { inDevelopment } from "./development.ts";
 import {
   isPlain,
   matchesCombo,
-  parseSequence,
+  onMac,
+  readKeys,
   reservedBrowserWarning,
   sequenceText,
 } from "./shortcut-keys.ts";
@@ -60,6 +63,16 @@ const keyTakingRoles = [
 ]
   .map((role) => `[role="${role}"]`)
   .join(",");
+/** The controls Enter and Space activate, beside a menu's, which `keyTakingRoles` holds. */
+const keyActivated = [
+  "a[href]",
+  "button",
+  "summary",
+  ...["button", "checkbox", "link", "radio", "switch", "tab", "treeitem"].map(
+    (role) => `[role="${role}"]`,
+  ),
+].join(",");
+const activationKeys = new Set(["Enter", " "]);
 const dialogRoles = '[role="alertdialog"],[role="dialog"]';
 const layerAttribute = "data-shortcut-layer";
 const openDialog = ["alertdialog", "dialog"]
@@ -87,8 +100,9 @@ function inFront(shortcut: ScopedShortcut, front: Element | null): boolean {
 }
 
 /** Whether a plain key, one without a modifier, belongs to what has focus rather than to `shortcut`: it was typed into
- * a field, or pressed on or inside a control that takes keys itself, or inside a dialog other than the shortcut's. */
-function typedIntoField(event: KeyboardEvent, shortcut: ScopedShortcut): boolean {
+ * a field, or pressed on or inside a control that takes keys itself, or inside a dialog other than the shortcut's, or
+ * is an Enter or Space on a button, link or other control it activates. */
+function belongsToFocus(event: KeyboardEvent, shortcut: ScopedShortcut): boolean {
   const { target } = event;
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -99,18 +113,14 @@ function typedIntoField(event: KeyboardEvent, shortcut: ScopedShortcut): boolean
     target.isContentEditable ||
     ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName) ||
     target.closest(keyTakingRoles) !== null ||
+    (activationKeys.has(event.key) && target.matches(keyActivated)) ||
     (dialog !== null && (layer === null || dialog.getAttribute(layerAttribute) !== layer))
   );
 }
 
-/** Whether the page runs on a Mac, where `mod` is Cmd rather than Ctrl. */
-function onMac(): boolean {
-  return /Mac|iPhone|iPad/u.test(navigator.userAgent);
-}
-
 /** Whether `event` is the single-step combination `keys` names; never for chords or refused keys. */
 function matchesKeys(keys: string, event: KeyboardEvent): boolean {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   const [first] = reading.ok ? reading.sequence : [];
   return (
     reading.ok &&
@@ -122,19 +132,19 @@ function matchesKeys(keys: string, event: KeyboardEvent): boolean {
 
 /** The parsed combo sequence for `keys`, or `undefined` when refused. */
 function sequenceOf(keys: string): readonly Combo[] | undefined {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   return reading.ok ? reading.sequence : undefined;
 }
 
 /** A combination or chord written one way, so that `Mod+K` and `ctrl+k`, or `G B` and `g b`, match. */
 function normalKeys(keys: string): string {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   return reading.ok ? sequenceText(reading.sequence) : keys.toLowerCase();
 }
 
 /** Whether a combination or chord starts with a plain key (no `mod` or `alt`), which waits while typing. */
 function plainKeys(keys: string): boolean {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   const [first] = reading.ok ? reading.sequence : [];
   return !reading.ok || first === undefined || isPlain(first);
 }
@@ -215,7 +225,7 @@ function comboLabels({ mod, alt, shift, key }: Combo): readonly string[] {
 
 /** How the `?` overlay writes a combination or chord: `Ctrl K`, or `G B`. */
 function keyLabels(keys: string): readonly string[] {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   if (!reading.ok) {
     return [keys];
   }
@@ -232,7 +242,7 @@ function warnReserved(sequence: readonly Combo[]): void {
 
 /** Refuses keys the grammar does not take and warns in development on browser-reserved combos. */
 function checkKeys(keys: string): boolean {
-  const reading = parseSequence(keys);
+  const reading = readKeys(keys);
   if (reading.ok) {
     warnReserved(reading.sequence);
     return true;
@@ -271,6 +281,143 @@ function useShortcut(keys: string, description: string, run: () => void): void {
   );
 }
 
+/** How long the first key of a two-key chord stays armed, in milliseconds. */
+const chordTimeoutMs = 1000;
+
+interface PendingChord {
+  readonly first: Combo;
+  readonly expiresAt: number;
+}
+
+function canRunSingleKey(shortcut: ScopedShortcut, singleKeyEnabled: boolean): boolean {
+  return singleKeyEnabled || !plainKeys(shortcut.keys) || shortcut.keys.trim() === "?";
+}
+
+function sameCombo(left: Combo, right: Combo): boolean {
+  return (
+    left.key === right.key &&
+    left.mod === right.mod &&
+    left.alt === right.alt &&
+    left.shift === right.shift
+  );
+}
+
+function matchChordSecond(
+  shortcuts: readonly ScopedShortcut[],
+  pending: PendingChord,
+  event: KeyboardEvent,
+): ScopedShortcut | undefined {
+  const mac = onMac();
+  return winner(
+    shortcuts.filter((each) => {
+      const seq = sequenceOf(each.keys);
+      return (
+        seq?.length === 2 &&
+        seq[0] !== undefined &&
+        seq[1] !== undefined &&
+        sameCombo(seq[0], pending.first) &&
+        matchesCombo(seq[1], event, mac)
+      );
+    }),
+  );
+}
+
+function matchChordFirst(
+  shortcuts: readonly ScopedShortcut[],
+  event: KeyboardEvent,
+): Combo | undefined {
+  const mac = onMac();
+  for (const each of shortcuts) {
+    const seq = sequenceOf(each.keys);
+    const first = seq?.length === 2 ? seq[0] : undefined;
+    if (first !== undefined && matchesCombo(first, event, mac)) {
+      return first;
+    }
+  }
+  return undefined;
+}
+
+function runIfAllowed(shortcut: ScopedShortcut | undefined, event: KeyboardEvent): boolean {
+  if (shortcut === undefined || (plainKeys(shortcut.keys) && belongsToFocus(event, shortcut))) {
+    return false;
+  }
+  event.preventDefault();
+  shortcut.run();
+  return true;
+}
+
+function noop(): void {
+  // Placeholder run handler for field-focus check on chord prefix.
+}
+
+function armChord(
+  event: KeyboardEvent,
+  active: readonly ScopedShortcut[],
+  now: number,
+): PendingChord | null {
+  const armed = matchChordFirst(active, event);
+  if (armed === undefined) {
+    return null;
+  }
+  const probe: ScopedShortcut = { description: "", keys: armed.key, run: noop, scope: null };
+  return belongsToFocus(event, probe) ? null : { expiresAt: now + chordTimeoutMs, first: armed };
+}
+
+function handleShortcutEvent(
+  event: KeyboardEvent,
+  active: readonly ScopedShortcut[],
+  pending: { current: PendingChord | null },
+): void {
+  const now = Date.now();
+  const held = pending.current;
+  pending.current = null;
+  if (
+    held !== null &&
+    now <= held.expiresAt &&
+    runIfAllowed(matchChordSecond(active, held, event), event)
+  ) {
+    return;
+  }
+  if (runIfAllowed(winner(active.filter((each) => matchesKeys(each.keys, event))), event)) {
+    return;
+  }
+  pending.current = armChord(event, active, now);
+}
+
+/** Whether `event` is any step of the shortcut's keys: a single combination, or either key of a chord. */
+function namesKey(shortcut: ScopedShortcut, event: KeyboardEvent): boolean {
+  const mac = onMac();
+  return sequenceOf(shortcut.keys)?.some((combo) => matchesCombo(combo, event, mac)) ?? false;
+}
+
+/** Runs single-key and two-key chord shortcuts in the front layer, respecting field focus and WCAG 2.1.4 single-key
+ * disablement. */
+function useKeyListener(registry: ShortcutRegistry, singleKeyEnabled: boolean): void {
+  const pending = useRef<PendingChord | null>(null);
+  useEffect(() => {
+    const listener = (event: KeyboardEvent): void => {
+      if (event.repeat || event.defaultPrevented) {
+        return;
+      }
+      const named = registry
+        .list()
+        .filter((each) => namesKey(each, event) && canRunSingleKey(each, singleKeyEnabled));
+      // Most keys are part of no shortcut, so the document is searched for an open dialog only for one that is.
+      if (named.length === 0) {
+        pending.current = null;
+        return;
+      }
+      const front = frontDialog(document);
+      const active = named.filter((each) => inFront(each, front));
+      handleShortcutEvent(event, active, pending);
+    };
+    document.addEventListener("keydown", listener);
+    return (): void => {
+      document.removeEventListener("keydown", listener);
+    };
+  }, [registry, singleKeyEnabled]);
+}
+
 export {
   ShortcutContext,
   ShortcutScopeContext,
@@ -283,12 +430,8 @@ export {
   layerAttribute,
   matchesKeys,
   normalKeys,
-  onMac,
   openDialog,
-  plainKeys,
-  sequenceOf,
-  typedIntoField,
+  useKeyListener,
   useShortcut,
-  winner,
 };
 export type { ScopedShortcut, Shortcut, ShortcutRegistry, ShortcutScopeValue };

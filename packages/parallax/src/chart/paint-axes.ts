@@ -7,7 +7,7 @@ import { plotBottom } from "./model.ts";
 import type { AxisTick, ChartModel, Rect, ValueAxis } from "./model-types.ts";
 import { strokeLine, style } from "./paint-canvas.ts";
 import type { Painting } from "./paint-canvas.ts";
-import { fitText } from "./text.ts";
+import { fitTexts } from "./text.ts";
 
 /** How far labels sit from what they label, in pixels. */
 const labelGap = 6;
@@ -16,7 +16,7 @@ const gutterRoom = 8;
 /** A turned label's angle: an eighth of a turn, down to the left, which is a quarter of half a turn. */
 const quarters = 4;
 const turned = -Math.PI / quarters;
-/** A turned label near the left edge is cut so that it stays on the canvas, this far from it. */
+/** A label near the canvas's edge is cut, or moved in, so that it stays this far from it. */
 const edgeRoom = 2;
 
 /** Vertical gridlines, where values run across: one CSS pixel wide, on whole device pixels. */
@@ -41,21 +41,23 @@ function horizontal(
   strokeLine(ctx, [from, at], [to, at]);
 }
 
-/** A turned label, hanging down and to the left from its tick, cut to the model's room. */
-function turnedLabel(
-  { ctx }: Painting,
-  tick: AxisTick,
-  { top, room }: { readonly top: number; readonly room: number },
-): void {
-  const measure = (text: string): number => ctx.measureText(text).width;
-  ctx.save();
-  ctx.translate(tick.px, top);
-  ctx.rotate(turned);
-  style(ctx, { textAlign: "right", textBaseline: "middle" });
-  // A label near the left edge is cut shorter, so that it stays on the canvas.
-  const fits = Math.min(room, (tick.px - edgeRoom) * Math.SQRT2);
-  ctx.fillText(fitText(tick.label, fits, measure), 0, 0);
-  ctx.restore();
+/** Turned labels, each hanging down and to the left from its tick, cut to the model's room, or shorter near the
+ * canvas's left edge. */
+function turnedLabels({ ctx }: Painting, model: ChartModel, top: number): void {
+  const ticks = model.xTicks.filter((tick) => tick.rotated);
+  const texts = fitTexts(
+    ticks.map((tick) => tick.label),
+    ticks.map((tick) => Math.min(model.xLabelRoom ?? 0, (tick.px - edgeRoom) * Math.SQRT2)),
+    (text) => ctx.measureText(text).width,
+  );
+  for (const [i, tick] of ticks.entries()) {
+    ctx.save();
+    ctx.translate(tick.px, top);
+    ctx.rotate(turned);
+    style(ctx, { textAlign: "right", textBaseline: "middle" });
+    ctx.fillText(texts[i] ?? "", 0, 0);
+    ctx.restore();
+  }
 }
 
 /**
@@ -68,15 +70,16 @@ function levelLabel(
   tick: AxisTick,
   at: { readonly top: number; readonly lastRight: number; readonly width: number },
 ): number {
-  const { ctx } = painting;
+  const { ctx, theme } = painting;
   const lines = tick.lines ?? [tick.label];
   const halfWidth = Math.max(...lines.map((line) => ctx.measureText(line).width)) / 2;
-  const centre = Math.max(halfWidth, Math.min(tick.px, at.width - halfWidth));
+  const inset = halfWidth + edgeRoom;
+  const centre = Math.max(inset, Math.min(tick.px, at.width - inset));
   if (centre - halfWidth < at.lastRight + labelGap) {
     return at.lastRight;
   }
   for (const [i, line] of lines.entries()) {
-    ctx.fillText(line, centre, at.top + i * painting.sizes.lineHeight);
+    ctx.fillText(line, centre, at.top + i * theme.lineHeightSmall);
   }
   return centre + halfWidth;
 }
@@ -90,13 +93,10 @@ function xLabels(painting: Painting, model: ChartModel): void {
   const top = plotBottom(model) + labelGap;
   style(ctx, { textAlign: "center", textBaseline: "top" });
   let lastRight = Number.NEGATIVE_INFINITY;
-  for (const tick of model.xTicks) {
-    if (tick.rotated === true) {
-      turnedLabel(painting, tick, { room: model.xLabelRoom ?? 0, top });
-    } else {
-      lastRight = levelLabel(painting, tick, { lastRight, top, width: model.width });
-    }
+  for (const tick of model.xTicks.filter(({ rotated }) => rotated !== true)) {
+    lastRight = levelLabel(painting, tick, { lastRight, top, width: model.width });
   }
+  turnedLabels(painting, model, top);
 }
 
 /** A value axis's labels, beside the plot on its side. */
@@ -122,13 +122,14 @@ function gridlines(painting: Painting, model: ChartModel): void {
 /** Category labels down the left side: a label wider than its gutter is cut at its end, so that it still reads from its start. */
 function sideLabels({ ctx }: Painting, model: ChartModel): void {
   const { plot } = model;
+  const texts = fitTexts(
+    model.yLabels.map(({ label }) => label),
+    model.yLabels.map(() => plot.x - gutterRoom),
+    (text) => ctx.measureText(text).width,
+  );
   ctx.textAlign = "right";
-  for (const label of model.yLabels) {
-    ctx.fillText(
-      fitText(label.label, plot.x - gutterRoom, (text) => ctx.measureText(text).width),
-      plot.x - labelGap,
-      label.px,
-    );
+  for (const [i, { px }] of model.yLabels.entries()) {
+    ctx.fillText(texts[i] ?? "", plot.x - labelGap, px);
   }
 }
 
@@ -146,7 +147,7 @@ function paintAxes(painting: Painting, model: ChartModel): void {
   const { ctx, theme } = painting;
   const { plot } = model;
   style(ctx, {
-    font: painting.small,
+    font: theme.smallFont,
     fillStyle: theme.muted,
     strokeStyle: theme.gridline,
     lineWidth: 1,

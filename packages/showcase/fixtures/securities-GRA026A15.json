@@ -1,0 +1,23 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "securities",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/securities",
+    "query": {
+      "id": ["GRA026A15"]
+    }
+  },
+  "response": {
+    "body": [
+      {
+        "cusip": "GRA026A15",
+        "description": "Granite Capital 5.375% 2028-10-08",
+        "isin": "USGRA026A153"
+      }
+    ],
+    "media_type": "application/json",
+    "status": 200
+  }
+}

@@ -1,5 +1,5 @@
 /* ErrorAlert offers one way forward at most: "Try again", or an action of the page's own, and its props type takes
- * one or the other, never both. The gallery's browser tests render it. */
+ * one or the other, never both. */
 
 import { expectTypeOf, test } from "vite-plus/test";
 

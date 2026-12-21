@@ -41,7 +41,7 @@ const chartSchema = z.strictObject({
   series: name.nullable().default(null),
   /** How the x axis spaces its points: by value or by tenor. */
   axis: z.enum(["value", "tenor"]).default("value"),
-  /** Whether the left axis is logarithmic. */
+  /** Whether the left axis of a line, area, scatter or histogram chart is logarithmic. */
   log_y: z.boolean().default(false),
   /** Whether a bar chart's series stack; another kind says it does not stack, in place of its plot. */
   stacked: z.boolean().default(false),

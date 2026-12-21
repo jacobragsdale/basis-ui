@@ -6,12 +6,14 @@ import type { CellValue } from "#frame/cell.ts";
 import { pathValue } from "#format.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { Layout, LayoutFilter, LayoutScalar } from "#layout/layout.ts";
+import { withWidths } from "#layout/widths.ts";
 
 import { countOf, rangeText, windowOf } from "./copy.ts";
 import { withPinned, withSort } from "./edit.ts";
 import { cellOf } from "./events.ts";
 import type { GridCell } from "./events.ts";
 import type { GridHost } from "./host.ts";
+import { groupTitle } from "./names.ts";
 import { contains, pasteSafe, rangeOf, toTsv } from "./selection.ts";
 import type { CellRange } from "./selection.ts";
 
@@ -25,10 +27,10 @@ function cellOperand(value: CellValue): LayoutScalar {
 function headersOf(frame: FrameData, layout: Layout | null, range: CellRange): string[] {
   const titles: string[] = [];
   for (let column = range.left; column <= range.right; column += 1) {
-    const group =
-      layout === null || layout.group_by.length === 0 ? "Group" : layout.group_by.join(" › ");
     titles.push(
-      pasteSafe(column < 0 ? group : (frame.columns[column - frame.firstColumn]?.title ?? "")),
+      pasteSafe(
+        column < 0 ? groupTitle(layout) : (frame.columns[column - frame.firstColumn]?.title ?? ""),
+      ),
     );
   }
   return titles;
@@ -139,9 +141,13 @@ class GridActions {
     this.#host.change((layout) => withPinned(layout, column, pinned));
   }
 
-  /** Scrolls view row `row`, and column `column` when given, into view, and selects that cell. */
+  /** Scrolls view row `row`, and column `column` when given, into view, and selects that cell; a view of no rows has
+   * none to scroll to. */
   public scrollTo(row: number, column?: string): void {
     const { geometry, totalRows } = this.#host.model;
+    if (totalRows === 0) {
+      return;
+    }
     const found = column === undefined ? 0 : this.#indexOf(column);
     const ref = { column: Math.max(0, found), row: Math.max(0, Math.min(row, totalRows - 1)) };
     this.#host.select({ anchor: ref, focus: ref });
@@ -182,10 +188,7 @@ class GridActions {
     const widths = Object.fromEntries(
       columns.map((each) => [model.widthKey(each), this.#host.fitWidth(each)] as const),
     );
-    this.#host.change((layout) => ({
-      ...layout,
-      column_widths: { ...layout.column_widths, ...widths },
-    }));
+    this.#host.change((layout) => withWidths(layout, widths));
   }
 }
 

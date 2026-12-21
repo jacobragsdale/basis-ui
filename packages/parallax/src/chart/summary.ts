@@ -11,6 +11,7 @@ import { groupedKinds } from "#layout/chart.ts";
 import type { LayoutChart } from "#layout/chart.ts";
 
 import { unreadProblem } from "./group-limits.ts";
+import { stepKindOf, stepsOf } from "./model-waterfall.ts";
 import type { CategoryData } from "./model-types.ts";
 import { hiddenLabels } from "./series-keys.ts";
 
@@ -25,6 +26,9 @@ interface SummaryInput {
   readonly frame: ChartFrameData | null;
   readonly categories: CategoryData | null;
   readonly zoomed: boolean;
+  /** Why the chart draws its groups' data as nothing, such as a waterfall whose steps miss its total: the model's
+   * message in place of its plot. */
+  readonly refused?: string | null;
 }
 
 function groupsKind(chart: LayoutChart): boolean {
@@ -45,18 +49,21 @@ function dots(total: number): string {
   return `${count.format(total)} ${total === 1 ? "dot" : "dots"}`;
 }
 
-/** How much a frame draws: points, dots, bins or candles. */
-function drawnOf(frame: ChartFrameData): string {
+/** How much a frame draws of the series shown, not those `hidden`: points, dots or bins. */
+function drawnOf(frame: ChartFrameData, hidden: readonly string[]): string {
   const { content } = frame;
+  const lengths = (
+    series: readonly { readonly label: string; readonly x: Float64Array }[],
+  ): number => sum(series.filter((one) => !hidden.includes(one.label)).map((one) => one.x.length));
   switch (content.kind) {
     case "series": {
-      return `${count.format(sum(content.series.map((series) => series.x.length)))} points drawn`;
+      return `${count.format(lengths(content.series))} points drawn`;
     }
     case "histogram": {
       return `${count.format(content.series[0]?.counts.length ?? 0)} bins`;
     }
     case "points": {
-      return dots(sum(content.series.map((series) => series.x.length)));
+      return dots(lengths(content.series));
     }
     case "density": {
       return `${count.format(sum(content.counts))} points`;
@@ -67,20 +74,43 @@ function drawnOf(frame: ChartFrameData): string {
   }
 }
 
-/** What the chart draws, or that it is loading. */
-function drawn({ chart, frame, categories }: SummaryInput): string {
+/** The groups a chart shows, each with its index: not those hidden, nor a waterfall's steps of a kind its legend
+ * hides, a rise or a fall told as the waterfall draws it, from the running totals. */
+function shownGroups(
+  chart: LayoutChart,
+  data: CategoryData,
+): readonly { readonly category: string; readonly index: number }[] {
+  const { hidden } = chart;
+  const [first, runs] = data.series;
+  const steps =
+    chart.kind === "waterfall" && first !== undefined && runs !== undefined
+      ? stepsOf(first, runs)
+      : [];
+  return data.categories
+    .map((category, index) => ({ category, index }))
+    .filter(
+      ({ category, index }) =>
+        !hidden.includes(category) && !hidden.includes(stepKindOf(steps[index] ?? null)),
+    );
+}
+
+/** What the chart draws of the groups and series shown, or why it draws none, or that it is loading. */
+function drawn({ chart, frame, categories, refused = null }: SummaryInput): string {
   if (categories !== null && groupsKind(chart)) {
+    const shown = shownGroups(chart, categories);
     return (
       unreadProblem(chart.kind, categories.unread) ??
-      `${count.format(categories.categories.length)} groups`
+      refused ??
+      `${count.format(shown.length)} groups`
     );
   }
   if (frame === null) {
     return "loading…";
   }
+  const what = drawnOf(frame, hiddenLabels(chart, frame));
   // The engine bins a density by value, so its axis is linear, though the dots it stands for were on a log one.
   const linear = frame.content.kind === "density" && chart.log_y && !chart.compare;
-  return linear ? `${drawnOf(frame)}, on a linear axis` : drawnOf(frame);
+  return linear ? `${what}, on a linear axis` : what;
 }
 
 /** The status line's summary: what the chart draws, whether it is zoomed, and events past those marked. */
@@ -110,16 +140,28 @@ function seriesWords(series: SeriesData): string {
   return `${series.label}: from ${at(first)} to ${at(last)}`;
 }
 
+/** The dots with the lowest and highest y, a dot with no y reaching neither, or null where no dot has one. */
+function extremes(ys: Float64Array): readonly [number, number] | null {
+  const first = ys.findIndex((y) => Number.isFinite(y));
+  if (first === -1) {
+    return null;
+  }
+  let [low, high] = [first, first];
+  for (let dot = first + 1; dot < ys.length; dot += 1) {
+    const y = ys[dot] ?? Number.NaN;
+    low = y < (ys[low] ?? 0) ? dot : low;
+    high = y > (ys[high] ?? 0) ? dot : high;
+  }
+  return [low, high];
+}
+
 /** A scatter series' dots: how many, and the lowest and highest y they reach, with the ids of the dots there. */
 function dotWords(series: PointSeries): string {
-  if (series.y.length === 0) {
+  const reached = extremes(series.y);
+  if (reached === null) {
     return `${series.label}: no dots shown`;
   }
-  let [low, high] = [0, 0];
-  for (let dot = 1; dot < series.y.length; dot += 1) {
-    low = (series.y[dot] ?? 0) < (series.y[low] ?? 0) ? dot : low;
-    high = (series.y[dot] ?? 0) > (series.y[high] ?? 0) ? dot : high;
-  }
+  const [low, high] = reached;
   const at = (dot: number): string => {
     const id = series.idText[dot] ?? null;
     return `${series.yText[dot] ?? ""}${id === null ? "" : ` (${id})`}`;
@@ -128,12 +170,15 @@ function dotWords(series: PointSeries): string {
   return `${series.label}: ${dots(series.y.length)}, ${where}`;
 }
 
-/** Each group's values, as a table would read them: the groups and series shown, not those hidden. */
-function groupWords(data: CategoryData, hidden: readonly string[]): readonly string[] {
-  const series = data.series.filter((shown) => !hidden.includes(shown.label));
-  return data.categories
-    .map((category, index) => ({ category, index }))
-    .filter(({ category }) => !hidden.includes(category))
+/** Each group's values, as a table would read them: the groups, series and a waterfall's kinds of step shown, not
+ * those hidden; and a pie's share of the whole only while every slice is shown, as the pie notes it. */
+function groupWords(chart: LayoutChart, data: CategoryData): readonly string[] {
+  const { hidden } = chart;
+  const whole = !data.categories.some((category) => hidden.includes(category));
+  const series = data.series.filter(
+    (shown, index) => !hidden.includes(shown.label) && (whole || index !== data.share),
+  );
+  return shownGroups(chart, data)
     .slice(0, mostListed)
     .map(({ category, index }) => {
       const values = series.map((shown) => `${shown.label} ${shown.texts[index] ?? ""}`);
@@ -196,44 +241,18 @@ function frameWords(frame: ChartFrameData | null, hidden: readonly string[]): re
   }
 }
 
-/** What the chart shows, for a screen reader: its summary, then its values. */
+/** What the chart shows, for a screen reader: its summary, then its values, unless it refused to draw them. */
 function chartWords(input: SummaryInput): string {
-  const { chart, frame, categories } = input;
+  const { chart, frame, categories, refused = null } = input;
   const grouped = categories !== null && groupsKind(chart) && categories.unread === undefined;
-  const hidden = hiddenLabels(chart, frame);
-  const values = grouped ? groupWords(categories, hidden) : frameWords(frame, hidden);
+  if (grouped && refused !== null) {
+    return chartSummary(input);
+  }
+  const values = grouped
+    ? groupWords(chart, categories)
+    : frameWords(frame, hiddenLabels(chart, frame));
   return [chartSummary(input), ...values].join(". ");
 }
 
-/** The zone the status line shows times in, the firm's. */
-const timeZone = "America/New_York";
-const microsPerMilli = 1000n;
-const timeFormat = new Intl.DateTimeFormat("en-US", {
-  day: "2-digit",
-  hour: "2-digit",
-  hourCycle: "h23",
-  minute: "2-digit",
-  month: "2-digit",
-  second: "2-digit",
-  timeZone,
-  year: "numeric",
-});
-
-/** Microseconds since the epoch as `YYYY-MM-DD HH:MM:SS` in New York. */
-function statusTime(micros: bigint): string {
-  const formatted = timeFormat.formatToParts(new Date(Number(micros / microsPerMilli)));
-  const parts = new Map(formatted.map((part) => [part.type, part.value]));
-  const part = (type: Intl.DateTimeFormatPartTypes): string => parts.get(type) ?? "";
-  return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}:${part("second")}`;
-}
-
-/** A time of zero means the source gave none. */
-const noTime = 0n;
-
-/** The status line's `as of`, when the source was read; empty when it gave no time, rather than another time. */
-function asOfLine(micros: bigint | null): string {
-  return micros === null || micros === noTime ? "" : `as of ${statusTime(micros)}`;
-}
-
-export { asOfLine, chartSummary, chartWords };
+export { chartSummary, chartWords };
 export type { SummaryInput };

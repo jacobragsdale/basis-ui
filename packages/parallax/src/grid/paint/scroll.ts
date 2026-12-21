@@ -133,16 +133,26 @@ function untransformed(context: CanvasRenderingContext2D): void {
   Object.assign(context, { globalAlpha: 1, imageSmoothingEnabled: false });
 }
 
-/** A 2D context of `canvas`, at least `width` by `height` device pixels, ready to copy whole pixels. */
+/** The size a scratch canvas of `size` takes to copy `copy` for a canvas of `main`: as large as either copy needs, kept
+ * from one copy to the next, but no more than the canvas itself once it is less than half the size, as after a grid is
+ * maximized and restored, so that its memory comes back. */
+function scratchSize(
+  size: { readonly width: number; readonly height: number },
+  { copy, main }: { readonly copy: Copy; readonly main: { width: number; height: number } },
+): { readonly width: number; readonly height: number } {
+  const oversized = size.width > 2 * main.width || size.height > 2 * main.height;
+  const [width, height] = oversized ? [main.width, main.height] : [size.width, size.height];
+  return { height: Math.max(height, copy.height), width: Math.max(width, copy.width) };
+}
+
+/** A 2D context of `canvas`, sized as `scratchSize` says, ready to copy whole pixels. */
 function copyingContext(
   canvas: HTMLCanvasElement,
-  { width, height }: { readonly width: number; readonly height: number },
+  sizes: { readonly copy: Copy; readonly main: HTMLCanvasElement },
 ): CanvasRenderingContext2D | null {
-  if (canvas.width < width || canvas.height < height) {
-    Object.assign(canvas, {
-      height: Math.max(canvas.height, height),
-      width: Math.max(canvas.width, width),
-    });
+  const { width, height } = scratchSize(canvas, sizes);
+  if (canvas.width !== width || canvas.height !== height) {
+    Object.assign(canvas, { height, width });
   }
   const context = canvas.getContext("2d", { alpha: false });
   if (context !== null) {
@@ -162,7 +172,7 @@ function blit(
   { copy, scratch }: { copy: Copy; scratch: HTMLCanvasElement },
 ): boolean {
   const { from, to, width, height } = copy;
-  const kept = copyingContext(scratch, copy);
+  const kept = copyingContext(scratch, { copy, main: context.canvas });
   if (kept === null) {
     return false;
   }
@@ -188,5 +198,5 @@ function columnEdges(
   );
 }
 
-export { blit, columnEdges, scrollCopy };
+export { blit, columnEdges, scratchSize, scrollCopy };
 export type { Board, Copy, Place };

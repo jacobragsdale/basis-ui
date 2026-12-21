@@ -114,7 +114,11 @@ function sparkPath(
   values: readonly number[],
   box: { x: number; y: number; width: number; height: number },
 ): Path2D {
-  const [low, high] = [Math.min(...values), Math.max(...values)];
+  // A loop, not Math.min(...values): a cell's text may hold more numbers than a call takes arguments.
+  let [low, high] = [Infinity, -Infinity];
+  for (const value of values) {
+    [low, high] = [Math.min(low, value), Math.max(high, value)];
+  }
   const path = new Path2D();
   for (const [index, value] of values.entries()) {
     const share = high > low ? (value - low) / (high - low) : 1 / 2;
@@ -144,16 +148,35 @@ function sparkline(pass: Pass, { at, cell }: { at: RowAt; cell: CellAt }, text: 
   return true;
 }
 
-/** Underlines a link's text, as far as it shows. */
-function underline(pass: Pass, { at, cell }: { at: RowAt; cell: CellAt }, text: string): void {
-  const { context, theme, metrics, pen } = pass;
-  const width = Math.min(pen.widths.measure(context, text), cell.width - 2 * metrics.padding);
+/** How a link's text is drawn: in the group font when `bold`, and at the cell's right when `right`, as a number is. */
+interface LinkText {
+  readonly text: string;
+  readonly bold: boolean;
+  readonly right: boolean;
+}
+
+/** The width of a link's text as drawn in `room`, in the font it is drawn in: a number too wide shows `###`. */
+function drawnWidth(pass: Pass, { text, bold, right }: LinkText, room: number): number {
+  const { context, pen } = pass;
+  const { font } = pen.widths;
+  pen.widths.use(context, bold ? pass.fonts.group : font);
+  const measured = pen.widths.measure(context, text);
+  const width = right && measured > room ? pen.widths.measure(context, "###") : measured;
+  pen.widths.use(context, font);
+  return Math.min(width, room);
+}
+
+/** Underlines a link's text, as far as it shows, where it is drawn. */
+function underline(pass: Pass, { at, cell }: { at: RowAt; cell: CellAt }, link: LinkText): void {
+  const { theme, metrics } = pass;
+  const width = drawnWidth(pass, link, cell.width - 2 * metrics.padding);
+  const x = link.right ? cell.x + cell.width - metrics.padding - width : cell.x + metrics.padding;
   const y = at.y + metrics.rowPx / 2 + metrics.rowPx * underlineAt;
-  fillRect(pass, theme.accent, [cell.x + metrics.padding, y, width, 1]);
+  fillRect(pass, theme.accent, [x, y, width, 1]);
 }
 
 /** Draws a rich cell's front, in place of its text for a badge and a sparkline; returns whether it took the text's
- * place. A link's text is drawn in the accent, then underlined here. */
+ * place. A link's text is drawn in the accent, then underlined by `underline`. */
 function richFront(
   pass: Pass,
   place: { at: RowAt; cell: CellAt },
@@ -164,13 +187,7 @@ function richFront(
     badge(pass, place, { text, tone: look.kind.values[text] ?? "neutral" });
     return true;
   }
-  if (kind === "sparkline") {
-    return sparkline(pass, place, text);
-  }
-  if (kind === "link" && text !== "") {
-    underline(pass, place, text);
-  }
-  return false;
+  return kind === "sparkline" && sparkline(pass, place, text);
 }
 
-export { richFront };
+export { richFront, underline };

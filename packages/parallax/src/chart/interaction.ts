@@ -187,7 +187,7 @@ function readSeries(
 }
 
 /** The events within a few pixels of axis position `x`. */
-function eventRows(_frame: ChartFrameData, model: ChartModel, x: number): TipRow[] {
+function eventRows(model: ChartModel, x: number): TipRow[] {
   const scale = model.x;
   if (scale === null) {
     return [];
@@ -198,6 +198,5 @@ function eventRows(_frame: ChartFrameData, model: ChartModel, x: number): TipRow
     .map((event) => ({ color: null, label: event.xText, value: event.text }));
 }
 
-export { categoryAt, markAt } from "./marks-at.ts";
 export { eventRows, nearestDrawn, nearestIndex, readSeries };
 export type { ReadAt, Reading, TipRow };

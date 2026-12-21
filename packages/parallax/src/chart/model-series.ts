@@ -7,7 +7,6 @@ import {
   axis,
   columnStyle,
   hidden,
-  lineWidthOf,
   onto,
   padOf,
   plotFor,
@@ -30,6 +29,9 @@ import type {
 import { linearScale, pixel } from "./scale.ts";
 import { seriesKey, seriesLabel } from "./series-keys.ts";
 
+/** A series' line width. */
+const lineWidth = 2;
+
 /** A series shown, and its place among all the series, which picks its colour. */
 interface Visible {
   readonly series: SeriesData;
@@ -51,7 +53,10 @@ function lineAxes(input: ModelInput, visible: readonly Visible[]): LineAxes {
     const all: number[] = [];
     for (const { series } of visible) {
       if (series.right === right) {
-        all.push(...series.y);
+        // One at a time: a series of a few hundred thousand points spread as arguments overflows the stack.
+        for (const y of series.y) {
+          all.push(y);
+        }
       }
     }
     return all;
@@ -109,7 +114,7 @@ function seriesMarks(
             dashed: false,
             kind: "line",
             segments,
-            width: lineWidthOf(input),
+            width: lineWidth,
           },
         ];
   });

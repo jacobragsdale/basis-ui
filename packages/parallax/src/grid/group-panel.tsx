@@ -8,6 +8,7 @@ import type { ReactNode, Ref } from "react";
 import type { Layout } from "#layout/layout.ts";
 
 import { withAllExpanded, withoutGroup } from "./edit.ts";
+import { columnTitle } from "./names.ts";
 
 interface GroupPanelProps {
   readonly layout: Layout;
@@ -24,7 +25,7 @@ function GroupChip({
   column,
   onChange,
 }: Pick<GroupPanelProps, "layout" | "onChange"> & { readonly column: string }): ReactNode {
-  const title = layout.titles[column] ?? column;
+  const title = columnTitle(layout, column);
   return (
     <span
       data-slot="grid-group-chip"

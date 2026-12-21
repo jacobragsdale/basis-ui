@@ -23,6 +23,12 @@ type SignInState =
  * loaded. */
 const sessionChangeEvent = "basis:sessionchange";
 
+/** Common ingress and proxy request header limit (8 kB), above which an `Authorization` header risks HTTP 431/400. */
+const largeHeaderLimitBytes = 8192;
+const authorizationHeaderPrefixBytes = "Authorization: Bearer ".length;
+const largeTokenRecommendation =
+  "Map directory groups to application roles on the token endpoint instead of sending every directory group in the JWT.";
+
 /** `sessionChangeEvent`'s detail. */
 interface SessionChangeDetail {
   readonly userId: string | null;
@@ -45,8 +51,33 @@ function useSessionChanges(state: SignInState): void {
   }, [state]);
 }
 
+/** Wires `signIn`'s token and renewal callbacks into `apiFetch`, reporting once to telemetry if a token pushes the
+ * `Authorization` header past the common 8 kB proxy limit. */
+function installTokenSource(signIn: SignIn, telemetry: Telemetry): () => void {
+  let warnedLargeToken = false;
+  return setTokenSource(
+    async () => {
+      const token = await signIn.token();
+      if (token !== null && !warnedLargeToken) {
+        const authorizationBytes = authorizationHeaderPrefixBytes + token.length;
+        if (authorizationBytes > largeHeaderLimitBytes) {
+          warnedLargeToken = true;
+          telemetry.event("sign-in.large-token", {
+            authorizationBytes,
+            limitBytes: largeHeaderLimitBytes,
+            recommendation: largeTokenRecommendation,
+            tokenBytes: token.length,
+          });
+        }
+      }
+      return token;
+    },
+    async (refused) => (signIn.renew === undefined ? false : signIn.renew(refused)),
+  );
+}
+
 /** Signs the user in through `signIn` once, and again after `retry`; `settle` records who is signed in after a sign-in
- * or a sign-out. It gives `apiFetch` the adapter's token first. */
+ * or a sign-out. It gives `apiFetch` the adapter's token first, and takes it back when the app unmounts. */
 function useSignIn(
   signIn: SignIn,
   telemetry: Telemetry,
@@ -58,11 +89,7 @@ function useSignIn(
   const [state, setState] = useState<SignInState>({ status: "pending" });
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    // Called through the adapter, so an adapter written as a class keeps its `this`.
-    setTokenSource(
-      async () => signIn.token(),
-      async (refused) => (signIn.renew === undefined ? false : signIn.renew(refused)),
-    );
+    const restoreTokens = installTokenSource(signIn, telemetry);
     let live = true;
     const start = async (): Promise<void> => {
       try {
@@ -83,6 +110,7 @@ function useSignIn(
     start().catch(unexpected);
     return (): void => {
       live = false;
+      restoreTokens();
     };
   }, [signIn, telemetry, attempt]);
   return {
@@ -95,6 +123,55 @@ function useSignIn(
     },
     state,
   };
+}
+
+interface AdapterUserChangeOptions {
+  readonly forgetResponses: () => Promise<void>;
+  readonly settle: (user: User | null) => void;
+  readonly signIn: SignIn;
+  readonly state: SignInState;
+  readonly telemetry: Telemetry;
+}
+
+async function clearStaleResponses(
+  forgetResponses: () => Promise<void>,
+  telemetry: Telemetry,
+): Promise<void> {
+  try {
+    await forgetResponses();
+  } catch (error) {
+    telemetry.error(error, { source: "sign-in" });
+  }
+}
+
+/** Subscribes to adapter-initiated user changes (such as a token renewal returning a different Windows account),
+ * updating state and clearing cached responses when the user id changes. */
+function useAdapterUserChanges(options: AdapterUserChangeOptions): void {
+  const { forgetResponses, settle, signIn, state, telemetry } = options;
+  const latest = useRef({ forgetResponses, settle, state });
+  useEffect(() => {
+    latest.current = { forgetResponses, settle, state };
+  });
+  useEffect(() => {
+    const report = (error: unknown): void => {
+      telemetry.error(error, { source: "sign-in" });
+    };
+    const unsubscribe = signIn.onUserChange?.((nextUser) => {
+      const { current } = latest;
+      if (current.state.status !== "ready") {
+        return;
+      }
+      const previousId = current.state.user?.id ?? null;
+      const nextId = nextUser?.id ?? null;
+      current.settle(nextUser);
+      if (previousId !== nextId) {
+        clearStaleResponses(current.forgetResponses, telemetry).catch(report);
+      }
+    });
+    return (): void => {
+      unsubscribe?.();
+    };
+  }, [signIn, telemetry]);
 }
 
 /** The sign-in state, and the session once the user is known: `signIn` and `signOut` go through the adapter, then drop
@@ -115,6 +192,7 @@ function useSessionState(
     queryClient.getMutationCache().clear();
     await queryClient.resetQueries();
   };
+  useAdapterUserChanges({ forgetResponses, settle, signIn, state, telemetry });
   const session: Session | null =
     state.status === "ready"
       ? {

@@ -1,0 +1,23 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "securities",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/securities",
+    "query": {
+      "id": ["DRU023A39"]
+    }
+  },
+  "response": {
+    "body": [
+      {
+        "cusip": "DRU023A39",
+        "description": "Drummond Capital 6.250% 2056-10-30",
+        "isin": "USDRU023A399"
+      }
+    ],
+    "media_type": "application/json",
+    "status": 200
+  }
+}

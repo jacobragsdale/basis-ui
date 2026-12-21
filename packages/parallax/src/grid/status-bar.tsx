@@ -20,23 +20,23 @@ import {
   asOfOf,
   asOfText,
   detailsOf,
-  failedOf,
   isStale,
   loadingText,
   nansOf,
+  refreshOf,
   rowsText,
 } from "./status.ts";
-import type { AsOf } from "./status.ts";
+import type { AsOf, Refreshed } from "./status.ts";
+import { useNow } from "./clock.ts";
+import { RefreshBadge } from "./refresh-badge.tsx";
 import type { Figure } from "./summary.ts";
 
-/** How often the age is told again. */
-const tickMs = 15_000;
 /** How long "Copied" stays shown on a clicked reading figure. */
 const copiedFeedbackMs = 1500;
 
 interface StatusBarProps {
-  /** The dataset: its name, and where its load stands while one is under way. */
-  readonly dataset: Pick<Dataset, "name" | "progress">;
+  /** The dataset: its name, where its load stands while one is under way, and why its latest reload failed. */
+  readonly dataset: Pick<Dataset, "name" | "progress"> & Refreshed;
   /** Rows in the view, or null while it opens. */
   readonly viewRows: number | null;
   /** When the source was read, in microseconds since the epoch; 0 when the source gave no time. */
@@ -53,20 +53,6 @@ interface StatusBarProps {
   readonly reading: readonly Figure[];
   /** Age in milliseconds after which the source timestamp is highlighted as stale. */
   readonly staleAfter?: number | undefined;
-}
-
-/** The time now, told again every few seconds, so an age stays current. */
-function useNow(): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setNow(Date.now());
-    }, tickMs);
-    return (): void => {
-      clearInterval(timer);
-    };
-  }, []);
-  return now;
 }
 
 /** What the status bar's About this data says. */
@@ -186,15 +172,15 @@ function Chosen({ count }: { readonly count: number | null }): ReactNode {
 function DataTime({
   date,
   read,
-  now,
   staleAfter,
 }: {
   readonly date: string | undefined;
   readonly read: AsOf | null;
-  readonly now: number;
   readonly staleAfter?: number | undefined;
 }): ReactNode {
   const checked = asOfDate(date);
+  // The clock ticks only for an age: a page's date, or no time at all, never changes.
+  const now = useNow(checked.ok && checked.date === null && read !== null);
   if (!checked.ok) {
     return (
       <output
@@ -248,7 +234,7 @@ function Rows({
 
 /** The grid's status bar. */
 function StatusBar({
-  dataset: { name: dataset, progress },
+  dataset,
   viewRows,
   sourceAsOf,
   asOf: date,
@@ -258,35 +244,30 @@ function StatusBar({
   reading,
   staleAfter,
 }: StatusBarProps): ReactNode {
-  const now = useNow();
   const rows = rowsText(viewRows);
   const asOf = asOfOf(sourceAsOf);
   const nans = nansOf(status);
-  const failed = failedOf(status);
+  const refresh = refreshOf(dataset, status);
   return (
     <div
       data-slot="grid-status"
       className="@container flex min-h-6 items-center gap-3 border-t bg-muted px-2 text-xs whitespace-nowrap text-muted-foreground"
     >
-      <span data-slot="grid-status-dataset">{dataset}</span>
-      <Rows rows={rows} progress={progress} />
+      <span data-slot="grid-status-dataset">{dataset.name}</span>
+      <Rows rows={rows} progress={dataset.progress} />
       <Chosen count={selectedRows} />
-      <DataTime date={date} read={asOf} now={now} staleAfter={staleAfter} />
+      <DataTime date={date} read={asOf} staleAfter={staleAfter} />
       {nans === null ? null : (
         <Badge variant="warning" title={nans.title}>
           {nans.text}
         </Badge>
       )}
-      {failed === null ? null : (
-        <Badge variant="destructive" title={failed.title} render={<output />}>
-          {failed.text}
-        </Badge>
-      )}
+      <RefreshBadge refresh={refresh} />
       <output data-slot="grid-status-message" className="flex-1 truncate" title={message}>
         {message}
       </output>
       <Reading figures={reading} />
-      <About items={detailsOf({ asOf, dataset, rows, status })} />
+      <About items={detailsOf({ asOf, dataset: dataset.name, refresh, rows, status })} />
     </div>
   );
 }

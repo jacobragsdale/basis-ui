@@ -24,12 +24,11 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": null,
     "column_widths": {
-      "__measure:0": 120,
       "__tree": 300,
       "fund": 180,
       "region": 0
@@ -147,8 +146,10 @@
         },
         "percentile": null,
         "show_as": "percent_of_parent",
+        "title": null,
         "unit_column": "currency",
-        "weight": null
+        "weight": null,
+        "width": null
       },
       {
         "aggregate": "percentile",
@@ -156,8 +157,10 @@
         "format": null,
         "percentile": 0.9,
         "show_as": "value",
+        "title": "Price, 90th",
         "unit_column": null,
-        "weight": null
+        "weight": null,
+        "width": 120
       },
       {
         "aggregate": "weighted_mean",
@@ -165,8 +168,10 @@
         "format": null,
         "percentile": null,
         "show_as": "value",
+        "title": null,
         "unit_column": null,
-        "weight": "market_value_usd"
+        "weight": "market_value_usd",
+        "width": null
       },
       {
         "aggregate": "count_all",
@@ -174,8 +179,10 @@
         "format": null,
         "percentile": null,
         "show_as": "value",
+        "title": null,
         "unit_column": null,
-        "weight": null
+        "weight": null,
+        "width": null
       }
     ],
     "parameters": {
@@ -211,8 +218,10 @@
         "format": null,
         "percentile": null,
         "show_as": "value",
+        "title": null,
         "unit_column": null,
-        "weight": null
+        "weight": null,
+        "width": null
       },
       {
         "aggregate": "distinct_count",
@@ -220,11 +229,13 @@
         "format": null,
         "percentile": null,
         "show_as": "value",
+        "title": null,
         "unit_column": null,
-        "weight": null
+        "weight": null,
+        "width": null
       }
     ],
-    "version": 2
+    "version": 3
   },
   {
     "chart": {
@@ -276,7 +287,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": {
@@ -319,7 +330,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": {
@@ -362,7 +373,7 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   },
   {
     "chart": {
@@ -405,6 +416,6 @@
     "titles": {},
     "top_n": null,
     "totals": [],
-    "version": 2
+    "version": 3
   }
 ]
