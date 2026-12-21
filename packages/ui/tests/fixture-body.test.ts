@@ -1,6 +1,6 @@
 /* fixtureBody: a committed fixture's body, read as fixture mode reads it, for the generated client's handler of a
  * dataset route: base64 bytes as they are, a body file through what reads it, and an `ERROR` line for each thing that
- * stops it. packages/example answers its coupons route with it, in Chromium and in a Node DOM. */
+ * stops it. */
 
 import { afterEach, describe, expect, test } from "vite-plus/test";
 

@@ -1,8 +1,6 @@
 /* What `basis:test-dependencies` names in `optimizeDeps.include` for `vp test`: the package modules an app's own
  * modules import a value from, so that a page's first import of one changes Vite's hash of the configuration and the
- * optimizer bundles it before the tests start, rather than mid-run, reloading the tests' page onto a second React. The
- * end-to-end proof, a fresh app's first run after a form page, is the template's `first-imports` stage
- * (packages/create/scripts/prove.ts). */
+ * optimizer bundles it before the tests start, rather than mid-run, reloading the tests' page onto a second React. */
 
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

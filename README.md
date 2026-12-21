@@ -13,8 +13,8 @@ The name is a placeholder.
   `@basis/ui/analytics` — virtualized `Grid`, `Pivot`, and fixed-income `Chart` (`line`, `area`, `bar`, `scatter`,
   `pie`/`donut`, `waterfall`, `heatmap`, `histogram`, tenor axis, events, compare) with CSV export.
 - [`packages/showcase`](packages/showcase): fixed-income workbench demonstrating `@basis/ui` and `@basis/ui/analytics`
-  (overview, blotter, positions, relative value, P&L explain, yield curves, bond detail, trade booking).
-- [`packages/gallery`](packages/gallery): lightweight visual smoke gallery for `@basis/ui` components.
+  (overview, blotter, positions, relative value, P&L explain, yield curves, bond detail, trade booking, and the core components
+  on one page).
 - [`packages/consumer`](packages/consumer): hand-configured consumer app verifying the documented setup.
 
 ## Docs

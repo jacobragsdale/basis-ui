@@ -1,7 +1,7 @@
 /* `vp run client-pull` and `vp run client-check`, run as the preset runs them: Node on src/preset/client.ts, in an
  * app's root. The app is a temporary folder with this package linked in as `node_modules/@basis/ui`, as an installed
  * app has it, so `@basis/ui/mutator` resolves; the API repo is a temporary git repo holding, under a tag, basis's
- * sample document, as packages/example pins it. */
+ * sample document. */
 
 import { execFileSync, spawnSync } from "node:child_process";
 import {

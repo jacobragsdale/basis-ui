@@ -1,6 +1,5 @@
 /* The rules behind the number components and AmountInput: the text each number shows through the formatter, and the
- * schema that gives a form the parse reason. Every value is a double, as APIs send them. The gallery's browser tests
- * render the components themselves. */
+ * schema that gives a form the parse reason. Every value is a double, as APIs send them. */
 
 import { describe, expect, test } from "vite-plus/test";
 

@@ -11,7 +11,8 @@ an app.
    checks an app.
 3. Export it by name from `src/index.ts`, with its props' type.
 4. Give it a doc comment that says when to use it, with one short `@example`. Agents read these in the built types.
-5. Test its role, its accessible name and what it does with the keyboard. Show it in `packages/gallery`.
+5. Test its role, its accessible name and what it does with the keyboard. Show it on the
+   showcase's `/components` page.
 6. Run `vp run @basis/ui#build`, `vp check` and `vp run @basis/ui#test`.
 
 Before adding a component, check that a real app needs it. Before removing one, check that none does.

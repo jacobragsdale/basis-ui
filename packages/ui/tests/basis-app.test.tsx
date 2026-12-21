@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 /* BasisApp's reports in a Node DOM: a telemetry that throws never stops the shell's answer to a failure, and the
- * page's own uncaught errors, in an event handler or a promise nobody awaited, reach telemetry. The rest of BasisApp is
- * tested in a browser, in packages/example. */
+ * page's own uncaught errors, in an event handler or a promise nobody awaited, reach telemetry. */
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createMemoryHistory, createRootRoute, createRouter } from "@tanstack/react-router";

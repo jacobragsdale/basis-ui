@@ -40,7 +40,6 @@ jobs:
           filters: |
             ui:
               - "packages/ui/**"
-              - "packages/gallery/**"
               - "packages/consumer/**"
               - "packages/parallax/crates/parallax-engine/tests/fixtures/format.json"
               # The docs' tests read every guide, and the names and commands in Parallax's sources.
@@ -81,8 +80,6 @@ jobs:
           timeout 3m vp exec --filter @basis/ui playwright install --with-deps chromium ||
             timeout 3m vp exec --filter @basis/ui playwright install --with-deps chromium
       - run: vp run @basis/ui#test
-      - run: vp run @basis/gallery#test
-      - run: vp run @basis/gallery#build
       - run: vp run @basis/consumer#test
       - run: vp run @basis/consumer#build
 

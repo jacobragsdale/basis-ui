@@ -166,8 +166,8 @@ function writePreferences(preferences: Preferences, options: CookieOptions = {})
 /** Applies the stored preferences now, and again whenever the cookie or the operating system's mode changes, the
  * cookie changed by this app or by another on the shared domain. Given `options.domain`, it first moves a choice this
  * app kept for itself onto the shared domain. Given `shown`, it applies those in place of the stored ones and follows
- * only the operating system's mode, which a `system` mode reads: for a page told its preferences another way, as the
- * gallery is by its query. Returns a function that stops following them. */
+ * only the operating system's mode, which a `system` mode reads: for a page told its preferences another way, such
+ * as by its address. Returns a function that stops following them. */
 function followPreferences(shown?: Preferences, options: CookieOptions = {}): () => void {
   shareCookie(options);
   const media = matchMedia(darkQuery);

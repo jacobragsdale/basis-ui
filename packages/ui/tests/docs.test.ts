@@ -243,6 +243,23 @@ test("nothing but the changelog names what 0.2.0 removed", () => {
   ).toStrictEqual([]);
 });
 
+test("the packages a source, a test or a guide names are there", () => {
+  const tests = globSync(
+    "packages/{ui,parallax,showcase,consumer}/{src,tests}/**/*.test.{ts,tsx}",
+    {
+      cwd: repo,
+    },
+  );
+  const named = [...guides, ...sources, ...tests].flatMap((file) =>
+    Array.from(read(file).matchAll(/(?<![\w/.@-])packages\/[a-z]+\b/gu), ([folder]) => ({
+      file,
+      folder,
+    })),
+  );
+  expect(named.length).toBeGreaterThan(10);
+  expect(named.filter(({ folder }) => !existsSync(path.join(repo, folder)))).toStrictEqual([]);
+});
+
 test("the documents a source or a guide names are there", () => {
   const missing = [...guides, ...sources].flatMap((file) => {
     const owner = file.split("/").slice(0, 2).join("/");

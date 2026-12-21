@@ -8,6 +8,7 @@ import {
   ChartScatterIcon,
   GaugeIcon,
   LayoutDashboardIcon,
+  PaletteIcon,
   PencilIcon,
   PenSquareIcon,
   SigmaIcon,
@@ -93,6 +94,13 @@ const editorRoute = createRoute({
   staticData: { group: "Tools", icon: PencilIcon, title: "Notes & Editor" },
 });
 
+const componentsRoute = createRoute({
+  component: lazyRouteComponent(async () => import("./pages/components.tsx"), "ComponentsPage"),
+  getParentRoute: () => rootRoute,
+  path: "/components",
+  staticData: { group: "Tools", icon: PaletteIcon, title: "Components" },
+});
+
 const bondRoute = createRoute({
   component: lazyRouteComponent(async () => import("./pages/bond.tsx"), "BondPage"),
   getParentRoute: () => rootRoute,
@@ -124,6 +132,7 @@ const routeTree = rootRoute.addChildren([
   bondRoute,
   bookRoute,
   editorRoute,
+  componentsRoute,
   toolsRoute.addChildren([probeRoute]),
 ]);
 

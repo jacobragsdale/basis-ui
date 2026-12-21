@@ -8,8 +8,8 @@ call. The workspace is managed by pnpm and Vite+'s `vp`:
   `@basis/ui/preset`, `@basis/ui/fixtures`, `@basis/ui/testing`, `@basis/ui/mutator`, and staged `@basis/ui/analytics`).
 - `packages/parallax`: Rust/WASM analytics engine (`Grid`, `Pivot`, fixed-income `Chart`, CSV export) and its React layer.
   `vp run @basis/parallax#build` builds the WASM engine and stages `@basis/ui/analytics`.
-- `packages/showcase`: fixed-income workbench using `@basis/ui` and `@basis/ui/analytics`.
-- `packages/gallery`: smoke gallery for `@basis/ui`.
+- `packages/showcase`: fixed-income workbench using `@basis/ui` and `@basis/ui/analytics`, with every core component on
+  its `/components` page.
 - `packages/consumer`: hand-configured consumer app verifying the documented README setup.
 
 ## Working here

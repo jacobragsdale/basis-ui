@@ -1,6 +1,5 @@
 /* The app shell's parts that need no page: the fake sign-in's tokens, the query client's retries, which problems are
- * sign-in problems, and the words an error is shown in. BasisApp itself, its answers to sign-in problems, ErrorAlert
- * and the error toast are tested in a browser, in packages/example and the gallery. */
+ * sign-in problems, and the words an error is shown in. */
 
 import { describe, expect, test } from "vite-plus/test";
 import { z } from "zod";

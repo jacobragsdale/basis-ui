@@ -79,7 +79,7 @@ TypeScript.
 ## How it is checked
 
 CI builds the package twice and compares every file, runs both packages' tests in Chromium, runs the Rust and
-WebAssembly tests, and builds and tests `showcase`, `gallery` and `consumer` against the built package. The showcase
+WebAssembly tests, and builds and tests `showcase` and `consumer` against the built package. The showcase
 matters most: it is the only check that uses the analytics as an app does.
 
 Unit and DOM tests prove behaviour. Take a screenshot to look at when the change is visual; commit none.

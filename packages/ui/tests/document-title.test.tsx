@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /* The browser tab's title, which AppShell keeps to the page shown: the route's staticData title, then the app's name,
- * or the app's name alone. The shell's look is tested in a browser, in packages/gallery. */
+ * or the app's name alone. */
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import {

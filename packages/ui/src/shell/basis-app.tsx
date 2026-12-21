@@ -58,7 +58,7 @@ interface BasisAppProps {
   /** The query client, for a test that reads its cache; one from `createQueryClient()` by default. */
   readonly queryClient?: QueryClient;
   /** The mode, density and motion to show in place of the stored choice, which it otherwise follows: for a page
-   * told them another way, as the gallery is by its query. A choice made in the user menu is still stored, and shown at
+   * told them another way, such as by its address. A choice made in the user menu is still stored, and shown at
    * once. */
   readonly preferences?: Preferences | undefined;
   /** The parent domain the firm's apps share, such as `apps.example.com`, for the cookie that holds the user's mode,

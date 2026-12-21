@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /* `checkRoutes` and `expectAccessible`, in the Node DOM a laptop without Chromium runs them in: each kind of failure,
  * by its exact line, on a small app whose pages each go wrong one way, its requests answered as fixture mode answers
- * them. packages/example runs `checkRoutes` on a real app, from the fixtures the plugin reads. */
+ * them. packages/showcase runs `checkRoutes` on a real app, from the fixtures the plugin reads. */
 
 import { render } from "@testing-library/react";
 import { useQuery } from "@tanstack/react-query";

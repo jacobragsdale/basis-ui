@@ -10,10 +10,7 @@ const { lint } = preset;
 const browserTestRules = lint.overrides?.find(({ files }) =>
   files.includes("**/*.browser.test.tsx"),
 )?.rules;
-const browserSuites = [
-  "packages/gallery/**/*.test.{ts,tsx}",
-  "packages/parallax/**/*.test.{ts,tsx}",
-];
+const browserSuites = ["packages/parallax/**/*.test.{ts,tsx}"];
 
 const parallax = [
   "packages/parallax/crates/**",

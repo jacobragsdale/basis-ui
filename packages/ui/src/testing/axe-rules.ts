@@ -14,8 +14,6 @@
  * - `aria-hidden-focus` in `[role="alertdialog"][aria-hidden="true"]`: Base UI hides a high-priority toast from
  *   screen readers until it has focus, having announced it through its own alert; Tab still reaches its close button.
  *
- * The gallery's other exceptions are its own: it frames a whole app inside its page, which an app never does.
- *
  * This module imports nothing, so a page, a test and the preset's Node scripts can all read it. */
 
 /** The rules' tags: WCAG 2.0 to 2.2 at A and AA, and axe's best practices. */
