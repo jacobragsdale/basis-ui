@@ -194,8 +194,8 @@ function triggerProps({
  * `id`, or with `aria-label`.
  *
  * @use For choosing several of a short list the page holds, such as books, desks or currencies. For one choice, use
- * Select; for a search an API answers, EntityPicker with `multiple`; for a hierarchy, TreeSelect.
- * @see Select, EntityPicker, TreeSelect, Field, FieldLabel
+ * Select; for a long list, or a search an API answers, Combobox with `multiple`.
+ * @see Select, Combobox, Field, FieldLabel
  *
  * @controls
  * - combobox "{label}": the trigger, named by its FieldLabel or `aria-label`; it says what is chosen, as "None",

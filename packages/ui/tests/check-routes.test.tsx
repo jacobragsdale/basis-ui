@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /* `checkRoutes` and `expectAccessible`, in the Node DOM a laptop without Chromium runs them in: each kind of failure,
  * by its exact line, on a small app whose pages each go wrong one way, its requests answered as fixture mode answers
- * them. packages/example runs `checkRoutes` on a real app, from the fixtures the plugin reads. */
+ * them. packages/showcase runs `checkRoutes` on a real app, from the fixtures the plugin reads. */
 
 import { render } from "@testing-library/react";
 import { useQuery } from "@tanstack/react-query";
@@ -25,7 +25,7 @@ import { unaskedLines } from "#testing/unasked-fixtures.ts";
 /** A page that shows whether `GET url` has answered. */
 function Asking({ url }: { readonly url: string }): ReactElement {
   const { data } = useQuery({
-    queryFn: async () => apiFetch<{ readonly data: unknown }>(url),
+    queryFn: async () => apiFetch(url),
     queryKey: [url],
   });
   return <p>{data === undefined ? "Loading" : "Loaded"}</p>;
@@ -186,9 +186,9 @@ describe("checkRoutes, a page at a time", () => {
     ]);
   });
 
-  test("fails a request orval's generated handler answered, with the command that writes its fixture", async () => {
+  test("fails a request orval's generated handler answered, naming the operation its fixture needs", async () => {
     expect(await problemsAt("/positions")).toStrictEqual([
-      "ERROR /positions: GET /positions?desk=US was answered by orval's generated handler, whose made-up data proves nothing about the page: run vp run fixtures new positions, then make its request GET /positions?desk=US, as the page asks, with values like the API's.",
+      `ERROR /positions: GET /positions?desk=US was answered by orval's generated handler, whose made-up data proves nothing about the page: add a fixture of it to fixtures/, with "operation_id": "positions" and values like the API's, as @basis/ui's README shows under Work without the API.`,
     ]);
   });
 

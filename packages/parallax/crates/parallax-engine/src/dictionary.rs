@@ -55,13 +55,6 @@ impl Entry {
     }
 }
 
-/// Compares two strings in the engine's text order.
-#[must_use]
-pub fn collate(a: &str, b: &str) -> Ordering {
-    let fold = |s: &str| s.to_lowercase();
-    fold(a).cmp(&fold(b)).then_with(|| a.cmp(b))
-}
-
 /// The string `code` names, of strings lying end to end in `text`.
 fn slice<'t>(text: &'t str, ends: &[usize], code: u32) -> &'t str {
     let code = code as usize;
@@ -259,7 +252,7 @@ mod tests {
         let codes: Vec<u32> = words.iter().map(|w| d.intern(w)).collect();
         d.refresh_ranks();
         let mut sorted: Vec<&str> = words.to_vec();
-        sorted.sort_by(|a, b| collate(a, b));
+        sorted.sort_by_key(|s| (s.to_lowercase(), *s));
         let mut by_rank: Vec<(u32, &str)> = codes.iter().map(|&c| (d.rank(c), d.get(c))).collect();
         by_rank.sort_unstable();
         let ranked: Vec<&str> = by_rank.into_iter().map(|(_, s)| s).collect();

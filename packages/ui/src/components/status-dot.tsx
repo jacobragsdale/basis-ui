@@ -47,9 +47,9 @@ type StatusDotProps = LabelledStatusDot | NamedStatusDot;
 
 /** A status shown as a small dot in its colour, with its label beside it or an `aria-label` that names it.
  *
- * @use For a row's state where a Badge is too wide, such as a trade's status in a dense table, a list or a Timeline.
+ * @use For a row's state where a Badge is too wide, such as a trade's status in a dense table or a list.
  * For a status that should stand out, use Badge; for a message, Alert.
- * @see Badge, Timeline, Table, DataTable
+ * @see Badge, Table
  *
  * @example
  * ```tsx

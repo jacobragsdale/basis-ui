@@ -19,10 +19,11 @@ use arrow_array::{
 use arrow_buffer::i256;
 use arrow_schema::{DataType, Field, Schema};
 use rustc_hash::FxHashMap;
+use serde::{Deserialize, Serialize};
 
 use crate::aggregate::{
     Aggregate, CompiledMeasure, Input, KeyValue, Measure, MeasureValue, ShowAs, State, Tally,
-    finish, pow10,
+    finish, percentile, pow10,
 };
 use crate::bignum::ratio_to_f64;
 use crate::bitmap::Bitmap;
@@ -37,25 +38,30 @@ use crate::table::{ChangeSet, RemovedRows, Table};
 use crate::types::{ColumnType, Key, Scalar};
 
 /// A sort on one column of a flat view.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, expecting = "struct LayoutSort")]
 pub struct Sort {
     /// The column.
     pub column: String,
     /// Largest first. Nulls sort last either way.
+    #[serde(default)]
     pub descending: bool,
 }
 
 /// What orders the children of each group.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum GroupOrder {
     /// The group's own value.
+    #[default]
     Key,
     /// The value of a measure, by index.
     Measure(usize),
 }
 
 /// How groups are ordered among their siblings.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields, expecting = "struct LayoutGroupSort")]
 pub struct GroupSort {
     /// What to order by.
     pub by: GroupOrder,
@@ -63,17 +69,9 @@ pub struct GroupSort {
     pub descending: bool,
 }
 
-impl Default for GroupSort {
-    fn default() -> Self {
-        Self {
-            by: GroupOrder::Key,
-            descending: false,
-        }
-    }
-}
-
 /// A comparison for aggregate filters.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Comparison {
     /// Greater than.
     Gt,
@@ -91,7 +89,8 @@ pub enum Comparison {
 
 /// An aggregate filter: groups whose measure fails it are hidden. Totals still
 /// include their rows.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, expecting = "struct LayoutHaving")]
 pub struct Having {
     /// The measure tested, by index.
     pub measure: usize,
@@ -102,16 +101,23 @@ pub struct Having {
 }
 
 /// Keep the `n` largest or smallest groups among each set of siblings.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields, expecting = "struct LayoutTopN")]
 pub struct TopN {
     /// How many groups to keep.
     pub n: usize,
     /// The measure ranked, by index.
     pub measure: usize,
     /// Keep the largest values rather than the smallest.
+    #[serde(default = "yes")]
     pub largest: bool,
     /// Show the rest as one "Other" row, aggregated from their base rows.
+    #[serde(default = "yes")]
     pub other: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 /// What a view computes.
@@ -704,18 +710,67 @@ impl Flat {
     /// The rows that pass `mask`, every live row without one, in the view's
     /// sort: the table's kept order, walked for the rows that pass.
     fn ordered(&self, table: &Table, mask: Option<&Bitmap>) -> FlatOrder {
-        let sorted = {
-            let _phase = crate::profile::span("flat: sort");
-            crate::sort::sorted(table, &self.sort, &self.orders)
-        };
+        let sorted = { crate::sort::sorted(table, &self.sort, &self.orders) };
         match mask {
             None => FlatOrder::All(sorted),
-            Some(mask) => {
-                let _phase = crate::profile::span("flat: filter");
-                FlatOrder::Passing(walk(&sorted.slots, mask))
-            }
+            Some(mask) => FlatOrder::Passing(walk(&sorted.slots, mask)),
         }
     }
+}
+
+/// Works out a flat view's `totals` over its rows `slots`, which `passes`
+/// accepts. A lazy total is found from the rows, and only its value kept.
+fn find_totals(
+    totals: &mut Grouped,
+    table: &Table,
+    passes: &(dyn Fn(usize) -> bool + Sync),
+    slots: &[u32],
+) {
+    let built = totals.build(table, passes, slots.len(), Limits::NONE);
+    debug_assert!(built.is_ok(), "totals have one leaf and no limits");
+    totals.invalidate();
+    for (m, measure) in totals.measures.iter().enumerate() {
+        if measure.kept_nowhere() {
+            let value = if totals.mixes_units(&totals.node(0).total, m) {
+                MeasureValue::Mixed
+            } else {
+                lazy_total(table, measure, slots)
+            };
+            totals
+                .lazy_values
+                .borrow_mut()
+                .insert((0, ROW_TOTAL, m), value);
+        }
+    }
+}
+
+/// A lazy measure's value over the rows `slots`.
+fn lazy_total(table: &Table, measure: &CompiledMeasure, slots: &[u32]) -> MeasureValue {
+    let column = table.column(measure.column.expect("a total names its column"));
+    let key = |slot: u32| column.key(slot as usize);
+    let seq = |slot: &u32| table.seq(*slot as usize);
+    let present = || {
+        slots
+            .iter()
+            .copied()
+            .filter(|&slot| column.is_valid(slot as usize))
+    };
+    let found = match measure.aggregate {
+        Aggregate::Min => extremes(column, slots)[0],
+        Aggregate::Max => extremes(column, slots)[1],
+        Aggregate::First => present().min_by_key(seq).map(key),
+        Aggregate::Last => present().max_by_key(seq).map(key),
+        _ => {
+            let mut rows: Vec<u32> = present().collect();
+            let (_, distinct) = crate::sort::sort_column(column, None, &mut rows);
+            return if measure.aggregate == Aggregate::DistinctCount {
+                MeasureValue::Count(i64::from(distinct))
+            } else {
+                percentile(measure, rows.len() as u64, |rank| key(rows[rank as usize]))
+            };
+        }
+    };
+    found.map_or(MeasureValue::Null, |k| MeasureValue::Key(KeyValue(k)))
 }
 
 /// A flat view's domains: for each column of `ViewConfig::domains`, its least
@@ -1022,6 +1077,7 @@ fn compile_measure(table: &Table, m: &Measure) -> Result<CompiledMeasure, Config
         weight_type,
         unit,
         show_as: m.show_as,
+        total: false,
     })
 }
 
@@ -1077,8 +1133,12 @@ fn compile_totals(table: &Table, config: &ViewConfig) -> Result<Option<Box<Group
     if config.totals.is_empty() {
         return Ok(None);
     }
+    let mut measures = total_measures(table, config)?;
+    for measure in &mut measures {
+        measure.total = true;
+    }
     Ok(Some(Box::new(Grouped::new(
-        total_measures(table, config)?,
+        measures,
         Vec::new(),
         Vec::new(),
     ))))
@@ -1446,14 +1506,9 @@ impl View {
             flat.order = flat.ordered(table, mask.as_ref());
         }
         if let Some(mut totals) = totals {
-            if let Some(grouped) = &mut totals {
-                let rows = mask
-                    .as_ref()
-                    .map_or_else(|| table.num_rows(), Bitmap::count_ones);
+            if let Some(totals) = &mut totals {
                 let passes = |slot: usize| mask.as_ref().is_none_or(|m| m.get(slot));
-                let built = grouped.build(table, &passes, rows, Limits::NONE);
-                debug_assert!(built.is_ok(), "totals have one leaf and no limits");
-                grouped.invalidate();
+                find_totals(totals, table, &passes, flat.order.slots());
             }
             flat.totals = totals;
         }
@@ -1625,10 +1680,7 @@ impl View {
     /// the session asks [`View::over_limits`].
     fn build(&mut self, table: &Table, opening: bool) -> Result<(), ConfigError> {
         self.load_version = table.load_version();
-        let mask = {
-            let _phase = crate::profile::span("filter");
-            mask(table, &self.filters)
-        };
+        let mask = { mask(table, &self.filters) };
         let passes = |slot: usize| mask.as_ref().is_none_or(|m| m.get(slot));
         let rows = mask
             .as_ref()
@@ -1639,14 +1691,10 @@ impl View {
                     flat.orders.refresh(table);
                 }
                 flat.order = flat.ordered(table, mask.as_ref());
-                if let Some(grouped) = &mut flat.totals {
-                    let _phase = crate::profile::span("flat: totals");
-                    let built = grouped.build(table, &passes, rows, Limits::NONE);
-                    debug_assert!(built.is_ok(), "totals have one leaf and no limits");
-                    grouped.invalidate();
+                if let Some(totals) = &mut flat.totals {
+                    find_totals(totals, table, &passes, flat.order.slots());
                 }
                 if let Some(domains) = &mut flat.domains {
-                    let _phase = crate::profile::span("flat: domains");
                     domains.find(table, flat.order.slots());
                 }
             }
@@ -1822,18 +1870,6 @@ impl View {
     #[must_use]
     pub fn is_grouped(&self) -> bool {
         matches!(self.kind, Kind::Grouped(_))
-    }
-
-    /// The formatter of measure `measure`, as frames use it.
-    #[must_use]
-    pub fn measure_formatter(&self, measure: usize) -> Option<&Formatter> {
-        self.formatters.measures.get(measure)
-    }
-
-    /// The formatter of the total of source column `name`, as frames use it.
-    #[must_use]
-    pub fn total_formatter(&self, name: &str) -> Option<&Formatter> {
-        self.formatters.totals.get(total_of(&self.config, name)?)
     }
 
     /// The formatter of source column `name`, as frames use it.
@@ -2665,6 +2701,7 @@ impl Leaves<'_, '_> {
 /// row's input to the cell's state in turn gives.
 fn tally_states(table: &Table, tally: Tally, rows: &[(u32, u32)], counts: &[i64]) -> Vec<State> {
     match tally {
+        Tally::Nothing => vec![State::Lazy; counts.len()],
         Tally::Count { of: None } => counts.iter().map(|&c| State::Count(c)).collect(),
         Tally::Count { of: Some(c) } => {
             let valid = &table.column(c).valid;
@@ -2737,12 +2774,9 @@ enum LeafCells<'a> {
 /// [`Exceeded::Leaves`] once there are more than its limit.
 fn leaf_cells<'t>(leaves: &Leaves<'_, 't>) -> Result<LeafCells<'t>, Exceeded> {
     let (columns, table) = (leaves.columns, leaves.table);
-    let aggregating = crate::profile::span("pivot: aggregate");
     if let Some(keyer) = LeafKeyer::new(table, columns) {
         // One pass finds every cell by its packed key, which sorts as the keys do.
         let (packed, cells) = leaves.packed(&keyer).ok_or(Exceeded::Leaves)?;
-        drop(aggregating);
-        let _phase = crate::profile::span("pivot: leaf sort");
         let mut order: Vec<u32> = (0..packed.len() as u32).collect();
         order.sort_unstable_by_key(|&i| packed[i as usize]);
         return Ok(LeafCells::Packed {
@@ -2778,8 +2812,6 @@ fn leaf_cells<'t>(leaves: &Leaves<'_, 't>) -> Result<LeafCells<'t>, Exceeded> {
         return Err(Exceeded::Leaves);
     }
     let mut cells: Vec<(Box<[Key]>, Cell)> = maps.into_iter().flatten().collect();
-    drop(aggregating);
-    let _phase = crate::profile::span("pivot: leaf sort");
     let order = |a: &(Box<[Key]>, Cell), b: &(Box<[Key]>, Cell)| {
         a.0.iter().map(arrangement).cmp(b.0.iter().map(arrangement))
     };
@@ -3119,7 +3151,6 @@ impl Grouped {
             limit: limits.leaves,
         };
         let leaves = leaf_cells(&leaves)?;
-        let building = crate::profile::span("pivot: tree build");
         // Sorted by their keys, leaves sharing a path come together, so only the
         // levels that change from one leaf to the next need looking up.
         let mut placing = Placing {
@@ -3147,8 +3178,6 @@ impl Grouped {
                 }
             }
         }
-        drop(building);
-        let _phase = crate::profile::span("pivot: merge");
         // A child is always allocated after its parent, so going down the ids
         // reaches every child before its parent.
         let measures = &self.measures;
@@ -3327,6 +3356,17 @@ impl Grouped {
         out
     }
 
+    /// Whether measure `m` would combine values of `cell` in different units.
+    fn mixes_units(&self, cell: &Cell, m: usize) -> bool {
+        cell.units
+            .get(m)
+            .is_some_and(|units| units.as_ref().is_some_and(|units| units.len() > 1))
+            && !matches!(
+                self.measures[m].aggregate,
+                Aggregate::Count | Aggregate::CountAll | Aggregate::DistinctCount
+            )
+    }
+
     fn measure_value(
         &self,
         table: &Table,
@@ -3335,13 +3375,7 @@ impl Grouped {
         m: usize,
     ) -> MeasureValue {
         let measure = &self.measures[m];
-        if let Some(Some(units)) = cell.units.get(m)
-            && units.len() > 1
-            && !matches!(
-                measure.aggregate,
-                Aggregate::Count | Aggregate::CountAll | Aggregate::DistinctCount
-            )
-        {
+        if self.mixes_units(cell, m) {
             return MeasureValue::Mixed;
         }
         let column = measure.column.map(|c| table.column(c));
@@ -3373,8 +3407,8 @@ impl Grouped {
             // A count of every distinct value, which a minimum, maximum, median
             // or distinct count keeps at a leaf, is read whole to find its
             // value, so the value is kept until the view changes, as a node
-            // above the leaves keeps the value it merges them for: a flat
-            // view's totals row is such a leaf, read for every frame.
+            // above the leaves keeps the value it merges them for, and a flat
+            // view's totals the value found for them.
             let counted = matches!(cell.states[m], State::Values(_));
             if !counted && !matches!(cell.states[m], State::Lazy) {
                 return self.measure_value(table, cell, None, m);

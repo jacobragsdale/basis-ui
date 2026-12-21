@@ -157,7 +157,7 @@ class ParallaxClient {
       : this.#current().connectionFor(dataset, whole);
   }
 
-  /** Writes a view of a table the app loaded as xlsx or CSV in the engine; see `BrowserEngine.export`. */
+  /** Writes a view of a table the app loaded as CSV in the engine; see `BrowserEngine.export`. */
   public async export(
     layoutJson: string,
     format: ExportFormat,

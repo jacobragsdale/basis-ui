@@ -1,4 +1,4 @@
-/* The doors probes found open on 2026-11-09 (docs/design/toolchain.md, The toolchain, at its strictest): each line of
+/* The doors probes found open on 2026-11-09: each line of
  * the probe passed an app's lint then, and fails it now with one line that starts with ERROR and ends with its fix,
  * held here by its exact text, as preset-errors.test.ts holds the rest of the preset's errors. The probe runs `vp lint`
  * in packages/consumer, configured as ctzd configures an app. The drift check's doors, an app's own configuration and
@@ -127,7 +127,7 @@ describe("the preset's lint against a plain element's classes the theme lacks", 
       `ERROR "brightness-50" ${filter}`,
     ]);
     expect(at("basis(theme-classes)", "!p-4")).toStrictEqual([
-      `ERROR "!p-4" forces its style with !important over the theme's: drop the !, and where a component's own style wins, set its variant or size instead, as vp run docs NAME shows them.`,
+      `ERROR "!p-4" forces its style with !important over the theme's: drop the !, and where a component's own style wins, set its variant or size instead, which its props' types list.`,
     ]);
     expect(at("basis(theme-classes)", "[&>*]:p-4")).toStrictEqual([
       `ERROR "[&>*]:p-4" styles other elements through a selector, where no check can see them: put the class on each element it is for, or render them with a component whose variant gives the look.`,
@@ -157,9 +157,9 @@ describe("the preset's lint against a plain element's classes the theme lacks", 
 });
 
 describe("the preset's lint against dates, rounding, network calls and libraries the design rejects", () => {
-  test("refuses a date formatted by hand, naming DateTime and relativeTime", () => {
+  test("refuses a date formatted by hand, naming DateTime and RelativeTime", () => {
     const dateHelp =
-      "ERROR an app never formats a date or time itself: show it with DateTime from @basis/ui, whose show prop picks the date or the time, how long ago with relativeTime from @basis/ui/dates, or as text with a Temporal value's toString().";
+      "ERROR an app never formats a date or time itself: show it with DateTime from @basis/ui, whose show prop picks the date or the time, how long ago with RelativeTime, or as text with a Temporal value's toString().";
     expect(at("eslint(no-restricted-properties)", "toLocaleDateString")).toStrictEqual([
       `'toLocaleDateString' is restricted from being used. ${dateHelp}`,
       `'Intl.DateTimeFormat' is restricted from being used. ${dateHelp}`,
@@ -188,19 +188,19 @@ describe("the preset's lint against dates, rounding, network calls and libraries
   test.each([
     [
       "recharts",
-      "ERROR basis-ui decided against Recharts, since a second chart library means a second look and formatter: draw the chart with Chart from @basis/ui/analytics; vp run docs Chart shows it.",
+      "ERROR basis-ui decided against Recharts, since a second chart library means a second look and formatter: draw the chart with Chart from @basis/ui/analytics.",
     ],
     [
       "react-hook-form",
-      "ERROR basis-ui decided against React Hook Form, which the React Compiler cannot optimize: build the form with useForm from @tanstack/react-form and Field from @basis/ui; vp run docs Field shows it.",
+      "ERROR basis-ui decided against React Hook Form, which the React Compiler cannot optimize: build the form with useForm from @tanstack/react-form and Field from @basis/ui.",
     ],
     [
       "sonner",
-      "ERROR basis-ui decided against Sonner, since Base UI ships a toast: raise it with toast from @basis/ui, under one Toaster; vp run docs toast shows it.",
+      "ERROR basis-ui decided against Sonner, since Base UI ships a toast: raise it with toast from @basis/ui, under one Toaster.",
     ],
     [
       "react-aria-components",
-      "ERROR basis-ui decided against react-aria-components as a second component base, since one base keeps every component alike: use @basis/ui's components, which are on Base UI, and find one with vp run docs --search WORDS.",
+      "ERROR basis-ui decided against react-aria-components as a second component base, since one base keeps every component alike: use @basis/ui's components, which are on Base UI.",
     ],
   ])("refuses an import of %s, which the design decided against", (name, message) => {
     expect(at("eslint(no-restricted-imports)", `from "${name}"`)).toStrictEqual([

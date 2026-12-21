@@ -22,6 +22,14 @@ export class Worker {
      */
     addLoadBytes(name: string, piece: Uint8Array): void;
     /**
+     * Starts a CSV export, as [`Worker::start_csv`] does.
+     *
+     * # Errors
+     *
+     * Returns the reason the export cannot be made.
+     */
+    beginCsv(id: number, layout_json: string, load_version?: number | null): void;
+    /**
      * Starts loading or reloading dataset `name` from a stream whose bytes
      * follow with [`Worker::add_load_bytes`], as [`Worker::begin`] does.
      * `expected_bytes` is the stream's length, if the page knows it.
@@ -39,16 +47,6 @@ export class Worker {
      * Returns an error if no load of `name` is under way.
      */
     endLoadBytes(name: string): void;
-    /**
-     * Writes the layout's view as CSV, handing `sink` the bytes in chunks of about
-     * [`CSV_CHUNK_BYTES`] as a `Uint8Array` each, and returns how many bytes it
-     * wrote.
-     *
-     * # Errors
-     *
-     * Returns the reason the export cannot be made, or the error `sink` threw.
-     */
-    exportCsv(layout_json: string, load_version: number | null | undefined, sink: Function): number;
     /**
      * Ends a load whose stream has ended, as [`Worker::finish`] does, and
      * returns the table's rows.
@@ -68,17 +66,6 @@ export class Worker {
      */
     heldBytes(): number;
     /**
-     * Loads or reloads dataset `name` from an app's Arrow IPC stream, all of it
-     * at once, as [`Worker::load`] does. Returns the table's rows. The stream
-     * stays in the page's memory: the load copies its headers to count its rows,
-     * then one message at a time into WebAssembly's.
-     *
-     * # Errors
-     *
-     * Returns the reason the load is refused.
-     */
-    loadTable(name: string, arrow_ipc: Uint8Array, primary_key: string | null | undefined, now_micros: number, source_as_of_micros: number | null | undefined, max_rows: number): bigint;
-    /**
      * Creates a worker with no tables.
      */
     constructor();
@@ -87,6 +74,15 @@ export class Worker {
      * messages.
      */
     refresh(): Array<any>;
+    /**
+     * The next bytes of an export's file, as [`Worker::next_csv`] writes them, or
+     * undefined once it has them all.
+     *
+     * # Errors
+     *
+     * Returns the reason the export cannot go on; it is then over.
+     */
+    stepCsv(id: number): Uint8Array | undefined;
     /**
      * Reads the next record batch of a load, as [`Worker::step`] does, and
      * returns where the load stands, as an object of [`Progress`]'s fields.
@@ -119,15 +115,15 @@ export interface InitOutput {
     readonly takePanic: () => [number, number];
     readonly worker_abandonLoad: (a: number, b: number, c: number) => void;
     readonly worker_addLoadBytes: (a: number, b: number, c: number, d: any) => [number, number];
+    readonly worker_beginCsv: (a: number, b: number, c: number, d: number, e: number, f: number) => [number, number];
     readonly worker_beginLoad: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number, k: number) => [number, number];
     readonly worker_endLoadBytes: (a: number, b: number, c: number) => [number, number];
-    readonly worker_exportCsv: (a: number, b: number, c: number, d: number, e: number, f: any) => [number, number, number];
     readonly worker_finishLoad: (a: number, b: number, c: number) => [bigint, number, number];
     readonly worker_handle: (a: number, b: number, c: number) => any;
     readonly worker_heldBytes: (a: number) => number;
-    readonly worker_loadTable: (a: number, b: number, c: number, d: any, e: number, f: number, g: number, h: number, i: number, j: number) => [bigint, number, number];
     readonly worker_new: () => number;
     readonly worker_refresh: (a: number) => any;
+    readonly worker_stepCsv: (a: number, b: number) => [number, number, number];
     readonly worker_stepLoad: (a: number, b: number, c: number) => [number, number, number];
     readonly worker_unloadTable: (a: number, b: number, c: number) => number;
     readonly __wbindgen_malloc: (a: number, b: number) => number;

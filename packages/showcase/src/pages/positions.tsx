@@ -1,4 +1,4 @@
-/* Positions: the pivot over 1,000,000 position lots, by fund and asset class against the long or short side, its
+/* Positions: the pivot over the position lots, by fund and asset class against the long or short side, its
  * settings beside it. A double click on a value opens the rows behind it. */
 
 import { Pivot } from "@basis/ui/analytics";
@@ -33,7 +33,7 @@ function PositionsPage(): ReactElement {
   return (
     <Page
       title="Positions"
-      description="Every lot on 30 October, 1,000,000 of them, pivoted: regroup with the settings, and double-click a value for the rows behind it."
+      description="Every lot on 30 October, pivoted: regroup with the settings, and double-click a value for the rows behind it."
       layout="fill"
     >
       <Pivot dataset={positions} layout={byFund} />

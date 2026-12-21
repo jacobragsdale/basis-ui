@@ -13,7 +13,7 @@ import { inputVariants } from "./input-variants.ts";
  * destructive colour; a `FieldError` beside it says why.
  *
  * @use For a line of text, such as a name or a CUSIP. For an amount or a rate, use AmountInput; for a date,
- * AsOfDatePicker; for several lines, Textarea; for a search an API answers, EntityPicker.
+ * DatePicker; for several lines, Textarea; to search a list, SearchInput.
  * @see Field, FieldLabel, FieldError, InputGroup, AmountInput, Textarea
  *
  * @example

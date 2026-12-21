@@ -1,19 +1,17 @@
 /* CopyButton: an icon button that copies a value, such as a CUSIP, an ISIN or a trade's id, to the clipboard. For about
  * a second after a copy its icon is a check in the success colour, swapped at once with no motion, and a polite live
- * region beside it says "Copied" to a screen reader. A copy the browser refuses raises an error toast, as DataTable's
- * copy does.
+ * region beside it says "Copied" to a screen reader. A copy the browser refuses raises an error toast.
  *
  * It takes Button's `variant` and `size`, through Button's classes imported as `copyButtonVariants`, so `@shadcn/lint`
  * and `shadcn/no-restyle` list Button's variants and sizes for it, as they do for ButtonLink. */
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cn } from "cn";
+import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
-import { CheckIcon } from "#vendor/lucide/check.tsx";
-import { CopyIcon } from "#vendor/lucide/copy.tsx";
 
 import { buttonVariants as copyButtonVariants } from "./button-variants.ts";
 import { toast } from "./toast-manager.ts";
@@ -98,9 +96,9 @@ function CopyButtonText({
 /** An icon or labelled button that copies `value` to the clipboard, its icon a check for a second after.
  *
  * @use For an identifier the user pastes elsewhere, such as a CUSIP, an ISIN or a trade's id, beside it in a table, a
- * DescriptionList or a detail's header. For a table's selected rows, DataTable's own copy; for an action with a word,
+ * DescriptionList or a detail's header. For an action with a word,
  * Button.
- * @see Button, DescriptionList, DataTable, Tooltip
+ * @see Button, DescriptionList, Tooltip
  *
  * @example
  * ```tsx

@@ -19,7 +19,7 @@ import type { DrawStats } from "./paint/stats.ts";
 interface GridHandle {
   /** Drawing counters, for measuring the grid. */
   readonly drawStats: () => DrawStats;
-  /** Downloads what the grid shows as an Excel workbook or a CSV file. */
+  /** Downloads what the grid shows as a CSV file. */
   readonly export: (format: ExportFormat) => void;
   /** Scrolls a view row, and a column by name when given, into view, and selects that cell. */
   readonly scrollTo: (row: number, column?: string) => void;

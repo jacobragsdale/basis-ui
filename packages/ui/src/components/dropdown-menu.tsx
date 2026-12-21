@@ -1,5 +1,5 @@
 /* Dropdown Menu and its parts, from shadcn's Base UI source (its base-nova style), on Base UI's Menu. Context Menu
- * and Menubar draw their items with these parts. The changes:
+ * draws its items with these parts. The changes:
  * - The popup fades and scales from its anchor through Base UI's `data-starting-style` and `data-ending-style` on a
  *   short transition, which reduced motion stops, in place of tw-animate-css's keyframes, which the theme lacks.
  * - A destructive item, when highlighted, sits on the theme's `destructive-subtle` tint, where shadcn tints it with an
@@ -12,10 +12,8 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
+import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
-
-import { CheckIcon } from "#vendor/lucide/check.tsx";
-import { ChevronRightIcon } from "#vendor/lucide/chevron-right.tsx";
 
 /** shadcn's gap, in pixels, between the popup and its trigger. */
 const sideGap = 4;
@@ -26,7 +24,7 @@ const submenuShift = -3;
  * to one, Enter or a click runs it, and Escape closes the menu and returns focus to the trigger.
  *
  * @use For actions behind a button, such as a row's. For a form's value, use Select; for a right click, ContextMenu.
- * @see Button, ContextMenu, Menubar, Select
+ * @see Button, ContextMenu, Select
  * @example
  * ```tsx
  * import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@basis/ui";

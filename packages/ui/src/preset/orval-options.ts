@@ -1,5 +1,5 @@
 /* The orval configuration every basis-ui app's client is generated with, as spike 0.2 settled it
- * (docs/spikes/orval.md). `vp run client-pull` and `vp run client-check` use it; an app keeps no orval configuration of
+ *. `vp run client-pull` and `vp run client-check` use it; an app keeps no orval configuration of
  * its own. It generates, from the app's `openapi.json`:
  *
  * - a Zod 4 schema per model, which keeps the fields it knows and drops the rest, so an API can add a response field

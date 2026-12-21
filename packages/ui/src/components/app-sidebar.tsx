@@ -11,11 +11,20 @@ import { EnvironmentBanner } from "./environment-banner.tsx";
 import { currentEntry, groupEntries, useRouteEntries } from "./route-entries.ts";
 import { useSidebar } from "./sidebar-context.ts";
 import type { RouteEntry } from "./route-entries.ts";
-import { Sidebar, SidebarRail } from "./sidebar.tsx";
-import { SidebarGroup, SidebarGroupContent, SidebarGroupLabel } from "./sidebar-group.tsx";
-import { SidebarMenu, SidebarMenuBadge, SidebarMenuItem } from "./sidebar-menu.tsx";
-import { SidebarMenuButton } from "./sidebar-menu-button.tsx";
-import { SidebarContent, SidebarFooter, SidebarHeader } from "./sidebar-sections.tsx";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarHeader,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarRail,
+} from "./sidebar.tsx";
 import { UserMenu } from "./user-menu.tsx";
 
 /** A link's active state is the sidebar's to say, by `currentEntry`, not the router's, which would mark `/` on every

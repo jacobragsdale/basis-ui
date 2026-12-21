@@ -140,9 +140,9 @@ function rowsPart(layout: Layout): string {
 }
 
 /**
- * What a frame's data looks like: the chart's kind, the columns it plots and its indicators, whose lines a frame names
- * by their place in the list. It is the same for a layout as for the layout the engine is sent for it, which carries a
- * waterfall's running total, so that the chart takes the frames the engine answers with.
+ * What a frame's data looks like: the chart's kind and the columns it plots. It is the same for a layout as for the
+ * layout the engine is sent for it, which carries a waterfall's running total, so that the chart takes the frames the
+ * engine answers with.
  */
 function shapeOf(given: Layout): string {
   const layout = withWaterfallRun(given);

@@ -21,12 +21,14 @@ use arrow_array::RecordBatch;
 use arrow_schema::Schema;
 use parallax_engine::chart::{ChartRequest, ChartView};
 use parallax_engine::view::{meta, role};
-use parallax_engine::{ChangeSet, LoadError, LoadReport, Staging, Table, TableOptions, View};
+use parallax_engine::{
+    ChangeSet, LoadError, LoadReport, ShowAs, Staging, Table, TableOptions, View,
+};
 use parallax_protocol::PROTOCOL_VERSION;
 use parallax_protocol::ipc::{encode_batch, encode_schema};
 use parallax_protocol::layout::{
     AggregateName, FilterOpName, Layout, LayoutExpanded, LayoutFilter, LayoutMeasure,
-    ResolvedLayout, ShowAsName,
+    ResolvedLayout,
 };
 use parallax_protocol::v1::{
     ClientMessage, ColumnCount, DatasetInfo, DistinctValues, DistinctValuesResult,
@@ -102,13 +104,6 @@ pub struct TableState {
 pub type SharedTable = Arc<RwLock<TableState>>;
 
 impl TableState {
-    /// When the source was read for the current load, in microseconds since the
-    /// Unix epoch.
-    #[must_use]
-    pub fn source_as_of_micros(&self) -> i64 {
-        self.source_as_of_micros
-    }
-
     /// Wraps a table that already holds its first load.
     #[must_use]
     pub fn new(table: Table, loaded_at_micros: i64, source_as_of_micros: i64) -> Self {
@@ -750,12 +745,6 @@ impl Session {
             })
     }
 
-    /// The number of open views.
-    #[must_use]
-    pub fn open_views(&self) -> usize {
-        self.views.len()
-    }
-
     /// Decodes a protobuf client message, handles it and encodes the replies.
     #[must_use]
     pub fn handle_bytes(&mut self, bytes: &[u8]) -> Vec<Vec<u8>> {
@@ -783,7 +772,6 @@ impl Session {
             client_message::Body::DistinctValues(m) => m.view_id,
             client_message::Body::FetchWindow(m) => m.view_id,
             client_message::Body::SetChartWindow(m) => m.view_id,
-            client_message::Body::MeasureChart(m) => m.view_id,
         };
         match self.dispatch(id, body) {
             Ok(messages) => messages,
@@ -983,9 +971,6 @@ impl Session {
                 id,
                 server_message::Body::DistinctValues(self.distinct_values(&request)?),
             )],
-            client_message::Body::MeasureChart(_) => {
-                return Err("chart measurement is not supported".to_owned());
-            }
         })
     }
 
@@ -1320,7 +1305,7 @@ impl Session {
                 percentile: None,
                 weight: None,
                 unit_column: None,
-                show_as: ShowAsName::Value,
+                show_as: ShowAs::Value,
                 format: None,
             }],
             // The values show as they do in the view, in the column's order.

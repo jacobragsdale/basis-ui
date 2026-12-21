@@ -1,6 +1,5 @@
 /* The rules behind the number components and AmountInput: the text each number shows through the formatter, and the
- * schema that gives a form the parse reason. Every value is a double, as APIs send them. The gallery's browser tests
- * render the components themselves. */
+ * schema that gives a form the parse reason. Every value is a double, as APIs send them. */
 
 import { describe, expect, test } from "vite-plus/test";
 
@@ -13,7 +12,7 @@ import {
   price32Text,
   signedText,
 } from "#components/num-text.ts";
-import { amountSchema, numberText, parSuffixes, rateSuffixes } from "#index.ts";
+import { amountSchema, amountSuffixes, numberText, parSuffixes, rateSuffixes } from "#index.ts";
 
 describe("number text", () => {
   test.each([
@@ -167,6 +166,17 @@ describe(amountSchema, () => {
     expect(result.error?.issues.map(({ message }) => message)).toStrictEqual([
       '"k" is not a suffix this field accepts: use m, mm, bn.',
     ]);
+  });
+
+  test("takes every amount in whole cents under a tick of 0.01, and none between them", () => {
+    const cents = amountSchema(amountSuffixes, { tick: 0.01 });
+    // A step coprime to 100, so the amounts end in every number of cents, up to 100,000,000.
+    const amounts = Array.from({ length: 10_000 }, (_unused, index) => (index * 999_983) / 100);
+    expect(amounts.filter((amount) => !cents.safeParse(amount).success)).toStrictEqual([]);
+    expect(cents.parse(8_399_829.79)).toBe(8_399_829.79);
+    expect(cents.parse(-8_399_829.79)).toBe(-8_399_829.79);
+    expect(cents.safeParse(8_399_829.795).success).toBe(false);
+    expect(cents.safeParse(99_999_999.995).success).toBe(false);
   });
 
   test("asks for an amount when the field is empty, unless nullable", () => {

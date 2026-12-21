@@ -16,22 +16,76 @@
  * - The buttons shadcn left unnamed are named: ComboboxInput's trigger "Show options", and the clear button "Clear"
  *   unless an `aria-label` says otherwise.
  *
- * The chips are in combobox-chips.tsx and `useComboboxAnchor` in combobox-anchor.ts, which keeps each file under
- * `eslint/max-lines` and the hook out of a file of components.
+ * - The chip's height is `h-5` where shadcn wrote `h-[calc(--spacing(5.25))]`, a whole number of pixels in either
+ *   density; its invalid ring is the theme's one destructive tint, in place of shadcn's two; and its remove button is
+ *   named "Remove" and the chip's text.
  *
  * Added: the combobox draws at most 100 items unless its `limit` says otherwise, and its content says how many of the
  * matches it shows and to type to narrow them (combobox-limit.ts). */
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { cn } from "cn";
-import type { ReactElement } from "react";
+import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
+import { use, useRef } from "react";
+import type { ReactElement, Ref, RefObject } from "react";
 
-import { CheckIcon } from "#vendor/lucide/check.tsx";
-import { ChevronDownIcon } from "#vendor/lucide/chevron-down.tsx";
-import { XIcon } from "#vendor/lucide/x.tsx";
-
-import { ComboboxLimitNotice } from "./combobox-limit-notice.tsx";
+import { Button } from "./button.tsx";
+import { ListLimit, limitNotice, listLimit } from "./combobox-limit.ts";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "./input-group.tsx";
+
+/** A combobox: an input and the list it filters. Give it `items`, and render each in ComboboxList's child function;
+ * `multiple` chooses several, shown as ComboboxChips.
+ *
+ * @use For a list the page holds that is too long to scan. For a short list, use Select. For a search
+ * an API answers, ask it with the text `onInputValueChange` gives, pass the answer as `items`, and set `filter={null}`,
+ * so the list shows what the API found.
+ * @see Field, FieldLabel, Select, MultiSelect
+ *
+ * @example
+ * ```tsx
+ * import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@basis/ui";
+ *
+ * const issuers = ["Treasury", "Fannie Mae", "Freddie Mac", "World Bank"];
+ *
+ * <Combobox items={issuers}>
+ *   <ComboboxInput placeholder="Issuer" aria-label="Issuer" />
+ *   <ComboboxContent>
+ *     <ComboboxEmpty>No issuer matches.</ComboboxEmpty>
+ *     <ComboboxList>
+ *       {(issuer: string) => (
+ *         <ComboboxItem key={issuer} value={issuer}>
+ *           {issuer}
+ *         </ComboboxItem>
+ *       )}
+ *     </ComboboxList>
+ *   </ComboboxContent>
+ * </Combobox>;
+ * ```
+ */
+function Combobox<Value, Multiple extends boolean | undefined = false, Item = Value>({
+  limit = listLimit,
+  ...props
+}: ComboboxPrimitive.Root.Props<Value, Multiple, Item>): ReactElement {
+  return (
+    <ListLimit value={limit}>
+      <ComboboxPrimitive.Root<Value, Multiple, Item> limit={limit} {...props} />
+    </ListLimit>
+  );
+}
+
+/** The notice, or nothing while every match is drawn. It sits in ComboboxContent, inside the combobox's root. */
+function ComboboxLimitNotice(): ReactElement | null {
+  const limit = use(ListLimit);
+  const notice = limitNotice(ComboboxPrimitive.useFilteredItems<unknown>().length, limit);
+  return notice === undefined ? null : (
+    <output
+      data-slot="combobox-limit"
+      className="border-t border-edge px-2 py-1.5 text-xs text-muted-foreground"
+    >
+      {notice}
+    </output>
+  );
+}
 
 /** The gap between the input and the popup, in pixels, as shadcn's. */
 const popupOffset = 6;
@@ -104,7 +158,7 @@ function ComboboxInput({
     <ComboboxPrimitive.InputGroup
       render={<InputGroup className={cn("w-auto", className)} size={size} />}
     >
-      <ComboboxPrimitive.Input render={<InputGroupInput disabled={disabled} />} {...props} />
+      <ComboboxPrimitive.Input disabled={disabled} render={<InputGroupInput />} {...props} />
       <InputGroupAddon align="inline-end">
         {showTrigger ? (
           <InputGroupButton
@@ -265,8 +319,86 @@ function ComboboxSeparator({
   );
 }
 
-export { Combobox } from "./combobox-root.tsx";
+/** A multiple combobox's chosen items as chips, followed by its ComboboxChipsInput, in Input's outline. */
+function ComboboxChips({
+  className,
+  ...props
+}: ComboboxPrimitive.Chips.Props & {
+  readonly className?: string;
+  /** The ref `useComboboxAnchor` returns, which lines the popup up with the chips. */
+  readonly ref?: Ref<HTMLDivElement>;
+}): ReactElement {
+  return (
+    <ComboboxPrimitive.Chips
+      data-slot="combobox-chips"
+      className={cn(
+        "flex min-h-(--control-md-height) flex-wrap items-center gap-1 rounded-lg border border-input bg-transparent bg-clip-padding px-(--control-md-inset) py-1 text-sm transition-colors focus-within:border-ring focus-within:outline-solid focus-within:outline focus-within:outline-offset-(--focus-offset) focus-within:outline-ring has-aria-invalid:border-destructive has-aria-invalid:outline-destructive has-data-[slot=combobox-chip]:px-1",
+        className,
+      )}
+      {...props}
+    />
+  );
+}
+
+/** One chosen item as a chip, with a button that removes it (`showRemove`, on by default), named "Remove" and the
+ * chip's text when the chip is text. */
+function ComboboxChip({
+  className,
+  children,
+  showRemove = true,
+  ...props
+}: ComboboxPrimitive.Chip.Props & {
+  readonly className?: string;
+  /** Whether the chip ends in a button that removes it from the value; true by default. */
+  readonly showRemove?: boolean;
+}): ReactElement {
+  return (
+    <ComboboxPrimitive.Chip
+      data-slot="combobox-chip"
+      className={cn(
+        "flex h-5 w-fit items-center justify-center gap-1 rounded-sm bg-muted px-(--control-xs-inset-icon) text-xs font-medium whitespace-nowrap text-foreground has-disabled:pointer-events-none has-disabled:cursor-not-allowed has-disabled:opacity-disabled has-data-[slot=combobox-chip-remove]:pr-0 *:data-[slot=combobox-chip-remove]:-ml-1 *:data-[slot=combobox-chip-remove]:text-muted-foreground *:data-[slot=combobox-chip-remove]:hover:text-foreground",
+        className,
+      )}
+      {...props}
+    >
+      {children}
+      {showRemove ? (
+        <ComboboxPrimitive.ChipRemove
+          render={<Button variant="ghost" size="icon-xs" />}
+          aria-label={typeof children === "string" ? `Remove ${children}` : "Remove"}
+          data-slot="combobox-chip-remove"
+        >
+          <XIcon className="pointer-events-none" />
+        </ComboboxPrimitive.ChipRemove>
+      ) : null}
+    </ComboboxPrimitive.Chip>
+  );
+}
+
+/** The input after a multiple combobox's chips. */
+function ComboboxChipsInput({
+  className,
+  ...props
+}: ComboboxPrimitive.Input.Props & { readonly className?: string }): ReactElement {
+  return (
+    <ComboboxPrimitive.Input
+      data-slot="combobox-chip-input"
+      className={cn("min-w-16 flex-1 outline-none", className)}
+      {...props}
+    />
+  );
+}
+
+/** A ref for ComboboxChips, passed to ComboboxContent as `anchor` so the popup lines up with the chips. */
+function useComboboxAnchor(): RefObject<HTMLDivElement | null> {
+  return useRef<HTMLDivElement | null>(null);
+}
+
 export {
+  Combobox,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
   ComboboxCollection,
   ComboboxContent,
   ComboboxEmpty,
@@ -274,8 +406,10 @@ export {
   ComboboxInput,
   ComboboxItem,
   ComboboxLabel,
+  ComboboxLimitNotice,
   ComboboxList,
   ComboboxSeparator,
   ComboboxTrigger,
   ComboboxValue,
+  useComboboxAnchor,
 };

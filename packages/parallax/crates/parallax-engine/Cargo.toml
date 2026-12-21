@@ -16,22 +16,16 @@ hashbrown = { version = "0.17", default-features = false }
 jiff.workspace = true
 libm.workspace = true
 rustc-hash = "2.1"
+serde.workspace = true
 thiserror.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 rayon.workspace = true
 
-[features]
-# Times the load's and a grouped view's phases for examples/measure.rs; never in
-# an app's build, and never in WebAssembly, which has no clock.
-profile = []
-
 [dev-dependencies]
 duckdb = { version = "=1.20000.1", features = ["download-lib", "appender-arrow"] }
 arrow-select.workspace = true
 num-bigint = "0.4.8"
-parallax-protocol = { path = "../parallax-protocol" }
-arrow-ipc.workspace = true
 proptest = "1.12"
 serde_json.workspace = true
 

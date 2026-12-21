@@ -1,4 +1,4 @@
-/* The user's mode, density, motion and theme on the page. They live in one cookie (preferences-cookie.ts), on the
+/* The user's mode, density and motion on the page. They live in one cookie (preferences-cookie.ts), on the
  * parent domain the firm's apps share when the app names it, so every app follows one choice and a page left open
  * follows a change made in another app. */
 
@@ -12,15 +12,8 @@ import {
   preferencesCookie,
   serializePreferences,
 } from "./preferences-cookie.ts";
-import type {
-  CookieOptions,
-  Density,
-  ModePreference,
-  Preferences,
-  ThemeName,
-} from "./preferences-cookie.ts";
+import type { CookieOptions, Density, ModePreference, Preferences } from "./preferences-cookie.ts";
 import { followCookie } from "./follow-cookie.ts";
-import { themeNames } from "./theme-names.ts";
 
 type ResolvedMode = "light" | "dark";
 
@@ -40,7 +33,7 @@ interface PreferencesRoot {
 const darkQuery = "(prefers-color-scheme: dark)";
 
 /** The event `applyPreferences` dispatches on the root element, bubbling to the document, once it has changed the
- * mode, density, motion or theme shown: whatever draws from the theme's tokens outside CSS, such as parallax's
+ * mode, density or motion shown: whatever draws from the theme's tokens outside CSS, such as parallax's
  * canvases, reads them again. Code that changes the tokens in a way no attribute shows, such as by swapping a
  * stylesheet, dispatches it on the document. */
 const themeChangeEvent = "basis:themechange";
@@ -96,7 +89,6 @@ interface Shown {
   readonly mode: ResolvedMode;
   readonly density: Density;
   readonly motion: "reduced" | undefined;
-  readonly theme: ThemeName;
 }
 
 /** Whether the root element shows something other than `shown`. */
@@ -104,17 +96,15 @@ function differs(root: PreferencesRoot, shown: Shown): boolean {
   return (
     root.style.colorScheme !== shown.mode ||
     root.dataset["density"] !== shown.density ||
-    root.dataset["motion"] !== shown.motion ||
-    root.dataset["theme"] !== shown.theme
+    root.dataset["motion"] !== shown.motion
   );
 }
 
 /** Puts `shown` on the root element. */
-function show(root: PreferencesRoot, { mode, density, motion, theme }: Shown): void {
+function show(root: PreferencesRoot, { mode, density, motion }: Shown): void {
   root.classList.toggle("dark", mode === "dark");
   root.style.colorScheme = mode;
   root.dataset["density"] = density;
-  root.dataset["theme"] = theme;
   if (motion === undefined) {
     delete root.dataset["motion"];
   } else {
@@ -122,12 +112,11 @@ function show(root: PreferencesRoot, { mode, density, motion, theme }: Shown): v
   }
 }
 
-/** Puts the preferences on the page's root element: the `dark` class, `color-scheme`, `data-density`, `data-motion`
- * and `data-theme`. `data-density` and `data-theme` always name the density and the theme, so that whatever reads them,
- * such as parallax's canvases, need not know the stylesheet's base; the default theme's rules sit at `:root` and hold
- * whatever `data-theme` says, and every other theme's under its `[data-theme="NAME"]`. A change to any of them holds every transition off until it is drawn, so the page changes in one
- * frame, as its canvases do, where some sixty controls' colours would otherwise cross-fade and a density change lay
- * the page out frame by frame, and then dispatches `themeChangeEvent` on the root element. */
+/** Puts the preferences on the page's root element: the `dark` class, `color-scheme`, `data-density` and
+ * `data-motion`. `data-density` always names the density, so that whatever reads it, such as parallax's canvases, need
+ * not know the stylesheet's base. A change to any of them holds every transition off until it is drawn, so the page
+ * changes in one frame, as its canvases do, where some sixty controls' colours would otherwise cross-fade and a density
+ * change lay the page out frame by frame, and then dispatches `themeChangeEvent` on the root element. */
 function applyPreferences(
   root: PreferencesRoot,
   preferences: Preferences,
@@ -137,7 +126,6 @@ function applyPreferences(
     density: preferences.density,
     mode: resolveMode(preferences.mode, systemDark),
     motion: preferences.motion === "reduced" ? "reduced" : undefined,
-    theme: preferences.theme,
   };
   // Applied again unchanged, as on every focus of the window, it touches nothing.
   if (!differs(root, shown)) {
@@ -178,8 +166,8 @@ function writePreferences(preferences: Preferences, options: CookieOptions = {})
 /** Applies the stored preferences now, and again whenever the cookie or the operating system's mode changes, the
  * cookie changed by this app or by another on the shared domain. Given `options.domain`, it first moves a choice this
  * app kept for itself onto the shared domain. Given `shown`, it applies those in place of the stored ones and follows
- * only the operating system's mode, which a `system` mode reads: for a page told its preferences another way, as the
- * gallery is by its query. Returns a function that stops following them. */
+ * only the operating system's mode, which a `system` mode reads: for a page told its preferences another way, such
+ * as by its address. Returns a function that stops following them. */
 function followPreferences(shown?: Preferences, options: CookieOptions = {}): () => void {
   shareCookie(options);
   const media = matchMedia(darkQuery);
@@ -215,7 +203,6 @@ const headScript = `(() => {
     document.addEventListener("DOMContentLoaded", () => document.body.replaceChildren(line));
   }
   try {
-    const themes = ${JSON.stringify(themeNames)};
     const values = document.cookie.split(";").flatMap((part) => {
       const separator = part.indexOf("=");
       return separator !== -1 && part.slice(0, separator).trim() === "${preferencesCookie}"
@@ -224,12 +211,11 @@ const headScript = `(() => {
     });
     const root = document.documentElement;
     const declared = (root.getAttribute("${defaultPreferencesAttribute}") ?? "").trim().split(".");
-    const cookie = values.find((parts) => parts[4] === "${hostOnlyMark}") ?? values[0] ?? [];
+    const cookie = values.find((parts) => parts.at(-1) === "${hostOnlyMark}") ?? values[0] ?? [];
     const part = (index, known) => [cookie[index], declared[index]].find((value) => known(value));
     const stored = part(0, (value) => value === "system" || value === "light" || value === "dark");
     const density = part(1, (value) => value === "comfortable" || value === "compact");
     const motion = part(2, (value) => value === "full" || value === "reduced");
-    const theme = part(3, (value) => themes.includes(value));
     const mode = stored === "light" || stored === "dark" ? stored : matchMedia("${darkQuery}").matches ? "dark" : "light";
     root.classList.toggle("dark", mode === "dark");
     root.style.colorScheme = mode;
@@ -237,9 +223,8 @@ const headScript = `(() => {
     if (motion === "reduced") {
       root.dataset.motion = "reduced";
     }
-    root.dataset.theme = theme ?? themes[0];
   } catch {
-    // Without cookies or matchMedia the page keeps the stylesheet's light, compact base, the default theme's.
+    // Without cookies or matchMedia the page keeps the stylesheet's light, compact base.
   }
 })();`;
 
@@ -269,5 +254,4 @@ export type {
   ModePreference,
   Motion,
   Preferences,
-  ThemeName,
 } from "./preferences-cookie.ts";

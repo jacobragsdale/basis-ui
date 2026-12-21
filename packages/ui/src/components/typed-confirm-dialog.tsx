@@ -22,7 +22,8 @@ import { Spinner } from "./spinner.tsx";
 interface TypedConfirmDialogProps {
   /** Whether the dialog is open; the page holds it, as the action's button opens it. */
   readonly open: boolean;
-  /** Called to open or close it: Cancel, Escape and a confirmed action close it. */
+  /** Called to open or close it: Cancel, Escape and a confirmed action close it, though neither Cancel nor Escape
+   * does while the action runs. */
   readonly onOpenChange: (open: boolean) => void;
   /** What is asked, such as "Delete the book Rates?". */
   readonly title: string;
@@ -125,7 +126,7 @@ type ConfirmBodyProps = Pick<
   | "summary"
   | "onConfirm"
   | "onOpenChange"
->;
+> & { readonly pending: boolean; readonly setPending: (value: boolean) => void };
 
 /** The field that asks for the text, and the buttons, which start again each time the dialog opens. */
 function ConfirmBody({
@@ -136,9 +137,10 @@ function ConfirmBody({
   summary,
   onConfirm,
   onOpenChange,
+  pending,
+  setPending,
 }: ConfirmBodyProps): ReactElement {
   const [typed, setTyped] = useState("");
-  const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const id = useId();
   const matches = confirmTextMatches(typed, confirmText);
@@ -213,8 +215,16 @@ function TypedConfirmDialog({
   variant,
   onConfirm,
 }: TypedConfirmDialogProps): ReactElement {
+  const [pending, setPending] = useState(false);
   return (
-    <AlertDialog open={open} onOpenChange={onOpenChange}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!pending) {
+          onOpenChange(next);
+        }
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
@@ -229,6 +239,8 @@ function TypedConfirmDialog({
             summary={summary}
             onConfirm={onConfirm}
             onOpenChange={onOpenChange}
+            pending={pending}
+            setPending={setPending}
           />
         ) : null}
       </AlertDialogContent>

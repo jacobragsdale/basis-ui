@@ -6,7 +6,7 @@
  *   body has ended, or why it failed on its way. Every buffer moves to the worker in the message's transfer list, so
  *   the bytes are never copied between threads. The worker answers `progress` as the load reads its rows, and
  *   `loaded` with the rows once it is done.
- * - `export` asks for a view's xlsx, which comes back whole as `exported`, or its CSV, which comes back as `chunk`s and
+ * - `export` asks for a view's CSV, which comes back as `chunk`s and
  *   then `exported`, so the whole file is never held in the worker.
  * - `message` carries one encoded protocol message each way; the worker's replies come back as `reply`, in order.
  * - `unload` drops a dataset the page no longer shows, after any load before it, and the worker answers `unloaded`

@@ -134,7 +134,7 @@ describe(loadFixtureFiles, () => {
     ]);
     const synthetic = loadFixtureFiles("fixture", { "fixtures/c.json": {} });
     expect(synthetic.problems[0]).toMatch(
-      /; correct it by the record format in @basis\/ui's README, under Running the app in fixture mode, or delete it\.$/u,
+      /; correct it by the record format in @basis\/ui's README, under Work without the API, or delete it\.$/u,
     );
   });
 });

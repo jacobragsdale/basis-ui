@@ -1,7 +1,7 @@
 /* Layouts: the JSON document that describes a view.
  *
- * The Rust types in `parallax-protocol` are the source of truth; their JSON Schema is committed as
- * `schema/layout.schema.json`. This schema mirrors them, so that a layout from storage or a URL is checked before use.
+ * The Rust types in `parallax-protocol` are the source of truth. This schema mirrors them, so that a layout from
+ * storage or a URL is checked before use.
  * A test reads the layouts the Rust crate writes, in `tests/fixtures/layouts.json`, and requires each to come back
  * unchanged, so the two cannot drift. */
 
@@ -119,7 +119,7 @@ const layoutSchema = z.strictObject({
   /** Column widths in CSS pixels, as the user set them: by source column in a flat view, `__measure:0`, `__measure:1`
    * and so on for a grouped view's data columns, and `__tree` for its group column. The engine ignores them. */
   column_widths: z.record(z.string(), z.int().min(0).max(maxWidth)).default({}),
-  /** Draws the view as a chart: its kind, columns, axis, indicators, panes and drawings, which `<Chart>` reads. */
+  /** Draws the view as a chart: its kind, columns and axis, which `<Chart>` reads. */
   chart: chartSchema.nullable().default(null),
   /** Text a row must hold, ignoring case, in one of the searched columns, as well as pass the filters: a flat view's
    * text columns, or a pivot's group and column-group columns. Empty searches nothing. */

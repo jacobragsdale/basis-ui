@@ -38,17 +38,21 @@ const colouredSpread = 64;
 /** The channels of a pixel, with its alpha. */
 const rgba = 4;
 
-/** The colour of the most coloured pixels of `image`, as `r,g,b`: a scatter's one dot fills more pixels with its colour
- * than anything else drawn colours. Text is coloured too where the browser draws it with subpixel antialiasing, on an
- * opaque canvas under a fontconfig that asks for it, as GitHub's Ubuntu runners have; its fringes are of many colours,
- * a few pixels each. */
+/** The colour of the most coloured pixels of `image` that lie in a patch of one colour, two pixels a side, as `r,g,b`:
+ * a scatter's one dot, or a chart's bars. Text is coloured too where the browser draws it with subpixel antialiasing, on
+ * an opaque canvas under a fontconfig that asks for it, as GitHub's Ubuntu runners have. A fringe there can have as many
+ * pixels of one colour as a small dot has, but in lines a pixel wide, never in a patch. */
 function commonestColour({ width, height, data }: ImageData): string {
+  const colourAt = (index: number): string =>
+    data.subarray(index * rgba, index * rgba + channels).join(",");
   const counts = new Map<string, number>();
-  for (let index = 0; index < width * height; index += 1) {
+  for (let index = 0; index < width * (height - 1); index += 1) {
     const [red = 0, green = 0, blue = 0] = data.subarray(index * rgba, index * rgba + channels);
     if (Math.max(red, green, blue) - Math.min(red, green, blue) >= colouredSpread) {
-      const colour = `${String(red)},${String(green)},${String(blue)}`;
-      counts.set(colour, (counts.get(colour) ?? 0) + 1);
+      const colour = colourAt(index);
+      if ([index + 1, index + width, index + width + 1].every((at) => colourAt(at) === colour)) {
+        counts.set(colour, (counts.get(colour) ?? 0) + 1);
+      }
     }
   }
   return [...counts].toSorted((first, second) => second[1] - first[1])[0]?.[0] ?? "";

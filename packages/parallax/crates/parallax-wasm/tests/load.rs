@@ -1,15 +1,12 @@
 //! An app's Arrow bytes, loaded and exported as WebAssembly, through the methods
 //! the browser's worker calls.
 
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 use arrow_array::{Float64Array, Int64Array, RecordBatch, StringArray};
 use arrow_schema::{DataType, Field, Schema};
-use parallax_wasm::{CSV_CHUNK_BYTES, Worker};
+use parallax_wasm::Worker;
 use wasm_bindgen::JsCast;
-use wasm_bindgen::closure::Closure;
 use wasm_bindgen_test::wasm_bindgen_test;
 
 /// An Arrow IPC stream of `rows` rows, as an app's API would send it, in the
@@ -58,18 +55,39 @@ fn stream_of(batches: &[std::ops::Range<i64>]) -> Vec<u8> {
     out
 }
 
+/// Loads `stream` as the page's worker does, keyed by id if `keyed`, and returns
+/// the table's rows.
+fn load(
+    worker: &mut Worker,
+    name: &str,
+    stream: &js_sys::Uint8Array,
+    keyed: bool,
+    max_rows: u32,
+) -> Result<u64, wasm_bindgen::JsError> {
+    let key = keyed.then(|| "id".to_owned());
+    worker.begin_load(name, key, 1_000.0, None, max_rows, None)?;
+    worker.add_load_bytes(name, stream)?;
+    worker.end_load_bytes(name)?;
+    while !field(&worker.step_load(name)?, "ended") {}
+    worker.finish_load(name)
+}
+
+/// A field of a step's progress.
+fn field(progress: &wasm_bindgen::JsValue, name: &str) -> bool {
+    js_sys::Reflect::get(progress, &name.into())
+        .unwrap()
+        .as_bool()
+        .unwrap()
+}
+
 #[wasm_bindgen_test]
 fn a_load_past_the_row_limit_is_refused_and_one_at_it_loads() {
     let mut worker = Worker::new();
     assert_eq!(
-        worker
-            .load_table("positions", &stream(1_000), None, 1_000.0, None, 1_000)
-            .unwrap(),
+        load(&mut worker, "positions", &stream(1_000), false, 1_000).unwrap(),
         1_000
     );
-    let error = worker
-        .load_table("big", &stream(1_001), None, 1_000.0, None, 1_000)
-        .unwrap_err();
+    let error = load(&mut worker, "big", &stream(1_001), false, 1_000).unwrap_err();
     assert_eq!(
         message(error),
         "big has 1001 rows, more than the 1000 a table in the browser holds; have its API filter or aggregate the data to fit"
@@ -82,53 +100,40 @@ fn message(error: wasm_bindgen::JsError) -> String {
     String::from(value.dyn_into::<js_sys::Error>().unwrap().message())
 }
 
-#[wasm_bindgen_test]
-fn csv_reaches_the_page_in_chunks_that_make_the_whole_file() {
-    let mut worker = Worker::new();
-    worker
-        .load_table("positions", &stream(150_000), None, 1_000.0, None, 150_000)
-        .unwrap();
+/// The file of a whole export, through the calls the page's worker makes.
+fn csv(worker: &mut Worker) -> Vec<u8> {
     let layout = r#"{"version":1,"dataset":"positions"}"#;
-    let mut whole = Vec::new();
-    worker.write_csv_to(layout, None, &mut whole).unwrap();
-    let chunks: Rc<RefCell<Vec<Vec<u8>>>> = Rc::default();
-    let received = Rc::clone(&chunks);
-    let sink = Closure::<dyn FnMut(js_sys::Uint8Array)>::new(move |chunk: js_sys::Uint8Array| {
-        received.borrow_mut().push(chunk.to_vec());
-    });
-    let written = worker
-        .export_csv(layout, None, sink.as_ref().unchecked_ref())
-        .unwrap();
-    let chunks = chunks.borrow();
-    assert_eq!(written, whole.len() as f64);
-    assert!(chunks.len() >= 3, "{} chunks", chunks.len());
-    assert!(
-        chunks[..chunks.len() - 1]
-            .iter()
-            .all(|c| c.len() >= CSV_CHUNK_BYTES)
+    worker.begin_csv(1, layout, None).unwrap();
+    let mut file = Vec::new();
+    while let Some(rows) = worker.step_csv(1).unwrap() {
+        file.extend(rows.to_vec());
+    }
+    file
+}
+
+#[wasm_bindgen_test]
+fn an_export_reaches_the_page_a_step_at_a_time() {
+    let mut worker = Worker::new();
+    load(&mut worker, "positions", &stream(150_000), false, 150_000).unwrap();
+    let layout = r#"{"version":1,"dataset":"positions"}"#;
+    worker.begin_csv(7, layout, None).unwrap();
+    let first = worker.step_csv(7).unwrap().unwrap().to_vec();
+    assert!(first.starts_with("\u{feff}ID,Fund,Value\n0,Fund 0,0.0\n".as_bytes()));
+    let whole = csv(&mut worker);
+    assert!(first.len() * 4 < whole.len());
+    assert!(whole.starts_with(&first));
+    assert_eq!(whole.iter().filter(|&&b| b == b'\n').count(), 150_001);
+    // A load other than the one shown is refused.
+    assert_eq!(
+        message(worker.begin_csv(8, layout, Some(1.0)).unwrap_err()),
+        "the table reloaded since the view was drawn (shown load 1, current 3); refresh before exporting"
     );
-    assert_eq!(chunks.concat(), whole);
 }
 
 #[wasm_bindgen_test]
 fn a_stream_the_page_holds_loads_as_the_same_bytes_do_in_webassembly() {
-    let layout = r#"{"version":1,"dataset":"positions"}"#;
-    let csv = |worker: &mut Worker| {
-        let mut out = Vec::new();
-        worker.write_csv_to(layout, None, &mut out).unwrap();
-        out
-    };
     let mut from_page = Worker::new();
-    from_page
-        .load_table(
-            "positions",
-            &stream(70_000),
-            Some("id".into()),
-            1_000.0,
-            None,
-            70_000,
-        )
-        .unwrap();
+    load(&mut from_page, "positions", &stream(70_000), true, 70_000).unwrap();
     let mut from_memory = Worker::new();
     from_memory
         .load(
@@ -146,16 +151,8 @@ fn a_stream_the_page_holds_loads_as_the_same_bytes_do_in_webassembly() {
     // A reload whose second batch repeats a key of its first is refused whole,
     // and the table keeps its first load.
     let repeated = stream_of(&[0..65_536, 65_535..65_600]);
-    let refused = from_page
-        .load_table(
-            "positions",
-            &js_sys::Uint8Array::from(repeated.as_slice()),
-            None,
-            2_000.0,
-            None,
-            70_000,
-        )
-        .unwrap_err();
+    let repeated = js_sys::Uint8Array::from(repeated.as_slice());
+    let refused = load(&mut from_page, "positions", &repeated, true, 70_000).unwrap_err();
     assert_eq!(
         message(refused),
         r#"positions: column id has 1 duplicate primary keys, for example ["Int64(65535)"]"#
@@ -184,20 +181,15 @@ fn a_stream_the_page_posts_in_pieces_loads_through_the_calls_its_worker_makes() 
             .unwrap();
         loop {
             let progress = worker.step_load("positions").unwrap();
-            let field = |name: &str| js_sys::Reflect::get(&progress, &name.into()).unwrap();
-            shown |= field("shown").as_bool().unwrap();
-            if field("waiting").as_bool().unwrap() || field("ended").as_bool().unwrap() {
+            shown |= field(&progress, "shown");
+            if field(&progress, "waiting") || field(&progress, "ended") {
                 break;
             }
         }
     }
     assert!(shown, "a first load shows as it arrives");
     worker.end_load_bytes("positions").unwrap();
-    while !js_sys::Reflect::get(&worker.step_load("positions").unwrap(), &"ended".into())
-        .unwrap()
-        .as_bool()
-        .unwrap()
-    {}
+    while !field(&worker.step_load("positions").unwrap(), "ended") {}
     assert_eq!(worker.finish_load("positions").unwrap(), 150_000);
     // Bytes after the end, and a step of no load, are errors the page reads.
     assert!(worker.add_load_bytes("positions", &stream(1)).is_err());
@@ -207,21 +199,6 @@ fn a_stream_the_page_posts_in_pieces_loads_through_the_calls_its_worker_makes() 
     );
     // The table it built exports as the one a whole load builds.
     let mut whole = Worker::new();
-    whole
-        .load_table(
-            "positions",
-            &stream(150_000),
-            Some("id".into()),
-            1_000.0,
-            None,
-            200_000,
-        )
-        .unwrap();
-    let layout = r#"{"version":1,"dataset":"positions"}"#;
-    let csv = |worker: &mut Worker| {
-        let mut out = Vec::new();
-        worker.write_csv_to(layout, None, &mut out).unwrap();
-        out
-    };
+    load(&mut whole, "positions", &stream(150_000), true, 200_000).unwrap();
     assert_eq!(csv(&mut worker), csv(&mut whole));
 }

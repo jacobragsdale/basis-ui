@@ -1,9 +1,9 @@
 /* The page's mode and density, as `@basis/ui`'s preferences put them on the root element, and the page changes that
  * may change any canvas's tokens. A canvas reads its tokens from computed styles, which CSS cannot announce changing,
  * so the watcher counts the changes that usually mean new tokens, and nothing else, since each count makes every canvas
- * read its tokens and repaint: the class, `data-theme`, `data-density` or `data-motion` of `<html>` or `<body>`
- * changing, but never their `style`, which a dialog's scroll lock writes; `data-theme`, `data-density` or a `dark`
- * class set on any element, such as a wrapper that shows another theme; a stylesheet added to or taken from the head,
+ * read its tokens and repaint: the class, `data-density` or `data-motion` of `<html>` or `<body>`
+ * changing, but never their `style`, which a dialog's scroll lock writes; `data-density` or a `dark`
+ * class set on any element, such as a wrapper in the other mode; a stylesheet added to or taken from the head,
  * but no other node; `@basis/ui`'s `themeChangeEvent`,
  * which `applyPreferences` dispatches and which code that changes the tokens some other way, such as a variable set on
  * a wrapper, dispatches on the document; the system's colour scheme changing; and a web font arriving after the first
@@ -65,7 +65,7 @@ function observeBelow(document: Document, changed: () => void): MutationObserver
     }
   });
   below.observe(document.body, {
-    attributeFilter: ["class", "data-density", "data-theme"],
+    attributeFilter: ["class", "data-density"],
     attributeOldValue: true,
     subtree: true,
   });
@@ -86,10 +86,10 @@ function watchFonts(document: Document, changed: () => void): () => void {
 }
 
 /** The attributes of `<html>` and `<body>` that carry the page's theme: the `dark` class, which a host's own theme
- * switch may join with a class of its own, and `@basis/ui`'s `data-theme`, `data-density` and `data-motion`. The
+ * switch may join with a class of its own, and `@basis/ui`'s `data-density` and `data-motion`. The
  * `style` attribute is left out: Base UI's scroll lock writes it on both each time a dialog or a menu opens and closes,
  * and the `color-scheme` that `@basis/ui` writes there always comes with the `dark` class. */
-const pageAttributes = ["class", "data-density", "data-motion", "data-theme"];
+const pageAttributes = ["class", "data-density", "data-motion"];
 
 /** Whether a node added to or taken from the head is a stylesheet: a `<style>`, or a `<link>` whose `rel` names one.
  * A script, a meta tag or a preload changes no token. */

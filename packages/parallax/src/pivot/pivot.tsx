@@ -219,7 +219,7 @@ function PivotFrame(props: PivotFrameProps): ReactNode {
  *
  * @use For a pivot table the user rearranges, with its field list beside it, as Excel's PivotTable. For a pivot the app
  * fixes, give a Grid a layout with `group_by`, `split_by` and `measures`.
- * @see ParallaxProvider, useDataset, Grid, drillLayout, LayoutInput, encodeLayout, decodeLayout
+ * @see ParallaxProvider, useDataset, Grid, drillLayout, LayoutInput
  *
  * @example
  * ```tsx

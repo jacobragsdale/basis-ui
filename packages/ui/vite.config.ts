@@ -9,6 +9,11 @@ const browserEnabled = process.env["BASIS_TEST_DOM"] !== "node";
 export default defineConfig({
   run: {
     tasks: {
+      "check-install": {
+        cache: false,
+        command: "node scripts/check-install.ts",
+        dependsOn: ["build"],
+      },
       "check-pack": {
         cache: false,
         command: "node scripts/check-pack.ts",
@@ -73,7 +78,7 @@ export default defineConfig({
             {
               optimizeDeps: {
                 exclude: ["monaco-editor"],
-                include: ["dompurify", "highlight.js/lib/common", "markdown-it"],
+                include: ["dompurify", "highlight.js/lib/common", "marked", "mermaid"],
               },
               plugins: [react(), tailwindcss()],
               test: {

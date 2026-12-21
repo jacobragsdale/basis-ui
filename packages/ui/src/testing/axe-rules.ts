@@ -1,7 +1,6 @@
-/* The axe check every basis-ui page is held to, wherever it runs: `vp run shot` in Chromium (src/preset/shot-axe.ts),
- * and `checkRoutes` and `expectAccessible` in a test (axe.ts). It runs WCAG 2.2's rules at levels A and AA, which the
- * firm's apps must meet, and axe's best practices, as the gallery's shots run them (packages/gallery/tests/shots/axe.ts
- * in basis-ui). Each violation is one ERROR line naming the rule, the element and the fix.
+/* The axe check every basis-ui page is held to, by `checkRoutes` and `expectAccessible` in a test (axe.ts). It runs
+ * WCAG 2.2's rules at levels A and AA, which the firm's apps must meet, and axe's best practices. Each violation is
+ * one ERROR line naming the rule, the element and the fix.
  *
  * Base UI does four things axe flags in every app, so each is excepted by its rule and a CSS selector the element at
  * fault, or one of its ancestors, matches, and nowhere else:
@@ -14,8 +13,6 @@
  *   from screen readers, as a modal popup does, though Tab still leaves the input, which closes the list.
  * - `aria-hidden-focus` in `[role="alertdialog"][aria-hidden="true"]`: Base UI hides a high-priority toast from
  *   screen readers until it has focus, having announced it through its own alert; Tab still reaches its close button.
- *
- * The gallery's other exceptions are its own: it frames a whole app inside its page, which an app never does.
  *
  * This module imports nothing, so a page, a test and the preset's Node scripts can all read it. */
 

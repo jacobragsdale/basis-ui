@@ -58,8 +58,7 @@ async function bodyOf(
 /** The body of one of the app's committed fixtures, by its file's name in `fixtures/`, as fixture mode answers with
  * it: an Arrow stream's bytes from `body_base64`, or from `body_file` in Chromium, as a Blob of the fixture's media
  * type. Give it to the generated client's handler for the operation, whose name is `get<Operation>MockHandler`, so a
- * test answers a dataset route with the fixture's rows in one line. `vp run fixtures show NAME` prints the rows it
- * holds, and sums a column by a group, to know what the page should show. It throws an `ERROR` line, saying what to
+ * test answers a dataset route with the fixture's rows in one line. It throws an `ERROR` line, saying what to
  * do, for a name no fixture has, for a body file outside Chromium, and for a test run without basisTest()'s setup.
  * @see mockApi
  * @example

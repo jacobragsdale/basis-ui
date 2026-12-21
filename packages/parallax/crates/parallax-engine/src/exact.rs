@@ -6,8 +6,6 @@
 //! exactly, and the result is rounded once, to nearest with ties to even. The same
 //! values therefore give the same bits in any order, incrementally or from scratch.
 
-use std::cmp::Ordering;
-
 use crate::bignum::{BigUint, words_to_f64};
 
 /// Bit 0 of the accumulator is worth 2^-1074, the smallest subnormal double. The
@@ -167,15 +165,6 @@ impl ExactSum {
         out
     }
 
-    /// Returns `true` if no non-zero finite value, infinity or NaN is held.
-    #[must_use]
-    pub fn is_zero(&self) -> bool {
-        self.words.iter().all(|&w| w == 0)
-            && self.positive_infinities == 0
-            && self.negative_infinities == 0
-            && self.nans == 0
-    }
-
     /// Returns the sum, correctly rounded to nearest with ties to even.
     ///
     /// Infinities of one sign give that infinity. Infinities of both signs, or any
@@ -218,24 +207,6 @@ impl ExactSum {
     /// Returns the exact held value as a sign and a magnitude in units of 2^-1074.
     pub(crate) fn signed_magnitude(&self) -> (bool, BigUint) {
         (self.is_negative(), BigUint(self.magnitude().to_vec()))
-    }
-
-    /// Compares the exact held values of two accumulators that hold only finite
-    /// values.
-    #[must_use]
-    pub fn cmp_finite(&self, other: &Self) -> Ordering {
-        match (self.is_negative(), other.is_negative()) {
-            (true, false) => return Ordering::Less,
-            (false, true) => return Ordering::Greater,
-            _ => {}
-        }
-        for (a, b) in self.words.iter().rev().zip(other.words.iter().rev()) {
-            match a.cmp(b) {
-                Ordering::Equal => {}
-                unequal => return unequal,
-            }
-        }
-        Ordering::Equal
     }
 }
 
@@ -305,7 +276,7 @@ mod tests {
         a.merge(&b);
         assert_eq!(a.value(), -7.5e-300);
         a.remove(-7.5e-300);
-        assert!(a.is_zero() || a.value() == 0.0);
+        assert_eq!(a.value(), 0.0);
     }
 
     #[test]

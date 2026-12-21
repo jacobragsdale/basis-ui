@@ -91,6 +91,32 @@ fn coverage(points: &[(f64, f64)], from: f64, to: f64, width: u32) -> Vec<Option
     out
 }
 
+/// Three runs of four points at most, less the two the middle one leaves out,
+/// and a break before each.
+const POINTS_PER_COLUMN: usize = 13;
+
+/// Where a line breaks: the pixel columns of the values either side of each gap,
+/// once for all the gaps within one column.
+fn broken(
+    points: &[(f64, f64)],
+    from: f64,
+    to: f64,
+    width: u32,
+) -> Vec<(Option<i64>, Option<i64>)> {
+    let at = |p: Option<&(f64, f64)>| p.map(|p| column(p.0, from, to, width));
+    let mut out: Vec<_> = (0..points.len())
+        .filter(|&i| points[i].1.is_nan())
+        .map(|i| {
+            (
+                i.checked_sub(1).and_then(|b| at(points.get(b))),
+                at(points.get(i + 1)),
+            )
+        })
+        .collect();
+    out.dedup();
+    out
+}
+
 fn reduced(view: &ChartView, table: &Table, request: &ChartRequest) -> Vec<Point> {
     match view.reduce(table, request).data {
         ChartData::Series(mut series) => series.remove(0).1,
@@ -103,7 +129,9 @@ proptest! {
 
     #[test]
     fn m4_lines_cover_the_same_pixels_as_every_point(
-        rows in prop::collection::vec((0u16..300, prop::option::weighted(0.9, -1_000.0f64..1_000.0)), 1..400),
+        rows in prop::sample::select(vec![0.3, 0.5, 0.9]).prop_flat_map(|present| {
+            prop::collection::vec((0u16..300, prop::option::weighted(present, -1_000.0f64..1_000.0)), 1..400)
+        }),
         width in 1u32..120,
         window in prop::option::of((0u16..300, 1u16..300)),
     ) {
@@ -133,8 +161,9 @@ proptest! {
         }
         let kept: Vec<(f64, f64)> = reduced(&view, &t, &request).iter().map(|p| (p.x, p.y)).collect();
         prop_assert!(kept.len() <= full.len());
-        prop_assert!(kept.len() <= 4 * (width as usize + 2) + full.iter().filter(|p| p.1.is_nan()).count() * 5);
+        prop_assert!(kept.len() <= POINTS_PER_COLUMN * (width as usize + 2) + 1);
         prop_assert_eq!(coverage(&kept, from, to, width), coverage(&full, from, to, width));
+        prop_assert_eq!(broken(&kept, from, to, width), broken(&full, from, to, width));
     }
 
     #[test]
@@ -238,5 +267,35 @@ fn a_spike_survives_any_width() {
             points.iter().any(|p| p.y.is_nan() && p.slot.is_none()),
             "the gap at 2,000 stays"
         );
+    }
+}
+
+#[test]
+fn a_line_missing_every_other_value_stays_within_the_width() {
+    let rows = 100_000;
+    let x: Vec<f64> = (0..rows).map(f64::from).collect();
+    let y: Vec<Option<f64>> = (0..rows)
+        .map(|i| (i % 2 == 0).then(|| f64::from(i % 14)))
+        .collect();
+    let t = table(&x, &y);
+    let view = ChartView::new(&t, line(XAxis::Value)).unwrap();
+    for width in [1, 200, 2_000] {
+        let request = ChartRequest {
+            x: None,
+            y: None,
+            width,
+            height: 100,
+        };
+        let points = reduced(&view, &t, &request);
+        assert!(
+            points.len() <= POINTS_PER_COLUMN * width as usize + 1,
+            "{width}: {}",
+            points.len()
+        );
+        // Every pixel column still shows its gaps, and the lone points at
+        // either end.
+        assert!(points.iter().filter(|p| p.y.is_nan()).count() >= width as usize);
+        assert_eq!(points[0].slot, Some(0));
+        assert!(points[1].y.is_nan());
     }
 }

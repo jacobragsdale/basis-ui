@@ -65,9 +65,9 @@ function steppedOf(value: unknown): Stepped {
   };
 }
 
-/** How a load lets the worker answer the page's other messages, such as a view opening on the rows so far, before it
- * reads on: a message to itself runs after what is already queued, without a timer's delay. One channel serves the
- * whole load, rather than one for each batch, and is closed when the load ends. */
+/** How a load or an export lets the worker answer the page's other messages, such as a view opening on the rows so far,
+ * before it goes on: a message to itself runs after what is already queued, without a timer's delay. One channel serves
+ * the whole load, rather than one for each batch, and is closed when the load ends. */
 interface Turns {
   /** Waits until the messages queued before it have run. */
   readonly yieldToPage: () => Promise<void>;
@@ -333,4 +333,4 @@ class WorkerLoads {
   }
 }
 
-export { WorkerLoads };
+export { openTurns, WorkerLoads };

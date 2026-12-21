@@ -1,7 +1,6 @@
 // @vitest-environment happy-dom
 /* Previous and Next with no address: a button, for pages the page holds, whether or not the page gives it an `onClick`
- * while disabled, so the focus stays on it at the last page. Their look and the links' Tab order are tested in the
- * gallery, in a browser. */
+ * while disabled, so the focus stays on it at the last page. */
 
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vite-plus/test";

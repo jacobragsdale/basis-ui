@@ -138,6 +138,18 @@ fn every_row_is_a_dot_up_to_the_cap_and_a_density_past_it() {
 }
 
 #[test]
+fn a_density_counts_every_row_once() {
+    let rows = MAX_POINTS + 1;
+    let past_cap = table(&spread(rows));
+    let view = ChartView::new(&past_cap, scatter()).unwrap();
+    let ChartData::Density { counts, .. } = view.reduce(&past_cap, &request(None)).data else {
+        panic!("not a density")
+    };
+    let counted: u64 = counts.iter().map(|&count| u64::from(count)).sum();
+    assert_eq!(counted, rows as u64);
+}
+
+#[test]
 fn rows_without_a_y_are_not_drawn_and_count_for_nothing() {
     let mut rows = spread(MAX_POINTS);
     rows.extend((0..10).map(|i| (f64::from(i), None, Some(1.0), None, "Corp")));

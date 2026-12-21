@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /* The shortcut layers: which shortcuts run, and which the `?` overlay lists, with a dialog in front of the page or
- * none. The keys themselves are tested in a browser, in packages/gallery's shortcuts tests. */
+ * none. */
 
 import { describe, expect, test } from "vite-plus/test";
 

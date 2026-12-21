@@ -2,6 +2,7 @@
 .catalogue-examples/
 .readme-samples/
 .lint-probe/
+.lint-probe-controls/
 .lint-probe-doors/
 .lint-probe-tests/
 .lint-probe-fixes/
