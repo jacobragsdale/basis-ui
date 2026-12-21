@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-/* How long ago a time was: its words at each size, its short form, the exact time on hover, and the page's one clock. */
+/* How long ago a time was: its words at each size, its short form, the exact time on hover, and the shared clock. */
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";

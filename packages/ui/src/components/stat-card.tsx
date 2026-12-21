@@ -34,8 +34,8 @@ interface StatCardProps extends Omit<ComponentProps<"div">, "children"> {
   /** The figure's status, as a dot before its label and the value's colour, such as `destructive` for failed jobs;
    * `neutral`, the default, shows neither. The label says what the status is of, since a colour alone does not. */
   readonly tone?: NonNullable<StatusDotProps["variant"]> | undefined;
-  /** The page the figure opens, as the router's Link: `link={<Link to="/orders" />}`. Its text is the label, and a click
-   * anywhere on the card follows it. */
+  /** The page the figure opens, as the router's Link: `link={<Link to="/orders" />}`. Its text is the label, and a
+   * click anywhere on the card follows it. */
   readonly link?: ReactElement | undefined;
   /** The figure's change, with an arrow and a sign beside its colour. */
   readonly change?: StatChange | undefined;

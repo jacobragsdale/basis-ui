@@ -200,8 +200,8 @@ function TableFooter({ className, ...props }: ComponentProps<"tfoot">): ReactEle
   );
 }
 
-/** Whether an event is the row's own to act on: not one from a control in the row, which acts on it itself, nor one that
- * React passes up from a menu or a dialog the row opened, which is elsewhere in the page. */
+/** Whether an event is the row's own to act on: not one from a control in the row, which acts on it itself, nor one
+ * that React passes up from a menu or a dialog the row opened, which is elsewhere in the page. */
 function isRowsOwn({ currentTarget, target }: MouseEvent<HTMLTableRowElement>): boolean {
   return (
     target instanceof Element &&
@@ -271,8 +271,8 @@ function TableRow({ className, onSelect, selected, ...props }: TableRowProps): R
   );
 }
 
-/** A heading's button: its label, then an arrow for the order the rows are in, or, while the pointer is on it, the one a
- * press asks for. The arrow keeps its place while hidden, so no column's width moves. */
+/** A heading's button: its label, then an arrow for the order the rows are in, or, while the pointer is on it, the one
+ * a press asks for. The arrow keeps its place while hidden, so no column's width moves. */
 function SortButton({
   children,
   numeric,

@@ -14,7 +14,7 @@ interface DifferenceFormat {
   readonly as?: "pct" | "bps" | "num" | undefined;
   /** Digits after the point; the format's default unless set. */
   readonly decimals?: number | undefined;
-  /** Which colour a rise takes: the gain colour, or the loss colour, as a rising yield or a rising loss is to the desk. */
+  /** Which colour a rise takes: the gain colour, or the loss colour, as a rising yield or a rising loss is. */
   readonly rising?: "gain" | "loss" | undefined;
 }
 

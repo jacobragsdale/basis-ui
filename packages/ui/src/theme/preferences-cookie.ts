@@ -28,9 +28,9 @@ const defaultPreferences: Preferences = {
   motion: "full",
 };
 
-/** The cookie's name. Its value is the mode, the density and the motion joined by dots, such as `dark.compact.full`, and
- * `.host` after them in the cookie an app keeps for itself. A part left out reads as the default's. A browser may still
- * hold a value with a theme's name after the motion, such as `dark.compact.full.desk.host`: the name is ignored. */
+/** The cookie's name. Its value is the mode, the density and the motion joined by dots, such as `dark.compact.full`,
+ * and `.host` after them in the cookie an app keeps for itself. A part left out reads as the default's. A browser may
+ * still hold a value with a theme's name after the motion, such as `dark.compact.full.desk.host`: it is ignored. */
 const preferencesCookie = "basis-ui-preferences";
 
 const secondsPerDay = 86_400;

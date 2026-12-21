@@ -18,8 +18,8 @@ interface RelativeTimeProps extends Omit<ComponentProps<"time">, "children" | "d
 /** How long ago a time was, such as "5 minutes ago", or how far ahead it is, with the exact time in New York on hover.
  * It is written again every half minute.
  *
- * @use For when something last changed or was seen, where its age matters more than its clock time. For the time itself,
- * use DateTime; for the age of a query's data, QueryState's `staleAfter`.
+ * @use For when something last changed or was seen, where its age matters more than its clock time. For the time
+ * itself, use DateTime; for the age of a query's data, QueryState's `staleAfter`.
  * @see DateTime, QueryState
  *
  * @example

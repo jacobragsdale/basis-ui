@@ -1,5 +1,5 @@
-/* An API's server-sent events: opened as every other call is, read however the bytes are cut, and closed when the loop is
- * left. */
+/* An API's server-sent events: opened as every other call is, read however the bytes are cut, and closed when the loop
+ * is left. */
 
 import { afterEach, beforeEach, expect, test, vi } from "vite-plus/test";
 
