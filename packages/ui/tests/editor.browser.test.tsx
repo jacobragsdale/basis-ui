@@ -4,6 +4,7 @@
 import { cleanup, configure, render, screen, waitFor } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
+import { userEvent as keyboard } from "vite-plus/test/browser";
 
 import "#styles/styles.css";
 import {
@@ -112,7 +113,50 @@ describe("CodeEditor (browser)", () => {
   });
 });
 
+/** The modified side of the one diff on the page, once it is ready. */
+async function modifiedSide(container: HTMLElement): Promise<HTMLElement> {
+  const root = container.querySelector<HTMLElement>('[data-slot="diff-editor"]');
+  await waitFor(() => {
+    expect(root?.dataset["ready"]).toBe("true");
+    expect(container.querySelector(".modified .view-line")).not.toBeNull();
+  });
+  const side = container.querySelector<HTMLElement>(".modified .view-lines");
+  expect(side).not.toBeNull();
+  return side ?? container;
+}
+
 describe("DiffEditor (browser)", () => {
+  test("is read-only without onChange, whatever readOnly says", async () => {
+    const { container } = render(
+      <DiffEditor original="limit 50" modified="limit 100" readOnly={false} />,
+    );
+    const side = await modifiedSide(container);
+    await keyboard.click(side);
+    await keyboard.keyboard("typed");
+    expect(side.textContent).toMatch(/^limit.100$/u);
+    expect(
+      container.querySelector<HTMLElement>('[data-slot="diff-editor"]')?.dataset["readonly"],
+    ).toBe("true");
+  });
+
+  test("gives onChange what the user types, and not what the app sets", async () => {
+    const onChange = vi.fn();
+    const { container, rerender } = render(
+      <DiffEditor original="limit 50" modified="limit 100" onChange={onChange} />,
+    );
+    const side = await modifiedSide(container);
+    rerender(<DiffEditor original="limit 50" modified="limit 75" onChange={onChange} />);
+    await waitFor(() => {
+      expect(side.textContent).toMatch(/^limit.75$/u);
+    });
+    expect(onChange).not.toHaveBeenCalled();
+    await keyboard.click(side);
+    await keyboard.keyboard("{Control>}{End}{/Control}0");
+    await waitFor(() => {
+      expect(onChange.mock.calls).toStrictEqual([["limit 750"]]);
+    });
+  });
+
   test("renders original and modified content side by side", async () => {
     const { container } = render(
       <DiffEditor

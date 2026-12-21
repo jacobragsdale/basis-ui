@@ -1,4 +1,5 @@
-/* `@basis/ui/editor`: Monaco editors for code, JSON and Markdown, a diff viewer and a Markdown preview. */
+/* `@basis/ui/editor`: Monaco editors for code, JSON and Markdown, a diff viewer and a Markdown preview. The app installs
+ * `monaco-editor` itself. */
 
 export {
   CodeEditor,
