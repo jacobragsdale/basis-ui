@@ -165,7 +165,7 @@ function StatCard({
           {tone === "neutral" ? (
             <StatLabel label={label} link={link} />
           ) : (
-            <StatusDot variant={tone}>
+            <StatusDot variant={tone} className="flex">
               <StatLabel label={label} link={link} />
             </StatusDot>
           )}
