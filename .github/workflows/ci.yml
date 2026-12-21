@@ -73,7 +73,9 @@ jobs:
           timeout 3m vp exec --filter @basis/ui playwright install --with-deps chromium ||
             timeout 3m vp exec --filter @basis/ui playwright install --with-deps chromium
       - run: vp run @basis/ui#test
+      - run: vp run @basis/gallery#test
       - run: vp run @basis/gallery#build
+      - run: vp run @basis/consumer#test
       - run: vp run @basis/consumer#build
 
   parallax-package:

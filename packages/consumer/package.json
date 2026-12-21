@@ -6,7 +6,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "build": "vp build"
+    "build": "vp build",
+    "test": "vp test"
   },
   "dependencies": {
     "@basis/ui": "workspace:*",

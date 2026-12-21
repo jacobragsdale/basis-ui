@@ -49,12 +49,7 @@ export default defineConfig({
   lint: {
     ...lint,
     rules: { ...lint.rules, ...libraryLimits },
-    ignorePatterns: [
-      ...(lint.ignorePatterns ?? []),
-      ...parallax,
-      ...parallaxGenerated,
-      "packages/showcase/**",
-    ],
+    ignorePatterns: [...(lint.ignorePatterns ?? []), ...parallax, ...parallaxGenerated],
     overrides: [
       { files: apps, rules: appLimits },
       ...(lint.overrides ?? []),

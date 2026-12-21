@@ -1,0 +1,32 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "bond",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/ATL000A02"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": {
+      "amount_outstanding": 2500000,
+      "coupon_rate": 0.0525,
+      "currency": "USD",
+      "cusip": "ATL000A02",
+      "day_count": "30/360",
+      "duration": 4.3414,
+      "frequency": 2,
+      "isin": "USATL000A027",
+      "issued": "2026-08-18",
+      "issuer": "Atlas Corp",
+      "maturity": "2031-08-18",
+      "price": 99.190522,
+      "rating": "AA+",
+      "sector": "Energy",
+      "spread": 0.00956,
+      "ticker": "ATLA",
+      "yield": 0.054371
+    }
+  }
+}

@@ -275,6 +275,10 @@ function TicketFields({ form }: { readonly form: ReturnType<typeof useTicketForm
 }
 
 function BookTradePage(): ReactElement {
+  const telemetry = useTelemetry();
+  const report = (error: unknown): void => {
+    telemetry.error(error, { source: "book-trade" });
+  };
   const { cusip: initialCusip } = useSearch({ from: "/book" });
   const booking = useBooking();
   const form = useTicketForm(booking, initialCusip);
@@ -283,18 +287,18 @@ function BookTradePage(): ReactElement {
   const [summaryErrors, setSummaryErrors] = useState<readonly SummaryFieldError[]>([]);
   const values = useSelector(form.store, (state) => state.values);
   const dirty = useSelector(form.store, (state) => state.isDirty && !state.isSubmitSuccessful);
-  const handleReview = (): void => {
+  /** Asks for the CUSIP only of a ticket the schema accepts; otherwise every field shows its error, as a submit
+   * would show it. */
+  const handleReview = async (): Promise<void> => {
     const issues = ticketErrors(form.state.values);
-    if (issues.length > 0) {
-      setSummaryErrors(issues);
-      form.validateAllFields("change").catch(() => {
-        /* Field errors are shown in the summary. */
-      });
-      focusFirstInvalidField(formRef.current ?? document);
+    setSummaryErrors(issues);
+    if (issues.length === 0) {
+      setConfirming(true);
       return;
     }
-    setSummaryErrors([]);
-    setConfirming(true);
+    await form.validate("change");
+    await form.validateAllFields("change");
+    focusFirstInvalidField(formRef.current ?? document);
   };
   return (
     <Page
@@ -308,7 +312,7 @@ function BookTradePage(): ReactElement {
         className="flex max-w-md flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          handleReview();
+          handleReview().catch(report);
         }}
       >
         <UnsavedChangesGuard when={dirty} />

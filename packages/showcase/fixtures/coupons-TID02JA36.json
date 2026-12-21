@@ -1,0 +1,99 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "coupons",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/TID02JA36/coupons"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": [
+      {
+        "accrual_start": "2026-08-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2027-02-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2027-02-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2027-08-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2027-08-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2028-02-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2028-02-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2028-08-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2028-08-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2029-02-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2029-02-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2029-08-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2029-08-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2030-02-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2030-02-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2030-08-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2030-08-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2031-02-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2031-02-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2031-08-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2031-08-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2032-02-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2032-02-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2032-08-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2032-08-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2033-02-20",
+        "rate": 0.0575
+      },
+      {
+        "accrual_start": "2033-02-20",
+        "amount_per_100": 2.875,
+        "payment_date": "2033-08-20",
+        "rate": 0.0575
+      }
+    ]
+  }
+}

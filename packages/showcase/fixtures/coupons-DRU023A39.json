@@ -1,0 +1,387 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "coupons",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/DRU023A39/coupons"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": [
+      {
+        "accrual_start": "2025-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2026-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2026-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2026-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2026-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2027-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2027-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2027-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2027-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2028-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2028-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2028-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2028-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2029-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2029-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2029-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2029-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2030-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2030-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2030-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2030-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2031-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2031-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2031-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2031-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2032-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2032-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2032-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2032-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2033-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2033-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2033-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2033-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2034-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2034-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2034-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2034-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2035-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2035-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2035-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2035-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2036-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2036-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2036-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2036-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2037-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2037-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2037-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2037-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2038-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2038-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2038-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2038-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2039-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2039-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2039-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2039-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2040-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2040-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2040-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2040-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2041-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2041-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2041-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2041-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2042-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2042-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2042-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2042-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2043-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2043-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2043-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2043-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2044-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2044-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2044-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2044-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2045-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2045-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2045-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2045-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2046-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2046-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2046-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2046-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2047-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2047-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2047-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2047-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2048-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2048-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2048-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2048-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2049-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2049-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2049-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2049-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2050-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2050-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2050-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2050-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2051-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2051-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2051-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2051-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2052-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2052-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2052-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2052-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2053-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2053-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2053-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2053-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2054-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2054-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2054-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2054-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2055-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2055-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2055-10-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2055-10-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2056-04-30",
+        "rate": 0.0625
+      },
+      {
+        "accrual_start": "2056-04-30",
+        "amount_per_100": 3.125,
+        "payment_date": "2056-10-30",
+        "rate": 0.0625
+      }
+    ]
+  }
+}

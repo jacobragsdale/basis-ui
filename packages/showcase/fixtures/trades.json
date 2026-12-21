@@ -9,6 +9,6 @@
   "response": {
     "status": 200,
     "media_type": "application/vnd.apache.arrow.stream",
-    "body_file": "generated/trades.arrows"
+    "body_file": "data/trades.arrows"
   }
 }

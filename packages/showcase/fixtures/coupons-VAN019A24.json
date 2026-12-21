@@ -1,0 +1,147 @@
+{
+  "format": "basis-ui-fixture/1",
+  "operation_id": "coupons",
+  "recorded_at": "2026-10-30T21:00:00Z",
+  "request": {
+    "method": "GET",
+    "path": "/bonds/VAN019A24/coupons"
+  },
+  "response": {
+    "status": 200,
+    "media_type": "application/json",
+    "body": [
+      {
+        "accrual_start": "2026-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2026-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2026-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2027-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2027-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2027-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2027-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2028-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2028-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2028-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2028-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2029-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2029-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2029-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2029-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2030-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2030-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2030-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2030-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2031-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2031-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2031-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2031-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2032-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2032-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2032-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2032-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2033-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2033-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2033-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2033-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2034-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2034-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2034-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2034-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2035-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2035-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2035-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2035-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2036-02-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2036-02-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2036-08-25",
+        "rate": 0.05125
+      },
+      {
+        "accrual_start": "2036-08-25",
+        "amount_per_100": 2.5625,
+        "payment_date": "2037-02-25",
+        "rate": 0.05125
+      }
+    ]
+  }
+}
