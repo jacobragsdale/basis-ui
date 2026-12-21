@@ -13,7 +13,7 @@ is for the person or agent building an app. Every component's own notes, with an
 | `@basis/ui/markdown`             | `Markdown`, which renders untrusted text safely                                            |
 | `@basis/ui/editor`               | Monaco: `CodeEditor`, `DiffEditor`, `MarkdownEditor`, `MarkdownPreview`                    |
 | `@basis/ui/numbers`              | Exact sums, tick rounding, Treasury 32nds                                                  |
-| `@basis/ui/utils`                | Typed object helpers, debounce and throttle, CSV                                           |
+| `@basis/ui/utils`                | `keys` and `mapValues`, which keep an object's key types                                   |
 | `@basis/ui/testing`              | Testing Library, `renderApp`, `mockApi`, `checkRoutes`                                     |
 | `@basis/ui/fixtures`             | Reading and serving fixture files                                                          |
 | `@basis/ui/preset`               | `basisPreset`, `basisPlugins`, `basisTest` for `vite.config.ts`                            |
@@ -215,6 +215,7 @@ function DeskList() {
 - A failed mutation raises a toast. Turn that off where the page shows the error itself:
   `useCreateDesk({ mutation: { meta: { errorToast: false } } })`.
 - To use a live API in `vp dev`, set its address: `BASIS_API_URL=http://127.0.0.1:8000 vp dev`.
+- Follow server-sent events with `apiEvents`, which sends the user's token and throws the same errors.
 - Load a large Arrow table with `useDataset` and `arrowResponse`, as [the analytics guide](analytics/README.md) shows.
 
 ## Work without the API
@@ -328,7 +329,7 @@ function DeskForm() {
 | Choose one of many, with search            | `Combobox`                                                         |
 | Choose several                             | `MultiSelect`, or `Checkbox` for a few                             |
 | Enter an amount, a rate or a date          | `AmountInput`, `DatePicker`                                        |
-| Show a table of up to a few hundred rows   | `Table`                                                            |
+| Show a table of up to a few hundred rows   | `Table`, whose headings can sort and whose rows can be selected    |
 | Show a larger table, or group and total it | `Grid` or `Pivot` from `@basis/ui/analytics`                       |
 | Draw a chart                               | `Chart` from `@basis/ui/analytics`                                 |
 | Confirm something that can't be undone     | `AlertDialog`; `TypedConfirmDialog` when a mistake is costly       |
@@ -336,8 +337,12 @@ function DeskForm() {
 | Say something worked                       | `toast`; `toastUndo` when it can be undone                         |
 | Say something failed                       | `ErrorAlert` where the data would be; `toastError` for an action   |
 | Show a state                               | `Badge`, or `StatusDot` in a dense table                           |
+| Search or filter a list                    | `SearchInput`, with a `FilterChip` for each filter that is on      |
+| Say how long ago something happened        | `RelativeTime`; `DateTime` for the time itself                     |
+| Show a few headline figures                | `MetricStrip`, or `StatCard`, which can link to the page behind it |
 
-Icons come from `@basis/ui` under Lucide's names, such as `TableIcon`.
+Icons come from `@basis/ui` under Lucide's names, such as `TableIcon`. For one it does not export, add `lucide-react`
+to the app's `package.json` and import it from there by name.
 
 ## Numbers and dates
 

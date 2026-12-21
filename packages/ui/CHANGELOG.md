@@ -32,7 +32,8 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
 ### Changed
 
 - Icons come from `lucide-react`. The names `@basis/ui` exported are the same, but for `DicesIcon`, `HeartIcon`,
-  `HeartFilledIcon`, `ImageIcon`, `ImagesIcon` and `ThumbsDownIcon`. An app may import any other from `lucide-react`.
+  `HeartFilledIcon`, `ImageIcon`, `ImagesIcon` and `ThumbsDownIcon`. An app may import any other from `lucide-react`, once
+  it is in the app's own `package.json`.
 - `QueryState` gives its children the response's body when it is passed a generated hook's result.
 
   ```tsx
