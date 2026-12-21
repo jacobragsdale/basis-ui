@@ -53,8 +53,9 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
   <ToggleGroup value={view} onValueChange={(next) => setView(next ?? view)}>
   ```
 
-- `Badge`'s `secondary` variant is `neutral`, the word `StatusDot` uses. A toast for an error takes the type
-  `destructive`; `error` still works.
+- `Badge`'s `secondary` variant is `neutral`, the word `StatusDot` uses, and so is a plain toast's `data-variant`, which
+  was `default`. A toast for an error takes the type `destructive`; `error` still works.
+- The stylesheet has no `content-auto` utility: put `content-visibility: auto` in the app's own CSS.
 - `AmountInput` refuses `min`, `max` and `step`, which it ignored. Put limits in the schema:
   `amountSchema(suffixes, { min: 0, max: 100, tick: 0.125 })`.
 - `UnsavedChangesGuard` asks only when the path changes, not the search string.
@@ -66,9 +67,21 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
 - The lint refuses a raw `<select>`, `<input>` or `<textarea>` in an app and names the component to use.
 - `monaco-editor` is an optional peer. An app that imports `@basis/ui/editor` adds it: `vp add monaco-editor@0.58.0`.
 - `Markdown` keeps only what a README needs: no styles, forms, media or embeds, and no class or `data-` attribute. Every
-  id has a prefix. Its `anchors` prop is gone, since headings always have ids, and so is `renderMarkdownHtml`.
+  id has a prefix. Its `anchors` prop is gone, since headings always have ids. In place of `renderMarkdownHtml(text)`,
+  render `<Markdown content={text} />`.
 - `Markdown`'s `onOpenPath` gets the link's fragment as its second argument.
-- `DiffEditor` is read-only unless it has `onChange`.
+- `MarkdownPreview` is `Markdown` at full width, so it blocks images from other sites and leaves quotes, dashes and bare
+  domains as they are written.
+- A Mermaid diagram that holds a web address shows as its source unless `externalImages="allow"`.
+- `DiffEditor` is read-only unless it has `onChange`, where it took edits and dropped them.
+
+  ```tsx
+  // Before
+  <DiffEditor original={before} modified={after} readOnly={false} />
+  // After
+  <DiffEditor original={before} modified={after} onChange={setAfter} />
+  ```
+
 - Charts take no candlesticks, indicators, drawings or trading axis, and nothing exports Excel files.
 
 ### Added
