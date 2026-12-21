@@ -16,6 +16,7 @@ import {
   withoutArrangement,
 } from "./edit.ts";
 import type { SourceField } from "./fields.ts";
+import { columnTitle } from "./names.ts";
 
 /** One line of the chooser. */
 interface Item {
@@ -43,7 +44,7 @@ function itemsOf(layout: Layout, fields: readonly SourceField[], search: string)
       name,
       pinned: pinnedSet.has(name),
       shown: shownSet.has(name),
-      title: layout.titles[name] ?? name,
+      title: columnTitle(layout, name),
     }))
     .filter(
       (item) =>

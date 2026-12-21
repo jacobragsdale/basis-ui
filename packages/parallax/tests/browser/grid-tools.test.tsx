@@ -23,7 +23,7 @@ describe("Grid's menus and tools", () => {
     const { grid, screen, changes } = await renderGrid();
     await pressAt(grid, { x: 40, y: firstRow });
     await userEvent.keyboard("{ArrowRight}{Alt>}{ArrowDown}{/Alt}");
-    const menu = screen.getByRole("dialog", { name: "Column fund" });
+    const menu = screen.getByRole("dialog", { name: "Column Fund" });
     await expect.element(menu.getByRole("menuitem").first()).toHaveFocus();
     await menu.getByRole("menuitem", { name: "Hide column" }).click();
     await expect.poll(() => changes.at(-1)?.columns).toStrictEqual(["desk", "market_value"]);
@@ -110,7 +110,7 @@ describe("Grid's menus and tools", () => {
     await pressAt(grid, { x: 300, y: firstRow });
     await userEvent.keyboard("{Alt>}{ArrowDown}{/Alt}");
     await expect
-      .element(screen.getByRole("dialog", { name: "Value Sum of market_value" }))
+      .element(screen.getByRole("dialog", { name: "Value Sum of Market value" }))
       .toHaveTextContent("Measure 0");
   });
 

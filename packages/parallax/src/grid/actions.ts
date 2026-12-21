@@ -12,6 +12,7 @@ import { withPinned, withSort } from "./edit.ts";
 import { cellOf } from "./events.ts";
 import type { GridCell } from "./events.ts";
 import type { GridHost } from "./host.ts";
+import { groupTitle } from "./names.ts";
 import { contains, pasteSafe, rangeOf, toTsv } from "./selection.ts";
 import type { CellRange } from "./selection.ts";
 
@@ -25,10 +26,10 @@ function cellOperand(value: CellValue): LayoutScalar {
 function headersOf(frame: FrameData, layout: Layout | null, range: CellRange): string[] {
   const titles: string[] = [];
   for (let column = range.left; column <= range.right; column += 1) {
-    const group =
-      layout === null || layout.group_by.length === 0 ? "Group" : layout.group_by.join(" › ");
     titles.push(
-      pasteSafe(column < 0 ? group : (frame.columns[column - frame.firstColumn]?.title ?? "")),
+      pasteSafe(
+        column < 0 ? groupTitle(layout) : (frame.columns[column - frame.firstColumn]?.title ?? ""),
+      ),
     );
   }
   return titles;

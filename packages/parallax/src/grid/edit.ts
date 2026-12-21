@@ -5,6 +5,7 @@ import type { Layout, LayoutMeasure } from "#layout/layout.ts";
 import { withoutMeasures } from "#pivot/measures.ts";
 
 import type { FieldKind, SourceField } from "./fields.ts";
+import { readable } from "./names.ts";
 
 type Aggregate = LayoutMeasure["aggregate"];
 
@@ -67,12 +68,12 @@ function withPinned(layout: Layout, column: string, pinned: boolean): Layout {
   return { ...layout, pinned: pinned ? [...rest, column] : rest };
 }
 
-/** Gives `column` a title, or its name back when `title` is empty. */
+/** Gives `column` a title, or takes it away when `title` is empty or what the column is called without one. */
 function withTitle(layout: Layout, column: string, title: string): Layout {
   const titles = Object.fromEntries(
     Object.entries(layout.titles).filter(([name]) => name !== column),
   );
-  const kept = title.trim() === "" || title === column;
+  const kept = title.trim() === "" || title.trim() === readable(column);
   return { ...layout, titles: kept ? titles : { ...titles, [column]: title.trim() } };
 }
 

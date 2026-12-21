@@ -6,7 +6,7 @@ import { Checkbox, Label, NativeSelect, NativeSelectOption } from "@basis/ui";
 import { useId } from "react";
 import type { ReactNode } from "react";
 
-import { measureName } from "#grid/labels.ts";
+import { measureTitle } from "#grid/names.ts";
 import type { Layout } from "#layout/layout.ts";
 
 import { setExpandDepth, setTopN, topN } from "./edit.ts";
@@ -65,7 +65,7 @@ function TopMeasure({ layout, onChange }: OptionsProps): ReactNode {
   const top = layout.top_n;
   // The layout names a measure by its place.
   const choices = layout.measures.map((entry, index) => ({
-    text: `by ${measureName(entry)}`,
+    text: `by ${measureTitle(layout, entry)}`,
     value: String(index),
   }));
   return (

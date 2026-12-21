@@ -9,6 +9,7 @@ import type { Layout } from "#layout/layout.ts";
 import { totalChoices, totalOf, withTitle, withTotal } from "./edit.ts";
 import type { FieldKind } from "./fields.ts";
 import { aggregateLabel } from "./labels.ts";
+import { columnTitle } from "./names.ts";
 
 /** What a part of the menu edits: the layout and the column, and how a choice is made. */
 interface MenuPart {
@@ -21,7 +22,7 @@ interface MenuPart {
 /** The column's title, which an empty title gives back. */
 function TitleField({ layout, column, onChange }: MenuPart): ReactNode {
   const id = useId();
-  const title = layout.titles[column] ?? column;
+  const title = columnTitle(layout, column);
   return (
     <div className="flex items-center gap-2">
       <label htmlFor={id} className="w-10">

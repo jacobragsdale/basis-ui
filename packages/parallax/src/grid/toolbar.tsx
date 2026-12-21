@@ -15,6 +15,7 @@ import { ExportButton } from "./export-button.tsx";
 import type { SourceField } from "./fields.ts";
 import { FilterChips } from "./filter-chips.tsx";
 import { withSearch } from "./filters.ts";
+import { columnTitle } from "./names.ts";
 import type { ToolbarParts } from "./parts.ts";
 import { SearchBox } from "./search-box.tsx";
 
@@ -32,7 +33,7 @@ interface GridToolbarProps {
 
 /** What the search looks in, said on hover. */
 function searchHint(layout: Layout, searched: readonly string[]): string {
-  const names = searched.map((column) => layout.titles[column] ?? column);
+  const names = searched.map((column) => columnTitle(layout, column));
   return names.length === 0 ? "Nothing here is text to search" : `Searches ${names.join(", ")}`;
 }
 
