@@ -171,7 +171,6 @@
     "zod": "catalog:"
   },
   "devDependencies": {
-    "@tailwindcss/node": "catalog:",
     "@tanstack/react-query": "catalog:",
     "@tanstack/react-router": "catalog:",
     "@types/node": "catalog:",

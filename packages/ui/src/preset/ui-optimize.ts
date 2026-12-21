@@ -6,13 +6,13 @@
  * requests. Naming `@basis/ui` and the subpaths the app imports collapses them into cached pre-bundled chunks in
  * `vp dev` without pulling unused heavy subpaths such as `@basis/ui/markdown`. */
 
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 import type { Plugin } from "vite-plus";
 
 import { filesUnder } from "./files.ts";
-import { installedManifest } from "./installed.ts";
 import { importsOf } from "./test-dependencies.ts";
 
 /** Browser-safe subpaths of `@basis/ui` that Vite can pre-bundle when the app's source imports them. */
@@ -37,9 +37,22 @@ function importedUiSubpaths(root: string, excluded: ReadonlySet<string>): readon
   return [...found].toSorted();
 }
 
+/** Whether the app at `root` can import `@basis/ui`: from its own node_modules, or from where Node resolves it. */
+function hasUi(root: string): boolean {
+  if (existsSync(path.join(root, "node_modules/@basis/ui/package.json"))) {
+    return true;
+  }
+  try {
+    createRequire(path.join(root, "package.json")).resolve("@basis/ui/package.json");
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The `@basis/ui` entries to pre-bundle for the app at `root`, respecting any exclusions. */
 function uiOptimizedEntries(root: string, excluded: Iterable<string> = []): readonly string[] {
-  if (installedManifest(root, "@basis/ui") === undefined) {
+  if (!hasUi(root)) {
     return [];
   }
   const out = new Set(excluded);

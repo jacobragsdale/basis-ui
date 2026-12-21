@@ -4,13 +4,12 @@
  * API outside a browser-only test, and React's APIs that React 19 and the React Compiler made obsolete. lint.ts and
  * lint-plugin.ts apply them. */
 
-/* The libraries @basis/ui's utilities and icons replace, so that no app adds them back (docs/design/numbers.md,
- * Utilities, and docs/design/toolchain.md, Dependencies and the supply chain), and the HTTP client that would bypass
- * the generated one. Each message names what to use instead. */
+/* The libraries the platform and @basis/ui replace, so that no app adds them back (docs/design/toolchain.md,
+ * Dependencies and the supply chain), and the HTTP client that would bypass the generated one. Each message names what to use instead. */
 const bannedImports = [
   ...["lodash", "lodash-es", "underscore", "es-toolkit", "remeda", "radash"].map((name) => ({
     message:
-      "Use @basis/ui/utils, or a native API: Object.groupBy, structuredClone, the Set methods, toSorted; vp run docs @basis/ui/utils lists the module.",
+      "Use a native API: Object.groupBy, structuredClone, the Set methods or toSorted, and setTimeout to wait for a pause in typing.",
     name,
   })),
   ...["moment", "date-fns", "dayjs", "luxon", "@date-fns/tz"].map((name) => ({
@@ -106,7 +105,7 @@ const browserTestImports = [
 const bannedPatterns = [
   {
     group: ["lodash/*", "lodash.*", "es-toolkit/*"],
-    message: "Use @basis/ui/utils or a native API.",
+    message: "Use a native API: Object.groupBy, structuredClone, the Set methods or toSorted.",
   },
   {
     group: ["date-fns/*", "dayjs/*", "moment/*"],
