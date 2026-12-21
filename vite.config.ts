@@ -18,7 +18,6 @@ const parallax = [
   "packages/parallax/.cargo/**",
   "packages/parallax/*.toml",
   "packages/parallax/docs/**",
-  "packages/parallax/schema/**",
   "packages/parallax/*.md",
 ];
 const parallaxGenerated = [

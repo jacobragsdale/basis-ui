@@ -1,8 +1,7 @@
 //! Layout documents: the JSON description of a view.
 //!
 //! A layout is the contract between the UI, saved views, shared URLs, exports and
-//! tests. It is versioned: [`Layout::from_json`] migrates older versions forward,
-//! and [`schema`] returns the JSON Schema generated from these types.
+//! tests. It is versioned: [`Layout::from_json`] migrates older versions forward.
 //!
 //! Values in filters and paths are plain JSON. They are interpreted against the
 //! table's column types when the view opens, and never rounded: a decimal filter
@@ -19,7 +18,6 @@ use parallax_engine::format::{
 use parallax_engine::order::Order;
 use parallax_engine::view::{Comparison, GroupOrder, GroupSort, Having, Sort, TopN, ViewConfig};
 use parallax_engine::{ColumnType, Scalar, Table};
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -32,7 +30,7 @@ pub use cells::{BarFrom, HeatScale, LayoutCell, LayoutRule, RuleFormat, RuleWhen
 pub const LAYOUT_VERSION: u32 = 2;
 
 /// A view, as saved and sent.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Layout {
     /// The layout version; [`LAYOUT_VERSION`] for documents this crate writes.
@@ -114,7 +112,7 @@ pub struct Layout {
 }
 
 /// How a text column's values are ordered, in a layout.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum LayoutOrder {
     /// Alphabetically, ignoring case, as text sorts without an order.
@@ -181,7 +179,7 @@ impl Default for Layout {
 }
 
 /// What a chart draws, in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ChartKindName {
     /// Lines through each series.
@@ -224,7 +222,7 @@ impl ChartKindName {
 }
 
 /// How a chart places x values, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum XAxisName {
     /// By value.
@@ -236,7 +234,7 @@ pub enum XAxisName {
 }
 
 /// How a tenor axis spaces tenors, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TenorSpacingName {
     /// The standard tenors 1M, 3M, 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y, 50Y
@@ -255,7 +253,7 @@ impl TenorSpacingName {
 }
 
 /// Which colour a rise takes on a chart, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RisingName {
     /// The gain colour, as a rising price is a gain to a long position.
@@ -272,7 +270,7 @@ impl RisingName {
 }
 
 /// An x range a chart was zoomed to, in axis positions.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutRange {
     /// The left edge.
@@ -284,7 +282,7 @@ pub struct LayoutRange {
 /// A chart, in a layout. Bar charts, heatmaps, pies and waterfalls draw the
 /// layout's grouped view; the other kinds are reduced by the engine to the
 /// plot's pixels.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutChart {
     /// What it draws.
@@ -429,11 +427,10 @@ impl LayoutChart {
 /// How a column's values are displayed. Unset fields take the type's default:
 /// a decimal's scale, no decimals for integers, one when abbreviating, and two
 /// otherwise; thousands grouped; instants in `America/New_York` to the second.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LayoutFormat {
     /// Digits after the decimal point, at most 30.
-    #[schemars(range(max = 30))]
     pub decimals: Option<u8>,
     /// Group thousands with commas.
     pub thousands: Option<bool>,
@@ -461,7 +458,7 @@ pub struct LayoutFormat {
 }
 
 /// A K, M or B scaling in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AbbreviationName {
     /// Thousands, `K`.
@@ -473,7 +470,7 @@ pub enum AbbreviationName {
 }
 
 /// How an abbreviation is written, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SuffixesName {
     /// `K`, `M` and `B`.
@@ -491,7 +488,7 @@ impl SuffixesName {
 }
 
 /// The finest step of a price in 32nds, in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ThirtySecondsName {
     /// Whole 32nds: `99-16`.
@@ -505,7 +502,7 @@ pub enum ThirtySecondsName {
 }
 
 /// How negative numbers are written, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum NegativeName {
     /// `-1,234.50`
@@ -516,7 +513,7 @@ pub enum NegativeName {
 }
 
 /// Sub-second digits in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PrecisionName {
     /// Whole seconds.
@@ -603,7 +600,7 @@ impl LayoutFormat {
 }
 
 /// An aggregate's name in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AggregateName {
     /// Rows with a value.
@@ -637,7 +634,7 @@ pub enum AggregateName {
 }
 
 /// How a measure is shown.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ShowAsName {
     /// The value.
@@ -657,7 +654,7 @@ pub enum ShowAsName {
 }
 
 /// A measure in a layout.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutMeasure {
     /// The column, absent for `count_all`.
@@ -731,7 +728,7 @@ impl LayoutMeasure {
 }
 
 /// A filter operator in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FilterOpName {
     /// Equal to `value`.
@@ -766,7 +763,7 @@ pub enum FilterOpName {
 }
 
 /// A filter in a layout.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutFilter {
     /// The column.
@@ -786,7 +783,7 @@ pub struct LayoutFilter {
 }
 
 /// A sort in a layout.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutSort {
     /// The column.
@@ -797,7 +794,7 @@ pub struct LayoutSort {
 }
 
 /// What orders groups.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum GroupOrderName {
     /// The group's own value.
@@ -808,7 +805,7 @@ pub enum GroupOrderName {
 }
 
 /// How groups are ordered.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LayoutGroupSort {
     /// What to order by.
@@ -818,7 +815,7 @@ pub struct LayoutGroupSort {
 }
 
 /// A comparison for aggregate filters.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CompareName {
     /// Greater than.
@@ -836,7 +833,7 @@ pub enum CompareName {
 }
 
 /// An aggregate filter in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutHaving {
     /// The measure, by index.
@@ -848,7 +845,7 @@ pub struct LayoutHaving {
 }
 
 /// Top-N in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutTopN {
     /// Groups to keep.
@@ -873,7 +870,7 @@ fn yes() -> bool {
 }
 
 /// A group the user expanded or collapsed.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutExpanded {
     /// The group's values from the outermost level.
@@ -927,12 +924,6 @@ pub enum LayoutError {
     /// A search has no column to search.
     #[error("the search for {0:?} has no text column to search")]
     Search(String),
-}
-
-/// Returns the JSON Schema of layout documents.
-#[must_use]
-pub fn schema() -> Value {
-    serde_json::to_value(schemars::schema_for!(Layout)).expect("schemas serialize")
 }
 
 /// The error for a title naming neither a column nor a measure, listing both.
@@ -1881,9 +1872,7 @@ mod tests {
     }
 
     #[test]
-    fn committed_schema_and_fixtures_are_current() {
-        let schema = serde_json::to_string_pretty(&schema()).unwrap() + "\n";
-        check_generated("../../schema/layout.schema.json", &schema);
+    fn committed_fixtures_are_current() {
         let fixtures = serde_json::to_string_pretty(&fixture_layouts()).unwrap() + "\n";
         check_generated("../../tests/fixtures/layouts.json", &fixtures);
         let additions = serde_json::to_string_pretty(&fixture_layouts_2_8()).unwrap() + "\n";
