@@ -184,6 +184,18 @@ test("the set-up installs the versions this repo is tested with", () => {
   expect(wrong).toStrictEqual([]);
 });
 
+test("each vp add in the README and the changelog names the version this repo has", () => {
+  const catalog = read("pnpm-workspace.yaml");
+  const guide = read("packages/ui/README.md") + read("packages/ui/CHANGELOG.md");
+  const added = [...guide.matchAll(/vp add (?<name>[\w/-]+)@(?<version>[\d.]*\d)/gu)];
+  expect(added).not.toHaveLength(0);
+  for (const { groups } of added) {
+    expect(catalog).toMatch(
+      new RegExp(`^ {2}"?${groups?.["name"] ?? ""}"?: ${groups?.["version"] ?? ""}$`, "mu"),
+    );
+  }
+});
+
 /** Every name some module of the two packages exports. */
 const exportedNames: ReadonlySet<string> = new Set(sources.flatMap((file) => [...exportsOf(file)]));
 
@@ -263,8 +275,10 @@ test("the packages a source, a test or a guide names are there", () => {
 test("the documents a source or a guide names are there", () => {
   const missing = [...guides, ...sources].flatMap((file) => {
     const owner = file.split("/").slice(0, 2).join("/");
-    // basis's contract is a document of another repo, which the comments that name it say.
-    const documents = read(file).matchAll(/(?<![\w/.-])docs\/(?!contract\.md)[\w/-]+\.md/gu);
+    // basis's contract is a document of another repo, and docs/README.md is an example of a path.
+    const documents = read(file).matchAll(
+      /(?<![\w/.-])docs\/(?!(?:contract|README)\.md)[\w/-]+\.md/gu,
+    );
     return Array.from(documents, ([document]) => document)
       .filter(
         (document) =>

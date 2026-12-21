@@ -64,6 +64,11 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
   word. The generated hooks are the same.
 - `StatCard` has no `trend`, and its change and `MetricStrip`'s are both `data-slot="stat-change"`.
 - The lint refuses a raw `<select>`, `<input>` or `<textarea>` in an app and names the component to use.
+- `monaco-editor` is an optional peer. An app that imports `@basis/ui/editor` adds it: `vp add monaco-editor@0.58.0`.
+- `Markdown` keeps only what a README needs: no styles, forms, media or embeds, and no class or `data-` attribute. Every
+  id has a prefix. Its `anchors` prop is gone, since headings always have ids, and so is `renderMarkdownHtml`.
+- `Markdown`'s `onOpenPath` gets the link's fragment as its second argument.
+- `DiffEditor` is read-only unless it has `onChange`.
 - Charts take no candlesticks, indicators, drawings or trading axis, and nothing exports Excel files.
 
 ### Added
@@ -76,6 +81,10 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
 
 ### Fixed
 
+- `Markdown` sends no request for an image it blocks, keeps an image from `loadImage` when the page renders again, and
+  colours its code. An empty `linkProtocols` allows no scheme, where it allowed every one.
+- The editor opens in an installed app, where it failed on `use-sync-external-store`, and shows its text when Monaco
+  can't be downloaded.
 - `windowsSignIn` keeps a valid token when renewing it early fails.
 - A connection lost partway through a response is a network failure, so a query retries it and a mutation warns that
   the request may have been received.

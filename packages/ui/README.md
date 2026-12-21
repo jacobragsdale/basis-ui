@@ -363,6 +363,45 @@ import { Bps, DateTime, Money, Num, Pct, Price32 } from "@basis/ui";
 `numberText` gives the same text as a string. Add numbers with `sumPrecise` from `@basis/ui/numbers`. Business days,
 day counts, accrued interest and yields belong to the API.
 
+## Markdown, code and diffs
+
+`Markdown` renders text from anyone: it drops scripts, styles, forms and embeds, and loads no image from another site
+unless `externalImages="allow"`.
+
+```tsx
+import { CodeView, Markdown } from "@basis/ui/markdown";
+
+export function Notes({ text }: { readonly text: string }) {
+  return (
+    <>
+      <Markdown content={text} basePath="docs/README.md" />
+      <CodeView code={'{"book": "rates"}'} language="json" />
+    </>
+  );
+}
+```
+
+To edit, or to compare two files, use `@basis/ui/editor`, which is Monaco. Only an app that uses it installs it: run
+`vp add monaco-editor@0.58.0`. Keep it in a lazy route, since it is a large download.
+
+```tsx
+import { DiffEditor, MarkdownEditor } from "@basis/ui/editor";
+import { useState } from "react";
+
+export function Compare({ before, after }: { readonly before: string; readonly after: string }) {
+  const [note, setNote] = useState("");
+  return (
+    <>
+      <DiffEditor original={before} modified={after} language="json" />
+      <MarkdownEditor value={note} onChange={setNote} />
+    </>
+  );
+}
+```
+
+`DiffEditor` is read-only without `onChange`. If Monaco can't be downloaded, the editors show their text with a button to
+try again.
+
 ## Tests
 
 ```ts
