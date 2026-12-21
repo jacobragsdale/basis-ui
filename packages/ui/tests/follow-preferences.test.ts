@@ -20,7 +20,6 @@ const light: Preferences = {
   density: "comfortable",
   mode: "light",
   motion: "full",
-  theme: "ink",
 };
 
 /** A cookie in `CookieJar`: host-only when `domain` is `null`. */

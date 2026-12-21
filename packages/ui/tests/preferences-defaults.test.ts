@@ -64,9 +64,8 @@ describe("an app's declared defaults", () => {
       density: "comfortable",
       mode: "dark",
       motion: "full",
-      theme: "ink",
     });
-    // A theme no longer shipped, such as desk, which an app's index.html may still name, reads as the library's.
+    // A theme's name, which an app's index.html may still hold, is ignored.
     expect(declaredDefaults("dark.comfortable.full.desk")).toStrictEqual({
       ...defaultPreferences,
       density: "comfortable",
