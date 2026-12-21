@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /* The form fields' values: a rate AmountInput reads the value it was given, a DatePicker keeps its own value, and a
- * disabled Combobox changes nothing. */
+ * disabled Combobox changes nothing; and only a submit Button submits the form. */
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
@@ -10,6 +10,7 @@ import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
 import {
   AmountInput,
+  Button,
   Combobox,
   ComboboxContent,
   ComboboxInput,
@@ -102,5 +103,26 @@ describe(Combobox, () => {
         true,
       );
     }
+  });
+});
+
+describe(Button, () => {
+  test('submits its form only with type="submit"', () => {
+    const submitted = vi.fn<() => void>();
+    render(
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          submitted();
+        }}
+      >
+        <Button>Preview</Button>
+        <Button type="submit">Book</Button>
+      </form>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Preview" }));
+    expect(submitted).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Book" }));
+    expect(submitted).toHaveBeenCalledOnce();
   });
 });
