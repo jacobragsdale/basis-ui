@@ -57,7 +57,7 @@ interface DescriptionListProps extends Omit<ComponentProps<"dl">, "children"> {
  *
  * @use For a detail page's facts, such as a bond's coupon, maturity and issuer, or an order's fields once placed;
  * `layout="grid"` for a record of many fields in a side panel. For
- * rows of like things, use Table or DataTable; for a figure with its change, StatCard.
+ * rows of like things, use Table; for a figure with its change, StatCard.
  * @see Table, StatCard, Card, Money, DateTime
  *
  * @example

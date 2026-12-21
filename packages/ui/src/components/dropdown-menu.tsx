@@ -12,10 +12,8 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
+import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
-
-import { CheckIcon } from "#vendor/lucide/check.tsx";
-import { ChevronRightIcon } from "#vendor/lucide/chevron-right.tsx";
 
 /** shadcn's gap, in pixels, between the popup and its trigger. */
 const sideGap = 4;

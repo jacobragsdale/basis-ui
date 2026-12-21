@@ -1,9 +1,10 @@
 /* QueryState: one component for every state of a query's data. While it first loads, a skeleton stands in; while it
- * waits to be enabled, as a query that needs the user's choice does, an Empty says what it waits for; if it failed, an ErrorAlert says why from the problem details the API answered, with a button to try again; with nothing
- * to show, an Empty says so; and otherwise its children draw the data, under the time it was current, which turns to
- * the warning colour once it is older than `staleAfter`. A refetch that fails keeps the data on show, with the error
- * above it. It reads TanStack Query's result, or anything shaped like it, and draws the body of the response a
- * generated client's hook returns. */
+ * waits to be enabled, as a query that needs the user's choice does, an Empty says what it waits for; if it failed, an
+ * ErrorAlert says why from the problem details the API answered, with a button to try again; with nothing to show, an
+ * Empty says so; and otherwise its children draw the data, under the time it was current, which turns to the warning
+ * colour once it is older than `staleAfter`. A refetch that fails keeps the data on show, with the error above it. It
+ * reads TanStack Query's result, or anything shaped like it, and draws the body of the response a generated client's
+ * hook returns. */
 
 import { cn } from "cn";
 import type { ReactElement, ReactNode } from "react";
@@ -21,31 +22,11 @@ function isStale(
   return staleFrom.epochMilliseconds < now.epochMilliseconds;
 }
 
-function relativeTime(
-  instant: Temporal.Instant,
-  { now }: { readonly now: Temporal.Instant },
-): string {
-  const diffSec = Math.round((now.epochMilliseconds - instant.epochMilliseconds) / 1000);
-  const abs = Math.abs(diffSec);
-  if (abs < 45) {
-    return "just now";
-  }
-  const suffix = diffSec >= 0 ? "ago" : "from now";
-  if (abs < 3600) {
-    const mins = Math.round(abs / 60);
-    return `${String(mins)} ${mins === 1 ? "minute" : "minutes"} ${suffix}`;
-  }
-  if (abs < 86_400) {
-    const hours = Math.round(abs / 3600);
-    return `${String(hours)} ${hours === 1 ? "hour" : "hours"} ${suffix}`;
-  }
-  const days = Math.round(abs / 86_400);
-  return `${String(days)} ${days === 1 ? "day" : "days"} ${suffix}`;
-}
 import { defaultZone } from "#format/settings.ts";
 
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle } from "./empty.tsx";
 import { ErrorAlert } from "./error-alert.tsx";
+import { relativeTime } from "./relative-time-text.ts";
 import { useSharedNow } from "./shared-clock.ts";
 import { Skeleton } from "./skeleton.tsx";
 
@@ -256,8 +237,8 @@ function Unloaded({
 /** A query's data, or what stands in for it: loading, failed, empty, and how old it is.
  *
  * @use For every state of a query's data in one place: loading, waiting, failed, empty and stale. For an error alone,
- * use ErrorAlert; a DataTable takes its query's `loading` and `error` itself.
- * @see ErrorAlert, Empty, Skeleton, DataTable
+ * use ErrorAlert.
+ * @see ErrorAlert, Empty, Skeleton
  *
  * @example
  * ```tsx

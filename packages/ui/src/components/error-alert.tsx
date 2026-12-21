@@ -9,10 +9,10 @@
  * refusal that asking again would only repeat, such as "Load the latest version" when a 409 says the record changed
  * since the form opened. The type takes one or the other, never both. */
 
+import { OctagonXIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
 import { describeError, fieldLine } from "#shell/describe-error.ts";
-import { OctagonXIcon } from "#vendor/lucide/octagon-x.tsx";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "./alert.tsx";
 import { Button } from "./button.tsx";

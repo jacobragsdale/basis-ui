@@ -44,7 +44,7 @@ async function builtPage(): Promise<string> {
   }
 }
 
-/** The installed TypeScript's `tsc`, which `vp run verify` runs in an app. */
+/** The installed TypeScript's `tsc`. */
 const tsc = path.join(
   path.dirname(createRequire(import.meta.url).resolve("typescript/package.json")),
   "bin/tsc",

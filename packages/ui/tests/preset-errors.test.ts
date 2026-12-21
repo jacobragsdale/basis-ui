@@ -1,6 +1,6 @@
 /* Every error the preset adds to an app's lint names its fix, since in an app agents write nobody reads the code
- * (docs/design/scope.md, The idea): the libraries @basis/ui replaces, `fetch` and the generated files outside the
- * client layer, display rounding (docs/design/numbers.md, Numbers), and the classes that restyle a component or name a
+ *: the libraries @basis/ui replaces, `fetch` and the generated files outside the
+ * client layer, display rounding, and the classes that restyle a component or name a
  * colour the theme lacks. The probe runs `vp lint` in packages/consumer, the app configured exactly as the README says,
  * on a file of every banned import and call. The app's limits are held by its table page, which they pass. `vp run
  * docs`'s errors, for a name or a search it cannot answer, are held here by their text too, run in the same app. The
@@ -22,11 +22,11 @@ const probeFolder = new URL(".lint-probe/", consumer);
 const probe = `import { groupBy } from "lodash";
 import dayjs from "dayjs";
 import Decimal from "decimal.js";
-import { Check } from "lucide-react";
+import { DynamicIcon } from "lucide-react/dynamic";
 import axios from "axios";
 import { client } from "#api/generated/client.ts";
 
-export const used = [groupBy, dayjs, Decimal, Check, axios, client, fetch("/api/positions")];
+export const used = [groupBy, dayjs, Decimal, DynamicIcon, axios, client, fetch("/api/positions")];
 const price = 99.515_625;
 export const shown = [price.toFixed(2), price.toPrecision(4), price.toLocaleString(), Math.round(price)];
 export const format = new Intl.NumberFormat("en-US");
@@ -65,10 +65,10 @@ afterAll(() => {
 
 describe("the preset's lint against what an app must not import or call", () => {
   test.each([
-    ['"lodash"', "Use @basis/ui/utils"],
-    ['"dayjs"', "Use Temporal and @basis/ui/dates"],
+    ['"lodash"', "Use a native API: Object.groupBy"],
+    ['"dayjs"', "Use Temporal, and show a date with DateTime"],
     ['"decimal.js"', "show it with Num, Money, Pct, Bps or Price32"],
-    ['"lucide-react"', "Import icons from @basis/ui"],
+    ['"lucide-react/dynamic"', "Import icons by name from @basis/ui"],
     ['"axios"', "import the operation's hook from src/api/client.ts"],
     ["api/generated", "import the generated client through src/api/client.ts"],
   ])("refuses an import of %s, naming the fix", (specifier, fix) => {

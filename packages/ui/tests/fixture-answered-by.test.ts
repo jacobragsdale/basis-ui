@@ -1,4 +1,4 @@
-/* The headers fixture mode names each answer's source and file in, which `vp run shot` writes into NAME.network.txt:
+/* The headers fixture mode names each answer's source and file in:
  * a record, a fixture, orval's generated handlers, or nothing. */
 
 import { getResponse, http, HttpResponse } from "msw";

@@ -89,7 +89,7 @@ async function attemptSignIn(
       priority: "high",
       timeout: 0,
       title: "Could not sign in",
-      type: "error",
+      type: "destructive",
     });
   }
 }
@@ -137,7 +137,7 @@ function raiseNoSignIn(state: PromptState, telemetry: Telemetry): void {
     priority: "high",
     timeout: 0,
     title: "This page can't load",
-    type: "error",
+    type: "destructive",
   });
 }
 

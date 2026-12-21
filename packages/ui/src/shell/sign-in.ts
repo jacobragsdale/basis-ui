@@ -42,8 +42,8 @@ interface SignIn {
   readonly onUserChange?: (listener: (user: User | null) => void) => () => void;
 }
 
-/** The private part of the development key, which a production build that still holds `fakeSignIn` carries: what
- * `vp run verify`'s build stage looks for. A plain string, so that a build without the fake drops it. */
+/** The private part of the development key, which a production build that still holds `fakeSignIn` carries: a
+ * plain string, so that a build without the fake drops it. */
 const developmentKeyMark = "fKf0qhP6MC3WvrtHFG6hPj1_PuqLmI-xx_mfRylqjmQ";
 
 /** basis's development key, as basis publishes it (`basis.api.tokens.DEVELOPMENT_KEY`): an ES256 key whose private

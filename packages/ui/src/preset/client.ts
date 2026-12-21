@@ -19,8 +19,6 @@ import { repairMocks } from "./client-mocks.ts";
 import { displayFormatsModule } from "./display-formats.ts";
 import { documentFile, generatedFolder, orvalOptions } from "./orval-options.ts";
 import { filesUnder } from "./files.ts";
-import { removeScratchLater } from "./scratch.ts";
-import { readArgs } from "./task-args.ts";
 import { runTask, TaskError } from "./task-error.ts";
 
 const pullUsage =
@@ -28,6 +26,29 @@ const pullUsage =
 
 /** The most `git show` may print, 64 MiB: far more than any API's document. */
 const largestDocument = 67_108_864;
+
+/** The words given to `task`, or the failure for a flag, since neither task takes one; `--help` or `-h`, anywhere,
+ * prints `usage` instead of running it. */
+function wordsOf(args: readonly string[], task: string, usage: string): readonly string[] {
+  if (args.some((arg) => arg === "--help" || arg === "-h")) {
+    throw new TaskError(`${usage.charAt(0).toUpperCase()}${usage.slice(1)}.`, { help: true });
+  }
+  const flag = args.find((arg) => arg.startsWith("-"));
+  if (flag !== undefined) {
+    throw new TaskError(`ERROR ${task} takes no ${flag}: ${usage}.`);
+  }
+  return args;
+}
+
+/** Removes the scratch folder a check wrote, trying again while a virus scanner holds a file in it. A failure never
+ * fails the task, whose result the folder only served. */
+async function removeScratch(folder: string): Promise<void> {
+  try {
+    await rm(folder, { force: true, maxRetries: 5, recursive: true, retryDelay: 200 });
+  } catch {
+    // Left in the system's temporary folder, which the system empties.
+  }
+}
 
 function parseJson(text: string, source: string): unknown {
   try {
@@ -188,16 +209,12 @@ async function restoreDocument(root: string, before: string | undefined): Promis
 }
 
 async function pull(root: string, args: readonly string[]): Promise<string> {
-  const { positionals } = readArgs(args, {
-    flags: {},
-    task: "vp run client-pull",
-    usage: pullUsage,
-  });
-  if (positionals.length === 0) {
+  const words = wordsOf(args, "vp run client-pull", pullUsage);
+  if (words.length === 0) {
     await generateInto(root, path.join(root, generatedFolder));
     return `Regenerated ${generatedFolder} from ${documentFile}.`;
   }
-  const before = await copyDocument(root, positionals);
+  const before = await copyDocument(root, words);
   try {
     await generateInto(root, path.join(root, generatedFolder));
   } catch (error) {
@@ -236,13 +253,13 @@ async function differences(root: string): Promise<readonly string[]> {
         : [`ERROR ${generatedFolder}/${file} ${difference(want, have)}: ${fix}.`];
     });
   } finally {
-    await removeScratchLater(scratch);
+    await removeScratch(scratch);
   }
 }
 
 async function check(root: string, args: readonly string[]): Promise<string> {
   const usage = "run vp run client-check alone";
-  if (readArgs(args, { flags: {}, task: "vp run client-check", usage }).positionals.length > 0) {
+  if (wordsOf(args, "vp run client-check", usage).length > 0) {
     throw new TaskError(`ERROR vp run client-check takes no arguments: ${usage}.`);
   }
   if (!existsSync(path.join(root, documentFile)) && !existsSync(path.join(root, generatedFolder))) {

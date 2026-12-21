@@ -253,5 +253,5 @@ function shownDate(text: string): Temporal.PlainDate | undefined {
   return instant.toZonedDateTimeISO(defaultZone).toPlainDate();
 }
 
-export { dateTimeShown, shownDate };
+export { dateTimeShown, instantOf, shownDate };
 export type { DateTimeFormat, DateTimePart, DateTimeValue, ShownTime };

@@ -1,6 +1,5 @@
-/* Panels that open and close, an Accordion's, a Collapsible's and the sidebar's, name the properties they move, through
- * styles.css's transition-panel and transition-sidebar, rather than transition-all, which has the browser watch every
- * property of every one on the page. Their look is the gallery's screenshots'. */
+/* What moves names the properties it moves, as the sidebar does through styles.css's transition-sidebar, rather than
+ * transition-all, which has the browser watch every property. */
 
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";

@@ -200,9 +200,6 @@ catalogs:
     '@shadcn/lint':
       specifier: 0.2.5
       version: 0.2.5
-    '@tailwindcss/node':
-      specifier: 4.3.5
-      version: 4.3.5
     '@tailwindcss/vite':
       specifier: 4.3.5
       version: 4.3.5
@@ -260,6 +257,9 @@ catalogs:
     highlight.js:
       specifier: 11.12.0
       version: 11.12.0
+    lucide-react:
+      specifier: 1.89.0
+      version: 1.89.0
     markdown-it:
       specifier: 15.0.3
       version: 15.0.3
@@ -573,6 +573,9 @@ importers:
       highlight.js:
         specifier: 'catalog:'
         version: 11.12.0
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.89.0(@types/react@19.3.0)(react@19.3.1)
       markdown-it:
         specifier: 'catalog:'
         version: 15.0.3
@@ -598,9 +601,6 @@ importers:
         specifier: 'catalog:'
         version: 4.6.7
     devDependencies:
-      '@tailwindcss/node':
-        specifier: 'catalog:'
-        version: 4.3.5
       '@tanstack/react-query':
         specifier: 'catalog:'
         version: 5.106.1(@types/react@19.3.0)(react@19.3.1)
@@ -3125,6 +3125,15 @@ packages:
 
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
+
+  lucide-react@1.89.0:
+    resolution: {integrity: sha512-yBHSg1Axuap6ebaiCNd88ZRE8hEIGyRYiX/4WdXf4bTT5kx/OkDyoILBpB1HaNuA5YvrZXH3A42aeK85mAxV9A==}
+    peerDependencies:
+      '@types/react': '*'
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
 
   lz-string@1.5.0:
     resolution: {integrity: sha512-h5bgJWpxJNswbU7qCrV0tIKQCaS3blPDrqKWx+QxzuzL1zGUzij9XCWLrSLsJPu5t+eWA/ycetzYAO5IOMcWAQ==}
@@ -5698,6 +5707,12 @@ snapshots:
   lru-cache@5.1.1:
     dependencies:
       yallist: 3.1.1
+
+  lucide-react@1.89.0(@types/react@19.3.0)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.0
 
   lz-string@1.5.0: {}
 

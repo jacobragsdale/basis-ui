@@ -13,7 +13,6 @@ const dark: Preferences = {
   density: "comfortable",
   mode: "dark",
   motion: "full",
-  theme: "ink",
 };
 
 /** The cookie store's change event for the cookie `name`, as Chromium fires it. */

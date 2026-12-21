@@ -1,7 +1,6 @@
 /* The one place an app's generated client calls `fetch`. orval's generated hooks call `apiFetch` as their mutator;
  * it attaches the signed-in user's JWT, keeps every request on the page's origin under `/api`, parses each response by
- * the Zod schema orval passes, reads Arrow as bytes, and turns every failure into an `ApiError` holding problem details.
- * Spike 0.2 (docs/spikes/orval.md) found the configuration that drives it. */
+ * the Zod schema orval passes, reads Arrow as bytes, and turns every failure into an `ApiError` holding problem details. */
 
 import type { ZodType } from "zod";
 
@@ -237,17 +236,14 @@ async function apiFetch<TResponse>(url: string, init: ApiRequestInit = {}): Prom
   return result as TResponse;
 }
 
-/** A dataset route's response, its Arrow body unread, for `@basis/ui/analytics`'s `useDataset` to stream batch by batch:
- * `useDataset("trades", async ({ signal }) => arrowResponse(getTradesUrl(), { signal }))`, with the URL from the
- * generated client, and the signal that aborts the request once no component waits for the load. It asks
- * for Arrow under `/api` with the user's token, as the generated call does, whose `Blob` has arrived whole before the
- * engine sees a byte; a failure throws the same `ApiError`. Inside `BasisApp` it goes through the shell as a query does:
- * a failure that may pass is asked again, and the last is reported to telemetry and its sign-in problem answered. */
-async function arrowResponse(url: string, init: RequestInit = {}): Promise<Response> {
+/** A response that answers `accept`, its body left for the caller to read as it arrives. It carries the user's token
+ * and throws a failure as an `ApiError`, as the generated call does, and goes through the shell as a query does: a
+ * failure that may pass is asked again, and the last is reported to telemetry and its sign-in problem answered. */
+async function streamedResponse(url: string, accept: string, init: RequestInit): Promise<Response> {
   return requestRunner(
     async () => {
       const headers = new Headers(init.headers);
-      headers.set("Accept", arrowStream);
+      headers.set("Accept", accept);
       const response = await sendSigned(url, { ...init, headers });
       if (!response.ok) {
         throw failure(response, await readBody(response, false));
@@ -259,7 +255,25 @@ async function arrowResponse(url: string, init: RequestInit = {}): Promise<Respo
   );
 }
 
-export { apiFetch, apiPrefix, arrowResponse, arrowStream, setRequestRunner, setTokenSource };
+/** A dataset route's response, its Arrow body unread, for `@basis/ui/analytics`'s `useDataset` to stream batch by
+ * batch: `useDataset("trades", async ({ signal }) => arrowResponse(getTradesUrl(), { signal }))`, with the URL from the
+ * generated client, and the signal that aborts the request once no component waits for the load. It asks for Arrow
+ * under `/api` with the user's token, as the generated call does, whose `Blob` has arrived whole before the engine sees
+ * a byte; a failure throws the same `ApiError`. Inside `BasisApp` it goes through the shell as a query does: a failure
+ * that may pass is asked again, and the last is reported to telemetry and its sign-in problem answered. */
+async function arrowResponse(url: string, init: RequestInit = {}): Promise<Response> {
+  return streamedResponse(url, arrowStream, init);
+}
+
+export {
+  apiFetch,
+  apiPrefix,
+  arrowResponse,
+  arrowStream,
+  setRequestRunner,
+  setTokenSource,
+  streamedResponse,
+};
 export type { ApiRequestInit, ApiResponse, RequestRunner, TokenRenewal, TokenSource };
 
 export { ApiError, isApiError } from "./api-error.ts";

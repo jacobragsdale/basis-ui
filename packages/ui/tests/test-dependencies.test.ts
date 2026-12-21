@@ -41,7 +41,7 @@ import "@basis/ui/styles.css";
 import { routeTree } from "#routes.ts";
 `,
   "src/pages/booking.tsx": `import { FormTextField, type FieldBinding } from "@basis/ui";
-import { addBusinessDays } from "@basis/ui/dates";
+import { Markdown } from "@basis/ui/markdown";
 import { useForm } from "@tanstack/react-form";
 import type { ReactElement } from "react";
 import type { z } from "zod";
@@ -100,7 +100,7 @@ describe(importedDependencies, () => {
   test("names each installed package module the app's modules import a value from, once, in order", () => {
     expect(importedDependencies(root)).toStrictEqual([
       "@basis/ui",
-      "@basis/ui/dates",
+      "@basis/ui/markdown",
       "@basis/ui/numbers",
       "@basis/ui/testing",
       "@faker-js/faker",
@@ -110,7 +110,7 @@ describe(importedDependencies, () => {
   });
 
   test("leaves out what the app's configuration excludes, by its package or its module", () => {
-    expect(importedDependencies(root, ["@basis/ui/dates", "@faker-js/faker"])).toStrictEqual([
+    expect(importedDependencies(root, ["@basis/ui/markdown", "@faker-js/faker"])).toStrictEqual([
       "@basis/ui",
       "@basis/ui/numbers",
       "@basis/ui/testing",
@@ -151,7 +151,7 @@ describe(testDependenciesPlugin, () => {
     expect(tested.entries).toStrictEqual(["src/**/*.{ts,tsx}"]);
     expect(tested.include).toStrictEqual([
       "@basis/ui",
-      "@basis/ui/dates",
+      "@basis/ui/markdown",
       "@basis/ui/numbers",
       "@basis/ui/testing",
       "@faker-js/faker",
