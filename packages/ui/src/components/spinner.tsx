@@ -5,9 +5,8 @@
  * `prefers-reduced-motion`. */
 
 import { cn } from "cn";
+import { LoaderCircleIcon } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
-
-import { LoaderCircleIcon } from "#vendor/lucide/loader-circle.tsx";
 
 /** A loading indicator, an icon's size in the density, 16 px square in the comfortable density and 14 in the compact,
  * unless `className` sizes it, as with `size-6`. It is a status named "Loading";

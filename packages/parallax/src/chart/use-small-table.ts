@@ -26,12 +26,15 @@ function useSmallTable(rows: readonly ChartRow[], columns: readonly string[]): S
 }
 
 /** The order a chart of `kind` puts its groups in, the rows' order of `xValues`, or null for a kind that keeps the
- * engine's: the same function while the values are the same. */
+ * engine's, or without values: the same function while the values are the same. */
 function useRowOrder(
   kind: LayoutChart["kind"],
-  xValues: readonly ChartValue[],
+  xValues: readonly ChartValue[] | undefined,
 ): ((data: CategoryData) => CategoryData) | null {
-  return useMemo(() => (reorderedKinds.has(kind) ? rowOrder(xValues) : null), [kind, xValues]);
+  return useMemo(
+    () => (xValues !== undefined && reorderedKinds.has(kind) ? rowOrder(xValues) : null),
+    [kind, xValues],
+  );
 }
 
 export { useRowOrder, useSmallTable };

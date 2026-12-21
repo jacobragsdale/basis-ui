@@ -10,28 +10,32 @@ import {
   serializePreferences,
 } from "#index.ts";
 
-test("prefers the cookie the app keeps for itself, whichever the browser lists first", () => {
-  const own = "light.comfortable.reduced.ink.host";
-  const ownFirst = `${preferencesCookie}=${own}; ${preferencesCookie}=dark.compact.full.ink`;
-  const sharedFirst = `${preferencesCookie}=dark.compact.full.ink; ${preferencesCookie}=${own}`;
-  const expected = { density: "comfortable", mode: "light", motion: "reduced", theme: "ink" };
-  expect(parsePreferences(ownFirst)).toStrictEqual(expected);
-  expect(parsePreferences(sharedFirst)).toStrictEqual(expected);
-});
+/* A browser keeps a cookie for a year, so it may hold the app's own with a theme's name before the mark. */
+test.each(["light.comfortable.reduced.host", "light.comfortable.reduced.desk.host"])(
+  "prefers the cookie the app keeps for itself, %s, whichever the browser lists first",
+  (own) => {
+    const expected = { density: "comfortable", mode: "light", motion: "reduced" };
+    for (const shared of ["dark.compact.full", "dark.compact.full.ink"]) {
+      const values = [own, shared].map((value) => `${preferencesCookie}=${value}`);
+      expect(parsePreferences(values.join("; "))).toStrictEqual(expected);
+      expect(parsePreferences(values.toReversed().join("; "))).toStrictEqual(expected);
+    }
+  },
+);
 
 test("marks the cookie the app keeps for itself, and not the shared one", () => {
   expect(serializePreferences(defaultPreferences)).toContain(
-    `${preferencesCookie}=system.compact.full.ink.host;`,
+    `${preferencesCookie}=system.compact.full.host;`,
   );
   expect(serializePreferences(defaultPreferences, { domain: "apps.example.com" })).toContain(
-    `${preferencesCookie}=system.compact.full.ink;`,
+    `${preferencesCookie}=system.compact.full;`,
   );
 });
 
-test("a stored theme no longer shipped, such as desk, reads as Ink, the one theme", () => {
-  for (const removed of ["default", "desk", "high-contrast", "editorial", "garbled!"]) {
+test("ignores a stored theme's name, whichever it is", () => {
+  for (const theme of ["default", "desk", "high-contrast", "editorial", "ink", "garbled!"]) {
     expect(
-      parsePreferences(`${preferencesCookie}=dark.comfortable.reduced.${removed}`),
-    ).toStrictEqual({ density: "comfortable", mode: "dark", motion: "reduced", theme: "ink" });
+      parsePreferences(`${preferencesCookie}=dark.comfortable.reduced.${theme}`),
+    ).toStrictEqual({ density: "comfortable", mode: "dark", motion: "reduced" });
   }
 });

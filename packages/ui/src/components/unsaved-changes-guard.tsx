@@ -31,7 +31,7 @@ interface UnsavedChangesGuardProps {
  * filter kept in the address, stays on the page and does not ask.
  *
  * @use For a form whose changes would be lost by leaving, such as a trade ticket half filled in.
- * @see TypedConfirmDialog, AlertDialog, FormTextField
+ * @see TypedConfirmDialog, AlertDialog, Field
  *
  * @example
  * ```tsx

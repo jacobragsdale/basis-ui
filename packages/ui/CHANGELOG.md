@@ -32,7 +32,8 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
 ### Changed
 
 - Icons come from `lucide-react`. The names `@basis/ui` exported are the same, but for `DicesIcon`, `HeartIcon`,
-  `HeartFilledIcon`, `ImageIcon`, `ImagesIcon` and `ThumbsDownIcon`. An app may import any other from `lucide-react`.
+  `HeartFilledIcon`, `ImageIcon`, `ImagesIcon` and `ThumbsDownIcon`. An app may import any other from `lucide-react`, once
+  it is in the app's own `package.json`.
 - `QueryState` gives its children the response's body when it is passed a generated hook's result.
 
   ```tsx
@@ -42,13 +43,14 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
   <QueryState query={useListDesks()}>{(desks) => <Desks desks={desks} />}</QueryState>
   ```
 
-- `ToggleGroup` takes one value, and a list only with `multiple`.
+- `ToggleGroup` takes one value, and a list only with `multiple`. The value is null once the pressed toggle is pressed
+  again.
 
   ```tsx
   // Before
   <ToggleGroup value={[view]} onValueChange={([next]) => setView(next)}>
   // After
-  <ToggleGroup value={view} onValueChange={setView}>
+  <ToggleGroup value={view} onValueChange={(next) => setView(next ?? view)}>
   ```
 
 - `Badge`'s `secondary` variant is `neutral`, the word `StatusDot` uses. A toast for an error takes the type
@@ -58,7 +60,9 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
 - `UnsavedChangesGuard` asks only when the path changes, not the search string.
 - A shortcut on Enter or Space leaves both keys to a focused button, link or other control.
 - A page's header is one line when its `layout` is `fill`, which leaves more height to the grid.
-- `StatCard` has no `trend`.
+- `apiFetch` gives data of its `schema`'s type, and `unknown` without one, where `apiFetch<Trade>(url)` took the caller's
+  word. The generated hooks are the same.
+- `StatCard` has no `trend`, and its change and `MetricStrip`'s are both `data-slot="stat-change"`.
 - The lint refuses a raw `<select>`, `<input>` or `<textarea>` in an app and names the component to use.
 - Charts take no candlesticks, indicators, drawings or trading axis, and nothing exports Excel files.
 
@@ -67,6 +71,7 @@ Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be mov
 - `SearchInput`, `FilterChip`, `RelativeTime`, and sorting and row selection in `Table`.
 - `apiEvents`, which reads an API's server-sent events with the user's token and the same errors as every other call.
 - `open` and `onOpenChange` on `CommandPalette`; `tone` and `link` on `StatCard`.
+- The named props types of 22 components, such as `ButtonProps` and `AmountInputProps`.
 - `@basis/ui/editor`, with `CodeEditor`, `DiffEditor` and `MarkdownPreview`.
 
 ### Fixed

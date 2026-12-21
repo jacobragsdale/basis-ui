@@ -9,12 +9,10 @@
 
 import { Select as SelectPrimitive } from "@base-ui/react/select";
 import { cn } from "cn";
+import { CheckIcon, ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type { ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
-import { CheckIcon } from "#vendor/lucide/check.tsx";
-import { ChevronDownIcon } from "#vendor/lucide/chevron-down.tsx";
-import { ChevronUpIcon } from "#vendor/lucide/chevron-up.tsx";
 
 import { selectTriggerVariants } from "./select-variants.ts";
 

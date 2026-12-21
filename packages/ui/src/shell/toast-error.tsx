@@ -78,7 +78,7 @@ function raiseToast(error: unknown, options?: DescribeErrorOptions): string {
     priority: "high",
     timeout: 0,
     title,
-    type: "error",
+    type: "destructive",
   });
   raised.set(key, { at: now, count, id });
   return id;

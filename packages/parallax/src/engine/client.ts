@@ -6,7 +6,11 @@
  * each recovery would load, trap and restart for ever, and hold a desktop's CPU while it did, so past a few restarts
  * each within five minutes of the one before, however long the data takes to load again, the client says not to,
  * and the views stay failed with the reason. A planned restart, which gives back the memory of datasets the page
- * unloaded, is always recovered from and never counted. */
+ * unloaded, is always recovered from and never counted.
+ *
+ * An engine that does not start, as when its download fails, is let go, so the next load or view starts another. The
+ * client also tells its listeners to load their data again by itself, twice in five minutes, a little later each
+ * time. */
 
 import { BrowserEngine } from "./browser-engine.ts";
 import type { EngineOptions, Unloaded } from "./memory.ts";
@@ -26,17 +30,22 @@ interface Restart {
   readonly reason: string;
   /** Whether to load the data again and reopen the views; false once the engine keeps stopping. */
   readonly recover: boolean;
-  /** Whether the restart was planned, to give back the memory of tables the page unloaded, rather than a trap: no load
-   * of the engine before it ran it out of memory, so every dataset loads again. */
-  readonly planned: boolean;
+  /** Whether every dataset loads again, as after a planned restart, which gives back the memory of tables the page
+   * unloaded, or an engine that did not start. After a trap, the load that was under way most likely ran the engine
+   * out of memory, and does not. */
+  readonly reloadAll: boolean;
 }
 
 /** How the client counts restarts and gives memory back, which tests change. */
 interface ClientOptions extends EngineOptions {
   /** The most restarts recovered from in a row, each within `recoveryWindowMs` of the one before; 2 by default. */
   readonly maxRecoveries?: number;
-  /** Five minutes by default: a restart that long after the one before starts the count again. */
+  /** Five minutes by default: a restart, or an engine that does not start, that long after the one before starts the
+   * count again. */
   readonly recoveryWindowMs?: number;
+  /** How long after an engine that did not start the data loads again, for each in a row; 1 then 5 seconds by default,
+   * and past the last, only when the page asks. */
+  readonly retryDelaysMs?: readonly number[];
   /** The clock, in milliseconds; `performance.now()` by default. */
   readonly now?: () => number;
   /** Never starts a worker, as in a Node DOM, which has no Web Worker: every load and view waits, and a dataset's
@@ -53,10 +62,18 @@ const inertWorker: WorkerPort = {
 
 const defaultRecoveries = 2;
 const defaultWindowMs = 300_000;
+const defaultRetryDelaysMs: readonly number[] = [1000, 5000];
 
 /** The reason a restart gives when the client will not recover from it. */
 function givenUp(reason: string): string {
   return `${reason} It stopped again soon after its data was loaded again, so parallax leaves it stopped: reload the page, or narrow the data the page loads.`;
+}
+
+/** The times of a run of failures, each within `windowMs` of the one before, with `now` added; a later one starts the
+ * run again. */
+function runWith(times: readonly number[], now: number, windowMs: number): readonly number[] {
+  const last = times.at(-1);
+  return last !== undefined && now - last < windowMs ? [...times, now] : [now];
 }
 
 /** A function that starts the worker from its source. */
@@ -76,10 +93,14 @@ class ParallaxClient {
   readonly #listeners = new Set<(restart: Restart) => void>();
   readonly #maxRecoveries: number;
   readonly #recoveryWindowMs: number;
+  readonly #retryDelaysMs: readonly number[];
   readonly #now: () => number;
   readonly #engineOptions: EngineOptions;
   #engine: BrowserEngine | null = null;
   #restarts: readonly number[] = [];
+  /** When engines did not start, in a row, and the timer that loads the data again after the last. */
+  #failures: readonly number[] = [];
+  #retry: ReturnType<typeof setTimeout> | undefined = undefined;
   #generation = 0;
 
   public constructor(worker: WorkerSource, options: ClientOptions = {}) {
@@ -87,6 +108,7 @@ class ParallaxClient {
     this.#start = this.inert ? (): WorkerPort => inertWorker : starter(worker);
     this.#maxRecoveries = options.maxRecoveries ?? defaultRecoveries;
     this.#recoveryWindowMs = options.recoveryWindowMs ?? defaultWindowMs;
+    this.#retryDelaysMs = options.retryDelaysMs ?? defaultRetryDelaysMs;
     this.#now = options.now ?? ((): number => performance.now());
     this.#engineOptions =
       options.restartAboveBytes === undefined
@@ -135,7 +157,7 @@ class ParallaxClient {
       : this.#current().connectionFor(dataset, whole);
   }
 
-  /** Writes a view of a table the app loaded as xlsx or CSV in the engine; see `BrowserEngine.export`. */
+  /** Writes a view of a table the app loaded as CSV in the engine; see `BrowserEngine.export`. */
   public async export(
     layoutJson: string,
     format: ExportFormat,
@@ -150,8 +172,8 @@ class ParallaxClient {
     return this.#engine === null ? null : this.#engine.unload(dataset);
   }
 
-  /** Calls `listener` whenever the engine stops and starts again empty, with whether to recover. Returns a function
-   * that stops calling it. */
+  /** Calls `listener` whenever the engine stops and starts again empty, or is to be tried again after it did not
+   * start, with whether to recover. Returns a function that stops calling it. */
   public onRestart(listener: (restart: Restart) => void): () => void {
     this.#listeners.add(listener);
     return () => {
@@ -165,22 +187,43 @@ class ParallaxClient {
    * user now signed in, on a new engine. A load whose bytes arrive later loads nothing.
    */
   public renew(reason: string): void {
-    this.#engine?.close(reason);
-    this.#engine = null;
+    this.#drop(reason);
     this.#restarted(reason, true);
   }
 
   /** Ends the worker, freeing every table it held; views open on it fail. A later use starts a new one. */
   public close(): void {
-    this.#engine?.close();
+    this.#drop();
+  }
+
+  /** Ends the engine, if one runs, and forgets to try one again. */
+  #drop(reason?: string): void {
+    clearTimeout(this.#retry);
+    this.#engine?.close(reason);
     this.#engine = null;
+  }
+
+  /** Lets go of an engine that did not start, so that the next use starts another, and tells the listeners to load
+   * their data again after a while, unless the last few did not start either. */
+  #failed(reason: string): void {
+    this.#engine = null;
+    this.#failures = runWith(this.#failures, this.#now(), this.#recoveryWindowMs);
+    const delay = this.#retryDelaysMs[this.#failures.length - 1];
+    if (delay !== undefined) {
+      clearTimeout(this.#retry);
+      this.#retry = setTimeout(() => {
+        this.#tell({ reason, recover: true, reloadAll: true });
+      }, delay);
+    }
   }
 
   #current(): BrowserEngine {
     if (this.#engine !== null) {
       return this.#engine;
     }
-    const engine = new BrowserEngine(this.#start, this.#engineOptions);
+    const engine = new BrowserEngine(this.#start, this.#engineOptions, (reason) => {
+      this.#failed(reason);
+    });
     this.#generation += 1;
     engine.onRestart((reason, planned) => {
       this.#restarted(reason, planned);
@@ -191,15 +234,15 @@ class ParallaxClient {
 
   #restarted(reason: string, planned: boolean): void {
     this.#generation += 1;
-    const now = this.#now();
     if (!planned) {
       // A run of restarts, each soon after the one before, as a load that traps the engine each time it loads again.
-      const last = this.#restarts.at(-1);
-      const inRun = last !== undefined && now - last < this.#recoveryWindowMs;
-      this.#restarts = inRun ? [...this.#restarts, now] : [now];
+      this.#restarts = runWith(this.#restarts, this.#now(), this.#recoveryWindowMs);
     }
     const recover = planned || this.#restarts.length <= this.#maxRecoveries;
-    const restart: Restart = { planned, reason: recover ? reason : givenUp(reason), recover };
+    this.#tell({ reason: recover ? reason : givenUp(reason), recover, reloadAll: planned });
+  }
+
+  #tell(restart: Restart): void {
     for (const listener of this.#listeners) {
       listener(restart);
     }

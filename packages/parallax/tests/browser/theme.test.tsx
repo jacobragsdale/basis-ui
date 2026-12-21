@@ -1,7 +1,6 @@
 import "@basis/ui/styles.css";
 import "@basis/parallax/styles.css";
 
-import { themeNames } from "@basis/ui";
 import { useEffect, useRef } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { afterEach, describe, expect, test } from "vite-plus/test";
@@ -55,15 +54,13 @@ function ChartColorsRead({
   return <div ref={element} {...attributes} />;
 }
 
-/** The tokens a host reads, inside a wrapper of `style` and `theme`, as `@basis/ui` puts a theme on a wrapper. */
+/** The tokens a host reads, inside a wrapper of `style`. */
 function TokensRead({
   onRead,
   style,
-  theme,
 }: {
   readonly onRead: (tokens: Theme) => void;
   readonly style?: CSSProperties;
-  readonly theme?: string;
 }): ReactNode {
   const { attributes, read } = useParallaxTheme();
   const element = useRef<HTMLDivElement>(null);
@@ -73,17 +70,14 @@ function TokensRead({
     }
   }, [onRead, read]);
   return (
-    <div data-theme={theme} style={style}>
+    <div style={style}>
       <div ref={element} {...attributes} />
     </div>
   );
 }
 
-/** The `lineHeightSmall` a host reads inside a wrapper of `style` and `theme`. */
-async function lineHeightSmall(wrapper: {
-  readonly style?: CSSProperties;
-  readonly theme?: string;
-}): Promise<string> {
+/** The `lineHeightSmall` a host reads inside a wrapper of `style`. */
+async function lineHeightSmall(wrapper: { readonly style?: CSSProperties } = {}): Promise<string> {
   const { promise, resolve } = Promise.withResolvers<Theme>();
   const screen = await render(
     <ParallaxProvider worker={startWorker}>
@@ -95,16 +89,13 @@ async function lineHeightSmall(wrapper: {
   return tokens.lineHeightSmall;
 }
 
-/** The line height of `text-xs` in the DOM in `theme`, which takes a ratio or a length as CSS's `line-height` does. */
-function domLineHeight(theme: string): string {
-  const wrapper = document.createElement("div");
-  wrapper.dataset["theme"] = theme;
+/** The line height of `text-xs` in the DOM, which takes a ratio or a length as CSS's `line-height` does. */
+function domLineHeight(): string {
   const probe = document.createElement("span");
   probe.className = "block text-xs";
-  wrapper.append(probe);
-  document.body.append(wrapper);
+  document.body.append(probe);
   const { lineHeight } = getComputedStyle(probe);
-  wrapper.remove();
+  probe.remove();
   return lineHeight;
 }
 
@@ -198,10 +189,7 @@ describe("the basis theme's line of small text", () => {
     expect(await lineHeightSmall({ style })).toBe("22px");
   });
 
-  test.each(themeNames)(
-    "draws in the DOM's line height of text-xs in the %s theme",
-    async (theme) => {
-      expect(await lineHeightSmall({ theme })).toBe(domLineHeight(theme));
-    },
-  );
+  test("draws in the DOM's line height of text-xs", async () => {
+    expect(await lineHeightSmall()).toBe(domLineHeight());
+  });
 });

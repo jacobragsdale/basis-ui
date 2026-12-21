@@ -1,8 +1,6 @@
-/* Sidebar's groups, from shadcn's Base UI source: a section of the sidebar with its label, an action beside the label,
- * and its content. The label and action render through Base UI's `useRender`, so `render` can make the label a
- * Collapsible's trigger. On the icon rail the label fades and moves away at once, where shadcn also animates its
- * margin, and lets the pointer through: shadcn's, invisible, lies over the last item of the group above, which then
- * takes no click or hover. The action keeps the 24 px target in the compact density, centred on the label as shadcn's smaller one is. */
+/* Sidebar's groups, from shadcn's Base UI source: a section of the sidebar with its label and its content. On the icon
+ * rail the label fades and moves away at once, where shadcn also animates its margin, and lets the pointer through:
+ * shadcn's, invisible, lies over the last item of the group above, which then takes no click or hover. */
 
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
@@ -39,24 +37,6 @@ function SidebarGroupLabel({
   });
 }
 
-/** A button beside the group's label, such as one that adds an item; name it with `aria-label` or `sr-only` text. */
-function SidebarGroupAction({
-  className,
-  render,
-  ...props
-}: useRender.ComponentProps<"button">): ReactElement {
-  const classes = cn(
-    "absolute top-6 right-3 flex aspect-square w-5 min-h-target min-w-target -translate-y-1/2 items-center justify-center rounded-md p-0 text-sidebar-foreground focus-visible:outline-sidebar-ring outline-hidden transition-transform group-data-[collapsible=icon]:hidden after:absolute after:-inset-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) md:after:hidden [&>svg]:size-(--control-md-icon) [&>svg]:shrink-0",
-    className,
-  );
-  return useRender({
-    defaultTagName: "button",
-    props: mergeProps<"button">({ className: classes }, props),
-    render,
-    state: { sidebar: "group-action", slot: "sidebar-group-action" },
-  });
-}
-
 /** The body of a sidebar group, under its label. */
 function SidebarGroupContent({ className, ...props }: ComponentProps<"div">): ReactElement {
   return (
@@ -69,4 +49,4 @@ function SidebarGroupContent({ className, ...props }: ComponentProps<"div">): Re
   );
 }
 
-export { SidebarGroup, SidebarGroupAction, SidebarGroupContent, SidebarGroupLabel };
+export { SidebarGroup, SidebarGroupContent, SidebarGroupLabel };

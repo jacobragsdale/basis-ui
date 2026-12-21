@@ -1,17 +1,16 @@
 /* `<Chart>`: every chart of the firm's apps, drawn by parallax on a Canvas 2D surface. It takes a dataset that
  * `useDataset` loads and a layout whose `chart` section says what to draw:
  *
- *   <Chart dataset={prices} layout={{ filters, chart: { kind: "candlestick", x: "date", ohlc } }} />
+ *   <Chart dataset={prices} layout={{ filters, chart: { kind: "line", x: "date", y: ["yield"] } }} />
  *
  * or, for a small chart, the rows themselves, which it makes into an Arrow table and loads:
  *
  *   <Chart rows={rows} kind="bar" x="sector" y="exposure" />
  *
- * The engine, in its worker, reduces line, area, scatter, histogram, candlestick and OHLC charts to the plot's pixels;
- * bar charts, heatmaps, pies and waterfalls draw the layout's grouped view. The legend hides and shows series, drawings and their
- * tools sit on charts along an x axis, the wheel zooms, a drag pans, Shift and drag brushes, a click selects a bar, a
- * slice or a scatter's dot, and crosshairs of the same dataset and x move together. The canvas carries a text
- * alternative: what the chart draws, and the values it shows. */
+ * The engine, in its worker, reduces line, area, scatter and histogram charts to the plot's pixels;
+ * bar charts, heatmaps, pies and waterfalls draw the layout's grouped view. The legend hides and shows series, the wheel
+ * zooms, a drag pans, Shift and drag brushes, and a click selects a bar, a slice or a scatter's dot. The canvas carries
+ * a text alternative: what the chart draws, and the values it shows. */
 
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -23,7 +22,7 @@ import { useDataset } from "#react/use-dataset.ts";
 
 import { ChartView } from "./chart-view.tsx";
 import type { ChartOptions, ChartViewProps } from "./chart-view.tsx";
-import { axisProblem, columnsOf, smallLayout } from "./small-data.ts";
+import { aggregateProblem, axisProblem, columnsOf, smallLayout } from "./small-data.ts";
 import type { ChartSettings, SmallChart } from "./small-data.ts";
 import { useRowOrder, useSmallTable } from "./use-small-table.ts";
 
@@ -45,7 +44,8 @@ type DatasetChartProps<TRow extends AnyRow = AnyRow> = Omit<
 interface RowsChartProps<TRow extends AnyRow = AnyRow>
   extends ChartOptions<TRow>, SmallChart<ColumnOf<NoInfer<TRow>>> {
   /** The rows, such as an API's; the chart reads only its x, y and series columns, each a number, text, a
-   * `YYYY-MM-DD` date or a boolean, and null or absent where a row has none. */
+   * `YYYY-MM-DD` date, an ISO timestamp such as `2026-11-12T14:30:00Z` or a boolean, and null or absent where a row
+   * has none. */
   readonly rows: readonly TRow[];
   /** More of the chart's settings, such as `stacked` bars or a `donut: false` pie. */
   readonly settings?: ChartSettings<NoInfer<TRow>>;
@@ -60,15 +60,27 @@ type ChartProps = DatasetChartProps | RowsChartProps;
 /**
  * A small chart: the rows made into a table of its own, loaded under a name no other chart takes. The chart keeps its
  * table while the rows' plotted columns hold the same values, however often the page builds them, so it loads them
- * once; rows it cannot type are its own problem, shown in place of the plot.
+ * once; rows it cannot type are its own problem, shown in place of the plot. The name holds the columns and their
+ * kinds, since the engine reloads a dataset only with the columns it has.
  */
 function RowsChart(props: RowsChartProps): ReactNode {
-  const { rows, kind, x, y, series, settings, formats, name, ...options } = props;
-  const small = { kind, x, y, ...(series === undefined ? {} : { series }) };
+  const { rows, kind, x, y, series, aggregate, settings, formats, name, ...options } = props;
+  const small = {
+    kind,
+    x,
+    y,
+    ...(series === undefined ? {} : { series }),
+    ...(aggregate === undefined ? {} : { aggregate }),
+  };
   const id = useId().replaceAll(/[^\w-]/gu, "");
   const table = useSmallTable(rows, columnsOf(small, settings));
-  const problem = table.problem ?? axisProblem(small, table, settings ?? {});
-  const dataset = useDataset(`rows-${id}`, problem === null ? table.bytes : null);
+  const problem =
+    table.problem ?? axisProblem(small, table, settings ?? {}) ?? aggregateProblem(small, table);
+  const columns = Object.entries(table.kinds).map(([column, held]) => `${column}:${held}`);
+  const dataset = useDataset(
+    ["rows", id, ...columns].join("-"),
+    problem === null ? table.bytes : null,
+  );
   // The same layout while its values are, so that a page building its settings afresh each render opens nothing.
   const layout = useSameValue({
     ...smallLayout(small, settings, table),
@@ -79,7 +91,7 @@ function RowsChart(props: RowsChartProps): ReactNode {
       {...options}
       dataset={dataset}
       layout={layout}
-      order={useRowOrder(kind, table.xValues)}
+      order={useRowOrder(kind, table.values[x])}
       problem={problem}
       source={name ?? "rows"}
     />
@@ -88,9 +100,9 @@ function RowsChart(props: RowsChartProps): ReactNode {
 
 /** A chart of a dataset, as a layout describes it, or of rows the page holds.
  *
- * @use For every chart of a dataset, or of rows the page holds, from a line to a candlestick or a waterfall. For a
- * series too small to load parallax for, use `@basis/ui`'s Sparkline; for a bar behind a table cell's text, CellBar.
- * @see ParallaxProvider, useDataset, Grid, LayoutInput, LayoutChart, Sparkline, CellBar
+ * @use For every chart of a dataset, or of rows the page holds, from a line to a waterfall. For one
+ * figure and its change, use `@basis/ui`'s StatCard.
+ * @see ParallaxProvider, useDataset, Grid, LayoutInput, LayoutChart
  *
  * @example
  * ```tsx

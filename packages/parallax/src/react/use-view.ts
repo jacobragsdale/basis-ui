@@ -24,10 +24,10 @@ import type { ViewState } from "./view-state.ts";
 /** What a view asks the engine for besides its layout. */
 interface ViewOptions {
   /** The rows and data columns to fetch: by default the first 100 rows of up to 100 columns. Null asks for none, as
-   * a chart the engine reduces, such as a line or a candlestick, must: it has no rows, and the engine refuses a
+   * a chart the engine reduces, such as a line or a scatter, must: it has no rows, and the engine refuses a
    * viewport for it. */
   readonly viewport?: Viewport | null;
-  /** For a chart the engine reduces, such as a line or a candlestick: the part to reduce and the plot's size. */
+  /** For a chart the engine reduces, such as a line or a scatter: the part to reduce and the plot's size. */
   readonly chartWindow?: ChartWindow;
   /** Takes each reduction of the view's chart, with the view it is of, in place of the state's `chart`, which then
    * stays null, so a chart can paint its frames without a React render each. */

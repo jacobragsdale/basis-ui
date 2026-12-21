@@ -83,8 +83,13 @@ function useOwnLayout(given: LayoutInput): {
 } {
   const [own, setOwn] = useState<Own | null>(null);
   // Written as JSON only once the chart has changed its layout: a render of a chart that has not writes none.
+  const stands = own !== null && own.from === JSON.stringify(given);
+  if (own !== null && !stands) {
+    // Forgotten, so that going back to the layout it was made to shows that layout.
+    setOwn(null);
+  }
   return {
-    current: own !== null && own.from === JSON.stringify(given) ? own.layout : given,
+    current: stands ? own.layout : given,
     keep: (next) => {
       setOwn({ from: JSON.stringify(given), layout: next });
     },

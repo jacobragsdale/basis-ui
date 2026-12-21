@@ -76,7 +76,7 @@ type NumProps = NumberProps & NumberFormat;
  *
  * @use For a number on a page, rounded once by the formatter. For money, use Money; for a rate, Pct or Bps; for a
  * Treasury price, Price32; for a number whose API declares its format, Formatted.
- * @see Formatted, DateTime, CellBar, numberText
+ * @see DateTime, numberText
  *
  * @example
  * ```tsx
@@ -220,3 +220,4 @@ function Price32({
 }
 
 export { Bps, Money, Num, Pct, Price32 };
+export type { BpsProps, MoneyProps, NumProps, PctProps, Price32Props };

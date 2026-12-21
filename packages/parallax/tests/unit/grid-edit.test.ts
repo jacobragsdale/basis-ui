@@ -2,6 +2,7 @@ import { describe, expect, test } from "vite-plus/test";
 
 import { sortedBy, sortMarkOf } from "#grid/changes.ts";
 import {
+  arranged,
   defaultTotals,
   searchColumns,
   shownColumns,
@@ -11,6 +12,7 @@ import {
   withColumnBefore,
   withGroupedBy,
   withHidden,
+  withoutArrangement,
   withoutGroup,
   withPinned,
   withShown,
@@ -157,6 +159,30 @@ describe("grouping a grid", () => {
     });
     expect(withAllExpanded(two, false)).toMatchObject({ expand_depth: 0, expanded: [] });
     expect(withAllExpanded(two, true).expand_depth).toBe(2);
+  });
+});
+
+describe("clearing a grid's arrangement", () => {
+  test("leaves nothing that names a measure, or groups the rows, and keeps the columns' own settings", () => {
+    const cleared = withoutArrangement(
+      parseLayout({
+        column_widths: { "__measure:0": 90, fund: 120 },
+        detail: true,
+        group_by: ["fund"],
+        group_sort: { by: { measure: 0 }, descending: true },
+        having: [{ measure: 0, op: "gt", value: 1 }],
+        measures: [{ aggregate: "sum", column: "price" }],
+        titles: { fund: "Fund", "mean(price)": "Average", "sum(price)": "Price" },
+      }),
+    );
+    expect(cleared).toStrictEqual(
+      parseLayout({ column_widths: { fund: 120 }, titles: { fund: "Fund" } }),
+    );
+    expect(arranged(cleared)).toBe(false);
+  });
+
+  test("keeps the title of a column that is named as a measure is, in a grid with no measures", () => {
+    expect(arranged(parseLayout({ titles: { "count(*)": "Trades" } }))).toBe(false);
   });
 });
 

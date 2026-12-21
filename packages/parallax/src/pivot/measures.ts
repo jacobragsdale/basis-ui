@@ -150,6 +150,41 @@ function removeMeasure(layout: Layout, index: number): Layout {
   };
 }
 
+/** A header written as the engine names a measure: `sum(par)`, `p99.5(spread)`, `wmean(ytm by market_value)` or
+ * `count(*)`, then how it is shown, as `sum(par) % of total`. */
+const headerShape =
+  /^[a-z][a-z0-9._]*\((?<inner>.*)\)(?: % of (?:total|column|row|parent)| running total)?$/u;
+
+/** Whether `key` is the header of one of `measures`, or written as one of a measure of one of their columns. */
+function namesMeasure(key: string, measures: Layout["measures"]): boolean {
+  if (measures.some((kept) => measureHeader(kept) === key)) {
+    return true;
+  }
+  const inner = headerShape.exec(key)?.groups?.["inner"];
+  if (inner === undefined) {
+    return false;
+  }
+  return measures.some(
+    ({ column }) => inner === "*" || inner === column || inner.startsWith(`${column ?? ""} by `),
+  );
+}
+
+/** The titles once `measures` are the only measures left: those of columns and of these. The engine refuses a title
+ * that names neither. */
+function titlesWith(layout: Layout, measures: Layout["measures"]): Layout["titles"] {
+  const headers = new Set(measures.map((kept) => measureHeader(kept)));
+  return Object.fromEntries(
+    Object.entries(layout.titles).filter(
+      ([key]) => headers.has(key) || !namesMeasure(key, layout.measures),
+    ),
+  );
+}
+
+/** Removes every measure, with the sorts, filters, widths and titles that named them. */
+function withoutMeasures(layout: Layout): Layout {
+  return { ...renumber(layout, [], []), titles: titlesWith(layout, []) };
+}
+
 /** Moves the measure at `index` up (`-1`) or down (`1`), or by more places. */
 function moveMeasure(layout: Layout, index: number, delta: number): Layout {
   const order = moved(
@@ -252,7 +287,9 @@ export {
   moveMeasure,
   removeMeasure,
   rowCount,
+  titlesWith,
   updateMeasure,
   withMeasureFormat,
   withMeasureSort,
+  withoutMeasures,
 };

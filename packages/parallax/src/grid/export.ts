@@ -1,4 +1,4 @@
-/* Exporting what a grid shows: the engine in the page writes an Excel workbook or a CSV file of the view, and the
+/* Exporting what a grid shows: the engine in the page writes a CSV file of the view, and the
  * browser saves it as a download, named after the dataset and the time in New York. */
 
 import type { ParallaxClient } from "#engine/client.ts";
@@ -18,7 +18,7 @@ const exportTime = new Intl.DateTimeFormat("en-US", {
 /** How long a download's object URL is kept; the download holds its own reference to the file once it starts. */
 const keepUrlMs = 60_000;
 
-/** An export's file name: the dataset, made safe, and the time in New York, such as `positions-2026-11-07-1430.xlsx`. */
+/** An export's file name: the dataset, made safe, and the time in New York, such as `positions-2026-11-07-1430.csv`. */
 function exportFileName(dataset: string, extension: string, at: Date): string {
   const parts = new Map(exportTime.formatToParts(at).map((part) => [part.type, part.value]));
   const part = (type: Intl.DateTimeFormatPartTypes): string => parts.get(type) ?? "";
@@ -45,9 +45,9 @@ function exportNotes(_format: ExportFormat): { readonly running: string; readonl
 }
 
 /**
- * Downloads the view as an Excel workbook or a CSV file, written by the engine in the browser, which holds its table.
+ * Downloads the view as a CSV file, written by the engine in the browser, which holds its table.
  * An export of another load than the screen shows, `shown`, is refused, so the file holds what the screen does. `say`
- * shows each step, a refusal included, such as more cells than an xlsx in the browser holds.
+ * shows each step, a refusal included.
  */
 async function exportView(
   client: ParallaxClient,

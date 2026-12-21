@@ -9,9 +9,8 @@
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { cn } from "cn";
+import { XIcon } from "lucide-react";
 import type { ReactElement, Ref } from "react";
-
-import { XIcon } from "#vendor/lucide/x.tsx";
 
 import { Button } from "./button.tsx";
 

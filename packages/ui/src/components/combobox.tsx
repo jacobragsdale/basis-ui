@@ -24,11 +24,8 @@
 
 import { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 import { cn } from "cn";
+import { CheckIcon, ChevronDownIcon, XIcon } from "lucide-react";
 import type { ReactElement } from "react";
-
-import { CheckIcon } from "#vendor/lucide/check.tsx";
-import { ChevronDownIcon } from "#vendor/lucide/chevron-down.tsx";
-import { XIcon } from "#vendor/lucide/x.tsx";
 
 import { ComboboxLimitNotice } from "./combobox-limit-notice.tsx";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "./input-group.tsx";

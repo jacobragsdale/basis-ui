@@ -8,7 +8,7 @@ import { cn } from "cn";
 import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
-import { ShortcutLayer } from "./shortcut-layer.tsx";
+import { ShortcutLayer } from "./shortcuts.tsx";
 
 /** shadcn's gap, in pixels, between the popup and its trigger. */
 const sideGap = 4;

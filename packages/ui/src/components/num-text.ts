@@ -143,7 +143,7 @@ const doubleDecimals = 2;
 
 /** A number as `Num` and `numberText` show it: as `numText`, except that a whole number shows no decimals unless
  * `decimals` is set, as the formatter writes an integer, so a count reads `58`, not `58.00`. A display format's
- * meaning does not change: `Formatted` and a DataTable's column show by `numText`, two decimals for every double
+ * meaning does not change: a grid's column shows by `numText`, two decimals for every double
  * unless the format sets them, so a column's figures line up. */
 function numShown(value: NumericValue, format: NumberFormat = {}): Shown {
   if (typeof value === "number" && format.decimals === undefined && Number.isSafeInteger(value)) {

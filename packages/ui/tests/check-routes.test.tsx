@@ -25,7 +25,7 @@ import { unaskedLines } from "#testing/unasked-fixtures.ts";
 /** A page that shows whether `GET url` has answered. */
 function Asking({ url }: { readonly url: string }): ReactElement {
   const { data } = useQuery({
-    queryFn: async () => apiFetch<{ readonly data: unknown }>(url),
+    queryFn: async () => apiFetch(url),
     queryKey: [url],
   });
   return <p>{data === undefined ? "Loading" : "Loaded"}</p>;

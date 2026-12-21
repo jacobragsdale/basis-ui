@@ -183,3 +183,77 @@ test("the set-up installs the versions this repo is tested with", () => {
     });
   expect(wrong).toStrictEqual([]);
 });
+
+/** Every name some module of the two packages exports. */
+const exportedNames: ReadonlySet<string> = new Set(sources.flatMap((file) => [...exportsOf(file)]));
+
+/** The names a comment's `@see` lines list, up to its next tag or blank line. */
+function namesSeen(file: string): string[] {
+  return [...read(file).matchAll(/^ \* @see (?<list>.*(?:\n \* (?!@)\S.*)*)/gmu)].flatMap((match) =>
+    (match.groups?.["list"] ?? "")
+      .replaceAll("*/", "")
+      .replaceAll(/\n \* /gu, " ")
+      .split(",")
+      .map((name) => name.trim().replace(/\.$/u, ""))
+      .filter((name) => /^\w+$/u.test(name)),
+  );
+}
+
+test("a comment's @see names what the packages export", () => {
+  const seen = sources.flatMap((file) => namesSeen(file).map((name) => ({ file, name })));
+  expect(seen.length).toBeGreaterThan(100);
+  expect(seen.filter(({ name }) => !exportedNames.has(name))).toStrictEqual([]);
+});
+
+test("the README's prose names components that exist", () => {
+  const others = new Set(["Caddyfile", "Dockerfile", "Intl", "Math"]);
+  const prose = read("packages/ui/README.md").replaceAll(/```[\s\S]*?```/gu, "");
+  const named = [...prose.matchAll(/`<?(?<name>[A-Z][a-z]\w*)/gu)].map(
+    (match) => match.groups?.["name"] ?? "",
+  );
+  const elements = guides.flatMap((file) =>
+    [...read(file).matchAll(/`<(?<name>[A-Z]\w+)>?`/gu)].map(
+      (match) => match.groups?.["name"] ?? "",
+    ),
+  );
+  expect(
+    [...named, ...elements].filter((name) => !exportedNames.has(name) && !others.has(name)),
+  ).toStrictEqual([]);
+});
+
+test("nothing but the changelog names what 0.2.0 removed", () => {
+  const table = /### Removed\n(?<rows>[\s\S]*?)###/u.exec(read("packages/ui/CHANGELOG.md"));
+  const everySource = sources.map(read).join("\n");
+  // One-word names, such as Item, are also words, and an internal function may keep a removed one's name.
+  const cells = [...(table?.groups?.["rows"] ?? "").matchAll(/^\| (?<cell>[^|]*)\|/gmu)]
+    .map((row) => row.groups?.["cell"] ?? "")
+    .join(" ");
+  const removed = [...cells.matchAll(/`(?<name>\w+)`/gu)]
+    .map((match) => match.groups?.["name"] ?? "")
+    .filter((name) => /[a-z\d][A-Z]/u.test(name))
+    .filter(
+      (name) =>
+        !new RegExp(`(?:function|const|type|interface|public) ${name}\\b`, "u").test(everySource),
+    );
+  expect(removed).toContain("DataTable");
+  const mention = new RegExp(`\\b(?:${removed.join("|")})\\b`, "gu");
+  const files = [...guides, ...sources].filter((file) => file !== "docs/decisions.md");
+  expect(
+    files.flatMap((file) => [...read(file).matchAll(mention)].map(([name]) => `${file}: ${name}`)),
+  ).toStrictEqual([]);
+});
+
+test("the documents a source or a guide names are there", () => {
+  const missing = [...guides, ...sources].flatMap((file) => {
+    const owner = file.split("/").slice(0, 2).join("/");
+    // basis's contract is a document of another repo, which the comments that name it say.
+    const documents = read(file).matchAll(/(?<![\w/.-])docs\/(?!contract\.md)[\w/-]+\.md/gu);
+    return Array.from(documents, ([document]) => document)
+      .filter(
+        (document) =>
+          !existsSync(path.join(repo, document)) && !existsSync(path.join(repo, owner, document)),
+      )
+      .map((document) => `${file}: ${document}`);
+  });
+  expect(missing).toStrictEqual([]);
+});

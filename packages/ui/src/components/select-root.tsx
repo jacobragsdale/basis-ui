@@ -20,9 +20,9 @@ function longSelectMessage(count: number): string {
 /** A select: its trigger and its content, which holds the items. Give it `items` to show an item's label as the
  * value, and `value` with `onValueChange`, or `defaultValue`. Past 100 `items`, it reports an error naming Combobox.
  *
- * @use For one choice from a list the page holds, short enough to scan. For a long list, use Combobox; for a search an
- * API answers, EntityPicker; for the browser's own control, NativeSelect.
- * @see Field, FieldLabel, Combobox, NativeSelect, EntityPicker
+ * @use For one choice from a list the page holds, short enough to scan. For a long list, use Combobox, which
+ * also takes a search an API answers; for the browser's own control, NativeSelect.
+ * @see Field, FieldLabel, Combobox, NativeSelect
  *
  * @example
  * ```tsx

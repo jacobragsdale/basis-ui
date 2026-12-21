@@ -1,6 +1,6 @@
 /* Who signs in: the firm's Windows sign-in in production, and the fake, whose tokens a basis API on a developer's
  * desktop accepts, in `vp dev`, in tests and in a fixture build, which have no endpoint to sign in at. The bundler
- * drops the fake from a production build, and `vp run verify` fails one that still holds it. */
+ * drops the fake from a production build. */
 
 import { fakeSignIn, windowsSignIn } from "@basis/ui";
 import type { SignIn } from "@basis/ui";

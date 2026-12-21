@@ -13,6 +13,7 @@ import type { FrameData } from "#frame/frame.ts";
 import { groupedKinds } from "#layout/chart.ts";
 import { parseLayout } from "#layout/layout.ts";
 import type { Layout } from "#layout/layout.ts";
+import { titlesWith } from "#pivot/measures.ts";
 
 import { unreadOf } from "./group-limits.ts";
 import type { CategoryData, CategorySeries } from "./model-types.ts";
@@ -73,20 +74,19 @@ function groupsProblem(layout: Layout): string | null {
 
 /**
  * A layout as the engine computes a waterfall from it: its first measure's value, and the engine's running total of
- * it among the groups in their order, from which each step floats. Its other measures are not drawn.
+ * it among the groups in their order, from which each step floats. Its other measures are not drawn, so their titles
+ * go too.
  */
 function withWaterfallRun(layout: Layout): Layout {
   const [first] = layout.measures;
   if (layout.chart?.kind !== "waterfall" || first === undefined) {
     return layout;
   }
-  return {
-    ...layout,
-    measures: [
-      { ...first, show_as: "value" },
-      { ...first, show_as: "running_total" },
-    ],
-  };
+  const measures: Layout["measures"] = [
+    { ...first, show_as: "value" },
+    { ...first, show_as: "running_total" },
+  ];
+  return { ...layout, measures, titles: titlesWith(layout, measures) };
 }
 
 /**
@@ -140,9 +140,9 @@ function rowsPart(layout: Layout): string {
 }
 
 /**
- * What a frame's data looks like: the chart's kind, the columns it plots and its indicators, whose lines a frame names
- * by their place in the list. It is the same for a layout as for the layout the engine is sent for it, which carries a
- * waterfall's running total, so that the chart takes the frames the engine answers with.
+ * What a frame's data looks like: the chart's kind and the columns it plots. It is the same for a layout as for the
+ * layout the engine is sent for it, which carries a waterfall's running total, so that the chart takes the frames the
+ * engine answers with.
  */
 function shapeOf(given: Layout): string {
   const layout = withWaterfallRun(given);

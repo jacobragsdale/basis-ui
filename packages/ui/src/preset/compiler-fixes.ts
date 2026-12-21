@@ -1,6 +1,6 @@
 /* The React Compiler fails the build on a component that breaks the rules of React, with a message that says what broke
  * and links React's docs, but not always what to write instead: "Calling setState during render may trigger an infinite
- * loop". In an app agents write nobody reads the code, so every failure names its fix (docs/design/scope.md, The idea).
+ * loop". In an app agents write nobody reads the code, so every failure names its fix.
  * This wraps the compiler's Babel plugin so its errors open with an `ERROR` line that does, by the rule broken, and
  * keep the compiler's own text and code frame below it. */
 

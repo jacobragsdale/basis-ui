@@ -5,6 +5,9 @@ import { Toggle } from "@basis/ui";
 import { cn } from "cn";
 import type { ReactNode } from "react";
 
+import { RefreshBadge } from "#grid/refresh-badge.tsx";
+import type { Refresh } from "#grid/status.ts";
+
 import type { LegendEntry } from "./model-types.ts";
 
 interface ChartLegendProps {
@@ -94,22 +97,25 @@ function CompactLegend({ entries }: { readonly entries: readonly LegendEntry[] }
 
 interface ChartStatusProps {
   readonly dataset: string;
+  /** The dataset's latest refresh, when it failed. */
+  readonly refresh: Refresh | null;
   /** The summary's element, which the chart writes as it draws. */
   readonly summaryRef: (element: HTMLElement | null) => void;
   /** The as-of time's element, which the chart writes from its frames. */
   readonly asOfRef: (element: HTMLElement | null) => void;
 }
 
-/** The line under a chart that says where its numbers come from: the dataset, what is drawn, and when the source was
- * read. */
-function ChartStatus({ dataset, summaryRef, asOfRef }: ChartStatusProps): ReactNode {
+/** The line under a chart that says where its numbers come from: the dataset, what is drawn, a refresh that failed, and
+ * when the source was read. */
+function ChartStatus({ dataset, refresh, summaryRef, asOfRef }: ChartStatusProps): ReactNode {
   return (
     <div
       data-slot="chart-status"
-      className="flex min-h-6 items-center gap-3 border-t px-2 text-xs whitespace-nowrap text-muted-foreground"
+      className="flex min-h-6 items-center gap-3 overflow-hidden border-t px-2 text-xs whitespace-nowrap text-muted-foreground"
     >
       <span>{dataset}</span>
       <span ref={summaryRef} data-slot="chart-summary" className="tabular-nums" />
+      <RefreshBadge refresh={refresh} />
       <span ref={asOfRef} data-slot="chart-as-of" className="ml-auto tabular-nums" />
     </div>
   );

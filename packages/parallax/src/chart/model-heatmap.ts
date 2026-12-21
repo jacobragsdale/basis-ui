@@ -12,7 +12,7 @@ import type {
   ModelInput,
   Rect,
 } from "./model-types.ts";
-import { extent, gap, hidden, padOf, rampColor } from "./model-shared.ts";
+import { besidePlot, extent, gap, hidden, padOf, rampColor } from "./model-shared.ts";
 
 /** The most of the chart's width the rows' labels may take. */
 const labelShare = 3;
@@ -81,8 +81,13 @@ function heatmapModel(input: ModelInput, data: CategoryData): ChartModel {
     rows.flatMap((series) => series.values),
     false,
   ) ?? [0, 1];
-  const widest = Math.max(0, ...rows.map((series) => input.measure(series.label)));
-  const labelWidth = Math.min(input.width / labelShare, widest + padOf(input) + 2);
+  const labelWidth = Math.min(
+    input.width / labelShare,
+    besidePlot(
+      input,
+      rows.map((series) => series.label),
+    ),
+  );
   const width = Math.max(1, input.width - labelWidth - padOf(input));
   const categoryRoom = categoryAxis(input, data.categories, width);
   const plot = {

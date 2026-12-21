@@ -30,7 +30,7 @@ describe("the engine's worker", () => {
       await expect(pending).rejects.toThrow();
       await expect(engine.load("trades", new ArrayBuffer(8))).rejects.toThrow();
       expect(errors).toHaveLength(1);
-      // The worker ends, releasing the tables it held, and is not replaced: it would fail again.
+      // The worker ends, releasing the tables it held; the client starts another when it is next used.
       expect([worker.terminated, workers.all.length]).toStrictEqual([true, 1]);
     },
   );

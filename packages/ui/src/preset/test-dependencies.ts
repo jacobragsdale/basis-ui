@@ -4,7 +4,7 @@
  * Vite keeps what it pre-bundled in node_modules/.vite and reuses it while the lockfile and the configuration's hash
  * stay as they were, without crawling the app again. So a page that first imports a package the app has installed,
  * such as @tanstack/react-form for a form, or a module of @basis/ui's no page imported before, such as
- * `@basis/ui/dates`, is found only when a test loads that page. Vite then bundles every dependency again, under a new
+ * `@basis/ui/markdown`, is found only when a test loads that page. Vite then bundles every dependency again, under a new
  * hash, and reloads the test's page while the tests run: the modules loaded before the reload keep the old React, those
  * loaded after take the new one, and the first hook of the new page fails with `Cannot read properties of null
  * (reading 'useId')`. The next run passes, on the cache that run left. Named in `optimizeDeps.include`, the app's
@@ -42,7 +42,7 @@ const bare = /^(?:@[\da-z][\w.-]*\/)?[\da-z][\w.-]*(?:\/[^\s:?]*)?$/iu;
 /** A module of a package that is not a script, such as `@basis/ui/styles.css`, which the optimizer does not bundle. */
 const asset = /\/[^/]*\.(?!(?:[cm]?js|jsx?|tsx?)$)[\da-z]+$/iu;
 
-/** The package a bare specifier names, as `@basis/ui` for `@basis/ui/dates`. */
+/** The package a bare specifier names, as `@basis/ui` for `@basis/ui/numbers`. */
 function packageOf(specifier: string): string {
   const parts = specifier.split("/");
   return parts.slice(0, specifier.startsWith("@") ? 2 : 1).join("/");

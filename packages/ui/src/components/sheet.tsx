@@ -8,21 +8,20 @@
 
 import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
+import { XIcon } from "lucide-react";
 import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
-import { XIcon } from "#vendor/lucide/x.tsx";
-
 import { Button } from "./button.tsx";
-import { ShortcutLayer } from "./shortcut-layer.tsx";
+import { ShortcutLayer } from "./shortcuts.tsx";
 import { sheetContentVariants, sheetOverlayVariants } from "./sheet-variants.ts";
 
 /** A sheet: a panel over the page from one edge, for a form or details beside the current page. It is a dialog:
  * Escape, a click outside and its close button close it, and focus returns to the trigger.
  *
  * @use For a form or details beside the current page, from one edge, such as a trade's detail. For a short task in the
- * middle of the page, use Dialog; for a panel swiped away on a touch screen, Drawer.
- * @see Dialog, Drawer, Button, Field
+ * middle of the page, use Dialog.
+ * @see Dialog, Button, Field
  *
  * @controls
  * - dialog "{title}": the sheet while open, named by its SheetTitle.

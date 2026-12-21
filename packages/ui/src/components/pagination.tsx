@@ -17,12 +17,10 @@
 
 import type { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
+import { ChevronLeftIcon, ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
-import { ChevronLeftIcon } from "#vendor/lucide/chevron-left.tsx";
-import { ChevronRightIcon } from "#vendor/lucide/chevron-right.tsx";
-import { EllipsisIcon } from "#vendor/lucide/ellipsis.tsx";
 
 import { ButtonLink } from "./button-link.ts";
 // oxlint-disable-next-line typescript/consistent-type-imports -- `@shadcn/lint` reads no type-only import, and this value import is how its errors on PaginationLink list Button's sizes.
@@ -30,10 +28,9 @@ import { buttonVariants as paginationLinkVariants } from "./button-variants.ts";
 
 /** The pages' links: a navigation landmark named "pagination".
  *
- * @use For links between the pages of a list that the API pages, outside a DataTable. A DataTable of the API's pages
- * takes `serverPages`, with its own Previous and Next; DataTable pages its own rows, and parallax's Grid scrolls its
- * rows instead. Keep the page in the address with `pageSearchSchema` and give each link the router's `Link`.
- * @see DataTable, ButtonLink, Grid, pageSearchSchema, usePageSearch
+ * @use For links between the pages of a list that the API pages, under a Table. Parallax's Grid scrolls its rows instead.
+ * Keep the page in the address with `pageSearchSchema` and give each link the router's `Link`.
+ * @see Table, ButtonLink, Grid, pageSearchSchema, usePageSearch
  *
  * @controls
  * - navigation "pagination": the links, a navigation landmark.
@@ -226,3 +223,4 @@ export {
   PaginationNext,
   PaginationPrevious,
 };
+export type { PaginationLinkProps, PaginationStepProps };

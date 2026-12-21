@@ -25,8 +25,8 @@ interface DateTimeProps
  * alone, and `precision` adds milliseconds or microseconds.
  *
  * @use For a date, a time or an instant as the API sends it, in New York time unless `zone` names another. For how long
- * ago it was, use relativeTime from `@basis/ui/dates`.
- * @see Num, Formatted, relativeTime
+ * ago it was, use RelativeTime.
+ * @see Num, RelativeTime
  *
  * @example
  * ```tsx
@@ -60,3 +60,4 @@ function DateTime({
 }
 
 export { DateTime };
+export type { DateTimeProps };

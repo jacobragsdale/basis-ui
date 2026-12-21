@@ -81,7 +81,7 @@ interface GridBaseProps<TRow extends AnyRow = AnyRow> {
   /** Takes the dataset's columns when the view opens, and again whenever they change, as the pivot's field list
    * reads them. */
   readonly onFieldsChange?: ((fields: readonly SourceField[]) => void) | undefined;
-  /** The grid's handle: `drawStats()`, `export(format)` as `xlsx` or `csv`, and `distinctValues(column, search)`. */
+  /** The grid's handle: `drawStats()`, `export("csv")`, and `distinctValues(column, search)`. */
   readonly ref?: Ref<GridHandle> | undefined;
 }
 
@@ -226,8 +226,8 @@ function GridFrame(props: GridFrameProps): ReactNode {
 }
 
 /** A data grid and pivot table on a canvas, which can fill the window: a grid of `height` `auto` fills it too.
- * @use For many rows the user groups, filters, pivots and exports. For a few hundred with links, use DataTable.
- * @see ParallaxProvider, useDataset, Pivot, Chart, LayoutInput, encodeLayout, DataTable */
+ * @use For many rows the user groups, filters, pivots and exports. For a few hundred with links, use Table.
+ * @see ParallaxProvider, useDataset, Pivot, Chart, LayoutInput, Table */
 function Grid<TRow extends AnyRow = AnyRow>(props: GridProps<TRow>): ReactNode;
 function Grid(props: GridProps): ReactNode {
   return (

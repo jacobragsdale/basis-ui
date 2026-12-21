@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vite-plus/tes
 import type { Mock } from "vite-plus/test";
 
 import { apiFetch, SessionEndedError, setTokenSource, windowsSignIn } from "#index.ts";
-import type { ApiResponse, SignIn, WindowsSignInOptions } from "#index.ts";
+import type { SignIn, WindowsSignInOptions } from "#index.ts";
 import { signInProblem } from "#shell/sign-in-problems.ts";
 
 import type { Fetch } from "./api-fakes.ts";
@@ -295,7 +295,7 @@ describe("an API that answers invalid-token", () => {
         );
       }),
     );
-    const response = await apiFetch<ApiResponse<unknown>>("/positions/p1");
+    const response = await apiFetch("/positions/p1");
     expect(response.data).toStrictEqual({ id: "p1" });
     expect(sent).toStrictEqual([`Bearer ${first}`, `Bearer ${second}`]);
   });

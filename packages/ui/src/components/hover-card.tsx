@@ -17,7 +17,7 @@ const alignShift = 4;
  *
  * @use For a preview of what a link leads to, such as an issuer's summary on its name. For a short label, use Tooltip;
  * for content a touch or keyboard user must reach, Popover.
- * @see Tooltip, Popover, Avatar
+ * @see Tooltip, Popover
  *
  * @example
  * ```tsx

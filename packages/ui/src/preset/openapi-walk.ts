@@ -1,8 +1,6 @@
-/* The one walk over an OpenAPI document's operations, for every task that reads the app's `openapi.json`: the
- * scaffolds and `vp run fixtures new` (api-operations.ts), the fixtures' check (fixture-document.ts), the client's
- * generation (orval-options.ts) and `vp run review`. Each operation is one under a method a request names, with an
- * `operationId`, as orval generates a function for it; each task reads of it what it needs. Imports nothing a Vite
- * config could not, since orval-options.ts runs in one. */
+/* The one walk over the operations of the app's `openapi.json`, for the fixtures' check (fixture-document.ts) and the
+ * client's generation (orval-options.ts). Each operation is one under a method a request names, with an `operationId`,
+ * as orval generates a function for it. Imports nothing a Vite config could not, since orval-options.ts runs in one. */
 
 import { z } from "zod";
 

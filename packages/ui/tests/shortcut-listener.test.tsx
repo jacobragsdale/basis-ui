@@ -7,18 +7,8 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, test, vi } from "vite-plus/test";
 
+import { readKeys } from "#components/shortcut-keys.ts";
 import { ShortcutProvider, useShortcut } from "#index.ts";
-
-const counted = vi.hoisted(() => ({ parsed: 0 }));
-
-vi.mock(import("#components/shortcut-keys.ts"), async (importOriginal) => {
-  const original = await importOriginal();
-  const parseKeys: typeof original.parseKeys = (keys) => {
-    counted.parsed += 1;
-    return original.parseKeys(keys);
-  };
-  return { ...original, parseKeys };
-});
 
 afterEach(() => {
   cleanup();
@@ -39,13 +29,17 @@ function Page(): ReactElement {
 }
 
 describe("the key listener", () => {
-  test("reads each shortcut's keys once, and looks for a dialog only when a key matches", () => {
+  test("reads a shortcut's keys once, and gives that reading at every press after", () => {
+    expect(readKeys("mod+shift+l")).toBe(readKeys("mod+shift+l"));
+    expect(readKeys("g b")).toBe(readKeys("g b"));
+  });
+
+  test("looks for a dialog only when a key matches", () => {
     render(
       <ShortcutProvider>
         <Page />
       </ShortcutProvider>,
     );
-    const parsedOnRender = counted.parsed;
     const searched = vi.spyOn(document, "querySelectorAll");
     for (const key of "the quick brown fox") {
       fireEvent.keyDown(document.body, { key });
@@ -54,6 +48,5 @@ describe("the key listener", () => {
     fireEvent.keyDown(document.body, { ctrlKey: true, key: "L", shiftKey: true });
     expect(ran).toStrictEqual(["lock"]);
     expect(searched).toHaveBeenCalledOnce();
-    expect(counted.parsed).toBe(parsedOnRender);
   });
 });

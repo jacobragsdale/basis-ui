@@ -50,7 +50,7 @@ function decimalPrice(text: string): ThirtySecondsResult {
  * (`99-32`), a 32nd not written in two digits (`99-1`), anything after the eighth (`99-16++`), and a decimal between
  * two eighths of a 32nd, such as `99.51`, whose reason names the nearest.
  *
- * @use For a price typed into a field in 32nds, as Price32Input reads one. For a signed change in 32nds, use
+ * @use For a price typed into a field in 32nds, in the schema of an Input's text. For a signed change in 32nds, use
  * parseThirtySeconds; to write a price in 32nds, formatThirtySeconds.
  * @see parseThirtySeconds, formatThirtySeconds */
 function parsePrice32(text: string): ThirtySecondsResult {

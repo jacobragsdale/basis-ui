@@ -1,7 +1,6 @@
 /* The one place an app's generated client calls `fetch`. orval's generated hooks call `apiFetch` as their mutator;
  * it attaches the signed-in user's JWT, keeps every request on the page's origin under `/api`, parses each response by
- * the Zod schema orval passes, reads Arrow as bytes, and turns every failure into an `ApiError` holding problem details.
- * Spike 0.2 (docs/spikes/orval.md) found the configuration that drives it. */
+ * the Zod schema orval passes, reads Arrow as bytes, and turns every failure into an `ApiError` holding problem details. */
 
 import type { ZodType } from "zod";
 
@@ -72,8 +71,8 @@ function setRequestRunner(runner: RequestRunner): () => void {
 
 /** A request as orval passes it: `RequestInit`, plus the response's Zod schema and an optional `Idempotency-Key`
  * header for non-idempotent writes (when the API supports IETF Idempotency-Key deduplication). */
-interface ApiRequestInit extends RequestInit {
-  readonly schema?: ZodType;
+interface ApiRequestInit<TData = unknown> extends RequestInit {
+  readonly schema?: ZodType<TData>;
   /** Optional `Idempotency-Key` header value (e.g. `crypto.randomUUID()`) attached to this request. */
   readonly idempotencyKey?: string | undefined;
 }
@@ -222,8 +221,15 @@ function failure(response: Response, body: unknown): ApiError {
   );
 }
 
-/** The mutator orval's generated client calls for every operation. */
-async function apiFetch<TResponse>(url: string, init: ApiRequestInit = {}): Promise<TResponse> {
+/** Calls the API at `url`, under `/api` with the user's token, and gives its response, or throws an `ApiError`. Its
+ * data is what `schema` parses it to, and without one it is unknown. The generated client's hooks call it for a page
+ * (mutator.ts); a page calls it for what no operation of the API's document covers. */
+async function apiFetch<TData>(
+  url: string,
+  init: ApiRequestInit<TData> & { readonly schema: ZodType<TData> },
+): Promise<ApiResponse<TData>>;
+async function apiFetch(url: string, init?: ApiRequestInit): Promise<ApiResponse<unknown>>;
+async function apiFetch(url: string, init: ApiRequestInit = {}): Promise<ApiResponse<unknown>> {
   const { idempotencyKey, schema, ...request } = init;
   const response = await sendSigned(url, request, idempotencyKey);
   const body = await readBody(response, wantsBinary(new Headers(request.headers).get("accept")));
@@ -231,23 +237,17 @@ async function apiFetch<TResponse>(url: string, init: ApiRequestInit = {}): Prom
     throw failure(response, body);
   }
   const data = schema === undefined ? body : schema.parse(body);
-  const result: ApiResponse<unknown> = { data, headers: response.headers, status: response.status };
-  // The mutator contract orval expects is generic in the response type; the schema above makes the data that type.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the caller names the type, so no guard can narrow to it.
-  return result as TResponse;
+  return { data, headers: response.headers, status: response.status };
 }
 
-/** A dataset route's response, its Arrow body unread, for `@basis/ui/analytics`'s `useDataset` to stream batch by batch:
- * `useDataset("trades", async ({ signal }) => arrowResponse(getTradesUrl(), { signal }))`, with the URL from the
- * generated client, and the signal that aborts the request once no component waits for the load. It asks
- * for Arrow under `/api` with the user's token, as the generated call does, whose `Blob` has arrived whole before the
- * engine sees a byte; a failure throws the same `ApiError`. Inside `BasisApp` it goes through the shell as a query does:
- * a failure that may pass is asked again, and the last is reported to telemetry and its sign-in problem answered. */
-async function arrowResponse(url: string, init: RequestInit = {}): Promise<Response> {
+/** A response that answers `accept`, its body left for the caller to read as it arrives. It carries the user's token
+ * and throws a failure as an `ApiError`, as the generated call does, and goes through the shell as a query does: a
+ * failure that may pass is asked again, and the last is reported to telemetry and its sign-in problem answered. */
+async function streamedResponse(url: string, accept: string, init: RequestInit): Promise<Response> {
   return requestRunner(
     async () => {
       const headers = new Headers(init.headers);
-      headers.set("Accept", arrowStream);
+      headers.set("Accept", accept);
       const response = await sendSigned(url, { ...init, headers });
       if (!response.ok) {
         throw failure(response, await readBody(response, false));
@@ -259,7 +259,25 @@ async function arrowResponse(url: string, init: RequestInit = {}): Promise<Respo
   );
 }
 
-export { apiFetch, apiPrefix, arrowResponse, arrowStream, setRequestRunner, setTokenSource };
+/** A dataset route's response, its Arrow body unread, for `@basis/ui/analytics`'s `useDataset` to stream batch by
+ * batch: `useDataset("trades", async ({ signal }) => arrowResponse(getTradesUrl(), { signal }))`, with the URL from the
+ * generated client, and the signal that aborts the request once no component waits for the load. It asks for Arrow
+ * under `/api` with the user's token, as the generated call does, whose `Blob` has arrived whole before the engine sees
+ * a byte; a failure throws the same `ApiError`. Inside `BasisApp` it goes through the shell as a query does: a failure
+ * that may pass is asked again, and the last is reported to telemetry and its sign-in problem answered. */
+async function arrowResponse(url: string, init: RequestInit = {}): Promise<Response> {
+  return streamedResponse(url, arrowStream, init);
+}
+
+export {
+  apiFetch,
+  apiPrefix,
+  arrowResponse,
+  arrowStream,
+  setRequestRunner,
+  setTokenSource,
+  streamedResponse,
+};
 export type { ApiRequestInit, ApiResponse, RequestRunner, TokenRenewal, TokenSource };
 
 export { ApiError, isApiError } from "./api-error.ts";

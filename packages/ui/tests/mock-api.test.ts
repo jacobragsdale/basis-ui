@@ -23,7 +23,7 @@ const failures: string[] = [];
 
 /** The data the API answers `GET /api/PATH` with. */
 async function dataOf(path: string): Promise<unknown> {
-  const { data } = await apiFetch<{ readonly data: unknown }>(path);
+  const { data } = await apiFetch(path);
   return data;
 }
 

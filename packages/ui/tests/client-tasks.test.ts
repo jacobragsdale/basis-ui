@@ -175,6 +175,24 @@ describe("vp run client-pull", generating, () => {
   });
 });
 
+describe("a client task's arguments", () => {
+  test("print how to run the task for --help or -h, wherever it is", () => {
+    for (const args of [["--help"], ["../positions-api", "--fast", "-h"]]) {
+      const { status, stderr, stdout } = run("pull", ...args);
+      expect([status, stderr]).toStrictEqual([0, ""]);
+      expect(stdout).toMatch(/^Run vp run client-pull PATH TAG.*\.\n$/u);
+    }
+  });
+
+  test("refuse a flag with one line that says how to run the task", () => {
+    expect(run("check", "--full")).toStrictEqual({
+      status: 1,
+      stderr: "ERROR vp run client-check takes no --full: run vp run client-check alone.\n",
+      stdout: "",
+    });
+  });
+});
+
 describe("vp run client-check", generating, () => {
   test("passes while the client is what the document generates", () => {
     run("pull");

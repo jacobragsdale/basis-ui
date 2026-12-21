@@ -22,7 +22,7 @@ const tenMinutes = 600_000;
 
 /** About this data's value for `term`. */
 function about(asOf: ReturnType<typeof asOfOf>, term: string): string | undefined {
-  return detailsOf({ asOf, dataset: "positions", rows: "6 rows", status }).find(
+  return detailsOf({ asOf, dataset: "positions", refresh: null, rows: "6 rows", status }).find(
     (item) => item.term === term,
   )?.value;
 }
