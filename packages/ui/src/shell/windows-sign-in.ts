@@ -130,7 +130,7 @@ function sameUser(left: User | null, right: User | null): boolean {
 }
 
 /** The token the adapter holds, kept in storage: the stored one while it is fresh, otherwise one the endpoint answers,
- * asked once for however many callers wait. */
+ * asked once for however many callers wait. When the endpoint fails, the stored one stands until it expires. */
 function tokenKeeper(options: WindowsSignInOptions): {
   readonly current: () => Promise<Held>;
   readonly again: () => Promise<Held>;
@@ -166,9 +166,23 @@ function tokenKeeper(options: WindowsSignInOptions): {
     if (token !== null && held === undefined) {
       storage.removeItem(key);
     }
-    const fresh =
-      held !== undefined && (held.expires === null || held.expires - renewBefore > Date.now());
-    return fresh ? held : again();
+    if (held === undefined) {
+      return again();
+    }
+    const lasts = (margin: number): boolean =>
+      held.expires === null || held.expires - margin > Date.now();
+    if (lasts(renewBefore)) {
+      return held;
+    }
+    try {
+      return await again();
+    } catch (error) {
+      // The endpoint failed or refused, and the API still accepts the token until it expires.
+      if (lasts(0)) {
+        return held;
+      }
+      throw error;
+    }
   };
   return {
     again,
@@ -215,11 +229,12 @@ function userTracker(): {
  * read, never verified, for the user's id, name, email and roles, and its `exp`.
  *
  * `token()` answers the stored token until `renewBefore` seconds before it expires, then asks the endpoint again, once
- * for however many requests wait. When an API answers `invalid-token`, the token is dropped and the endpoint asked
- * again without a word to the user, and the request is sent once more. If a renewal answers a different person, the
- * shell updates `useUser()`, drops cached queries, and raises `basis:sessionchange`. Only when the endpoint itself
- * refuses does the shell say the session has ended. The user menu offers no sign-out, since the adapter would sign the
- * user in again at once.
+ * for however many requests wait. If the endpoint fails or refuses, the stored token is used until it expires, and each
+ * request asks again. When an API answers `invalid-token`, the token is dropped and the endpoint asked again without a
+ * word to the user, and the request is sent once more. If a renewal answers a different person, the shell updates
+ * `useUser()`, drops cached queries, and raises `basis:sessionchange`. Only when the endpoint itself refuses and no
+ * token is left to use does the shell say the session has ended. The user menu offers no sign-out, since the adapter
+ * would sign the user in again at once.
  *
  * @use For an app's production entry, with the firm's endpoint; `fakeSignIn()` in `vp dev` and a fixture build.
  * @see fakeSignIn, anonymousSignIn, BasisApp, useUser, SessionEndedError

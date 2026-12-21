@@ -3,6 +3,9 @@
 import { createContext, use, useEffect, useId, useMemo, useState } from "react";
 import type { ComponentType, SVGProps } from "react";
 
+import { ShortcutScopeContext } from "./shortcuts-context.ts";
+import type { ShortcutScopeValue } from "./shortcuts-context.ts";
+
 /** A command the palette offers beside the app's pages. */
 interface PaletteCommand {
   /** What tells it from the others; unique among the commands. */
@@ -23,8 +26,14 @@ interface PaletteCommand {
   readonly shortcut?: string | undefined;
 }
 
+/** A command with the scope its shortcut is bound in: a page's, whose keys then win over the app's. An app's command
+ * has none. */
+interface BoundCommand extends PaletteCommand {
+  readonly scope?: ShortcutScopeValue | null;
+}
+
 interface PageCommandRegistry {
-  readonly set: (sourceId: string, commands: readonly PaletteCommand[]) => void;
+  readonly set: (sourceId: string, commands: readonly BoundCommand[]) => void;
   readonly remove: (sourceId: string) => void;
 }
 
@@ -33,7 +42,7 @@ const PageCommandsContext = createContext<PageCommandRegistry | null>(null);
 function registerPageCommands(
   registry: PageCommandRegistry,
   sourceId: string,
-  commands: readonly PaletteCommand[],
+  commands: readonly BoundCommand[],
 ): () => void {
   registry.set(sourceId, commands);
   return (): void => {
@@ -41,22 +50,31 @@ function registerPageCommands(
   };
 }
 
-/** Registers page-scoped commands into `AppShell`'s `CommandPalette` while the calling component is mounted. */
+/** Registers page-scoped commands into `AppShell`'s `CommandPalette` while the calling component is mounted. Their
+ * shortcuts are the page's, as `useShortcut`'s are, so they win over the app's commands' for the same keys. */
 function usePageCommands(commands: readonly PaletteCommand[]): void {
   const registry = use(PageCommandsContext);
+  const scope = use(ShortcutScopeContext);
   const sourceId = useId();
   useEffect(
-    () => (registry === null ? undefined : registerPageCommands(registry, sourceId, commands)),
-    [commands, registry, sourceId],
+    () =>
+      registry === null
+        ? undefined
+        : registerPageCommands(
+            registry,
+            sourceId,
+            commands.map((command) => ({ ...command, scope })),
+          ),
+    [commands, registry, scope, sourceId],
   );
 }
 
 /** Holds the registry of active page-scoped commands for `AppShell`. */
 function usePageCommandList(): {
-  readonly commands: readonly PaletteCommand[];
+  readonly commands: readonly BoundCommand[];
   readonly registry: PageCommandRegistry;
 } {
-  const [entries, setEntries] = useState<ReadonlyMap<string, readonly PaletteCommand[]>>(
+  const [entries, setEntries] = useState<ReadonlyMap<string, readonly BoundCommand[]>>(
     () => new Map(),
   );
   const registry = useMemo<PageCommandRegistry>(
@@ -78,9 +96,16 @@ function usePageCommandList(): {
   return { commands, registry };
 }
 
+/** The most pages, commands and entities the palette shows, each: typing more of a name finds the rest. */
 const maxPaletteItems = 100;
 const searchDebounceMs = 200;
 const noEntities: readonly PaletteCommand[] = [];
+
+/** What an entity search found, and the query it answered. */
+interface EntityResults {
+  readonly query: string;
+  readonly entities: readonly PaletteCommand[];
+}
 
 interface EntitySearchRun {
   readonly query: string;
@@ -89,7 +114,7 @@ interface EntitySearchRun {
     query: string,
     signal: AbortSignal,
   ) => Promise<readonly PaletteCommand[]>;
-  readonly setResults: (results: readonly PaletteCommand[]) => void;
+  readonly setResults: (results: EntityResults) => void;
 }
 
 async function runEntitySearch({
@@ -101,7 +126,7 @@ async function runEntitySearch({
   try {
     const found = await searchEntities(query, signal);
     if (!signal.aborted) {
-      setResults(found.slice(0, maxPaletteItems));
+      setResults({ entities: found.slice(0, maxPaletteItems), query });
     }
   } catch {
     // Ignore aborted or failed lookups so typing stays smooth.
@@ -111,7 +136,7 @@ async function runEntitySearch({
 function startEntitySearch(
   query: string,
   searchEntities: (query: string, signal: AbortSignal) => Promise<readonly PaletteCommand[]>,
-  setResults: (results: readonly PaletteCommand[]) => void,
+  setResults: (results: EntityResults) => void,
 ): () => void {
   const controller = new AbortController();
   const timer = setTimeout(() => {
@@ -125,24 +150,27 @@ function startEntitySearch(
   };
 }
 
-/** Debounced async entity search for `CommandPalette`. */
+/** Debounced async entity search for `CommandPalette`: the entities last found, and whether they answer `search` as it
+ * is now, rather than what was typed before it. */
 function useEntityResults(
-  query: string,
-  open: boolean,
+  search: string,
   searchEntities:
     | ((query: string, signal: AbortSignal) => Promise<readonly PaletteCommand[]>)
     | undefined,
-): readonly PaletteCommand[] {
-  const [results, setResults] = useState<readonly PaletteCommand[]>(noEntities);
-  const trimmed = query.trim();
+): { readonly entities: readonly PaletteCommand[]; readonly current: boolean } {
+  const [results, setResults] = useState<EntityResults>({ entities: noEntities, query: "" });
+  const query = search.trim();
   useEffect(
     () =>
-      open && searchEntities !== undefined && trimmed !== ""
-        ? startEntitySearch(trimmed, searchEntities, setResults)
+      searchEntities !== undefined && query !== ""
+        ? startEntitySearch(query, searchEntities, setResults)
         : undefined,
-    [open, searchEntities, trimmed],
+    [searchEntities, query],
   );
-  return !open || trimmed === "" ? noEntities : results;
+  return {
+    current: results.query === query,
+    entities: query === "" ? noEntities : results.entities,
+  };
 }
 
 export {
@@ -152,4 +180,4 @@ export {
   usePageCommandList,
   usePageCommands,
 };
-export type { PageCommandRegistry, PaletteCommand };
+export type { BoundCommand, PageCommandRegistry, PaletteCommand };

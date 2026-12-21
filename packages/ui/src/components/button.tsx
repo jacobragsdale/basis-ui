@@ -14,7 +14,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip.tsx";
 interface ButtonProps extends ButtonPrimitive.Props, VariantProps<typeof buttonVariants> {
   /** Shows a leading spinner, marks the button `aria-busy` and disables clicks while an async action runs. */
   readonly pending?: boolean | undefined;
-  /** Explains why a disabled button is unavailable, keeping it keyboard-focusable with a tooltip. */
+  /** Explains why a disabled button is unavailable, in a tooltip on hover and focus, keeping it focusable. */
   readonly disabledReason?: string | undefined;
 }
 
@@ -53,7 +53,11 @@ function Button({
       disabled={isDisabled}
       focusableWhenDisabled={explain ? true : focusableWhenDisabled}
       aria-busy={pending || undefined}
-      className={cn(buttonVariants({ size, variant }), className)}
+      className={cn(
+        buttonVariants({ size, variant }),
+        explain && "aria-disabled:pointer-events-auto",
+        className,
+      )}
       {...props}
     >
       {pending ? <Spinner data-icon="inline-start" /> : null}

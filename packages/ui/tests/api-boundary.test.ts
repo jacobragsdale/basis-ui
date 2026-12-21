@@ -1,12 +1,19 @@
 /* The API layer at the HTTP boundary, as a real server and ingress behave: bodies that are empty or not the JSON they
- * claim, error pages with no status text, problems of shapes the contract does not name, and a request that never
- * reached the API. */
+ * claim, error pages with no status text, problems of shapes the contract does not name, and a request that got no
+ * whole answer. */
 
 import type { ErrorType } from "@basis/ui/mutator";
 import { afterEach, beforeEach, describe, expect, expectTypeOf, test, vi } from "vite-plus/test";
 import type { ZodError } from "zod";
 
-import { apiFetch, arrowResponse, describeError, NetworkError, setTokenSource } from "#index.ts";
+import {
+  apiFetch,
+  arrowResponse,
+  describeError,
+  NetworkError,
+  setTokenSource,
+  windowsSignIn,
+} from "#index.ts";
 import type { ApiError, ApiResponse, Problem, ValidationProblem } from "#index.ts";
 import { shouldRetry } from "#shell/query-client.ts";
 
@@ -120,10 +127,48 @@ describe("responses as a server and an ingress send them", () => {
       title: "The request is not valid",
     });
   });
+
+  test("a problem with members of another type keeps the rest", async () => {
+    answer(
+      json(
+        422,
+        {
+          detail: "The price is stale.",
+          errors: [{ detail: "Refresh it", pointer: "#/price" }],
+          instance: 7,
+          status: "422",
+          title: null,
+          type: "stale-price",
+        },
+        "application/problem+json",
+      ),
+    );
+    const error = await failureOf(apiFetch("/orders", { method: "POST" }));
+    expect(error.problem.type).toBe("stale-price");
+    expect(error.message).toBe("Request failed with status 422");
+    expect(describeError(error)).toStrictEqual({
+      detail: "The price is stale.",
+      fields: [{ detail: "Refresh it", field: "price" }],
+      title: "The request failed with status 422",
+    });
+  });
 });
 
-/* Only a `fetch` that failed is a network failure; a `TypeError` from the page's own code is a bug. */
-describe("a request that never reached the API", () => {
+/** A response whose connection is lost after the first bytes of its body. */
+function cutOff(status: number, contentType: string): Response {
+  const body = new ReadableStream<Uint8Array>({
+    pull: (controller) => {
+      controller.error(new TypeError("terminated"));
+    },
+    start: (controller) => {
+      controller.enqueue(new TextEncoder().encode('{"id":'));
+    },
+  });
+  return new Response(body, { headers: { "content-type": contentType }, status });
+}
+
+/* Only a `fetch` or a body that failed is a network failure; a `TypeError` from the page's own code is a bug. */
+describe("a request the API did not answer whole", () => {
   test("is retried and described as the network, when fetch itself failed", async () => {
     vi.stubGlobal("fetch", vi.fn<Fetch>().mockRejectedValue(new TypeError("Failed to fetch")));
     const failed: unknown = await apiFetch("/positions").catch((error: unknown) => error);
@@ -132,6 +177,33 @@ describe("a request that never reached the API", () => {
     expect(failed).toHaveProperty("cause", expect.any(TypeError));
     expect(shouldRetry(0, failed)).toBe(true);
     expect(describeError(failed).title).toBe("The server could not be reached");
+  });
+
+  test.each([
+    ["JSON", 200, "application/json"],
+    ["text", 200, "text/plain"],
+    ["an Arrow stream", 200, "application/vnd.apache.arrow.stream"],
+    ["a failure's problem details", 500, "application/problem+json"],
+  ])(
+    "is a network failure when the connection drops partway through %s",
+    async (_name, status, contentType) => {
+      answer(cutOff(status, contentType));
+      const failed: unknown = await apiFetch("/positions").catch((error: unknown) => error);
+      expect(failed).toBeInstanceOf(NetworkError);
+      expect(shouldRetry(0, failed)).toBe(true);
+      expect(describeError(failed, { context: "mutation" }).detail).toBe(
+        "Your change may have been sent. Check the latest data before trying again.",
+      );
+    },
+  );
+
+  test("is a network failure when the connection drops partway through the sign-in token", async () => {
+    const signIn = windowsSignIn({
+      fetch: async () => Promise.resolve(cutOff(200, "application/json")),
+      storage: { getItem: () => null, removeItem: () => undefined, setItem: () => undefined },
+      tokenUrl: "https://sign-in.example.com/token",
+    });
+    await expect(signIn.currentUser()).rejects.toBeInstanceOf(NetworkError);
   });
 
   test("is not what a TypeError from the page's code is: neither retried nor blamed on the network", async () => {

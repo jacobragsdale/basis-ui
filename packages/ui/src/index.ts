@@ -388,7 +388,12 @@ export {
   type DescriptionListProps,
 } from "./components/description-list.tsx";
 export { MetricStrip, type Metric, type MetricStripProps } from "./components/metric-strip.tsx";
-export { QueryState, type QueryLike, type QueryStateProps } from "./components/query-state.tsx";
+export {
+  QueryState,
+  type QueryBody,
+  type QueryLike,
+  type QueryStateProps,
+} from "./components/query-state.tsx";
 export { SectionHeader, type SectionHeaderProps } from "./components/section-header.tsx";
 export {
   StatCard,

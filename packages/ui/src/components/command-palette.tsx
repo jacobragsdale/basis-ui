@@ -1,11 +1,12 @@
 /* The command palette, Ctrl+K (Cmd+K on a Mac): every page of the app, from its route tree, any commands the app or
  * active page adds, optional async entity search, and recent commands. */
 
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, use, useState } from "react";
 import type { ReactElement } from "react";
 
-import type { PaletteCommand } from "./command-palette-context.ts";
-import { useShortcut } from "./shortcuts-context.ts";
+import type { BoundCommand, PaletteCommand } from "./command-palette-context.ts";
+import { useControlled } from "./field-state.ts";
+import { ShortcutScopeContext, useShortcut } from "./shortcuts-context.ts";
 
 /** Keep bindings live from startup. Load the searchable list the first time the palette opens. */
 const PaletteDialog = lazy(async () => {
@@ -29,16 +30,20 @@ function CommandKeys({
   return null;
 }
 
+/** Binds each command's shortcut, a page's in the page's scope and an app's in the palette's own. */
 function PaletteBindings({
   commands,
 }: {
-  readonly commands: readonly PaletteCommand[];
+  readonly commands: readonly BoundCommand[];
 }): ReactElement {
+  const own = use(ShortcutScopeContext);
   return (
     <>
-      {commands.map(({ id, label, run, shortcut }) =>
+      {commands.map(({ id, label, run, shortcut, scope = own }) =>
         shortcut === undefined ? null : (
-          <CommandKeys key={id} keys={shortcut} label={label} run={run} />
+          <ShortcutScopeContext key={id} value={scope}>
+            <CommandKeys keys={shortcut} label={label} run={run} />
+          </ShortcutScopeContext>
         ),
       )}
     </>
@@ -49,10 +54,16 @@ interface CommandPaletteProps {
   /** The app's own commands, each with its label and what it runs, and its keywords, group, icon and shortcut if it
    * has them, listed after the app's pages. */
   readonly commands?: readonly PaletteCommand[] | undefined;
-  /** Optional async entity search (e.g. CUSIPs, accounts, counterparties) run as the user types. */
+  /** Optional async entity search (e.g. CUSIPs, accounts, counterparties) run as the user types. Every match it
+   * answers shows, whether or not its label holds what was typed. */
   readonly searchEntities?:
     | ((query: string, signal: AbortSignal) => Promise<readonly PaletteCommand[]>)
     | undefined;
+  /** Whether the palette is open, for a page that opens it from a button of its own. Leave it out and the palette
+   * keeps it. */
+  readonly open?: boolean | undefined;
+  /** Called to open or close it: Ctrl+K opens it, and Escape, a click outside and a chosen command close it. */
+  readonly onOpenChange?: ((open: boolean) => void) | undefined;
 }
 
 /** Opens with Ctrl+K and goes to any page of the app, runs commands, or searches entities. `AppShell` holds one.
@@ -85,15 +96,26 @@ interface CommandPaletteProps {
 function CommandPalette({
   commands = noCommands,
   searchEntities,
+  open: givenOpen,
+  onOpenChange,
 }: CommandPaletteProps): ReactElement {
-  const [open, setOpen] = useState<boolean>();
+  const [open, setOpen] = useControlled({
+    initial: () => false,
+    onChange: onOpenChange,
+    same: (left, right) => left === right,
+    value: givenOpen,
+  });
+  const [opened, setOpened] = useState(false);
+  if (open && !opened) {
+    setOpened(true);
+  }
   useShortcut("mod+k", "Open the command palette", () => {
     setOpen(true);
   });
   return (
     <>
       <PaletteBindings commands={commands} />
-      {open === undefined ? null : (
+      {opened ? (
         <Suspense>
           <PaletteDialog
             commands={commands}
@@ -102,7 +124,7 @@ function CommandPalette({
             setOpen={setOpen}
           />
         </Suspense>
-      )}
+      ) : null}
     </>
   );
 }
