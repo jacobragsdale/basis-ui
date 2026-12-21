@@ -127,6 +127,31 @@ describe("responses as a server and an ingress send them", () => {
       title: "The request is not valid",
     });
   });
+
+  test("a problem with members of another type keeps the rest", async () => {
+    answer(
+      json(
+        422,
+        {
+          detail: "The price is stale.",
+          errors: [{ detail: "Refresh it", pointer: "#/price" }],
+          instance: 7,
+          status: "422",
+          title: null,
+          type: "stale-price",
+        },
+        "application/problem+json",
+      ),
+    );
+    const error = await failureOf(apiFetch("/orders", { method: "POST" }));
+    expect(error.problem.type).toBe("stale-price");
+    expect(error.message).toBe("Request failed with status 422");
+    expect(describeError(error)).toStrictEqual({
+      detail: "The price is stale.",
+      fields: [{ detail: "Refresh it", field: "price" }],
+      title: "The request failed with status 422",
+    });
+  });
 });
 
 /** A response whose connection is lost after the first bytes of its body. */
