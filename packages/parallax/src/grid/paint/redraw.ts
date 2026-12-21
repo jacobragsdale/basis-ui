@@ -53,7 +53,8 @@ function decorOf(layout: Layout | null): string | null {
   return decor;
 }
 
-/** Everything a full redraw depends on, part by part. Where the view is scrolled to is not: a scroll moves the pixels
+/** Everything a full redraw depends on, part by part. A reload is not: a table keeps its columns through one, and each
+ * cell's drawn key says whether what it shows changed. Where the view is scrolled to is not: a scroll moves the pixels
  * it can and paints what it exposed, nor is the pointer over the header, which draws the header alone. */
 function shapeOf(
   scene: Pick<Scene, "frame" | "layout" | "rowSelection"> & {
@@ -68,7 +69,6 @@ function shapeOf(
     at.height,
     ratio,
     frame?.configVersion ?? null,
-    frame?.loadVersion ?? null,
     frame?.totalRows ?? null,
     frame === null ? null : frame.totals === null,
     decorOf(scene.layout),
@@ -201,19 +201,19 @@ interface RowsToRedraw {
  * The rows to look at again although their text is unchanged, of the visible `rows`. Those the selection moved over
  * are touched: each of their cells is drawn again only if its selection or focus changed, which its drawn key holds,
  * so extending a selection by a row draws that row's cells and not the range's. The rows drawn again whole are stale:
- * the row the pointer left and the row it entered, whose highlight spans the row, and, whenever the selection moves,
- * the focus's row before and after. The focused cell's ring is not snapped to device pixels, so at a ratio such as 1.25
- * its left edge reaches a fraction of a device pixel into the cell before it, which only drawing the row in order
- * keeps as a full redraw paints it.
+ * the row the pointer left and the row it entered, whose highlight spans the row, and the focus's row before and after,
+ * whenever the selection moves or the frame is another. The focused cell's ring is not snapped to device pixels, so at a
+ * ratio such as 1.25 its left edge reaches a fraction of a device pixel into the cell before it, which only drawing the
+ * row in order keeps as a full redraw paints it.
  */
 function rowsToRedraw(
   now: Shown,
   was: Shown,
-  rows: { readonly first: number; readonly count: number },
+  rows: { readonly first: number; readonly count: number; readonly sameFrame: boolean },
 ): RowsToRedraw {
   const selection = moved(now, was);
   const touched = selection ? selectionRows(now, was, rows) : [];
-  const focused = selection ? focusRows(now, was) : [];
+  const focused = selection || !rows.sameFrame ? focusRows(now, was) : [];
   return { stale: new Set([...focused, ...hoverRows(now, was)]), touched: new Set(touched) };
 }
 

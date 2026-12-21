@@ -45,35 +45,50 @@ function column<TValue>(value: (row: number) => TValue): TValue[] {
 }
 
 /** Text column `index`: a ticker and the row's number. */
-function tickerColumn(index: number): Vector {
+function tickerColumn(index: number, edits: Edits[string] | undefined): Vector {
   const text = (row: number): string =>
     `${tickers[(row + index) % tickers.length] ?? ""} ${String(row)}`;
-  return vectorFromArray(column(text), new Utf8());
+  return vectorFromArray(edited(column(text), edits).map(String), new Utf8());
 }
 
 /** Number column `index`: a spread of values, some negative. */
-function amountColumn(index: number): Vector {
-  const values = Float64Array.from(column((row) => ((row * (index + stride)) % spread) - shift));
-  return makeVector(values);
+function amountColumn(index: number, edits: Edits[string] | undefined): Vector {
+  const values = column((row) => ((row * (index + stride)) % spread) - shift);
+  return makeVector(Float64Array.from(edited(values, edits).map(Number)));
 }
 
-/** Rows of an id, a book, six tickers and six numbers, some negative, so that each row draws differently. */
-function wideBytes(): ArrayBuffer {
+/** Values that replace the table's own, by column and then by row. */
+type Edits = Readonly<Record<string, Readonly<Record<number, number | string>>>>;
+
+/** `values` with a column's edits made. */
+function edited<TValue>(
+  values: readonly TValue[],
+  edits: Edits[string] | undefined,
+): (TValue | string | number)[] {
+  return values.map((value, row) => edits?.[row] ?? value);
+}
+
+/** Rows of an id, a book, six tickers and six numbers, some negative, so that each row draws differently, with `edits`
+ * made to any but the ids. */
+function wideBytes(edits: Edits = {}): ArrayBuffer {
+  const named = column((row) => books[row % books.length] ?? "");
   const vectors: Record<string, Vector> = {
-    book: vectorFromArray(
-      column((row) => books[row % books.length] ?? ""),
-      new Utf8(),
-    ),
+    book: vectorFromArray(edited(named, edits["book"]).map(String), new Utf8()),
     id: makeVector(Int32Array.from(column((row) => row))),
   };
   for (let index = 0; index < textColumns; index += 1) {
-    vectors[`ticker_${String(index)}`] = tickerColumn(index);
+    const name = `ticker_${String(index)}`;
+    vectors[name] = tickerColumn(index, edits[name]);
   }
   for (let index = 0; index < numberColumns; index += 1) {
-    vectors[`amount_${String(index)}`] = amountColumn(index);
+    const name = `amount_${String(index)}`;
+    vectors[name] = amountColumn(index, edits[name]);
   }
   return new Uint8Array(tableToIPC(new Table(vectors), "stream")).buffer;
 }
+
+/** The table as it is, a source of its own so that every render shares it. */
+const wideRows = (): ArrayBuffer => wideBytes();
 
 async function nextFrame(): Promise<number> {
   const { promise, resolve } = Promise.withResolvers<number>();
@@ -148,7 +163,7 @@ async function showGrid({
   const screen = await render(
     <ParallaxProvider worker={worker}>
       <p data-testid="away">Above the grid</p>
-      <GridPage source={wideBytes} layout={layout} grid={grid} gridRef={ref} />
+      <GridPage source={wideRows} layout={layout} grid={grid} gridRef={ref} />
     </ParallaxProvider>,
   );
   return shownOf(screen, { ref, rows });
@@ -268,5 +283,7 @@ export {
   scrollBy,
   settled,
   showGrid,
+  shownOf,
+  wideBytes,
 };
-export type { OneDraw, Shown };
+export type { Edits, OneDraw, Shown };

@@ -1,6 +1,6 @@
 /* The grid's canvas painter. Only the visible rows and columns are drawn, and when a frame arrives for rows already on
  * screen only the cells whose text changed are redrawn, which keeps both the CPU and a remote-display protocol such as
- * Citrix's as idle as possible. A scroll by rows, or across, moves the pixels that stay and paints only what it exposed
+ * Citrix's as idle as possible: a reload repaints the values it changed. A scroll by rows, or across, moves the pixels that stay and paints only what it exposed
  * (scroll.ts, passes.ts). Anything else that moves the cells, such as a new layout, new tokens, a new size or ratio, or
  * rows that arrive for a table still loading, redraws everything. */
 
@@ -219,8 +219,9 @@ class GridPainter {
     const { selection } = scene;
     const range = selection === null ? null : rangeOf(selection);
     const focus = selection?.focus ?? null;
-    const { stale, touched } = this.#staleRows(scene, { focus, hover: scene.hoverRow, range }, at);
     const sameFrame = this.#memory.drawingWith(scene);
+    const now = { focus, hover: scene.hoverRow, range };
+    const { stale, touched } = this.#staleRows(scene, { now, sameFrame }, at);
     return {
       bodyBottom: bodyBottomOf(scene, at.height),
       focus,
@@ -267,11 +268,15 @@ class GridPainter {
   }
 
   /** The rows to look at again although their text is unchanged, as `rowsToRedraw` says. */
-  #staleRows(scene: Scene, now: Shown, at: Area): RowsToRedraw {
+  #staleRows(
+    scene: Scene,
+    { now, sameFrame }: { readonly now: Shown; readonly sameFrame: boolean },
+    at: Area,
+  ): RowsToRedraw {
     const was = this.#shown;
     this.#shown = now;
     const count = Math.ceil(at.height / scene.metrics.rowPx);
-    return rowsToRedraw(now, was, { count, first: at.first });
+    return rowsToRedraw(now, was, { count, first: at.first, sameFrame });
   }
 
   #pass(context: CanvasRenderingContext2D, scene: Scene, drawing: Drawing & Mode): Pass {
