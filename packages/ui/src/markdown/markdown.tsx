@@ -29,7 +29,7 @@ const defaultLinkProtocols: readonly string[] = ["http:", "https:", "mailto:"];
 
 interface MarkdownProps {
   readonly content: string;
-  /** The document's own path, which relative links and images start from, such as `docs/README.md`. */
+  /** The document's own path, which relative links and images start from. */
   readonly basePath?: string | undefined;
   /** Opens a relative link, with its path from the root and what follows its `#`. */
   readonly onOpenPath?: ((path: string, fragment: string | undefined) => void) | undefined;
