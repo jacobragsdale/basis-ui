@@ -6,7 +6,7 @@
 
 import type { Fetch } from "#api/token-endpoint.ts";
 
-import type { SignIn } from "./sign-in.ts";
+import type { SignIn, User } from "./sign-in.ts";
 import { heldOf, signInAt } from "./windows-token.ts";
 import type { Endpoint, Held, WindowsClaims } from "./windows-token.ts";
 
@@ -69,6 +69,66 @@ function browserStorage(): TokenStorage {
   }
 }
 
+/** Guards a `TokenStorage` against quota or access errors with an in-memory fallback used only while storage fails. */
+function guardedStorage(storage: TokenStorage): TokenStorage {
+  let memory: string | null = null;
+  let fallback = false;
+  return {
+    getItem: (key) => {
+      if (fallback) {
+        return memory;
+      }
+      try {
+        return storage.getItem(key);
+      } catch {
+        return memory;
+      }
+    },
+    removeItem: (key) => {
+      memory = null;
+      try {
+        storage.removeItem(key);
+        fallback = false;
+      } catch {
+        // Storage unavailable; memory copy is already cleared.
+      }
+    },
+    setItem: (key, value) => {
+      try {
+        storage.setItem(key, value);
+        memory = null;
+        fallback = false;
+      } catch {
+        // QuotaExceededError or read-only storage; keep the token in memory for this tab until storage recovers.
+        memory = value;
+        fallback = true;
+        try {
+          storage.removeItem(key);
+        } catch {
+          // Storage unavailable; fallback holds the fresh token in memory.
+        }
+      }
+    },
+  };
+}
+
+/** Whether two users carry the same identity and claims. */
+function sameUser(left: User | null, right: User | null): boolean {
+  if (left === right) {
+    return true;
+  }
+  if (left === null || right === null) {
+    return false;
+  }
+  return (
+    left.id === right.id &&
+    left.name === right.name &&
+    left.email === right.email &&
+    left.roles.length === right.roles.length &&
+    left.roles.every((role, index) => role === right.roles[index])
+  );
+}
+
 /** The token the adapter holds, kept in storage: the stored one while it is fresh, otherwise one the endpoint answers,
  * asked once for however many callers wait. */
 function tokenKeeper(options: WindowsSignInOptions): {
@@ -87,7 +147,7 @@ function tokenKeeper(options: WindowsSignInOptions): {
   };
   const key = options.storageKey ?? defaultStorageKey;
   const renewBefore = (options.renewBefore ?? defaultRenewBefore) * millisecondsPerSecond;
-  const storage = options.storage ?? browserStorage();
+  const storage = guardedStorage(options.storage ?? browserStorage());
   let asking: Promise<Held> | null = null;
   const again = async (): Promise<Held> => {
     asking ??= signInAt(endpoint)
@@ -103,6 +163,9 @@ function tokenKeeper(options: WindowsSignInOptions): {
   const current = async (): Promise<Held> => {
     const token = storage.getItem(key);
     const held = token === null ? undefined : heldOf(token, claims);
+    if (token !== null && held === undefined) {
+      storage.removeItem(key);
+    }
     const fresh =
       held !== undefined && (held.expires === null || held.expires - renewBefore > Date.now());
     return fresh ? held : again();
@@ -119,6 +182,32 @@ function tokenKeeper(options: WindowsSignInOptions): {
   };
 }
 
+/** Tracks the active user across renewals and notifies listeners whenever the signed-in user changes. */
+function userTracker(): {
+  readonly observe: (next: User | null, notify: boolean) => void;
+  readonly subscribe: (listener: (user: User | null) => void) => () => void;
+} {
+  let recorded: { readonly user: User | null } | null = null;
+  const listeners = new Set<(user: User | null) => void>();
+  return {
+    observe: (next, notify) => {
+      const changed = recorded !== null && !sameUser(recorded.user, next);
+      recorded = { user: next };
+      if (notify && changed) {
+        for (const listener of listeners) {
+          listener(next);
+        }
+      }
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
 /**
  * The sign-in adapter for Windows authentication: the browser signs the user in to `tokenUrl` with their Windows
  * account (the request goes with `credentials: "include"`, so the browser answers the endpoint's Negotiate or NTLM
@@ -127,9 +216,10 @@ function tokenKeeper(options: WindowsSignInOptions): {
  *
  * `token()` answers the stored token until `renewBefore` seconds before it expires, then asks the endpoint again, once
  * for however many requests wait. When an API answers `invalid-token`, the token is dropped and the endpoint asked
- * again without a word to the user, and the request is sent once more. Only when the endpoint itself refuses does the
- * shell say the session has ended. The user menu offers no sign-out, since the adapter would sign the user in again at
- * once.
+ * again without a word to the user, and the request is sent once more. If a renewal answers a different person, the
+ * shell updates `useUser()`, drops cached queries, and raises `basis:sessionchange`. Only when the endpoint itself
+ * refuses does the shell say the session has ended. The user menu offers no sign-out, since the adapter would sign the
+ * user in again at once.
  *
  * @use For an app's production entry, with the firm's endpoint; `fakeSignIn()` in `vp dev` and a fixture build.
  * @see fakeSignIn, anonymousSignIn, BasisApp, useUser, SessionEndedError
@@ -143,14 +233,23 @@ function tokenKeeper(options: WindowsSignInOptions): {
  */
 function windowsSignIn(options: WindowsSignInOptions): SignIn {
   const keeper = tokenKeeper(options);
+  const tracker = userTracker();
   let signedOut = false;
-  const held = async (): Promise<Held | null> => (signedOut ? null : keeper.current());
+  const held = async (notify: boolean): Promise<Held | null> => {
+    if (signedOut) {
+      return null;
+    }
+    const next = await keeper.current();
+    tracker.observe(next.user, notify);
+    return next;
+  };
   return {
     currentUser: async () => {
-      const now = await held();
+      const now = await held(false);
       return now?.user ?? null;
     },
     offersSignOut: false,
+    onUserChange: tracker.subscribe,
     renew: async (refused) => {
       if (signedOut) {
         return false;
@@ -158,21 +257,24 @@ function windowsSignIn(options: WindowsSignInOptions): SignIn {
       // A token another request's refusal renewed already is kept.
       const renewing = keeper.holds(refused);
       keeper.drop(refused);
-      await (renewing ? keeper.again() : keeper.current());
+      const next = await (renewing ? keeper.again() : keeper.current());
+      tracker.observe(next.user, true);
       return true;
     },
     signIn: async () => {
       signedOut = false;
       keeper.drop();
-      await keeper.again();
+      const next = await keeper.again();
+      tracker.observe(next.user, false);
     },
     signOut: async () => {
       signedOut = true;
       keeper.drop();
+      tracker.observe(null, false);
       await Promise.resolve();
     },
     token: async () => {
-      const now = await held();
+      const now = await held(true);
       return now?.token ?? null;
     },
   };

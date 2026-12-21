@@ -19,9 +19,21 @@ endpoint with their Windows account, the endpoint answers with a JWT holding the
 it in the browser's local storage, and every API request carries it as a bearer token, so the firm's backends share
 one system. `@basis/ui` ships the adapter, `windowsSignIn`, whose endpoint, answer and claims' names are options with
 defaults, since they are the firm's and nothing of the firm's is in this repo. It reads the token's payload and never
-verifies it, as the API does; it renews the token before its `exp`, once for every waiting request, and again without
-a word when an API answers `invalid-token`, and only the endpoint's own refusal ends the session. A role on the user
-decides what a page shows; the API stays the judge of what the user may do. `fakeSignIn`, whose key is public, is for
+verifies it, as the API does: it drops empty or non-string roles, deduplicates repeated roles, falls back to the user's
+id when the name claim is absent or blank, ignores a non-finite `exp`, clears corrupt stored tokens, and falls back to
+in-memory token storage only while browser storage throws (so a token removed by another tab still triggers a fresh
+fetch). It renews the token before its `exp`, once for every waiting request, and again without
+a word when an API answers `invalid-token`, and only the endpoint's own refusal ends the session. When a renewal answers
+a different person, `windowsSignIn` notifies the shell through `SignIn.onUserChange`, which updates `useUser()`, drops
+cached queries and mutations, and raises `basis:sessionchange`. A startup refusal (`SessionEndedError`, 401 or 403 from
+the token endpoint) renders an actionable "Could not sign in" screen with distinct guidance for 401 and 403 and a "Try
+again" action rather than a generic error; malformed or empty JSON responses from the token endpoint report that no
+token was returned rather than throwing a raw parse error. When a bearer token pushes the `Authorization` header past
+8,192 bytes (8 kB), the shell emits one `sign-in.large-token` telemetry event naming the token and header sizes and the
+server-side fix (mapping directory groups to application roles in the token endpoint); an HTTP 431 response is described
+as "The request headers are too large" with the same guidance, is never retried, and never triggers a renewal loop. A
+role on the user decides what a page shows; the API stays the judge of what the user may do. `fakeSignIn`, whose key
+is public (and whose base64url encoder chunks bytes so large payloads never hit call-stack limits), is for
 `vp dev`, tests and fixture builds: the template picks the adapter by `import.meta.env`, so the bundler drops the fake
 from a production build, and `vp run verify` fails a production build that still holds its key. Feature code reaches the
 backend only through the generated client, which Oxlint's built-in `no-restricted-imports` and the preset's own
@@ -31,7 +43,9 @@ variable.
 ## The shell's parts
 
 **The shell's parts.** A sidebar built from the route tree, its pages in their groups, breadcrumbs that a page's data
-can title, a user menu holding the mode, density, motion and, once more than one ships, the theme, a banner naming the environment, a command palette
+can title, a user menu whose trigger truncates long names or `DOMAIN\account` ids to stay within the sidebar width and
+whose open menu shows the signed-in user's full name (wrapping cleanly) and email when present above the mode, density,
+and motion choices, a banner naming the environment, a command palette
 (Ctrl+K) filled from the routes and the app's commands, each with its keywords, group, icon and shortcut, a shortcut
 registry with a `?` overlay, and one tooltip delay. `AppShell` takes slots for its header and the sidebar's header
 and footer, so an app adds its own parts without leaving the shell, and each page is a `Page`, a header of its title

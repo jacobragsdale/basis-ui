@@ -76,6 +76,10 @@ empty tooltip waiting to show is hidden in both. What a test
 checks is the most of WCAG an agent breaks: names, labels, roles, ARIA, landmarks, headings, lists, tables, ids and
 focus.
 
+`@basis/ui`'s own tests of `windowsSignIn` and the shell's identity handling sign in people from
+`packages/ui/tests/directory/`: a made-up company of 4,000 people and nested groups, and a simulated token endpoint that
+answers for them. It is a simulation: no Kerberos or Negotiate exchange runs.
+
 Screenshots differ between operating systems, as Playwright's docs warn, and the desktops run no Docker to pin a Linux
 image in. So visual baselines are made and compared only in WSL, with the Chromium build Playwright pins and the fonts
 `@basis/ui` bundles, and on Windows `vp run verify` says it skipped the comparison and to run it in WSL. An agent on

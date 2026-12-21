@@ -135,6 +135,20 @@ younger than its minimum release age and runs no dependency's install script wit
 routes the 2025 npm worms used. An app's own dependencies are held to a list in the preset, the template's and the example's, by the
 drift check since 2026-11-09, so a package joins any app only when the maintainer adds it there.
 
+## Packing @basis/ui
+
+The order of the entry points in `packages/ui/vite.config.ts` is part of the build. With one wildcard among them,
+tsdown expands the whole list in the order directories return their files. Rolldown uses that order to place imports
+in the modules it writes, so two builds of the same source could give the tarball different hashes. The configuration
+expands just the codemods and sorts them before passing the list to tsdown. In the UI job, `vp run @basis/ui#check-pack`
+takes the core build the tests need, runs `vp pack` again without the task cache and compares every file in `dist`
+by path and content. The extra build costs about seven seconds here and stays out of the ordinary test run.
+
+To make the tarball from a clean checkout, run `vp install`, then `vp pm pack` in `packages/ui`. Its prepack hook
+builds the core and [analytics](parallax.md#analytics-in-basisui) and stages the worker and WebAssembly. The machine
+making the tarball needs [parallax's Rust toolchain and matching wasm-bindgen](../../packages/parallax/CONTRIBUTING.md#build-and-test).
+An app installing it and a developer building the core alone need neither.
+
 ## Versions
 
 TypeScript 7.0.2 is the stable release and 7.1 is in beta. The 7.1 plan schedules its release candidate for 2026-11-10

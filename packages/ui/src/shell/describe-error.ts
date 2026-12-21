@@ -6,6 +6,8 @@ import { isApiError } from "#api/fetch.ts";
 import { isNetworkError } from "#api/network-error.ts";
 import { fieldErrors } from "#api/problem.ts";
 
+import { SessionEndedError } from "./session-ended.ts";
+
 /** One field's error, by the field's name as TanStack Form gives it, such as `legs[0].price`; `""` is the whole
  * request. */
 interface FieldProblem {
@@ -40,6 +42,7 @@ const forbidden = 403;
 const notFound = 404;
 const conflict = 409;
 const tooManyRequests = 429;
+const requestHeaderFieldsTooLarge = 431;
 const internalServerError = 500;
 const badGateway = 502;
 const serviceUnavailable = 503;
@@ -53,6 +56,7 @@ const titlesByStatus = new Map([
   [notFound, "Not found"],
   [conflict, "This record was changed by someone else"],
   [tooManyRequests, "Too many requests"],
+  [requestHeaderFieldsTooLarge, "The request headers are too large"],
   [internalServerError, "The server hit an error"],
   [badGateway, "The service is temporarily unavailable"],
   [serviceUnavailable, "The service is temporarily unavailable"],
@@ -63,6 +67,10 @@ const titlesByStatus = new Map([
 const detailsByStatus = new Map([
   [conflict, "Load the latest version before saving your changes."],
   [tooManyRequests, "Wait a moment, then try again."],
+  [
+    requestHeaderFieldsTooLarge,
+    "Your sign-in token or cookies may be too large for the server. Contact support so the token endpoint maps directory groups to application roles instead of sending every group.",
+  ],
   [internalServerError, "Try again, and tell support if it keeps happening."],
   [badGateway, "Wait a moment, then try again."],
   [serviceUnavailable, "Wait a moment, then try again."],
@@ -99,6 +107,16 @@ function describeApiError(
 
 /** The words for `error`: problem details when the API answered them, otherwise the kind of failure. */
 function describeError(error: unknown, options?: DescribeErrorOptions): ErrorDescription {
+  if (error instanceof SessionEndedError) {
+    return {
+      detail:
+        error.message === ""
+          ? "Sign in to Windows with an allowed account, then try again."
+          : error.message,
+      fields: [],
+      title: "Could not sign in",
+    };
+  }
   if (isApiError(error)) {
     return describeApiError(error, options?.fieldLabels);
   }
