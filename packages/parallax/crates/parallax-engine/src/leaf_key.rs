@@ -3,66 +3,89 @@
 //! A pivot aggregates each row into the cell of its leaf key: its values in the
 //! group and split columns. Built as a boxed slice of [`Key`]s, that key is
 //! allocated, hashed key by key and compared slice by slice for every row. When
-//! every leaf column is text or boolean, its values are small codes, so the
-//! whole key packs into one `u64` in mixed radix: each column a digit, 0 for
-//! null, then a text value's dictionary code plus one, or false as 1 and true as
-//! 2. Rows then hash and compare one integer, and the slice is built once for
-//! each cell. The first column is the most significant digit, and each digit
-//! orders its values as [`crate::view`]'s arrangement does, so packed keys sort
-//! as their slices do.
+//! every leaf column is text, boolean, a date or an integer, its values are small
+//! numbers or lie in a range, so the whole key packs into one `u64` in mixed
+//! radix: each column a digit, 0 for null, then one more than a text value's
+//! dictionary code, than false as 0 and true as 1, or than how far a date or an
+//! integer is above the column's least. Rows then hash and compare one integer,
+//! and the slice is built once for each cell. The first column is the most
+//! significant digit, and each digit orders its values as [`crate::view`]'s
+//! arrangement does, so packed keys sort as their slices do.
 
 use crate::bitmap::Bitmap;
 use crate::column::Values;
 use crate::table::Table;
 use crate::types::Key;
 
-/// One leaf column's digit: where its values are, and how many it can take.
-enum Digit<'a> {
-    Text {
-        codes: &'a [u32],
-        valid: &'a Bitmap,
-        radix: u64,
-    },
-    Bool {
-        values: &'a [bool],
-        valid: &'a Bitmap,
-    },
+/// One leaf column's digit: its values, and how many digits they can take.
+struct Digit<'a> {
+    values: Digits<'a>,
+    valid: &'a Bitmap,
+    radix: u64,
 }
 
-impl Digit<'_> {
-    fn radix(&self) -> u64 {
-        match self {
-            Self::Text { radix, .. } => *radix,
-            Self::Bool { .. } => 3,
-        }
+/// Where a digit's values are, with the least of those it counts from.
+enum Digits<'a> {
+    Text(&'a [u32]),
+    Bool(&'a [bool]),
+    Date(&'a [i32], i32),
+    Int(&'a [i64], i64),
+}
+
+impl<'a> Digit<'a> {
+    /// The digit of `values`, or `None` for a type that takes none, or integers
+    /// too far apart for a `u64`.
+    fn new(values: &'a Values, valid: &'a Bitmap) -> Option<Self> {
+        // A null's or a freed slot's value may widen the range, never narrow it.
+        let (values, most) = match values {
+            Values::Utf8 { codes, dictionary } => {
+                (Digits::Text(codes), u64::try_from(dictionary.len()).ok()?)
+            }
+            Values::Boolean(values) => (Digits::Bool(values), 2),
+            Values::Date32(values) => {
+                let least = values.iter().min().copied().unwrap_or(0);
+                let greatest = values.iter().max().copied().unwrap_or(0);
+                let most = u64::from(greatest.abs_diff(least)) + 1;
+                (Digits::Date(values, least), most)
+            }
+            Values::Int64(values) => {
+                let least = values.iter().min().copied().unwrap_or(0);
+                let greatest = values.iter().max().copied().unwrap_or(0);
+                let most = greatest.abs_diff(least).checked_add(1)?;
+                (Digits::Int(values, least), most)
+            }
+            _ => return None,
+        };
+        Some(Self {
+            values,
+            valid,
+            radix: most.checked_add(1)?,
+        })
     }
 
     #[inline]
     fn of(&self, slot: usize) -> u64 {
-        match self {
-            Self::Text { codes, valid, .. } => {
-                if valid.get(slot) {
-                    u64::from(codes[slot]) + 1
-                } else {
-                    0
-                }
-            }
-            Self::Bool { values, valid } => {
-                if valid.get(slot) {
-                    1 + u64::from(values[slot])
-                } else {
-                    0
-                }
-            }
+        if !self.valid.get(slot) {
+            return 0;
+        }
+        1 + match self.values {
+            Digits::Text(codes) => u64::from(codes[slot]),
+            Digits::Bool(values) => u64::from(values[slot]),
+            Digits::Date(values, least) => u64::from(values[slot].abs_diff(least)),
+            Digits::Int(values, least) => values[slot].abs_diff(least),
         }
     }
 
     fn key(&self, digit: u64) -> Key {
-        match (self, digit) {
-            (_, 0) => Key::Null,
-            // A digit came from a code below the dictionary's length.
-            (Self::Text { .. }, d) => Key::Str((d - 1) as u32),
-            (Self::Bool { .. }, d) => Key::Bool(d == 2),
+        let Some(above) = digit.checked_sub(1) else {
+            return Key::Null;
+        };
+        // A digit came from a value of the column, so it converts back.
+        match self.values {
+            Digits::Text(_) => Key::Str(above as u32),
+            Digits::Bool(_) => Key::Bool(above == 1),
+            Digits::Date(_, least) => Key::Date(least.wrapping_add_unsigned(above as u32)),
+            Digits::Int(_, least) => Key::Int(least.wrapping_add_unsigned(above)),
         }
     }
 }
@@ -73,26 +96,15 @@ pub(crate) struct LeafKeyer<'a> {
 }
 
 impl<'a> LeafKeyer<'a> {
-    /// A keyer for `columns` of `table`, or `None` if a column is neither text
-    /// nor boolean, or their values together are too many for a `u64`.
+    /// A keyer for `columns` of `table`, or `None` if a column is of another
+    /// type, or their values together are too many for a `u64`.
     pub(crate) fn new(table: &'a Table, columns: &[usize]) -> Option<Self> {
         let mut digits = Vec::with_capacity(columns.len());
         let mut span: u64 = 1;
         for &c in columns {
             let column = table.column(c);
-            let digit = match &column.values {
-                Values::Utf8 { codes, dictionary } => Digit::Text {
-                    codes,
-                    valid: &column.valid,
-                    radix: u64::try_from(dictionary.len()).ok()?.checked_add(1)?,
-                },
-                Values::Boolean(values) => Digit::Bool {
-                    values,
-                    valid: &column.valid,
-                },
-                _ => return None,
-            };
-            span = span.checked_mul(digit.radix())?;
+            let digit = Digit::new(&column.values, &column.valid)?;
+            span = span.checked_mul(digit.radix)?;
             digits.push(digit);
         }
         Some(Self { digits })
@@ -103,7 +115,7 @@ impl<'a> LeafKeyer<'a> {
     pub(crate) fn pack(&self, slot: usize) -> u64 {
         self.digits
             .iter()
-            .fold(0, |packed, digit| packed * digit.radix() + digit.of(slot))
+            .fold(0, |packed, digit| packed * digit.radix + digit.of(slot))
     }
 
     /// The keys a packed key stands for, column by column.
@@ -120,8 +132,8 @@ impl<'a> LeafKeyer<'a> {
         keys.clear();
         keys.resize(self.digits.len(), Key::Null);
         for (key, digit) in keys.iter_mut().zip(&self.digits).rev() {
-            *key = digit.key(packed % digit.radix());
-            packed /= digit.radix();
+            *key = digit.key(packed % digit.radix);
+            packed /= digit.radix;
         }
     }
 }
@@ -130,7 +142,9 @@ impl<'a> LeafKeyer<'a> {
 mod tests {
     use std::sync::Arc;
 
-    use arrow_array::{ArrayRef, BooleanArray, Int64Array, RecordBatch, StringArray};
+    use arrow_array::{
+        ArrayRef, BooleanArray, Date32Array, Float64Array, Int64Array, RecordBatch, StringArray,
+    };
     use arrow_schema::{DataType, Field, Schema};
 
     use super::*;
@@ -143,6 +157,9 @@ mod tests {
             Field::new("long", DataType::Boolean, true),
             Field::new("ticker", DataType::Utf8, true),
             Field::new("n", DataType::Int64, true),
+            Field::new("maturity", DataType::Date32, true),
+            Field::new("id", DataType::Int64, true),
+            Field::new("price", DataType::Float64, true),
         ]));
         let funds = [
             Some("b"),
@@ -178,7 +195,37 @@ mod tests {
             Arc::new(StringArray::from(funds.to_vec())),
             Arc::new(BooleanArray::from(longs.to_vec())),
             Arc::new(StringArray::from(tickers.to_vec())),
-            Arc::new(Int64Array::from(vec![Some(1); 8])),
+            Arc::new(Int64Array::from(vec![
+                Some(-3),
+                Some(7),
+                None,
+                Some(0),
+                Some(7),
+                Some(-3),
+                Some(2),
+                None,
+            ])),
+            Arc::new(Date32Array::from(vec![
+                Some(20_000),
+                Some(-1),
+                Some(31_000),
+                None,
+                Some(20_000),
+                Some(0),
+                None,
+                Some(20_001),
+            ])),
+            Arc::new(Int64Array::from(vec![
+                Some(i64::MIN),
+                Some(i64::MAX),
+                None,
+                Some(0),
+                Some(1),
+                Some(2),
+                Some(3),
+                Some(4),
+            ])),
+            Arc::new(Float64Array::from(vec![Some(1.0); 8])),
         ];
         let batch = RecordBatch::try_new(schema.clone(), columns).expect("a batch");
         let mut table = Table::new(&schema, TableOptions::default()).expect("a table");
@@ -192,10 +239,10 @@ mod tests {
     }
 
     #[test]
-    fn packs_text_and_booleans_and_unpacks_them_to_the_same_keys() {
+    fn packs_keys_and_unpacks_them_to_the_same_keys() {
         let table = table();
-        let columns = [0, 1, 2];
-        let keyer = LeafKeyer::new(&table, &columns).expect("text and booleans pack");
+        let columns = [3, 0, 4, 1, 2];
+        let keyer = LeafKeyer::new(&table, &columns).expect("they pack");
         for slot in table.live_slots() {
             assert_eq!(
                 &*keyer.unpack(keyer.pack(slot)),
@@ -207,8 +254,8 @@ mod tests {
     #[test]
     fn packed_keys_sort_as_the_keys_do_column_by_column() {
         let table = table();
-        let columns = [0, 1, 2];
-        let keyer = LeafKeyer::new(&table, &columns).expect("text and booleans pack");
+        let columns = [3, 0, 4, 1, 2];
+        let keyer = LeafKeyer::new(&table, &columns).expect("they pack");
         let slots: Vec<usize> = table.live_slots().collect();
         for &a in &slots {
             for &b in &slots {
@@ -228,8 +275,10 @@ mod tests {
     }
 
     #[test]
-    fn packs_no_other_type() {
+    fn packs_no_other_type_and_no_integers_too_far_apart() {
         let table = table();
-        assert!(LeafKeyer::new(&table, &[0, 3]).is_none());
+        assert!(LeafKeyer::new(&table, &[0, 6]).is_none());
+        assert!(LeafKeyer::new(&table, &[5]).is_none());
+        assert!(LeafKeyer::new(&table, &[0, 5]).is_none());
     }
 }
