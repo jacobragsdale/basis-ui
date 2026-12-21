@@ -2,19 +2,67 @@
  * tooltip where the pointer is, the brush, the plot's cursor, and the words of its status line and text alternative. */
 
 import { DevicePixels } from "#canvas/device-pixels.ts";
+import type { Theme } from "#theme/read.ts";
 
-import { categoryAt } from "./interaction.ts";
 import { asOfLine } from "./as-of.ts";
-import type { ChartModel, LegendEntry, Point } from "./model-types.ts";
+import { categoryAt } from "./marks-at.ts";
+import { plotBottom } from "./model.ts";
+import type { ChartModel, LegendEntry, Point, Rect } from "./model-types.ts";
 import type { ChartOverlay } from "./overlay.ts";
+import { paintChart } from "./paint.ts";
 import type { Range } from "./range.ts";
 import { placeReading, readingOf } from "./reading.ts";
+import { pixel } from "./scale.ts";
 import type { SceneModel } from "./scene-model.ts";
-import { bandOf, flag, paintCanvas, writeText } from "./scene-paint.ts";
 import type { SceneElements } from "./scene.ts";
 import { hiddenLabels } from "./series-keys.ts";
 import { chartSummary, chartWords } from "./summary.ts";
 import type { ChartZoom } from "./zoom.ts";
+
+/** Paints `model` on `canvas`, which `device` sizes to the model in whole device pixels. */
+function paintCanvas(
+  canvas: HTMLCanvasElement,
+  model: ChartModel,
+  { theme, device }: { readonly theme: Theme; readonly device: DevicePixels },
+): void {
+  const context = canvas.getContext("2d", { alpha: false });
+  if (context === null) {
+    return;
+  }
+  const { ratio } = device.fit(model.width, model.height);
+  context.setTransform(ratio, 0, 0, ratio, 0, 0);
+  paintChart(context, model, { ratio, theme });
+}
+
+/** The brushed range on screen, kept within the plot, or null without a brush or an x axis. */
+function bandOf(brush: Range | null, model: ChartModel | null): Rect | null {
+  const x = model?.x ?? null;
+  if (brush === null || model === null || x === null) {
+    return null;
+  }
+  const [from, to] = [pixel(x, brush[0]), pixel(x, brush[1])];
+  const { plot } = model;
+  const left = Math.max(plot.x, Math.min(from, to));
+  const right = Math.min(plot.x + plot.width, Math.max(from, to));
+  return {
+    height: plotBottom(model) - plot.y,
+    width: Math.max(0, right - left),
+    x: left,
+    y: plot.y,
+  };
+}
+
+/** Writes `text` into `element` if it differs from what is there. */
+function writeText(element: HTMLElement | null, text: string): void {
+  if (element !== null && element.textContent !== text) {
+    element.textContent = text;
+  }
+}
+
+/** Sets or removes a data attribute that styles the plot, such as its cursor. */
+function flag(element: HTMLElement, name: string, on: boolean): void {
+  element.toggleAttribute(`data-${name}`, on);
+}
 
 /** What a render reads besides the model. */
 interface RenderParts {
@@ -28,8 +76,6 @@ class SceneView {
   public hover: Point | null = null;
   /** Whether a drag is panning, which hides the tooltip. */
   public panning = false;
-  /** The measurement's card, which React renders while a measurement shows. */
-  public card: HTMLElement | null = null;
   readonly #model: SceneModel;
   #elements: SceneElements | null = null;
   #overlay: ChartOverlay | null = null;
@@ -171,4 +217,3 @@ class SceneView {
 }
 
 export { SceneView };
-export type { RenderParts };

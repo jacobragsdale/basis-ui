@@ -29,7 +29,7 @@ const labelRoom = 8;
 const xAxisHeight = 22;
 /** The thickest a bar of a grouped view is drawn, so that a big chart's bars are solid but a few bars don't fill it. */
 const maxBar = 56;
-/** The widest a candle or an x-axis column is drawn. */
+/** The widest an x-axis column is drawn. */
 const maxColumn = 24;
 /** A column's share of the space it has. */
 const columnShare = 0.7;

@@ -198,6 +198,5 @@ function eventRows(_frame: ChartFrameData, model: ChartModel, x: number): TipRow
     .map((event) => ({ color: null, label: event.xText, value: event.text }));
 }
 
-export { categoryAt, markAt } from "./marks-at.ts";
 export { eventRows, nearestDrawn, nearestIndex, readSeries };
 export type { ReadAt, Reading, TipRow };

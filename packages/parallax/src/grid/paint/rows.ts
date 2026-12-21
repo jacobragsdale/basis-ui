@@ -143,7 +143,7 @@ function clearRow(
  * collapsed, and null. */
 function placeRow(
   pass: Pass,
-  at: Omit<RowAt, "chosen" | "stripe">,
+  at: Omit<RowAt, "chosen" | "kind" | "stripe">,
   chosen: boolean,
 ): Placed | null {
   pass.chosenRows.set(at.row, chosen);
@@ -151,7 +151,7 @@ function placeRow(
     pass.drawnRows.add(at.row);
     const kind = at.frame.tree?.kind(at.local) ?? null;
     const strong = kind === "group" || kind === "total";
-    return { ...at, chosen, stripe: stripeOf(pass, kind, at.row), strong };
+    return { ...at, chosen, kind, stripe: stripeOf(pass, kind, at.row), strong };
   }
   clearRow(pass, at);
   return null;

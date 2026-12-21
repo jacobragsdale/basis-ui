@@ -241,8 +241,11 @@ test("basis:sessionchange is raised on window when the user becomes nobody or an
   expect(heard).toStrictEqual([]);
   await clickThenFind("Sign out", "nobody");
   await clickThenFind("Sign in", "Dev User, trader");
+  // The event follows the render that shows the user, in an effect.
+  await vi.waitFor(() => {
+    expect(heard).toStrictEqual([{ userId: null }, { userId: "dev-user" }]);
+  });
   stop();
-  expect(heard).toStrictEqual([{ userId: null }, { userId: "dev-user" }]);
 });
 
 test("a dataset's invalid-token is answered as a query's: reported, and the ended session signed out", async () => {

@@ -73,14 +73,15 @@ function lookOf(
   return { domain, kind, rule: ruleFor(rules, value, data.text(at.local)), value };
 }
 
-/** What a look adds to a cell's drawn text, so that a cell whose domain or rule changed is drawn again: written field
- * by field, since every cell of a rich column has one on every draw. */
+/** What a look adds to a cell's drawn text, so that a cell whose domain or rule changed is drawn again, as is one whose
+ * value moved its bar or its heat without changing its rounded text: written field by field, since every cell of a rich
+ * column has one on every draw. */
 function lookKey(look: Look | null): string {
   if (look === null) {
     return "";
   }
-  const { domain, rule } = look;
-  const range = domain === null ? "" : `${String(domain[0])},${String(domain[1])}`;
+  const { domain, rule, value } = look;
+  const range = domain === null ? "" : [...domain, numberOf(value)].join(",");
   const format =
     rule === null ? "" : `${rule.tone ?? ""},${String(rule.fill)},${String(rule.bold)}`;
   return `\u0002${range}\u0002${format}`;

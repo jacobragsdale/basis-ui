@@ -10,19 +10,18 @@ import type { FrameData } from "#frame/frame.ts";
 import type { Layout, LayoutFilter, LayoutFormat, LayoutScalar } from "#layout/layout.ts";
 import type { ThemeReader } from "#theme/page.ts";
 
-import { HostRelay } from "./host-relay.ts";
 import { TextMeasurer } from "./measurer.ts";
-import type { CategoryData, LegendEntry } from "./model-types.ts";
+import type { CategoryData, ChartModel, LegendEntry, Point } from "./model-types.ts";
 import { ChartOverlay } from "./overlay.ts";
 import type { OverlayElements } from "./overlay.ts";
+import { brushFilters } from "./range.ts";
 import type { Range } from "./range.ts";
-import { SceneGestures } from "./scene-gestures.ts";
-import type { PlotSize } from "./scene-inputs.ts";
 import { SceneModel } from "./scene-model.ts";
-import { SceneParts } from "./scene-parts.ts";
-import type { AttachedElements } from "./scene-parts.ts";
+import type { PlotSize } from "./scene-model.ts";
 import { ChartPointer } from "./scene-pointer.ts";
+import type { PointerScene } from "./scene-pointer.ts";
 import { SceneView } from "./scene-view.ts";
+import { hiddenLabels } from "./series-keys.ts";
 import { ChartZoom } from "./zoom.ts";
 
 /** A group selected by clicking its bar or slice, the outermost group column and the group's exact key; or a scatter's
@@ -60,19 +59,150 @@ interface SceneElements extends OverlayElements {
   readonly words: HTMLElement;
 }
 
+/** A part of a chart's markup the scene draws in or reads. */
+type PartName =
+  | "root"
+  | "plot"
+  | "canvas"
+  | "crosshair"
+  | "tip"
+  | "band"
+  | "words"
+  | "summary"
+  | "asOf";
+
+/** The elements a scene attaches to: its own, and the chart's root, whose size decides its layout. */
+interface AttachedElements extends SceneElements {
+  readonly root: HTMLElement;
+}
+
+/** Each part's callback ref, and the scene attached to the parts that are there. */
+class SceneParts {
+  /** Each part's callback ref, which mounts it in the scene: the same function for the scene's life. */
+  public readonly mount: Readonly<Record<PartName, (element: HTMLElement | null) => void>>;
+  readonly #elements = new Map<PartName, HTMLElement>();
+  readonly #attach: (elements: AttachedElements) => () => void;
+  #detach: (() => void) | null = null;
+
+  public constructor(attach: (elements: AttachedElements) => () => void) {
+    this.#attach = attach;
+    this.mount = {
+      asOf: this.#refOf("asOf"),
+      band: this.#refOf("band"),
+      canvas: this.#refOf("canvas"),
+      crosshair: this.#refOf("crosshair"),
+      plot: this.#refOf("plot"),
+      root: this.#refOf("root"),
+      summary: this.#refOf("summary"),
+      tip: this.#refOf("tip"),
+      words: this.#refOf("words"),
+    };
+  }
+
+  /** The element of a part, if it is on the page. */
+  public get(name: PartName): HTMLElement | null {
+    return this.#elements.get(name) ?? null;
+  }
+
+  #refOf(name: PartName): (element: HTMLElement | null) => void {
+    return (element) => {
+      if (element === this.#elements.get(name)) {
+        return;
+      }
+      if (element === null) {
+        this.#elements.delete(name);
+      } else {
+        this.#elements.set(name, element);
+      }
+      this.#reattach();
+    };
+  }
+
+  /** Detaches from the parts that were there, and attaches to those there now, if every one it needs is. */
+  #reattach(): void {
+    this.#detach?.();
+    this.#detach = null;
+    const elements = this.#complete();
+    if (elements !== null) {
+      this.#detach = this.#attach(elements);
+    }
+  }
+
+  #complete(): AttachedElements | null {
+    const [root, plot, canvas, crosshair, tip] = [
+      this.get("root"),
+      this.get("plot"),
+      this.get("canvas"),
+      this.get("crosshair"),
+      this.get("tip"),
+    ];
+    const [band, words] = [this.get("band"), this.get("words")];
+    if (
+      root === null ||
+      plot === null ||
+      !(canvas instanceof HTMLCanvasElement) ||
+      crosshair === null
+    ) {
+      return null;
+    }
+    if (tip === null || band === null || words === null) {
+      return null;
+    }
+    const [asOf, summary] = [this.get("asOf"), this.get("summary")];
+    return { asOf, band, canvas, crosshair, plot, root, summary, tip, words };
+  }
+}
+
+/** The scene's host, which React hands it in an effect, and the last sizes and legend it was told. The scene's elements
+ * come earlier, through callback refs, so both can be known before there is a host: it is told them once it is set. */
+class HostRelay {
+  #host: SceneHost | null = null;
+  #sizes: readonly [PlotSize, PlotSize] | null = null;
+  #legend: readonly LegendEntry[] | null = null;
+
+  /** The host, once React has set it. */
+  public get host(): SceneHost | null {
+    return this.#host;
+  }
+
+  /** Sets the host, and tells it the last sizes and legend at once. */
+  public set(host: SceneHost): void {
+    this.#host = host;
+    if (this.#sizes !== null) {
+      host.resized(...this.#sizes);
+    }
+    if (this.#legend !== null) {
+      host.legend(this.#legend);
+    }
+  }
+
+  /** The plot's size and the chart's own. */
+  public resized(plot: PlotSize, outer: PlotSize): void {
+    this.#sizes = [plot, outer];
+    this.#host?.resized(plot, outer);
+  }
+
+  /** The legend's entries. */
+  public legend(entries: readonly LegendEntry[]): void {
+    this.#legend = entries;
+    this.#host?.legend(entries);
+  }
+}
+
 function sizeOf(element: HTMLElement): PlotSize {
   return { height: element.clientHeight, width: element.clientWidth };
 }
 
-/** One chart's scene. */
-class ChartScene {
+/** One chart's scene, which the plot's listeners act on. */
+class ChartScene implements PointerScene {
   public readonly zoom: ChartZoom;
   /** The callback refs of the elements the scene draws in. */
   public readonly parts = new SceneParts((elements) => this.#attach(elements));
   readonly #model: SceneModel;
   readonly #view: SceneView;
-  readonly #gestures: SceneGestures;
   readonly #host = new HostRelay();
+  /** The brushed x range in axis positions, while dragging and after. */
+  #brushed: Range | null = null;
   #handle: ViewHandle | null = null;
   #measurer: TextMeasurer | null = null;
   #themeReader: ThemeReader | null = null;
@@ -90,20 +220,11 @@ class ChartScene {
       ask: (range): void => {
         this.#ask(range);
       },
-      extent: (): Range | null => this.#gestures.extent(),
+      extent: (): Range | null => this.extent(),
       record: (range): void => {
         this.#model.record(range, this.#changeLayout);
       },
       recorded: (): Range | null => this.#model.recordedRange(),
-    });
-    this.#gestures = new SceneGestures({
-      host: (): SceneHost | null => this.#host.host,
-      model: this.#model,
-      schedule: (): void => {
-        this.schedule();
-      },
-      view: this.#view,
-      zoom: this.zoom,
     });
   }
 
@@ -116,8 +237,8 @@ class ChartScene {
   public setLayout(layout: Layout | null): void {
     const before = this.#model.recordedRange();
     const rowsChanged = this.#model.setLayout(layout);
-    if (rowsChanged && this.#gestures.brushed !== null) {
-      this.#gestures.clearBrush();
+    if (rowsChanged && this.#brushed !== null) {
+      this.clearBrush();
     }
     this.zoom.adopt(before);
   }
@@ -179,13 +300,71 @@ class ChartScene {
   public schedule(): void {
     this.#frameRequest ??= requestAnimationFrame(() => {
       this.#frameRequest = null;
-      const { brushed: brush, zoom } = this.#gestures;
-      this.#view.render({ brush, zoom });
+      this.#view.render({ brush: this.#brushed, zoom: this.zoom });
       const legend = this.#view.takeLegend();
       if (legend !== null) {
         this.#host.legend(legend);
       }
     });
+  }
+
+  /** The model as drawn now. */
+  public model(): ChartModel | null {
+    return this.#model.model(this.#view.hover);
+  }
+
+  /** The data's whole x range, which zooming and panning stay within. */
+  public extent(): Range | null {
+    const { frame } = this.#model;
+    return frame === null ? null : [frame.extentFrom, frame.extentTo];
+  }
+
+  /** The pointer over the plot, or null once it leaves. */
+  public hoverAt(at: Point | null): void {
+    this.#view.hover = at;
+    this.schedule();
+  }
+
+  public setPanning(panning: boolean): void {
+    this.#view.panning = panning;
+    this.schedule();
+  }
+
+  /** Shows a brush being dragged, in axis positions, or none. */
+  public brush(range: Range | null): void {
+    this.#brushed = range;
+    this.schedule();
+  }
+
+  /** The brush let go: it snaps to what it selects, and names the filters selecting it. */
+  public brushDone(): void {
+    const { frame, chart } = this.#model;
+    const result =
+      this.#brushed === null || frame === null || chart === null
+        ? null
+        : brushFilters(frame, {
+            column: chart.x,
+            hidden: hiddenLabels(chart, frame),
+            range: this.#brushed,
+          });
+    this.brush(result?.range ?? null);
+    this.#host.host?.brushed(result?.filters ?? null);
+  }
+
+  /** Drops the brush, and says so. Returns whether there was one. */
+  public clearBrush(): boolean {
+    const had = this.#brushed !== null;
+    this.brush(null);
+    this.#host.host?.brushed(null);
+    return had;
+  }
+
+  /** Selects the group of the bar or slice clicked, or clears the selection on a second click or a click elsewhere. */
+  public pick(at: Point): void {
+    const selection = this.#model.pick(this.model(), at);
+    if (selection !== undefined) {
+      this.#host.host?.selected(selection);
+    }
   }
 
   readonly #changeLayout = (next: Layout): void => {
@@ -199,7 +378,7 @@ class ChartScene {
     this.#view.attach(elements, new ChartOverlay(elements), () => {
       this.schedule();
     });
-    const detachPointer = new ChartPointer(this.#gestures, elements.plot).attach();
+    const detachPointer = new ChartPointer(this, elements.plot).attach();
     const observer = new ResizeObserver(() => {
       this.#host.resized(sizeOf(elements.plot), sizeOf(elements.root));
     });

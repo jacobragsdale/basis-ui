@@ -48,7 +48,22 @@ columns.
    import { useDataset } from "@basis/ui/analytics";
 
    import { getPositionsUrl } from "#api/client.ts";
-   import type { Position } from "#api/client.ts";
+
+   /** A row of the table. */
+   export interface Position {
+     readonly position_id: string;
+     readonly ticker: string;
+     readonly fund: string;
+     readonly asset_class: string;
+     readonly long_short: string;
+     readonly tenor_bucket: string | null;
+     readonly quantity: number;
+     readonly market_value_usd: number;
+     readonly daily_pnl_usd: number;
+     readonly dv01_usd: number;
+     readonly duration: number | null;
+     readonly ytm: number | null;
+   }
 
    export function usePositions() {
      return useDataset<Position>(
@@ -59,7 +74,9 @@ columns.
    }
    ```
 
-   - **Give the rows' type.** A column a layout misspells is then a type error.
+   - **Write the rows' type here.** The generated client has none, since the API's document describes an Arrow
+     response only as bytes. A column a layout misspells is then a type error. A column the type has and the data
+     does not is refused by name where a layout uses it.
    - **The name is the table's identity.** Components that use one name share one load, so a table that depends on a
      parameter puts it in the name: `` useDataset(`positions-${fund}`, …) ``.
    - **`arrowResponse` streams.** The first rows show while the rest arrive.
@@ -73,8 +90,8 @@ import { Grid } from "@basis/ui/analytics";
 import type { LayoutFor } from "@basis/ui/analytics";
 import { useState } from "react";
 
-import type { Position } from "#api/client.ts";
 import { usePositions } from "#data/positions.ts";
+import type { Position } from "#data/positions.ts";
 
 export function PositionsPage() {
   const positions = usePositions();
@@ -98,14 +115,15 @@ export function PositionsPage() {
 - **Page filters.** `externalFilters` narrows the rows without showing chips or entering the layout the user edits.
 - **Time.** The status bar shows how old the data is when the load says when its source was read, by `sourceAsOfMicros`.
   For data of a business date, pass `asOf="2026-11-06"`. `staleAfter` marks old data.
-- **Toolbar.** `toolbar={false}` hides it, and `toolbar={{ export: false }}` hides a part. Export writes CSV.
+- **Toolbar.** `toolbar={false}` hides it, and `toolbar={{ export: false }}` hides a part. Export writes CSV,
+  and the grid keeps scrolling meanwhile. If the data reloads before it is done, the export stops and asks to be retried.
 
 ### Draw cells and style them by value
 
 ```tsx
 import type { LayoutFor } from "@basis/ui/analytics";
 
-import type { Position } from "#api/client.ts";
+import type { Position } from "#data/positions.ts";
 
 export const layout: LayoutFor<Position> = {
   cells: {
@@ -171,8 +189,8 @@ import { Page } from "@basis/ui";
 import { Pivot } from "@basis/ui/analytics";
 import type { LayoutFor } from "@basis/ui/analytics";
 
-import type { Position } from "#api/client.ts";
 import { usePositions } from "#data/positions.ts";
+import type { Position } from "#data/positions.ts";
 
 const byFund: LayoutFor<Position> = {
   group_by: ["fund", "asset_class"],
@@ -283,8 +301,10 @@ export function RiskCharts() {
 - `axis: "tenor"` puts tenors such as `3M` and `10Y` in order along a line's x axis.
 - `reverse_y` turns the value axis upside down, for yields. `rising: "loss"` colours a rise as a loss.
 - `compare` draws each series as its change from the first point shown.
-- A user zooms with the wheel or `+` and `-`, pans by dragging, and resets with a double click or `0`. Shift and a drag
-  gives `onBrush` the filters for the range, to pass to another component.
+- A user zooms with the wheel or `+` and `-`, pans by dragging, and resets with a double click or `0`. On a line or area
+  chart, Shift and a drag gives `onBrush` the filters for the range, to pass to another component.
+- Times with a zone read in New York on an axis, in cells and in tooltips, unless the column's format names another:
+  `{ zone: "Europe/London" }`. Times without one read as they are stored.
 
 ## Formats and orders
 
@@ -299,6 +319,8 @@ its API declares in the Arrow field's `basis.format` metadata.
 | `{ abbreviate: "millions" }`                | `5.0M`                               |
 | `{ abbreviate: "millions", suffixes: "par" }` | `5.0MM`                            |
 | `{ negative: "parentheses" }`               | `5,000,000.00`; `(5.00)` for −5      |
+
+A column of years needs `{ thousands: false }`, or its cells and tooltips read `2,020`.
 
 Text sorts alphabetically unless the layout's `orders` say otherwise: `"tenor"` by length, `"rating"` best first,
 `{ values: ["Low", "High"] }` as listed, or `{ by: "column" }` by another column's smallest value.

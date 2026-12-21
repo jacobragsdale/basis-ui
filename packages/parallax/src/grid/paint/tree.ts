@@ -21,12 +21,11 @@ import { clipText } from "./text.ts";
 
 const noMarks: Ranges = [];
 
-/** What a group cell shows, to tell when it changes: its marker's state and its label. */
-function treeState(expanded: boolean | null, label: string): string {
-  if (expanded === null) {
-    return ` ${label}`;
-  }
-  return `${expanded ? "-" : "+"}${label}`;
+/** What a group cell shows, to tell when it changes: its indent, its marker's state and its label. */
+function treeState(tree: TreeRows, local: number, label: string): string {
+  const expanded = tree.expanded(local);
+  const state = expanded === null ? " " : expanded ? "-" : "+";
+  return `${String(tree.depth(local))}${state}${label}`;
 }
 
 /** Draws a group's expand marker, open or closed, at `left`. */
@@ -72,7 +71,7 @@ function treeCell(pass: Pass, tree: TreeRows, at: RowAt): number {
   const label = groupText(tree, at.local);
   const drawn = {
     column: -1,
-    text: treeState(tree.expanded(at.local), label) + rowMark(at) + selectionMark(pass, at, -1),
+    text: treeState(tree, at.local, label) + rowMark(at) + selectionMark(pass, at, -1),
   };
   if (unchanged(pass, at.row, drawn)) {
     return 0;

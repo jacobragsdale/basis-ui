@@ -298,6 +298,11 @@ impl Formatter {
         &self.zone_name
     }
 
+    /// The zone instants are shown in, whose clock a chart's axis reads.
+    pub(crate) fn zone(&self) -> &TimeZone {
+        &self.zone
+    }
+
     fn decimals_or(&self, natural: u8) -> u32 {
         u32::from(self.decimals.unwrap_or(if self.percent {
             2

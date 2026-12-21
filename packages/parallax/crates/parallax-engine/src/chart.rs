@@ -33,6 +33,7 @@ use serde::{Deserialize, Serialize};
 use crate::column::Column;
 use crate::error::ConfigError;
 use crate::filter::{CompiledFilter, Filter};
+use crate::format::{Format, Formatter};
 use crate::order::{Order, Orders, tenor_years};
 use crate::table::Table;
 use crate::types::{ColumnType, Key, Scalar};
@@ -162,6 +163,9 @@ pub struct ChartConfig {
     pub points: PointColumns,
     /// Orders of text columns, which the series follow.
     pub orders: BTreeMap<String, Order>,
+    /// The zone an axis of instants is labelled in, as the x column's format
+    /// names it for cells and tooltips; New York when it names none.
+    pub zone: Option<String>,
 }
 
 /// The part of a chart to reduce, and the pixels it fills.
@@ -364,12 +368,20 @@ impl Placement {
                 scale: Some(*scale),
             },
             (ColumnType::Date32, XAxis::Value) => Self::Date,
-            (ColumnType::Timestamp { timezone }, XAxis::Value) => Self::Instant(
-                timezone
-                    .as_ref()
-                    .and_then(|_| TimeZone::get(crate::format::DEFAULT_ZONE).ok())
-                    .unwrap_or(TimeZone::UTC),
-            ),
+            (ColumnType::Timestamp { timezone: None }, XAxis::Value) => {
+                Self::Instant(TimeZone::UTC)
+            }
+            (ColumnType::Timestamp { timezone: Some(_) }, XAxis::Value) => {
+                let format = Format {
+                    zone: config.zone.clone(),
+                    ..Format::default()
+                };
+                let formatter = Formatter::new(&format).map_err(|e| ConfigError::Format {
+                    column: column.to_owned(),
+                    reason: e.to_string(),
+                })?;
+                Self::Instant(formatter.zone().clone())
+            }
             (ColumnType::Utf8, XAxis::Tenor(spacing)) => Self::Tenor {
                 spacing,
                 scale: None,

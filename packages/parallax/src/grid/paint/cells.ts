@@ -1,9 +1,11 @@
 /* A grid's cells: each one's background, highlight, selection, lines and text. A chosen row is tinted as a selection
- * is. A cell whose text, selection and focus have not changed since it was last drawn, and whose row the choice of
- * rows and the pointer left alone, is not drawn again. */
+ * is. A cell is drawn again only when something it shows changed since it was last drawn, which its drawn key holds, or
+ * when the pointer or the focus came to its row or left it. */
 
+import type { CellFlag } from "#frame/cell.ts";
 import type { FrameColumn } from "#frame/columns.ts";
 import type { FrameData } from "#frame/frame.ts";
+import type { RowKind } from "#frame/tree.ts";
 import { screenX } from "#grid/geometry.ts";
 import { contains } from "#grid/selection.ts";
 
@@ -16,12 +18,13 @@ import type { Look } from "./rich.ts";
 /** The ring's outer edge stops this short of the cell's right and bottom edges, clear of the column's and row's rules. */
 const ringClear = 1;
 
-/** One row being drawn: its view row, its row in the frame, its top, its background, and whether it is chosen, read
- * once for the row rather than for each of its cells. */
+/** One row being drawn: its view row, its row in the frame, its kind in a grouped grid, its top, its background, and
+ * whether it is chosen, read once for the row rather than for each of its cells. */
 interface RowAt {
   readonly frame: FrameData;
   readonly local: number;
   readonly row: number;
+  readonly kind: RowKind | null;
   readonly y: number;
   readonly stripe: string;
   readonly chosen: boolean;
@@ -34,9 +37,15 @@ interface CellAt {
   readonly width: number;
 }
 
-/** What a cell's drawn text is kept with, so that choosing its row or leaving it draws the cell again. */
+/** What a cell's drawn text is kept with of its row, so that choosing the row or leaving it draws the cell again, as
+ * does a reload that makes a group's row of it, which has another background and font. */
 function rowMark(at: RowAt): string {
-  return at.chosen ? "\u0001" : "";
+  return (at.kind === null ? "" : `\u0004${at.kind}`) + (at.chosen ? "\u0001" : "");
+}
+
+/** What a cell's drawn text is kept with of its flag, which mutes it and gives it a note. */
+function flagMark(flag: CellFlag): string {
+  return flag === "ok" ? "" : `\u0005${flag}`;
 }
 
 /** What a cell's drawn text is kept with of the selection, so that a selection that moves into the cell or out of it,
@@ -170,13 +179,20 @@ function paintCell(
 function dataCell(pass: Pass, at: RowAt, column: number): boolean {
   const index = column - at.frame.firstColumn;
   const data = at.frame.columns[index];
-  const look = data === undefined ? null : lookOf(pass, at, { data, index });
+  if (data === undefined) {
+    return false;
+  }
+  const look = lookOf(pass, at, { data, index });
   const drawn = {
     column,
     text:
-      (data?.text(at.local) ?? "") + rowMark(at) + selectionMark(pass, at, column) + lookKey(look),
+      data.text(at.local) +
+      flagMark(data.flag(at.local)) +
+      rowMark(at) +
+      selectionMark(pass, at, column) +
+      lookKey(look),
   };
-  if (data === undefined || unchanged(pass, at.row, drawn)) {
+  if (unchanged(pass, at.row, drawn)) {
     return false;
   }
   paintCell(pass, at, { cell: cellOf(pass, column), data, drawn, look });

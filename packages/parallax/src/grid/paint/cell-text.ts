@@ -141,7 +141,7 @@ function cellText(pass: Pass, at: RowAt, draw: CellDraw): void {
   const text = draw.data.text(at.local);
   const shown = {
     flag: draw.data.flag(at.local),
-    kind: at.frame.tree?.kind(at.local) ?? null,
+    kind: at.kind,
     text,
   };
   if (inPlace(pass, at, { ...draw, text })) {

@@ -51,6 +51,7 @@ fn line_config() -> ChartConfig {
         events: None,
         points: PointColumns::default(),
         orders: BTreeMap::new(),
+        zone: None,
     }
 }
 
@@ -165,6 +166,11 @@ fn time_labels(from: &str, to: &str, width: u32) -> Vec<String> {
 
 /// The axis labels of a chart of rows at the `times`, in microseconds.
 fn labels(times: Vec<i64>, zone: Option<&str>, width: u32) -> Vec<String> {
+    labels_in(times, zone, width, None)
+}
+
+/// The same, of an x column whose format names the zone `shown`.
+fn labels_in(times: Vec<i64>, zone: Option<&str>, width: u32, shown: Option<&str>) -> Vec<String> {
     let y = Float64Array::from(vec![1.0; times.len()]);
     let x = TimestampMicrosecondArray::from(times).with_timezone_opt(zone);
     let batch = RecordBatch::try_from_iter([
@@ -174,7 +180,11 @@ fn labels(times: Vec<i64>, zone: Option<&str>, width: u32) -> Vec<String> {
     .unwrap();
     let mut table = Table::new(&batch.schema(), TableOptions::default()).unwrap();
     table.load(&[batch]).unwrap();
-    let view = ChartView::new(&table, line_config()).unwrap();
+    let config = ChartConfig {
+        zone: shown.map(str::to_owned),
+        ..line_config()
+    };
+    let view = ChartView::new(&table, config).unwrap();
     let request = ChartRequest {
         x: None,
         y: None,
@@ -243,6 +253,19 @@ fn hour_steps_read_the_clock_on_the_days_it_changes() {
     // Three days either side of a change keep to the clock.
     let days = time_labels("2026-10-31T00:00", "2026-11-03T00:00", 700);
     assert_eq!(days[2..], ["Nov 1", "12:00", "Nov 2", "12:00", "Nov 3"]);
+}
+
+#[test]
+fn an_axis_of_instants_reads_in_the_zone_its_columns_format_names() {
+    // 12:00 to 18:00 in London on November 3, 2026, 07:00 to 13:00 in New York.
+    let noon = 1_793_707_200_000_000;
+    let times = vec![noon, noon + 6 * 3_600_000_000];
+    let read = |zone: Option<&str>| labels_in(times.clone(), Some("UTC"), 300, zone);
+    assert_eq!(
+        read(Some("Europe/London")),
+        ["12:00", "14:00", "16:00", "18:00"]
+    );
+    assert_eq!(read(None), ["08:00", "10:00", "12:00"]);
 }
 
 #[test]

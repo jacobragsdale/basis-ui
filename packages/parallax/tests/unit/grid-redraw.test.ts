@@ -30,7 +30,7 @@ describe(rowsToRedraw, () => {
     const range = { bottom: 4, left: 0, right: 2, top: 2 };
     const was = { focus: { column: 0, row: 2 }, hover: null, range };
     const now = { focus: { column: 0, row: 2 }, hover: null, range: { ...range } };
-    const rows = { count: 10, first: 0 };
+    const rows = { count: 10, first: 0, sameFrame: true };
     expect(rowsToRedraw(now, was, rows)).toStrictEqual({ stale: new Set(), touched: new Set() });
     const moved = rowsToRedraw({ ...now, focus: { column: 1, row: 2 } }, was, rows);
     expect([...moved.stale]).toStrictEqual([2]);

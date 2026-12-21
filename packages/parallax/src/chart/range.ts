@@ -1,7 +1,7 @@
 /* Zooming and panning a chart's x range, and the filters a brushed range selects, worked out without the DOM so that
  * tests can check them. */
 
-import type { ChartFrameData, SeriesData } from "#frame/chart-data.ts";
+import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { LayoutFilter, LayoutScalar } from "#layout/layout.ts";
 
 /** An x range in axis positions. */
@@ -56,30 +56,26 @@ function scalar(json: string | null | undefined): LayoutScalar | undefined {
     : undefined;
 }
 
-/** A point or bucket a brush covers: where it starts and ends on the axis, and those bounds' exact values. */
-interface Span {
-  readonly from: number;
-  readonly to: number;
-  readonly fromJson: string | null;
-  readonly toJson: string | null;
+/** A drawn point a brush covers: its place on the axis, and its exact value there. */
+interface Covered {
+  readonly x: number;
+  readonly json: string | null;
 }
 
-/** The drawn points of the shown series inside `[from, to]`. */
+/** The drawn points of the shown series inside `[from, to]`; none on a chart that draws no lines or areas. */
 function pointsIn(
-  series: readonly SeriesData[],
+  { content }: ChartFrameData,
   hidden: readonly string[],
   [from, to]: Range,
-): Span[] {
-  const spans: Span[] = [];
-  for (const shown of series.filter((line) => !hidden.includes(line.label))) {
-    for (const [i, x] of shown.x.entries()) {
-      if (x >= from && x <= to && (shown.yText[i] ?? null) !== null) {
-        const json = shown.xJson[i] ?? null;
-        spans.push({ from: x, fromJson: json, to: x, toJson: json });
-      }
-    }
-  }
-  return spans;
+): Covered[] {
+  const series = content.kind === "series" ? content.series : [];
+  return series
+    .filter((line) => !hidden.includes(line.label))
+    .flatMap((line) =>
+      [...line.x.entries()]
+        .filter(([i, x]) => x >= from && x <= to && (line.yText[i] ?? null) !== null)
+        .map(([i, x]) => ({ json: line.xJson[i] ?? null, x })),
+    );
 }
 
 /** A brushed range's selection: the filters that select it, and the x range it covers, which the band snaps to. */
@@ -95,44 +91,19 @@ interface Brush {
   readonly range: Range;
 }
 
-/** The spans a brushed range covers, in the frame's content. */
-function spansIn(frame: ChartFrameData, hidden: readonly string[], range: Range): Span[] {
-  const { content } = frame;
-  if (content.kind === "series") {
-    return pointsIn(content.series, hidden, range);
-  }
-  return [];
-}
-
-/** The span that starts first, and the one that ends last. */
-function outerSpans(spans: readonly Span[]): { readonly first: Span; readonly last: Span } | null {
-  let first: Span | null = null;
-  let last: Span | null = null;
-  for (const span of spans) {
-    if (first === null || span.from < first.from) {
-      first = span;
-    }
-    if (last === null || span.to > last.to) {
-      last = span;
-    }
-  }
-  return first === null || last === null ? null : { first, last };
-}
-
 /**
- * What a brushed x range selects: on a line or area chart, from the first drawn point inside it to the last; on candles,
- * every bucket it touches, whole. Each bound is the exact value the engine sent, so a linked view's rows are those the
- * chart drew there, and the band snaps to the selection so that it shows exactly what was selected. Null if nothing is
- * selected.
+ * What a brushed x range selects on a line or area chart: from the first drawn point inside it to the last. Each bound
+ * is the exact value the engine sent, so a linked view's rows are those the chart drew there, and the band snaps to the
+ * selection so that it shows exactly what was selected. Null if nothing is selected.
  */
 function brushFilters(frame: ChartFrameData, { column, hidden, range }: Brush): Brushed | null {
   const ordered: Range = range[0] <= range[1] ? range : [range[1], range[0]];
-  const outer = outerSpans(spansIn(frame, hidden, ordered));
-  if (outer === null) {
+  const points = pointsIn(frame, hidden, ordered).toSorted((left, right) => left.x - right.x);
+  const [first, last] = [points[0], points.at(-1)];
+  if (first === undefined || last === undefined) {
     return null;
   }
-  const { first, last } = outer;
-  const [low, high] = [scalar(first.fromJson), scalar(last.toJson)];
+  const [low, high] = [scalar(first.json), scalar(last.json)];
   if (low === undefined || high === undefined) {
     return null;
   }
@@ -141,7 +112,7 @@ function brushFilters(frame: ChartFrameData, { column, hidden, range }: Brush): 
       { column, columns: [], op: "ge", value: low, values: [] },
       { column, columns: [], op: "le", value: high, values: [] },
     ],
-    range: [first.from, last.to],
+    range: [first.x, last.x],
   };
 }
 

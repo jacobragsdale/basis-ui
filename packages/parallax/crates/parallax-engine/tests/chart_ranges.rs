@@ -48,6 +48,7 @@ fn config(kind: ChartKind, axis: XAxis) -> ChartConfig {
         events: None,
         points: PointColumns::default(),
         orders: std::collections::BTreeMap::new(),
+        zone: None,
     }
 }
 

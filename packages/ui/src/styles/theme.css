@@ -7,11 +7,10 @@
 /* Inter's Latin file again, under the name `--font-num` gives it, with tabular figures on, so that a canvas, which
    cannot ask for them, draws digits of one width. Chrome honours the descriptor from version 139, and parallax's
    browser tests measure that it does. Text outside these characters falls through to Inter Variable, the next face in
-   the stack, whose other files hold no figures. The file is a copy of the package's, which `vp run @basis/ui#theme`
-   makes, since a stylesheet can name a file in a package only by a relative URL. It is the same file, byte for byte,
-   as Inter Variable's Latin one above, so an app's build emits it once, under one name, and a page loads one Latin
-   Inter: at a canvas's sizes, 14 pixels and under, its optical size is the text cut's, whose digits are the ones drawn
-   before. */
+   the stack, whose other files hold no figures. The file is a copy of the package's, since a stylesheet can name a file
+   in a package only by a relative URL. A test holds it to Inter Variable's Latin one above, byte for byte, so an app's
+   build emits it once, under one name, and a page loads one Latin Inter: at a canvas's sizes, 14 pixels and under, its
+   optical size is the text cut's, whose digits are the ones drawn before. */
 @font-face {
   font-family: "Inter Tabular";
   font-style: normal;
