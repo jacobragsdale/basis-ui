@@ -9,9 +9,8 @@ its own API; one table holds at most 500 MB of Arrow, about 1,000,000 rows of
 
 The `@basis/ui/analytics` entry ships with `@basis/ui`, including the worker,
 WebAssembly, client and React components. App developers need no Rust tools.
-Keep the provider in a lazy route. Run `vp run sync` after the first import.
-Give routes that start the worker a budget such as `{ css: 33, js: 550, wasm: 1600 }`
-in gzipped kB. The WebAssembly allowance defaults to zero.
+Keep the provider in a lazy route, so that only the pages that need the engine
+download it, about 1.6 MB compressed.
 
 ## Show a view in a React app
 
@@ -798,57 +797,10 @@ time before, as a table that runs it out of memory each time it has loaded
 again does however long it takes to arrive, parallax stops recovering, and
 everything stays failed with a reason that says to reload the page.
 
-## Run the demo
+## More
 
-The demo, in [`packages/parallax-demo`](../parallax-demo), is a React app on
-`@basis/ui` that runs this package's build as an app does. Its sidebar opens
-the positions' pivot, grids of trades and prices, the small tables, data the app
-makes itself, a dashboard, the breakdowns, every chart kind, the
-technical-analysis page, small charts and the fixed-income page, in the user's
-theme, mode and density, with the performance overlay, which the package exports as `PerformanceOverlay`. It needs
-the Rust toolchain that `rust-toolchain.toml` names and the `wasm-bindgen`
-command-line tool at the version in `Cargo.lock`, as the package's build does.
-
-1. Write its datasets and build it, from anywhere in the repository:
-
-   ```sh
-   vp run @basis/parallax-demo#data
-   vp run @basis/parallax-demo#build
-   ```
-
-   The data task writes the datasets with `parallax-datagen` as Arrow streams
-   in `packages/parallax-demo/public/data`: 1,000,000 positions and 1,000,000
-   trades, 764 MB of Arrow between them, too large to commit, daily prices for 50 tickers, the small
-   tables' 300 positions and 500 trades, 600 bonds, and October's P&L
-   explained by factor for four bond portfolios. The build copies them
-   into `dist/` beside the app, and builds `@basis/ui/analytics` first.
-
-2. Serve `packages/parallax-demo/dist` as static files. Its addresses are
-   relative and its routes live in the address's hash, so any static file
-   server serves it, from any folder, with no rewrites. From
-   `packages/parallax-demo`, `vp preview --port 8791` serves it cross-origin
-   isolated, which lets the performance overlay measure the whole tab, the
-   engine's worker included.
-
-3. Open <http://127.0.0.1:8791>.
-
-Each page fetches the datasets it shows and loads them into the page's engine,
-as an app loads its API's answers, and they stay loaded while the demo is open.
-`vp run @basis/parallax-demo#e2e` runs its end-to-end specs and compares every
-page, in light and dark, pixel for pixel with its screenshots, in Docker, as
-[Contributing](CONTRIBUTING.md) says.
-
-## Documentation
-
-- [How parallax is designed](docs/design.md) explains the architecture and
-  the correctness rules, and why each choice was made.
-- [Roadmap](docs/roadmap.md) lists the milestones, the build order and the
-  performance budgets.
-- [Themes](docs/theming.md) shows how to apply your own theme, and lists
-  every design token.
-- [Deferred work](docs/future.md) records what was left out, and why.
-- [The grid experiment](docs/grid-experiment.md) records why the grid draws on
-  a canvas, with the measurements.
+`packages/showcase` in basis-ui's repo uses the grid, pivot and charts in a real app: copy from it. How the engine
+works, and the rules its numbers follow, are in `packages/parallax/docs/design.md` there.
 
 ## License
 
