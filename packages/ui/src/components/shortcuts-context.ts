@@ -55,6 +55,16 @@ const keyTakingRoles = [
 ]
   .map((role) => `[role="${role}"]`)
   .join(",");
+/** The controls Enter and Space activate, beside a menu's, which `keyTakingRoles` holds. */
+const keyActivated = [
+  "a[href]",
+  "button",
+  "summary",
+  ...["button", "checkbox", "link", "radio", "switch", "tab", "treeitem"].map(
+    (role) => `[role="${role}"]`,
+  ),
+].join(",");
+const activationKeys = new Set(["Enter", " "]);
 const dialogRoles = '[role="alertdialog"],[role="dialog"]';
 const layerAttribute = "data-shortcut-layer";
 const openDialog = ["alertdialog", "dialog"]
@@ -82,8 +92,9 @@ function inFront(shortcut: ScopedShortcut, front: Element | null): boolean {
 }
 
 /** Whether a plain key, one without a modifier, belongs to what has focus rather than to `shortcut`: it was typed into
- * a field, or pressed on or inside a control that takes keys itself, or inside a dialog other than the shortcut's. */
-function typedIntoField(event: KeyboardEvent, shortcut: ScopedShortcut): boolean {
+ * a field, or pressed on or inside a control that takes keys itself, or inside a dialog other than the shortcut's, or
+ * is an Enter or Space on a button, link or other control it activates. */
+function belongsToFocus(event: KeyboardEvent, shortcut: ScopedShortcut): boolean {
   const { target } = event;
   if (!(target instanceof HTMLElement)) {
     return false;
@@ -94,6 +105,7 @@ function typedIntoField(event: KeyboardEvent, shortcut: ScopedShortcut): boolean
     target.isContentEditable ||
     ["INPUT", "SELECT", "TEXTAREA"].includes(target.tagName) ||
     target.closest(keyTakingRoles) !== null ||
+    (activationKeys.has(event.key) && target.matches(keyActivated)) ||
     (dialog !== null && (layer === null || dialog.getAttribute(layerAttribute) !== layer))
   );
 }
@@ -265,6 +277,7 @@ export {
   ShortcutContext,
   ShortcutScopeContext,
   answering,
+  belongsToFocus,
   conflictLine,
   conflictOf,
   frontDialog,
@@ -276,7 +289,6 @@ export {
   openDialog,
   plainKeys,
   sequenceOf,
-  typedIntoField,
   useShortcut,
   winner,
 };
