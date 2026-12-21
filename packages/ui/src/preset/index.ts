@@ -95,6 +95,8 @@ function parallaxWorkerPlugin(): Plugin {
 const editorDependencies = [
   "dompurify",
   "highlight.js/lib/common",
+  // One module for each icon it has.
+  "lucide-react",
   "marked",
   // Base UI's CommonJS dependencies, which a browser cannot import as they are.
   "@base-ui/react > use-sync-external-store/shim",

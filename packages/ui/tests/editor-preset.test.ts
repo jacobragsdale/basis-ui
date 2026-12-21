@@ -42,6 +42,7 @@ describe("the editor in vp dev", () => {
     expect(include).toEqual(
       expect.arrayContaining([
         "@basis/ui > highlight.js/lib/common",
+        "@basis/ui > lucide-react",
         "@basis/ui > @base-ui/react > use-sync-external-store/shim",
         "@basis/ui > @base-ui/react > use-sync-external-store/shim/with-selector",
       ]),
