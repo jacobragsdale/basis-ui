@@ -19,7 +19,6 @@ serde_json.workspace = true
 testing = []
 
 [dev-dependencies]
-arrow-select.workspace = true
 parallax-session = { path = "../parallax-session", features = ["testing"] }
 
 [lints]

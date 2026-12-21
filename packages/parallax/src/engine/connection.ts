@@ -135,7 +135,7 @@ class Connection implements ViewChannel {
       this.#receiveChartFrame(body.value, requestId);
     } else if (body.case === "error") {
       this.#receiveError(body.value.viewId, body.value.message, requestId);
-    } else if (body.case !== undefined && body.case !== "welcome" && body.case !== "chartMeasure") {
+    } else if (body.case !== undefined && body.case !== "welcome") {
       this.#receiveForView(body, requestId);
     }
   }

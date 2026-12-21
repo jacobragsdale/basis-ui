@@ -6,7 +6,6 @@
 use std::collections::BTreeMap;
 
 use parallax_engine::{ColumnType, Table};
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -14,7 +13,7 @@ use super::{FilterOpName, LayoutError, column_type, value_error};
 
 /// A status's colour and shape, from the theme: a gain, a loss, a warning, a
 /// note, or nothing to note.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Tone {
     /// A gain, or what is good.
@@ -30,7 +29,7 @@ pub enum Tone {
 }
 
 /// Where a data bar starts.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum BarFrom {
     /// From zero: a negative value's bar runs left, in the loss colour.
@@ -41,7 +40,7 @@ pub enum BarFrom {
 }
 
 /// The scale a heat fill takes its colour from.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum HeatScale {
     /// From the column's least value to its greatest.
@@ -52,7 +51,7 @@ pub enum HeatScale {
 }
 
 /// How one column's cells draw.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
 pub enum LayoutCell {
     /// A bar as long as the value over the column's domain, behind its text.
@@ -82,7 +81,7 @@ pub enum LayoutCell {
 }
 
 /// When a rule styles a cell: a filter's condition on the cell's value.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RuleWhen {
     /// The operator, as a filter's.
@@ -96,7 +95,7 @@ pub struct RuleWhen {
 }
 
 /// How a rule styles a cell.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct RuleFormat {
     /// The ink of its text, a tone's, or the column's for none.
@@ -108,7 +107,7 @@ pub struct RuleFormat {
 }
 
 /// A conditional format: the cells whose value meets `when` take `format`.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutRule {
     /// The condition.

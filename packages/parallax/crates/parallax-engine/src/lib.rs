@@ -21,7 +21,6 @@ pub mod filter;
 pub mod format;
 mod leaf_key;
 pub mod order;
-pub mod profile;
 mod sort;
 pub mod table;
 pub mod titles;

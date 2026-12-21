@@ -8,7 +8,8 @@
 //!   column, the first, lowest, highest and last point (M4). The line through
 //!   them covers exactly the same pixels as the line through every point, so
 //!   spikes never vanish, and a chart 2,000 pixels wide needs at most 8,000
-//!   points per series however long the series is.
+//!   points per series however long the series is, and 26,000 however many of
+//!   its values are missing.
 //! - [`ChartKind::Scatter`] sends each row in the range shown as a dot while
 //!   there are at most [`MAX_POINTS`] of them, and becomes a density past that:
 //!   counts in cells of a few pixels. A fit column, a curve the API fitted, is
@@ -25,8 +26,9 @@
 use std::collections::BTreeMap;
 use std::ops::{Range, RangeInclusive};
 
-use jiff::civil::{Date, DateTime};
+use jiff::civil::{Date, DateTime, Time};
 use jiff::tz::TimeZone;
+use serde::{Deserialize, Serialize};
 
 use crate::column::Column;
 use crate::error::ConfigError;
@@ -60,7 +62,8 @@ pub enum XAxis {
 }
 
 /// How a tenor axis spaces tenors.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum TenorSpacing {
     /// The standard tenors of [`TENOR_KNOTS`] one step apart, and a tenor
     /// between two of them placed between them by length.
@@ -224,6 +227,8 @@ pub struct Dot {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Interval {
     Minutes(u32),
+    /// Hours of the clock, counted from local midnight.
+    Hours(i8),
     Day,
     Week,
     Month,
@@ -328,8 +333,9 @@ enum Placement {
     Number { scale: Option<i8> },
     /// Days since the epoch.
     Date,
-    /// Microseconds since the epoch.
-    Instant,
+    /// Microseconds since the epoch, read in the zone ticks are labelled in: UTC
+    /// for a wall-clock time, which is held as if it were UTC.
+    Instant(TimeZone),
     /// Tenors, from a number of years or text such as `3M`: each dictionary
     /// code's place, NaN for text that is not a tenor, refreshed as loads add
     /// strings.
@@ -358,7 +364,12 @@ impl Placement {
                 scale: Some(*scale),
             },
             (ColumnType::Date32, XAxis::Value) => Self::Date,
-            (ColumnType::Timestamp { .. }, XAxis::Value) => Self::Instant,
+            (ColumnType::Timestamp { timezone }, XAxis::Value) => Self::Instant(
+                timezone
+                    .as_ref()
+                    .and_then(|_| TimeZone::get(crate::format::DEFAULT_ZONE).ok())
+                    .unwrap_or(TimeZone::UTC),
+            ),
             (ColumnType::Utf8, XAxis::Tenor(spacing)) => Self::Tenor {
                 spacing,
                 scale: None,
@@ -412,7 +423,7 @@ impl Placement {
                 crate::aggregate::key_to_f64(key, scale.unwrap_or(0))
             }
             (Self::Date, Key::Date(d)) => f64::from(d),
-            (Self::Instant, Key::Ts(t)) => t as f64,
+            (Self::Instant(_), Key::Ts(t)) => t as f64,
             (Self::Tenor { places, .. }, Key::Str(code)) => {
                 places.get(code as usize).copied().unwrap_or(f64::NAN)
             }
@@ -744,16 +755,6 @@ impl ChartView {
         });
     }
 
-    /// The values of the series column, one per series, in the series' order;
-    /// empty without a series column.
-    #[must_use]
-    pub fn series_keys(&self, table: &Table) -> Vec<Scalar> {
-        self.rows
-            .iter()
-            .filter_map(|(key, _)| self.scalar(table, *key))
-            .collect()
-    }
-
     /// The axis position of a value of the x column, or `None` for a value of
     /// another type, a null or a NaN.
     #[must_use]
@@ -1041,7 +1042,7 @@ impl ChartView {
     }
 
     /// Ticks for the x axis between `from` and `to`, about [`TICK_SPACING`]
-    /// pixels apart, labelled in New York time for dates and instants.
+    /// pixels apart, instants labelled in New York time.
     fn ticks(&self, from: f64, to: f64, width: u32) -> Vec<Tick> {
         let wanted = (f64::from(width) / f64::from(TICK_SPACING)).max(1.0);
         match &self.placement {
@@ -1127,28 +1128,38 @@ fn column(x: f64, from: f64, to: f64, width: u32) -> i64 {
     at.min(i64::from(width) - 1)
 }
 
-/// M4: per pixel column, the first, lowest, highest and last point of each run
-/// of values, in the order given, with a break wherever values are missing.
-/// `points` must be in series order: by x, then insertion.
-fn m4(
-    points: impl Iterator<Item = (f64, Option<f64>, usize)>,
-    from: f64,
-    to: f64,
-    width: u32,
-) -> Vec<Point> {
-    /// A point and its place in the series.
-    type Placed = (usize, Point);
-    struct Run {
-        column: i64,
-        first: Placed,
-        low: Placed,
-        high: Placed,
-        last: Placed,
+/// A point and its place in the series.
+type Placed = (usize, Point);
+
+/// A run of values with none missing between them, in one pixel column.
+struct Run {
+    column: i64,
+    /// The x of the missing value before it, if any.
+    gap: Option<f64>,
+    first: Placed,
+    low: Placed,
+    high: Placed,
+    last: Placed,
+}
+
+impl Run {
+    /// Takes in the run after it, of the same column, as the span the two
+    /// cover: the gap between them is narrower than a pixel.
+    fn cover(&mut self, next: &Self) {
+        if next.low.1.y < self.low.1.y {
+            self.low = next.low;
+        }
+        if next.high.1.y > self.high.1.y {
+            self.high = next.high;
+        }
+        (self.first, self.last) = (self.low, self.high);
     }
-    fn flush(run: Option<Run>, out: &mut Vec<Point>) {
-        let Some(run) = run else { return };
-        let mut kept = [run.first, run.low, run.high, run.last];
-        // In series order; the same point once.
+
+    /// Writes the break before the run, then its points in series order, the
+    /// same point once.
+    fn write(self, out: &mut Vec<Point>) {
+        out.extend(self.gap.map(break_at));
+        let mut kept = [self.first, self.low, self.high, self.last];
         kept.sort_by_key(|p| p.0);
         let mut previous = None;
         for (place, point) in kept {
@@ -1158,46 +1169,65 @@ fn m4(
             }
         }
     }
+}
+
+fn break_at(x: f64) -> Point {
+    Point {
+        x,
+        y: f64::NAN,
+        slot: None,
+    }
+}
+
+/// M4: per pixel column, the first, lowest, highest and last point of each run
+/// of values, in the order given, with a break wherever values are missing.
+/// Between a column's first run and its last, which join the columns beside it,
+/// any more become one run of their lowest and highest points: so a column
+/// keeps at most three runs and three breaks, 13 points, however often values
+/// are missing. `points` must be in series order: by x, then insertion.
+fn m4(
+    points: impl Iterator<Item = (f64, Option<f64>, usize)>,
+    from: f64,
+    to: f64,
+    width: u32,
+) -> Vec<Point> {
     let mut out = Vec::new();
-    let mut run: Option<Run> = None;
-    let mut broken = false;
+    // The runs of the column under way, three at most.
+    let mut runs: Vec<Run> = Vec::with_capacity(3);
+    let mut gap = None;
     for (place, (x, y, slot)) in points.enumerate() {
         let Some(y) = y else {
-            flush(run.take(), &mut out);
-            if !broken {
-                out.push(Point {
-                    x,
-                    y: f64::NAN,
-                    slot: None,
-                });
-                broken = true;
-            }
+            gap = gap.or(Some(x));
             continue;
         };
-        broken = false;
-        let point = (
-            place,
-            Point {
-                x,
-                y,
-                slot: Some(slot),
-            },
-        );
+        let point = Point {
+            x,
+            y,
+            slot: Some(slot),
+        };
+        let point = (place, point);
         let c = column(x, from, to, width);
-        match &mut run {
-            Some(r) if r.column == c => {
-                if y < r.low.1.y {
-                    r.low = point;
+        if runs.first().is_some_and(|r| r.column != c) {
+            runs.drain(..).for_each(|run| run.write(&mut out));
+        }
+        match runs.last_mut() {
+            Some(run) if gap.is_none() => {
+                if y < run.low.1.y {
+                    run.low = point;
                 }
-                if y > r.high.1.y {
-                    r.high = point;
+                if y > run.high.1.y {
+                    run.high = point;
                 }
-                r.last = point;
+                run.last = point;
             }
             _ => {
-                flush(run.take(), &mut out);
-                run = Some(Run {
+                if let [_, middle, last] = &mut runs[..] {
+                    middle.cover(last);
+                    runs.pop();
+                }
+                runs.push(Run {
                     column: c,
+                    gap: gap.take(),
                     first: point,
                     low: point,
                     high: point,
@@ -1206,7 +1236,8 @@ fn m4(
             }
         }
     }
-    flush(run, &mut out);
+    runs.into_iter().for_each(|run| run.write(&mut out));
+    out.extend(gap.map(break_at));
     out
 }
 
@@ -1227,36 +1258,46 @@ fn bin_counts(x: &[f64], edges: &[f64], bins: usize) -> Vec<u64> {
 }
 
 /// The start of the tick step holding an x key: microseconds for instants, days
-/// for dates, cut at midnight in `zone`.
-fn bucket_start(key: Key, interval: Interval, zone: &TimeZone) -> Option<i64> {
-    match key {
-        Key::Date(d) => Some(i64::from(epoch_days(truncate_date(
-            from_epoch_days(d),
-            interval,
-        )))),
-        Key::Ts(t) => {
-            let zoned = jiff::Timestamp::from_microsecond(t)
-                .ok()?
-                .to_zoned(zone.clone());
-            match interval {
-                Interval::Minutes(m) => {
-                    let offset = i64::from(zoned.offset().seconds()) * 1_000_000;
-                    let step = i64::from(m) * 60_000_000;
-                    let local = t + offset;
-                    Some(local - local.rem_euclid(step) - offset)
-                }
-                other => DateTime::from(truncate_date(zoned.datetime().date(), other))
-                    .to_zoned(zone.clone())
-                    .ok()
-                    .map(|z| z.timestamp().as_microsecond()),
-            }
+/// for dates, which have no zone.
+fn bucket_start(key: Key, interval: Interval, zone: Option<&TimeZone>) -> Option<i64> {
+    match (key, zone) {
+        (Key::Date(d), None) => {
+            let start = truncate(DateTime::from(from_epoch_days(d)), interval);
+            Some(i64::from(epoch_days(start.date())))
+        }
+        (Key::Ts(t), Some(zone)) => {
+            let Interval::Minutes(m) = interval else {
+                return instant(truncate(civil(t, zone)?, interval), zone);
+            };
+            let offset = zone.to_offset(jiff::Timestamp::from_microsecond(t).ok()?);
+            let offset = i64::from(offset.seconds()) * 1_000_000;
+            let step = i64::from(m) * 60_000_000;
+            let local = t + offset;
+            Some(local - local.rem_euclid(step) - offset)
         }
         _ => None,
     }
 }
 
-fn truncate_date(day: Date, interval: Interval) -> Date {
-    match interval {
+/// The time an instant reads on a clock in `zone`.
+fn civil(micros: i64, zone: &TimeZone) -> Option<DateTime> {
+    let instant = jiff::Timestamp::from_microsecond(micros).ok()?;
+    Some(zone.to_datetime(instant))
+}
+
+/// The instant a clock in `zone` reads `time`: the first of two, and just after
+/// a time the clocks skip.
+fn instant(time: DateTime, zone: &TimeZone) -> Option<i64> {
+    let zoned = time.to_zoned(zone.clone()).ok()?;
+    Some(zoned.timestamp().as_microsecond())
+}
+
+/// The start of the step holding `time`, for steps read off a clock or a
+/// calendar.
+fn truncate(time: DateTime, interval: Interval) -> DateTime {
+    let day = time.date();
+    let start = match interval {
+        Interval::Hours(n) => return day.at(time.hour() - time.hour() % n, 0, 0, 0),
         Interval::Minutes(_) | Interval::Day => day,
         Interval::Week => day
             .checked_sub(jiff::Span::new().days(i64::from(day.weekday().to_monday_zero_offset())))
@@ -1272,13 +1313,15 @@ fn truncate_date(day: Date, interval: Interval) -> Date {
             Date::new(day.year() - day.year().rem_euclid(n), 1, 1)
                 .unwrap_or_else(|_| day.first_of_year())
         }
-    }
+    };
+    start.into()
 }
 
 /// The start of the step after the one starting at `start`.
-fn advance(start: i64, interval: Interval, instants: bool, zone: &TimeZone) -> i64 {
+fn advance(start: i64, interval: Interval, zone: Option<&TimeZone>) -> i64 {
     let span = match interval {
-        Interval::Minutes(m) => jiff::Span::new().minutes(i64::from(m)),
+        Interval::Minutes(m) => return start + i64::from(m) * 60_000_000,
+        Interval::Hours(n) => jiff::Span::new().hours(n),
         Interval::Day => jiff::Span::new().days(1),
         Interval::Week => jiff::Span::new().weeks(1),
         Interval::Month => jiff::Span::new().months(1),
@@ -1286,23 +1329,19 @@ fn advance(start: i64, interval: Interval, instants: bool, zone: &TimeZone) -> i
         Interval::Year => jiff::Span::new().years(1),
         Interval::Years(n) => jiff::Span::new().years(i64::from(n)),
     };
-    if instants && matches!(interval, Interval::Minutes(_)) {
-        jiff::Timestamp::from_microsecond(start)
+    // A step whose start the clocks skip starts late, so the next is counted
+    // from where it would have started.
+    let after = |time: DateTime| truncate(time, interval).checked_add(span).ok();
+    let next = match zone {
+        Some(zone) => civil(start, zone)
+            .and_then(after)
+            .and_then(|time| instant(time, zone)),
+        None => i32::try_from(start)
             .ok()
-            .and_then(|t| t.to_zoned(zone.clone()).checked_add(span).ok())
-            .map_or(start, |z| z.timestamp().as_microsecond())
-    } else if instants {
-        jiff::Timestamp::from_microsecond(start)
-            .ok()
-            .map(|t| t.to_zoned(zone.clone()).datetime().date())
-            .and_then(|day| day.checked_add(span).ok())
-            .and_then(|day| DateTime::from(day).to_zoned(zone.clone()).ok())
-            .map_or(start, |z| z.timestamp().as_microsecond())
-    } else {
-        let day = from_epoch_days(i32::try_from(start).unwrap_or(0));
-        day.checked_add(span)
-            .map_or(start, |d| i64::from(epoch_days(d)))
-    }
+            .and_then(|day| after(from_epoch_days(day).into()))
+            .map(|time| i64::from(epoch_days(time.date()))),
+    };
+    next.unwrap_or(start)
 }
 
 /// Round numbers between `from` and `to`, about `wanted` of them: steps of 1, 2
@@ -1389,96 +1428,108 @@ fn number_labels(values: &[f64], step: f64) -> Vec<String> {
         .collect()
 }
 
-/// A day's label at a step of a day or more.
-fn day_label(day: Date, step: Interval) -> String {
-    match step {
-        Interval::Minutes(_) | Interval::Day | Interval::Week => day.strftime("%b %-d").to_string(),
-        Interval::Month | Interval::Quarter => day.strftime("%b %Y").to_string(),
-        Interval::Year | Interval::Years(_) => day.strftime("%Y").to_string(),
-    }
+/// The label of a tick at the civil time `at`: a step under a day reads the
+/// clock, but the day at midnight, so that a chart of several days names each.
+fn time_label(at: DateTime, step: Interval) -> String {
+    let format = match step {
+        Interval::Minutes(_) | Interval::Hours(_) if at.time() != Time::midnight() => "%H:%M",
+        Interval::Minutes(_) | Interval::Hours(_) | Interval::Day | Interval::Week => "%b %-d",
+        Interval::Month | Interval::Quarter => "%b %Y",
+        Interval::Year | Interval::Years(_) => "%Y",
+    };
+    at.strftime(format).to_string()
 }
 
-/// Ticks on a date or instant axis at a calendar step, labelled in New York.
+/// The steps of a time axis, shortest first, with about how many minutes each
+/// lasts.
+const STEPS: [(Interval, f64); 21] = [
+    (Interval::Minutes(1), 1.0),
+    (Interval::Minutes(5), 5.0),
+    (Interval::Minutes(15), 15.0),
+    (Interval::Minutes(30), 30.0),
+    (Interval::Minutes(60), 60.0),
+    (Interval::Hours(2), 120.0),
+    (Interval::Hours(3), 180.0),
+    (Interval::Hours(4), 240.0),
+    (Interval::Hours(6), 360.0),
+    (Interval::Hours(12), 720.0),
+    (Interval::Day, DAY),
+    (Interval::Week, DAY * 7.0),
+    (Interval::Month, DAY * 30.44),
+    (Interval::Quarter, DAY * 30.44 * 3.0),
+    (Interval::Year, DAY * 365.25),
+    (Interval::Years(2), DAY * 365.25 * 2.0),
+    (Interval::Years(5), DAY * 365.25 * 5.0),
+    (Interval::Years(10), DAY * 365.25 * 10.0),
+    (Interval::Years(20), DAY * 365.25 * 20.0),
+    (Interval::Years(50), DAY * 365.25 * 50.0),
+    (Interval::Years(100), DAY * 365.25 * 100.0),
+];
+
+/// Minutes in a day.
+const DAY: f64 = 1_440.0;
+
+/// Ticks on a date or instant axis, about `wanted` of them, at the starts of a
+/// step of the clock or the calendar: the shortest that gives no more, or where
+/// none of its starts is in the range, the longest that has one there.
 fn time_ticks(placement: &Placement, from: f64, to: f64, wanted: f64) -> Vec<Tick> {
-    let zone = TimeZone::get(crate::format::DEFAULT_ZONE).unwrap_or(TimeZone::UTC);
-    let instants = match placement {
-        Placement::Instant => true,
-        Placement::Date => false,
+    let (zone, minutes) = match placement {
+        Placement::Instant(zone) => (Some(zone), (to - from) / 60_000_000.0),
+        Placement::Date => (None, (to - from) * DAY),
         Placement::Number { .. } | Placement::Tenor { .. } => return Vec::new(),
     };
-    let day = if instants { 86_400_000_000.0 } else { 1.0 };
-    let length = |i: Interval| match i {
-        Interval::Minutes(m) => f64::from(m) * 60_000_000.0,
-        Interval::Day => day,
-        Interval::Week => day * 7.0,
-        Interval::Month => day * 30.44,
-        Interval::Quarter => day * 30.44 * 3.0,
-        Interval::Year => day * 365.25,
-        Interval::Years(n) => day * 365.25 * f64::from(n),
+    let steps = if zone.is_some() {
+        &STEPS[..]
+    } else {
+        &STEPS[STEPS.partition_point(|s| s.1 < DAY)..]
     };
-    let steps = [
-        Interval::Minutes(1),
-        Interval::Minutes(5),
-        Interval::Minutes(15),
-        Interval::Minutes(30),
-        Interval::Minutes(60),
-        Interval::Day,
-        Interval::Week,
-        Interval::Month,
-        Interval::Quarter,
-        Interval::Year,
-        Interval::Years(2),
-        Interval::Years(5),
-        Interval::Years(10),
-        Interval::Years(20),
-        Interval::Years(50),
-        Interval::Years(100),
-    ];
-    let step = steps
-        .into_iter()
-        .filter(|i| instants || !matches!(i, Interval::Minutes(_)))
-        .find(|&i| (to - from) / length(i) <= wanted)
-        .unwrap_or(Interval::Years(100));
-    let label = |value: i64| -> String {
-        if instants {
-            let Ok(t) = jiff::Timestamp::from_microsecond(value) else {
-                return String::new();
-            };
-            let local = t.to_zoned(zone.clone());
-            match step {
-                Interval::Minutes(_) => local.strftime("%H:%M").to_string(),
-                _ => day_label(local.date(), step),
-            }
-        } else {
-            day_label(from_epoch_days(i32::try_from(value).unwrap_or(0)), step)
-        }
+    let fits = steps.partition_point(|s| minutes / s.1 > wanted);
+    steps[..(fits + 1).min(steps.len())]
+        .iter()
+        .rev()
+        .map(|&(step, _)| step_ticks(placement, zone, (from, to), step))
+        .find(|ticks| !ticks.is_empty())
+        .unwrap_or_default()
+}
+
+/// The starts of `step` in `from..=to`, on an instant axis read in `zone` or on
+/// a date axis.
+fn step_ticks(
+    placement: &Placement,
+    zone: Option<&TimeZone>,
+    (from, to): (f64, f64),
+    step: Interval,
+) -> Vec<Tick> {
+    let key = |value: i64| match zone {
+        Some(_) => Key::Ts(value),
+        None => Key::Date(i32::try_from(value).unwrap_or(0)),
     };
-    let key = |value: i64| {
-        if instants {
-            Key::Ts(value)
-        } else {
-            Key::Date(i32::try_from(value).unwrap_or(0))
-        }
+    let time = |value: i64| match zone {
+        Some(zone) => civil(value, zone),
+        None => Some(from_epoch_days(i32::try_from(value).unwrap_or(0)).into()),
     };
     let (start, end) = (from as i64, to as i64);
     let mut ticks = Vec::new();
-    let Some(mut at) = bucket_start(key(start), step, &zone) else {
+    let Some(mut at) = bucket_start(key(start), step, zone) else {
         return ticks;
     };
     let mut guard = 0;
     while at <= end && guard < 1_000 {
         guard += 1;
+        // An hour the clocks skip has no tick: its step starts off the marks.
         if let Some(x) = placement.position(key(at))
             && x >= from
             && x <= to
             && ticks.last().is_none_or(|t: &Tick| t.x < x)
+            && let Some(time) = time(at)
+            && (!matches!(step, Interval::Hours(_)) || truncate(time, step) == time)
         {
             ticks.push(Tick {
                 x,
-                label: label(at),
+                label: time_label(time, step),
             });
         }
-        let next = advance(at, step, instants, &zone);
+        let next = advance(at, step, zone);
         if next <= at {
             break;
         }

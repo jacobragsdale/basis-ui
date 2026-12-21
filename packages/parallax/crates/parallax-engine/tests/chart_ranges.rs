@@ -178,6 +178,33 @@ fn a_number_axis_over_subnormals_or_the_largest_doubles_draws_finite_ticks() {
 }
 
 #[test]
+fn a_number_axis_has_its_ticks_in_order_inside_its_range_each_labelled_apart() {
+    let table = table(Arc::new(Float64Array::from(vec![0.0, 1.0, 2.0])) as ArrayRef);
+    let view = ChartView::new(&table, config(ChartKind::Line, XAxis::Value)).unwrap();
+    for range in [
+        (0.0, 100.0),
+        (-3.7, 12.2),
+        (0.001, 0.0042),
+        (1e6, 1_000_001.0),
+    ] {
+        for width in [200, 500, 1600] {
+            let ticks = view.reduce(&table, &request_of(range, width)).ticks;
+            assert!(!ticks.is_empty(), "{range:?} {width}");
+            assert!(
+                ticks.iter().all(|t| range.0 <= t.x && t.x <= range.1),
+                "{range:?} {width}: {ticks:?}"
+            );
+            assert!(
+                ticks
+                    .windows(2)
+                    .all(|pair| pair[0].x < pair[1].x && pair[0].label != pair[1].label),
+                "{range:?} {width}: {ticks:?}"
+            );
+        }
+    }
+}
+
+#[test]
 fn a_single_huge_x_value_is_shown_over_a_span() {
     let huge = 2f64.powi(60);
     let table = table(Arc::new(Float64Array::from(vec![huge])) as ArrayRef);

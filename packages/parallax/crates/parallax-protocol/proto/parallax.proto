@@ -25,8 +25,9 @@ message ClientMessage {
     DistinctValues distinct_values = 9;
     FetchWindow fetch_window = 10;
     SetChartWindow set_chart_window = 11;
-    MeasureChart measure_chart = 12;
   }
+  reserved 12;
+  reserved "measure_chart";
 }
 
 // Sent by the engine's worker.
@@ -41,8 +42,9 @@ message ServerMessage {
     TableStatus table_status = 6;
     DistinctValuesResult distinct_values = 7;
     ChartFrame chart_frame = 8;
-    ChartMeasure chart_measure = 9;
   }
+  reserved 9;
+  reserved "chart_measure";
 }
 
 message Hello {
@@ -247,12 +249,7 @@ message SetChartWindow {
 //   per dot, series by series;
 // - scatter, past 5,000 rows: count, one row per density cell, row by row from
 //   the bottom;
-// - histogram: series, from, to, count, from_text and to_text, one row per bin;
-// - candlestick and OHLC: from, to, open, high, low, close and their texts,
-//   x_text for the bucket's start, and x_json and end_json, the bucket's start
-//   and the next bucket's start as exact JSON, one row per bucket; with a
-//   volume indicator, also volume (NaN for none or an overflow) and
-//   volume_text (null for none, "overflow" for a total too large to hold).
+// - histogram: series, from, to, count, from_text and to_text, one row per bin.
 message ChartFrame {
   uint32 view_id = 1;
   uint64 config_version = 2;
@@ -272,24 +269,10 @@ message ChartFrame {
   uint32 rows = 12;
   double y_from = 13;
   double y_to = 14;
-  // A candlestick or OHLC chart's bucket: minutes as "<n>m" (1, 5, 15, 30 or
-  // 60), "day", "week", "month", "quarter", "year", or years as "<n>y".
-  string interval = 15;
   // The data's whole x range, in axis positions, which zooming and panning
   // stay within. It equals x_from and x_to when the window names no range.
   double extent_from = 16;
   double extent_to = 17;
-  // The indicators' lines, each for one series, and their points in
-  // indicator_batch.
-  repeated ChartIndicatorLine indicator_lines = 18;
-  // One Arrow IPC stream holding one record batch: one row per kept point of each
-  // indicator line, line by line, with columns line (the index in
-  // indicator_lines), x, y (NaN at a break), x_text (null at a break) and y_text.
-  // Empty without indicators.
-  bytes indicator_batch = 19;
-  // Where each distinct x value the layout's drawings are anchored to sits on
-  // the axis.
-  repeated ChartAnchor anchors = 20;
   // The rows the layout's events column marks in the range shown, at most 500,
   // evenly chosen, and how many there are in all.
   repeated ChartEvent events = 21;
@@ -302,6 +285,8 @@ message ChartFrame {
   // y (NaN at a break), x_text (null at a break) and y_text. Empty without a
   // fit column.
   bytes fit_batch = 24;
+  reserved 15, 18 to 20;
+  reserved "interval", "indicator_lines", "indicator_batch", "anchors";
 }
 
 // The rows a chart's events column marks in the range shown.
@@ -314,64 +299,6 @@ message ChartEvent {
   string text = 3;
   // The series column's value as text, or empty without a series column.
   string series = 4;
-}
-
-// Asks what changed between two places on a chart: the price at the row nearest
-// each, the change between them, and the rows from one to the other.
-message MeasureChart {
-  uint32 view_id = 1;
-  // The two places, in axis positions.
-  double from = 2;
-  double to = 3;
-  // The series to measure, by the series column's value as text, or empty for
-  // the first.
-  string series = 4;
-  // The y column to measure, by name, one of the chart's y columns; empty for
-  // its first, or an OHLC chart's close. A column the chart does not draw is
-  // not found.
-  string y = 5;
-}
-
-// What changed between two rows of a chart's series, all as the engine's text.
-message ChartMeasure {
-  uint32 view_id = 1;
-  // False when the series has no row with a price.
-  bool found = 2;
-  // The rows' x values, and their axis positions.
-  string from_x = 3;
-  string to_x = 4;
-  double from_position = 5;
-  double to_position = 6;
-  // Their prices, in the price column's format.
-  string from_value = 7;
-  string to_value = 8;
-  // The later price less the earlier, in the price's format, and as a percentage
-  // of the earlier; "" when the earlier is zero.
-  string change = 9;
-  string percent = 10;
-  // Rows with a price from the earlier to the later, counting the later and not
-  // the earlier: the bars between them.
-  uint64 rows = 11;
-}
-
-// An x value a drawing is anchored to, and its place on the axis.
-message ChartAnchor {
-  // The value as JSON, as the layout gave it.
-  string x_json = 1;
-  // Its axis position, NaN for a value the axis cannot place.
-  double position = 2;
-}
-
-// One line of an indicator, for one series.
-message ChartIndicatorLine {
-  // The indicator, by index in the layout's chart indicators.
-  uint32 indicator = 1;
-  // Which of its lines: "sma", "ema", "wma", "upper", "middle", "lower", "rsi",
-  // "macd", "signal", "histogram", "atr", "k", "d" or "vwap".
-  string line = 2;
-  // The series column's value it follows, as text, or empty without a series
-  // column.
-  string series = 3;
 }
 
 // A labelled tick on a chart's x axis.

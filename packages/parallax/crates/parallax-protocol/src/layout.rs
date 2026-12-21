@@ -1,8 +1,9 @@
 //! Layout documents: the JSON description of a view.
 //!
 //! A layout is the contract between the UI, saved views, shared URLs, exports and
-//! tests. It is versioned: [`Layout::from_json`] migrates older versions forward,
-//! and [`schema`] returns the JSON Schema generated from these types.
+//! tests. It is versioned: [`Layout::from_json`] migrates older versions forward.
+//! What the engine takes as the layout says it, such as a sort or a format, is the
+//! engine's own type.
 //!
 //! Values in filters and paths are plain JSON. They are interpreted against the
 //! table's column types when the view opens, and never rounded: a decimal filter
@@ -13,13 +14,10 @@ use std::collections::BTreeMap;
 use parallax_engine::aggregate::{Aggregate, Measure, ShowAs};
 use parallax_engine::chart::{ChartConfig, ChartKind, PointColumns, TenorSpacing, XAxis};
 use parallax_engine::filter::{Filter, FilterOp};
-use parallax_engine::format::{
-    Abbreviation, Format, Negative, Suffixes, ThirtySeconds, TimePrecision, exact_decimal,
-};
+use parallax_engine::format::{Format, exact_decimal};
 use parallax_engine::order::Order;
-use parallax_engine::view::{Comparison, GroupOrder, GroupSort, Having, Sort, TopN, ViewConfig};
+use parallax_engine::view::{GroupSort, Having, Sort, TopN, ViewConfig};
 use parallax_engine::{ColumnType, Scalar, Table};
-use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -32,7 +30,7 @@ pub use cells::{BarFrom, HeatScale, LayoutCell, LayoutRule, RuleFormat, RuleWhen
 pub const LAYOUT_VERSION: u32 = 2;
 
 /// A view, as saved and sent.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Layout {
     /// The layout version; [`LAYOUT_VERSION`] for documents this crate writes.
@@ -54,20 +52,20 @@ pub struct Layout {
     /// Row filters.
     pub filters: Vec<LayoutFilter>,
     /// Sorts of a flat view.
-    pub sort: Vec<LayoutSort>,
+    pub sort: Vec<Sort>,
     /// Ordering of groups among their siblings.
-    pub group_sort: LayoutGroupSort,
+    pub group_sort: GroupSort,
     /// Aggregate filters.
-    pub having: Vec<LayoutHaving>,
+    pub having: Vec<Having>,
     /// Top-N per set of siblings.
-    pub top_n: Option<LayoutTopN>,
+    pub top_n: Option<TopN>,
     /// Levels expanded by default.
     pub expand_depth: usize,
     /// Groups expanded or collapsed by the user, by value.
     pub expanded: Vec<LayoutExpanded>,
     /// Display formats by source column. Measures take their column's format
     /// unless they set their own.
-    pub formats: BTreeMap<String, LayoutFormat>,
+    pub formats: BTreeMap<String, Format>,
     /// Column widths in CSS pixels, chosen by the user. Keys are source column
     /// names for flat views, `"__measure:0"`, `"__measure:1"` and so on for the
     /// data columns of grouped views, and `"__tree"` for the group column. The
@@ -100,7 +98,7 @@ pub struct Layout {
     /// categories of bars, heatmaps and pies follow them; filters still compare
     /// text.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub orders: BTreeMap<String, LayoutOrder>,
+    pub orders: BTreeMap<String, Order>,
     /// How a flat or detail view's cells draw, by source column: as a data bar,
     /// a heat fill, a badge, a sparkline or a link, rather than as text. The
     /// engine computes the domain of a flat view's bar and heat columns, which
@@ -111,40 +109,6 @@ pub struct Layout {
     /// the first rule whose condition a cell's value meets styles it.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub rules: BTreeMap<String, Vec<LayoutRule>>,
-}
-
-/// How a text column's values are ordered, in a layout.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case", deny_unknown_fields)]
-pub enum LayoutOrder {
-    /// Alphabetically, ignoring case, as text sorts without an order.
-    Text,
-    /// Tenors by length, `3M` before `1Y` and `10Y`: a whole number from 1 to
-    /// 9999 and `D`, `W`, `M` or `Y`. Text that is not a tenor comes after.
-    Tenor,
-    /// Credit ratings, best first, on S&P's and Fitch's scale and Moody's, a
-    /// notch of one equal to the same notch of the other. Text that is not a
-    /// rating, such as `NR`, comes after.
-    Rating,
-    /// As listed; values not listed come after.
-    Values(Vec<String>),
-    /// By another column's smallest value among the rows with each value, such
-    /// as a tenor bucket by its rows' shortest maturity.
-    By(String),
-}
-
-impl LayoutOrder {
-    /// The engine's order.
-    #[must_use]
-    pub fn to_engine(&self) -> Order {
-        match self {
-            Self::Text => Order::Text,
-            Self::Tenor => Order::Tenor,
-            Self::Rating => Order::Rating,
-            Self::Values(values) => Order::Values(values.clone()),
-            Self::By(column) => Order::By(column.clone()),
-        }
-    }
 }
 
 impl Default for Layout {
@@ -160,7 +124,7 @@ impl Default for Layout {
             measures: Vec::new(),
             filters: Vec::new(),
             sort: Vec::new(),
-            group_sort: LayoutGroupSort::default(),
+            group_sort: GroupSort::default(),
             having: Vec::new(),
             top_n: None,
             expand_depth: 0,
@@ -181,7 +145,7 @@ impl Default for Layout {
 }
 
 /// What a chart draws, in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ChartKindName {
     /// Lines through each series.
@@ -224,7 +188,7 @@ impl ChartKindName {
 }
 
 /// How a chart places x values, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum XAxisName {
     /// By value.
@@ -235,27 +199,8 @@ pub enum XAxisName {
     Tenor,
 }
 
-/// How a tenor axis spaces tenors, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum TenorSpacingName {
-    /// The standard tenors 1M, 3M, 6M, 1Y, 2Y, 3Y, 5Y, 7Y, 10Y, 20Y, 30Y, 50Y
-    /// and 100Y one step apart, and a tenor between two placed between them by
-    /// length, as desks' curve screens space them.
-    #[default]
-    Even,
-    /// By length in years.
-    Length,
-}
-
-impl TenorSpacingName {
-    fn is_even(&self) -> bool {
-        *self == Self::Even
-    }
-}
-
 /// Which colour a rise takes on a chart, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum RisingName {
     /// The gain colour, as a rising price is a gain to a long position.
@@ -265,14 +210,8 @@ pub enum RisingName {
     Loss,
 }
 
-impl RisingName {
-    fn is_gain(&self) -> bool {
-        *self == Self::Gain
-    }
-}
-
 /// An x range a chart was zoomed to, in axis positions.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutRange {
     /// The left edge.
@@ -284,7 +223,7 @@ pub struct LayoutRange {
 /// A chart, in a layout. Bar charts, heatmaps, pies and waterfalls draw the
 /// layout's grouped view; the other kinds are reduced by the engine to the
 /// plot's pixels.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutChart {
     /// What it draws.
@@ -335,13 +274,13 @@ pub struct LayoutChart {
     pub labels: bool,
     /// Turns the left value axis upside down, for yields, where a rise is a
     /// loss to a long position.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default, skip_serializing_if = "is_default")]
     pub reverse_y: bool,
     /// Turns the right value axis upside down.
-    #[serde(default, skip_serializing_if = "is_false")]
+    #[serde(default, skip_serializing_if = "is_default")]
     pub reverse_y_right: bool,
     /// Which colour a rise takes on a waterfall's steps.
-    #[serde(default, skip_serializing_if = "RisingName::is_gain")]
+    #[serde(default, skip_serializing_if = "is_default")]
     pub rising: RisingName,
     /// A scatter's numeric column whose magnitude sets each dot's area, such as
     /// DV01 or par.
@@ -360,8 +299,8 @@ pub struct LayoutChart {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fit: Option<String>,
     /// How a tenor axis spaces tenors.
-    #[serde(default, skip_serializing_if = "TenorSpacingName::is_even")]
-    pub tenor_spacing: TenorSpacingName,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub tenor_spacing: TenorSpacing,
 }
 
 impl LayoutChart {
@@ -381,10 +320,7 @@ impl LayoutChart {
             filters: filters.to_vec(),
             axis: match self.axis {
                 XAxisName::Value => XAxis::Value,
-                XAxisName::Tenor => XAxis::Tenor(match self.tenor_spacing {
-                    TenorSpacingName::Even => TenorSpacing::Even,
-                    TenorSpacingName::Length => TenorSpacing::Length,
-                }),
+                XAxisName::Tenor => XAxis::Tenor(self.tenor_spacing),
             },
             compare: self.compare,
             events: self.events.clone(),
@@ -426,184 +362,8 @@ impl LayoutChart {
     }
 }
 
-/// How a column's values are displayed. Unset fields take the type's default:
-/// a decimal's scale, no decimals for integers, one when abbreviating, and two
-/// otherwise; thousands grouped; instants in `America/New_York` to the second.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(default, deny_unknown_fields)]
-pub struct LayoutFormat {
-    /// Digits after the decimal point, at most 30.
-    #[schemars(range(max = 30))]
-    pub decimals: Option<u8>,
-    /// Group thousands with commas.
-    pub thousands: Option<bool>,
-    /// Multiply by 100 and append `%`.
-    pub percent: bool,
-    /// Divide by a thousand, million or billion and append `K`, `M` or `B`, or
-    /// as `suffixes` says.
-    pub abbreviate: Option<AbbreviationName>,
-    /// How an abbreviation is written: `amount`'s `K`, `M` and `B`, or `par`'s
-    /// `M`, `MM` and `BN`, as bond markets write par amounts.
-    #[serde(skip_serializing_if = "SuffixesName::is_amount")]
-    pub suffixes: SuffixesName,
-    /// Write a rate, a fraction, in basis points with ` bp`: 0.0025 is `25 bp`.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub bps: bool,
-    /// Write a price in 32nds, `99-16+`, to its finest step.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub thirty_seconds: Option<ThirtySecondsName>,
-    /// How negative numbers are written.
-    pub negative: NegativeName,
-    /// The IANA zone instants are shown in.
-    pub zone: Option<String>,
-    /// The sub-second digits instants show.
-    pub precision: PrecisionName,
-}
-
-/// A K, M or B scaling in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum AbbreviationName {
-    /// Thousands, `K`.
-    Thousands,
-    /// Millions, `M`.
-    Millions,
-    /// Billions, `B`.
-    Billions,
-}
-
-/// How an abbreviation is written, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum SuffixesName {
-    /// `K`, `M` and `B`.
-    #[default]
-    Amount,
-    /// `M` for thousands, `MM` for millions and `BN` for billions, as bond
-    /// markets write par amounts and `AmountInput` reads them back.
-    Par,
-}
-
-impl SuffixesName {
-    fn is_amount(&self) -> bool {
-        *self == Self::Amount
-    }
-}
-
-/// The finest step of a price in 32nds, in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum ThirtySecondsName {
-    /// Whole 32nds: `99-16`.
-    ThirtySeconds,
-    /// Halves of a 32nd: `99-16+`.
-    Halves,
-    /// Quarters of a 32nd: `99-162`.
-    Quarters,
-    /// Eighths of a 32nd, the finest: `99-163`.
-    Eighths,
-}
-
-/// How negative numbers are written, in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum NegativeName {
-    /// `-1,234.50`
-    #[default]
-    Minus,
-    /// `(1,234.50)`
-    Parentheses,
-}
-
-/// Sub-second digits in a layout.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum PrecisionName {
-    /// Whole seconds.
-    #[default]
-    Seconds,
-    /// Milliseconds.
-    Milliseconds,
-    /// Microseconds.
-    Microseconds,
-}
-
-impl LayoutFormat {
-    /// The engine's format.
-    #[must_use]
-    pub fn to_engine(&self) -> Format {
-        Format {
-            decimals: self.decimals,
-            thousands: self.thousands,
-            percent: self.percent,
-            abbreviate: self.abbreviate.map(|a| match a {
-                AbbreviationName::Thousands => Abbreviation::Thousands,
-                AbbreviationName::Millions => Abbreviation::Millions,
-                AbbreviationName::Billions => Abbreviation::Billions,
-            }),
-            suffixes: match self.suffixes {
-                SuffixesName::Amount => Suffixes::Amount,
-                SuffixesName::Par => Suffixes::Par,
-            },
-            bps: self.bps,
-            thirty_seconds: self.thirty_seconds.map(|step| match step {
-                ThirtySecondsName::ThirtySeconds => ThirtySeconds::Whole,
-                ThirtySecondsName::Halves => ThirtySeconds::Halves,
-                ThirtySecondsName::Quarters => ThirtySeconds::Quarters,
-                ThirtySecondsName::Eighths => ThirtySeconds::Eighths,
-            }),
-            negative: match self.negative {
-                NegativeName::Minus => Negative::Minus,
-                NegativeName::Parentheses => Negative::Parentheses,
-            },
-            zone: self.zone.clone(),
-            precision: match self.precision {
-                PrecisionName::Seconds => TimePrecision::Seconds,
-                PrecisionName::Milliseconds => TimePrecision::Milliseconds,
-                PrecisionName::Microseconds => TimePrecision::Microseconds,
-            },
-        }
-    }
-
-    /// The layout form of an engine format.
-    #[must_use]
-    pub fn from_engine(format: &Format) -> Self {
-        Self {
-            decimals: format.decimals,
-            thousands: format.thousands,
-            percent: format.percent,
-            abbreviate: format.abbreviate.map(|a| match a {
-                Abbreviation::Thousands => AbbreviationName::Thousands,
-                Abbreviation::Millions => AbbreviationName::Millions,
-                Abbreviation::Billions => AbbreviationName::Billions,
-            }),
-            suffixes: match format.suffixes {
-                Suffixes::Amount => SuffixesName::Amount,
-                Suffixes::Par => SuffixesName::Par,
-            },
-            bps: format.bps,
-            thirty_seconds: format.thirty_seconds.map(|step| match step {
-                ThirtySeconds::Whole => ThirtySecondsName::ThirtySeconds,
-                ThirtySeconds::Halves => ThirtySecondsName::Halves,
-                ThirtySeconds::Quarters => ThirtySecondsName::Quarters,
-                ThirtySeconds::Eighths => ThirtySecondsName::Eighths,
-            }),
-            negative: match format.negative {
-                Negative::Minus => NegativeName::Minus,
-                Negative::Parentheses => NegativeName::Parentheses,
-            },
-            zone: format.zone.clone(),
-            precision: match format.precision {
-                TimePrecision::Seconds => PrecisionName::Seconds,
-                TimePrecision::Milliseconds => PrecisionName::Milliseconds,
-                TimePrecision::Microseconds => PrecisionName::Microseconds,
-            },
-        }
-    }
-}
-
 /// An aggregate's name in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AggregateName {
     /// Rows with a value.
@@ -636,28 +396,8 @@ pub enum AggregateName {
     Percentile,
 }
 
-/// How a measure is shown.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum ShowAsName {
-    /// The value.
-    #[default]
-    Value,
-    /// Fraction of the grand total.
-    PercentOfGrandTotal,
-    /// Fraction of the column's total.
-    PercentOfColumnTotal,
-    /// Fraction of the row's total.
-    PercentOfRowTotal,
-    /// Fraction of the parent row's value.
-    PercentOfParent,
-    /// Excel's "Running Total In": the exact sum of the group's value and its
-    /// siblings' before it, in their order. Sums and counts only.
-    RunningTotal,
-}
-
 /// A measure in a layout.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutMeasure {
     /// The column, absent for `count_all`.
@@ -676,10 +416,10 @@ pub struct LayoutMeasure {
     pub unit_column: Option<String>,
     /// How the value is shown.
     #[serde(default)]
-    pub show_as: ShowAsName,
+    pub show_as: ShowAs,
     /// The display format, overriding the one derived from the column's.
     #[serde(default)]
-    pub format: Option<LayoutFormat>,
+    pub format: Option<Format>,
 }
 
 impl LayoutMeasure {
@@ -717,21 +457,14 @@ impl LayoutMeasure {
             aggregate,
             weight: self.weight.clone(),
             unit_column: self.unit_column.clone(),
-            show_as: match self.show_as {
-                ShowAsName::Value => ShowAs::Value,
-                ShowAsName::PercentOfGrandTotal => ShowAs::PercentOfGrandTotal,
-                ShowAsName::PercentOfColumnTotal => ShowAs::PercentOfColumnTotal,
-                ShowAsName::PercentOfRowTotal => ShowAs::PercentOfRowTotal,
-                ShowAsName::PercentOfParent => ShowAs::PercentOfParent,
-                ShowAsName::RunningTotal => ShowAs::RunningTotal,
-            },
-            format: self.format.as_ref().map(LayoutFormat::to_engine),
+            show_as: self.show_as,
+            format: self.format.clone(),
         })
     }
 }
 
 /// A filter operator in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FilterOpName {
     /// Equal to `value`.
@@ -766,7 +499,7 @@ pub enum FilterOpName {
 }
 
 /// A filter in a layout.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutFilter {
     /// The column.
@@ -785,87 +518,8 @@ pub struct LayoutFilter {
     pub columns: Vec<String>,
 }
 
-/// A sort in a layout.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LayoutSort {
-    /// The column.
-    pub column: String,
-    /// Largest first.
-    #[serde(default)]
-    pub descending: bool,
-}
-
-/// What orders groups.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum GroupOrderName {
-    /// The group's own value.
-    #[default]
-    Key,
-    /// A measure's value, by index.
-    Measure(usize),
-}
-
-/// How groups are ordered.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(default, deny_unknown_fields)]
-pub struct LayoutGroupSort {
-    /// What to order by.
-    pub by: GroupOrderName,
-    /// Largest first.
-    pub descending: bool,
-}
-
-/// A comparison for aggregate filters.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "snake_case")]
-pub enum CompareName {
-    /// Greater than.
-    Gt,
-    /// At least.
-    Ge,
-    /// Less than.
-    Lt,
-    /// At most.
-    Le,
-    /// Equal.
-    Eq,
-    /// Not equal.
-    Ne,
-}
-
-/// An aggregate filter in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LayoutHaving {
-    /// The measure, by index.
-    pub measure: usize,
-    /// The comparison.
-    pub op: CompareName,
-    /// The value compared with.
-    pub value: f64,
-}
-
-/// Top-N in a layout.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(deny_unknown_fields)]
-pub struct LayoutTopN {
-    /// Groups to keep.
-    pub n: usize,
-    /// The measure ranked, by index.
-    pub measure: usize,
-    /// Keep the largest.
-    #[serde(default = "yes")]
-    pub largest: bool,
-    /// Show the rest as one Other row.
-    #[serde(default = "yes")]
-    pub other: bool,
-}
-
-#[allow(clippy::trivially_copy_pass_by_ref)]
-fn is_false(value: &bool) -> bool {
-    !*value
+fn is_default<T: Default + PartialEq>(value: &T) -> bool {
+    *value == T::default()
 }
 
 fn yes() -> bool {
@@ -873,7 +527,7 @@ fn yes() -> bool {
 }
 
 /// A group the user expanded or collapsed.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LayoutExpanded {
     /// The group's values from the outermost level.
@@ -929,12 +583,6 @@ pub enum LayoutError {
     Search(String),
 }
 
-/// Returns the JSON Schema of layout documents.
-#[must_use]
-pub fn schema() -> Value {
-    serde_json::to_value(schemars::schema_for!(Layout)).expect("schemas serialize")
-}
-
 /// The error for a title naming neither a column nor a measure, listing both.
 fn unknown_title(table: &Table, measures: &[Measure], name: &str) -> LayoutError {
     let columns: Vec<&str> = table
@@ -960,21 +608,6 @@ fn value_error(column: &str, reason: impl Into<String>) -> LayoutError {
         column: column.to_owned(),
         reason: reason.into(),
     }
-}
-
-/// Parses decimal text, such as `-1234.5` or `1.2e3`, exactly into an unscaled
-/// value at `scale`. More fractional digits than the scale holds are an error
-/// unless they are zeros, so a value is never rounded.
-///
-/// # Errors
-///
-/// Returns a message for text that is not a decimal, does not fit 128 bits, or
-/// has more decimal places than `scale`.
-pub fn parse_exact_decimal(text: &str, scale: i8) -> Result<i128, String> {
-    parse_decimal("value", text, scale).map_err(|e| match e {
-        LayoutError::Value { reason, .. } => reason,
-        other => other.to_string(),
-    })
 }
 
 /// Parses decimal text exactly into an unscaled value at `scale`. More fractional
@@ -1349,43 +982,10 @@ impl Layout {
             split_by: self.split_by.clone(),
             measures,
             filters,
-            sort: self
-                .sort
-                .iter()
-                .map(|s| Sort {
-                    column: s.column.clone(),
-                    descending: s.descending,
-                })
-                .collect(),
-            group_sort: GroupSort {
-                by: match self.group_sort.by {
-                    GroupOrderName::Key => GroupOrder::Key,
-                    GroupOrderName::Measure(i) => GroupOrder::Measure(i),
-                },
-                descending: self.group_sort.descending,
-            },
-            having: self
-                .having
-                .iter()
-                .map(|h| Having {
-                    measure: h.measure,
-                    op: match h.op {
-                        CompareName::Gt => Comparison::Gt,
-                        CompareName::Ge => Comparison::Ge,
-                        CompareName::Lt => Comparison::Lt,
-                        CompareName::Le => Comparison::Le,
-                        CompareName::Eq => Comparison::Eq,
-                        CompareName::Ne => Comparison::Ne,
-                    },
-                    value: h.value,
-                })
-                .collect(),
-            top_n: self.top_n.map(|t| TopN {
-                n: t.n,
-                measure: t.measure,
-                largest: t.largest,
-                other: t.other,
-            }),
+            sort: self.sort.clone(),
+            group_sort: self.group_sort,
+            having: self.having.clone(),
+            top_n: self.top_n,
             expand_depth: self.expand_depth,
             // The API's format for each column it declares one for, then the
             // layout's own, which wins.
@@ -1394,23 +994,18 @@ impl Layout {
                 .fields()
                 .iter()
                 .filter_map(|field| {
-                    crate::display::field_format(field)
-                        .map(|f| (field.name().clone(), f.to_engine()))
+                    crate::display::field_format(field).map(|f| (field.name().clone(), f))
                 })
                 .map(Ok)
                 .chain(self.formats.iter().map(|(column, f)| {
                     column_type(table, column)?;
-                    Ok((column.clone(), f.to_engine()))
+                    Ok((column.clone(), f.clone()))
                 }))
                 .collect::<Result<_, LayoutError>>()?,
             titles,
             totals,
             detail: self.detail,
-            orders: self
-                .orders
-                .iter()
-                .map(|(column, order)| (column.clone(), order.to_engine()))
-                .collect(),
+            orders: self.orders.clone(),
             domains: cells::domains_of(table, &self.cells, &self.rules)?,
         };
         if let Some(c) = &self.chart {
@@ -1464,15 +1059,6 @@ pub fn scalar_to_json(table: &Table, column: &str, value: &Scalar) -> Value {
             (Err(_), _) => Value::from(*t),
         },
     }
-}
-
-/// Converts a group path from the engine to JSON values.
-#[must_use]
-pub fn path_to_json(table: &Table, group_by: &[String], path: &[Scalar]) -> Vec<Value> {
-    path.iter()
-        .zip(group_by)
-        .map(|(s, column)| scalar_to_json(table, column, s))
-        .collect()
 }
 
 impl Layout {
@@ -1543,19 +1129,8 @@ impl Layout {
             version: LAYOUT_VERSION,
             columns: config.columns.clone(),
             filters,
-            sort: config
-                .sort
-                .iter()
-                .map(|s| LayoutSort {
-                    column: s.column.clone(),
-                    descending: s.descending,
-                })
-                .collect(),
-            formats: config
-                .formats
-                .iter()
-                .map(|(c, f)| (c.clone(), LayoutFormat::from_engine(f)))
-                .collect(),
+            sort: config.sort.clone(),
+            formats: config.formats.clone(),
             ..Self::default()
         }
     }
@@ -1563,6 +1138,8 @@ impl Layout {
 
 #[cfg(test)]
 mod tests {
+    use parallax_engine::view::GroupOrder;
+
     use super::*;
 
     #[test]
@@ -1650,7 +1227,7 @@ mod tests {
         let json = r#"{"version":1,"group_by":["fund"],"measures":[{"column":"x","aggregate":"sum"}],
             "group_sort":{"by":{"measure":0},"descending":true},"top_n":{"n":5,"measure":0}}"#;
         let layout = Layout::from_json(json).unwrap();
-        assert_eq!(layout.group_sort.by, GroupOrderName::Measure(0));
+        assert_eq!(layout.group_sort.by, GroupOrder::Measure(0));
         assert!(layout.top_n.unwrap().other);
         assert_eq!(Layout::from_json(&layout.to_json()).unwrap(), layout);
         assert!(matches!(
@@ -1683,77 +1260,6 @@ mod tests {
                 LAYOUT_VERSION,
                 "{right}"
             );
-        }
-    }
-
-    #[test]
-    fn formats_round_trip_through_the_engine() {
-        let mut formats = Vec::new();
-        for decimals in [None, Some(0), Some(30)] {
-            for thousands in [None, Some(false), Some(true)] {
-                for (percent, abbreviate) in [
-                    (false, None),
-                    (true, None),
-                    (false, Some(AbbreviationName::Thousands)),
-                    (false, Some(AbbreviationName::Millions)),
-                    (false, Some(AbbreviationName::Billions)),
-                ] {
-                    for negative in [NegativeName::Minus, NegativeName::Parentheses] {
-                        for precision in [
-                            PrecisionName::Seconds,
-                            PrecisionName::Milliseconds,
-                            PrecisionName::Microseconds,
-                        ] {
-                            for zone in [None, Some("Europe/London".to_owned())] {
-                                formats.push(LayoutFormat {
-                                    decimals,
-                                    thousands,
-                                    percent,
-                                    abbreviate,
-                                    suffixes: SuffixesName::Amount,
-                                    bps: false,
-                                    thirty_seconds: None,
-                                    negative,
-                                    zone,
-                                    precision,
-                                });
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        // The styles step 2.8 adds, each alone, and par suffixes on each
-        // abbreviation.
-        formats.push(LayoutFormat {
-            bps: true,
-            ..LayoutFormat::default()
-        });
-        for step in [
-            ThirtySecondsName::ThirtySeconds,
-            ThirtySecondsName::Halves,
-            ThirtySecondsName::Quarters,
-            ThirtySecondsName::Eighths,
-        ] {
-            formats.push(LayoutFormat {
-                thirty_seconds: Some(step),
-                negative: NegativeName::Parentheses,
-                ..LayoutFormat::default()
-            });
-        }
-        for abbreviate in [
-            AbbreviationName::Thousands,
-            AbbreviationName::Millions,
-            AbbreviationName::Billions,
-        ] {
-            formats.push(LayoutFormat {
-                abbreviate: Some(abbreviate),
-                suffixes: SuffixesName::Par,
-                ..LayoutFormat::default()
-            });
-        }
-        for f in formats {
-            assert_eq!(LayoutFormat::from_engine(&f.to_engine()), f);
         }
     }
 
@@ -1905,9 +1411,7 @@ mod tests {
     }
 
     #[test]
-    fn committed_schema_and_fixtures_are_current() {
-        let schema = serde_json::to_string_pretty(&schema()).unwrap() + "\n";
-        check_generated("../../schema/layout.schema.json", &schema);
+    fn committed_fixtures_are_current() {
         let fixtures = serde_json::to_string_pretty(&fixture_layouts()).unwrap() + "\n";
         check_generated("../../tests/fixtures/layouts.json", &fixtures);
         let additions = serde_json::to_string_pretty(&fixture_layouts_2_8()).unwrap() + "\n";
@@ -1950,12 +1454,12 @@ mod tests {
             r#"{"orders": {"a": "tenor", "b": {"values": ["x", "y"]}, "c": {"by": "d"}}}"#,
         )
         .unwrap();
-        assert_eq!(layout.orders["a"], LayoutOrder::Tenor);
+        assert_eq!(layout.orders["a"], Order::Tenor);
         assert_eq!(
             layout.orders["b"],
-            LayoutOrder::Values(vec!["x".into(), "y".into()])
+            Order::Values(vec!["x".into(), "y".into()])
         );
-        assert_eq!(layout.orders["c"], LayoutOrder::By("d".into()));
+        assert_eq!(layout.orders["c"], Order::By("d".into()));
         for wrong in [
             r#""alphabet""#,
             r#"{"by": 3}"#,

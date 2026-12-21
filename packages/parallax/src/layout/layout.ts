@@ -1,7 +1,7 @@
 /* Layouts: the JSON document that describes a view.
  *
- * The Rust types in `parallax-protocol` are the source of truth; their JSON Schema is committed as
- * `schema/layout.schema.json`. This schema mirrors them, so that a layout from storage or a URL is checked before use.
+ * The Rust types in `parallax-protocol` are the source of truth. This schema mirrors them, so that a layout from
+ * storage or a URL is checked before use.
  * A test reads the layouts the Rust crate writes, in `tests/fixtures/layouts.json`, and requires each to come back
  * unchanged, so the two cannot drift. */
 

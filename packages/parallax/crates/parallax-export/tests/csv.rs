@@ -7,7 +7,7 @@ use std::sync::Arc;
 use arrow_array::{ArrayRef, Decimal128Array, Float64Array, RecordBatch, StringArray};
 use arrow_schema::{DataType, Field, Schema};
 use parallax_engine::{Table, TableOptions};
-use parallax_export::{ExportSource, write_csv};
+use parallax_export::CsvExport;
 use parallax_protocol::layout::Layout;
 
 fn table(columns: Vec<(Field, ArrayRef)>) -> Table {
@@ -30,14 +30,11 @@ fn floats(name: &str, values: &[f64]) -> (Field, ArrayRef) {
 
 /// The file's lines, after the byte-order mark Excel reads its encoding from.
 fn lines(table: &Table, layout: &Layout) -> Vec<String> {
-    let source = ExportSource {
-        dataset: String::new(),
-        as_of: String::new(),
-        load_version: None,
-    };
-    let mut out = Vec::new();
-    write_csv(table, layout, &source, &mut out).unwrap();
-    let text = String::from_utf8(out).unwrap();
+    let mut export = CsvExport::new(table, layout.clone(), None).unwrap();
+    let mut text = String::new();
+    while let Some(rows) = export.step(table, []).unwrap() {
+        text += &rows;
+    }
     let text = text.strip_prefix('\u{feff}').expect("a byte-order mark");
     text.lines().map(str::to_owned).collect()
 }

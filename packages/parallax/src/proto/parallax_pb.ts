@@ -18,7 +18,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file parallax.proto.
  */
 export const file_parallax: GenFile = /*@__PURE__*/
-  fileDesc("Cg5wYXJhbGxheC5wcm90bxILcGFyYWxsYXgudjEiyQQKDUNsaWVudE1lc3NhZ2USEgoKcmVxdWVzdF9pZBgBIAEoBBIjCgVoZWxsbxgCIAEoCzISLnBhcmFsbGF4LnYxLkhlbGxvSAASKgoJb3Blbl92aWV3GAMgASgLMhUucGFyYWxsYXgudjEuT3BlblZpZXdIABIuCgt1cGRhdGVfdmlldxgEIAEoCzIXLnBhcmFsbGF4LnYxLlVwZGF0ZVZpZXdIABIwCgxzZXRfdmlld3BvcnQYBSABKAsyGC5wYXJhbGxheC52MS5TZXRWaWV3cG9ydEgAEjAKDHNldF9leHBhbmRlZBgGIAEoCzIYLnBhcmFsbGF4LnYxLlNldEV4cGFuZGVkSAASLAoKY2xvc2VfdmlldxgHIAEoCzIWLnBhcmFsbGF4LnYxLkNsb3NlVmlld0gAEjIKDWRyaWxsX3Rocm91Z2gYCCABKAsyGS5wYXJhbGxheC52MS5EcmlsbFRocm91Z2hIABI2Cg9kaXN0aW5jdF92YWx1ZXMYCSABKAsyGy5wYXJhbGxheC52MS5EaXN0aW5jdFZhbHVlc0gAEjAKDGZldGNoX3dpbmRvdxgKIAEoCzIYLnBhcmFsbGF4LnYxLkZldGNoV2luZG93SAASNwoQc2V0X2NoYXJ0X3dpbmRvdxgLIAEoCzIbLnBhcmFsbGF4LnYxLlNldENoYXJ0V2luZG93SAASMgoNbWVhc3VyZV9jaGFydBgMIAEoCzIZLnBhcmFsbGF4LnYxLk1lYXN1cmVDaGFydEgAQgYKBGJvZHkiogMKDVNlcnZlck1lc3NhZ2USEgoKcmVxdWVzdF9pZBgBIAEoBBInCgd3ZWxjb21lGAIgASgLMhQucGFyYWxsYXgudjEuV2VsY29tZUgAEi4KC3ZpZXdfb3BlbmVkGAMgASgLMhcucGFyYWxsYXgudjEuVmlld09wZW5lZEgAEiMKBWZyYW1lGAQgASgLMhIucGFyYWxsYXgudjEuRnJhbWVIABIjCgVlcnJvchgFIAEoCzISLnBhcmFsbGF4LnYxLkVycm9ySAASMAoMdGFibGVfc3RhdHVzGAYgASgLMhgucGFyYWxsYXgudjEuVGFibGVTdGF0dXNIABI8Cg9kaXN0aW5jdF92YWx1ZXMYByABKAsyIS5wYXJhbGxheC52MS5EaXN0aW5jdFZhbHVlc1Jlc3VsdEgAEi4KC2NoYXJ0X2ZyYW1lGAggASgLMhcucGFyYWxsYXgudjEuQ2hhcnRGcmFtZUgAEjIKDWNoYXJ0X21lYXN1cmUYCSABKAsyGS5wYXJhbGxheC52MS5DaGFydE1lYXN1cmVIAEIGCgRib2R5IiEKBUhlbGxvEhgKEHByb3RvY29sX3ZlcnNpb24YASABKA0iTwoHV2VsY29tZRIYChBwcm90b2NvbF92ZXJzaW9uGAEgASgNEioKCGRhdGFzZXRzGAIgAygLMhgucGFyYWxsYXgudjEuRGF0YXNldEluZm8iPgoLRGF0YXNldEluZm8SDAoEbmFtZRgBIAEoCRISCgpwYXJhbWV0ZXJzGAIgAygJSgQIAxAEUgdicm93c2VyIq8BCghPcGVuVmlldxIPCgd2aWV3X2lkGAEgASgNEg8KB2RhdGFzZXQYAiABKAkSOQoKcGFyYW1ldGVycxgDIAMoCzIlLnBhcmFsbGF4LnYxLk9wZW5WaWV3LlBhcmFtZXRlcnNFbnRyeRITCgtsYXlvdXRfanNvbhgEIAEoCRoxCg9QYXJhbWV0ZXJzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJyCgpWaWV3T3BlbmVkEg8KB3ZpZXdfaWQYASABKA0SFAoMdGFibGVfc2NoZW1hGAIgASgMEigKBnN0YXR1cxgDIAEoCzIYLnBhcmFsbGF4LnYxLlRhYmxlU3RhdHVzEhMKC2xheW91dF9qc29uGAQgASgJInUKClVwZGF0ZVZpZXcSDwoHdmlld19pZBgBIAEoDRITCgtsYXlvdXRfanNvbhgCIAEoCRIWCg5jb25maWdfdmVyc2lvbhgDIAEoBBIpCgh2aWV3cG9ydBgEIAEoCzIXLnBhcmFsbGF4LnYxLkdyaWRXaW5kb3ciXgoKR3JpZFdpbmRvdxIRCglmaXJzdF9yb3cYASABKAQSEQoJcm93X2NvdW50GAIgASgEEhQKDGZpcnN0X2NvbHVtbhgDIAEoDRIUCgxjb2x1bW5fY291bnQYBCABKA0icAoLU2V0Vmlld3BvcnQSDwoHdmlld19pZBgBIAEoDRIRCglmaXJzdF9yb3cYAiABKAQSEQoJcm93X2NvdW50GAMgASgEEhQKDGZpcnN0X2NvbHVtbhgEIAEoDRIUCgxjb2x1bW5fY291bnQYBSABKA0iQwoLU2V0RXhwYW5kZWQSDwoHdmlld19pZBgBIAEoDRIRCglwYXRoX2pzb24YAiABKAkSEAoIZXhwYW5kZWQYAyABKAgicAoLRmV0Y2hXaW5kb3cSDwoHdmlld19pZBgBIAEoDRIRCglmaXJzdF9yb3cYAiABKAQSEQoJcm93X2NvdW50GAMgASgEEhQKDGZpcnN0X2NvbHVtbhgEIAEoDRIUCgxjb2x1bW5fY291bnQYBSABKA0iHAoJQ2xvc2VWaWV3Eg8KB3ZpZXdfaWQYASABKA0iQQoMRHJpbGxUaHJvdWdoEg8KB3ZpZXdfaWQYASABKA0SCwoDcm93GAIgASgEEhMKC25ld192aWV3X2lkGAMgASgNIlAKDkRpc3RpbmN0VmFsdWVzEg8KB3ZpZXdfaWQYASABKA0SDgoGY29sdW1uGAIgASgJEg4KBnNlYXJjaBgDIAEoCRINCgVsaW1pdBgEIAEoDSJaChREaXN0aW5jdFZhbHVlc1Jlc3VsdBIPCgd2aWV3X2lkGAEgASgNEg4KBmNvbHVtbhgCIAEoCRIOCgZ2YWx1ZXMYAyABKAwSEQoJdHJ1bmNhdGVkGAQgASgIIqICCgVGcmFtZRIPCgd2aWV3X2lkGAEgASgNEhYKDmNvbmZpZ192ZXJzaW9uGAIgASgEEhQKDGxvYWRfdmVyc2lvbhgDIAEoBBIRCglmaXJzdF9yb3cYBCABKAQSFAoMZmlyc3RfY29sdW1uGAUgASgNEhIKCnRvdGFsX3Jvd3MYBiABKAQSFQoNdG90YWxfY29sdW1ucxgHIAEoDRINCgViYXRjaBgIIAEoDBIbChNzb3VyY2VfYXNfb2ZfbWljcm9zGAkgASgDEg4KBnB1c2hlZBgKIAEoCBIOCgZ0b3RhbHMYCyABKAwSDwoHZG9tYWlucxgMIAEoDBITCgtzYW1lX3RvdGFscxgNIAEoCBIUCgxzYW1lX2RvbWFpbnMYDiABKAgixQEKC1RhYmxlU3RhdHVzEg8KB3ZpZXdfaWQYByABKA0SFAoMbG9hZF92ZXJzaW9uGAEgASgEEgwKBHJvd3MYAiABKAQSGAoQbG9hZGVkX2F0X21pY3JvcxgDIAEoAxIVCg1yZWZyZXNoX2Vycm9yGAQgASgJEiAKGHJlZnJlc2hfZmFpbGVkX2F0X21pY3JvcxgFIAEoAxIuCgxuYW5zX3RvX251bGwYBiADKAsyGC5wYXJhbGxheC52MS5Db2x1bW5Db3VudCIsCgtDb2x1bW5Db3VudBIOCgZjb2x1bW4YASABKAkSDQoFY291bnQYAiABKAQiKQoFRXJyb3ISDwoHdmlld19pZBgBIAEoDRIPCgdtZXNzYWdlGAIgASgJIrgBCg5TZXRDaGFydFdpbmRvdxIPCgd2aWV3X2lkGAEgASgNEhMKBnhfZnJvbRgCIAEoAUgAiAEBEhEKBHhfdG8YAyABKAFIAYgBARITCgZ5X2Zyb20YBCABKAFIAogBARIRCgR5X3RvGAUgASgBSAOIAQESDQoFd2lkdGgYBiABKA0SDgoGaGVpZ2h0GAcgASgNQgkKB194X2Zyb21CBwoFX3hfdG9CCQoHX3lfZnJvbUIHCgVfeV90byLlBAoKQ2hhcnRGcmFtZRIPCgd2aWV3X2lkGAEgASgNEhYKDmNvbmZpZ192ZXJzaW9uGAIgASgEEhQKDGxvYWRfdmVyc2lvbhgDIAEoBBIbChNzb3VyY2VfYXNfb2ZfbWljcm9zGAQgASgDEg4KBnB1c2hlZBgFIAEoCBIOCgZ4X2Zyb20YBiABKAESDAoEeF90bxgHIAEoARIlCgV0aWNrcxgIIAMoCzIWLnBhcmFsbGF4LnYxLkNoYXJ0VGljaxIoCgZzZXJpZXMYCSADKAsyGC5wYXJhbGxheC52MS5DaGFydFNlcmllcxINCgViYXRjaBgKIAEoDBIPCgdjb2x1bW5zGAsgASgNEgwKBHJvd3MYDCABKA0SDgoGeV9mcm9tGA0gASgBEgwKBHlfdG8YDiABKAESEAoIaW50ZXJ2YWwYDyABKAkSEwoLZXh0ZW50X2Zyb20YECABKAESEQoJZXh0ZW50X3RvGBEgASgBEjgKD2luZGljYXRvcl9saW5lcxgSIAMoCzIfLnBhcmFsbGF4LnYxLkNoYXJ0SW5kaWNhdG9yTGluZRIXCg9pbmRpY2F0b3JfYmF0Y2gYEyABKAwSKQoHYW5jaG9ycxgUIAMoCzIYLnBhcmFsbGF4LnYxLkNoYXJ0QW5jaG9yEicKBmV2ZW50cxgVIAMoCzIXLnBhcmFsbGF4LnYxLkNoYXJ0RXZlbnQSFAoMZXZlbnRzX3RvdGFsGBYgASgNEiYKBGZpdHMYFyADKAsyGC5wYXJhbGxheC52MS5DaGFydFNlcmllcxIRCglmaXRfYmF0Y2gYGCABKAwiRQoKQ2hhcnRFdmVudBIJCgF4GAEgASgBEg4KBnhfdGV4dBgCIAEoCRIMCgR0ZXh0GAMgASgJEg4KBnNlcmllcxgEIAEoCSJUCgxNZWFzdXJlQ2hhcnQSDwoHdmlld19pZBgBIAEoDRIMCgRmcm9tGAIgASgBEgoKAnRvGAMgASgBEg4KBnNlcmllcxgEIAEoCRIJCgF5GAUgASgJIs0BCgxDaGFydE1lYXN1cmUSDwoHdmlld19pZBgBIAEoDRINCgVmb3VuZBgCIAEoCBIOCgZmcm9tX3gYAyABKAkSDAoEdG9feBgEIAEoCRIVCg1mcm9tX3Bvc2l0aW9uGAUgASgBEhMKC3RvX3Bvc2l0aW9uGAYgASgBEhIKCmZyb21fdmFsdWUYByABKAkSEAoIdG9fdmFsdWUYCCABKAkSDgoGY2hhbmdlGAkgASgJEg8KB3BlcmNlbnQYCiABKAkSDAoEcm93cxgLIAEoBCIvCgtDaGFydEFuY2hvchIOCgZ4X2pzb24YASABKAkSEAoIcG9zaXRpb24YAiABKAEiRQoSQ2hhcnRJbmRpY2F0b3JMaW5lEhEKCWluZGljYXRvchgBIAEoDRIMCgRsaW5lGAIgASgJEg4KBnNlcmllcxgDIAEoCSIlCglDaGFydFRpY2sSCQoBeBgBIAEoARINCgVsYWJlbBgCIAEoCSJICgtDaGFydFNlcmllcxINCgVsYWJlbBgBIAEoCRIOCgZjb2x1bW4YAiABKAkSDQoFcmlnaHQYAyABKAgSCwoDa2V5GAQgASgJYgZwcm90bzM");
+  fileDesc("Cg5wYXJhbGxheC5wcm90bxILcGFyYWxsYXgudjEiqgQKDUNsaWVudE1lc3NhZ2USEgoKcmVxdWVzdF9pZBgBIAEoBBIjCgVoZWxsbxgCIAEoCzISLnBhcmFsbGF4LnYxLkhlbGxvSAASKgoJb3Blbl92aWV3GAMgASgLMhUucGFyYWxsYXgudjEuT3BlblZpZXdIABIuCgt1cGRhdGVfdmlldxgEIAEoCzIXLnBhcmFsbGF4LnYxLlVwZGF0ZVZpZXdIABIwCgxzZXRfdmlld3BvcnQYBSABKAsyGC5wYXJhbGxheC52MS5TZXRWaWV3cG9ydEgAEjAKDHNldF9leHBhbmRlZBgGIAEoCzIYLnBhcmFsbGF4LnYxLlNldEV4cGFuZGVkSAASLAoKY2xvc2VfdmlldxgHIAEoCzIWLnBhcmFsbGF4LnYxLkNsb3NlVmlld0gAEjIKDWRyaWxsX3Rocm91Z2gYCCABKAsyGS5wYXJhbGxheC52MS5EcmlsbFRocm91Z2hIABI2Cg9kaXN0aW5jdF92YWx1ZXMYCSABKAsyGy5wYXJhbGxheC52MS5EaXN0aW5jdFZhbHVlc0gAEjAKDGZldGNoX3dpbmRvdxgKIAEoCzIYLnBhcmFsbGF4LnYxLkZldGNoV2luZG93SAASNwoQc2V0X2NoYXJ0X3dpbmRvdxgLIAEoCzIbLnBhcmFsbGF4LnYxLlNldENoYXJ0V2luZG93SABCBgoEYm9keUoECAwQDVINbWVhc3VyZV9jaGFydCKDAwoNU2VydmVyTWVzc2FnZRISCgpyZXF1ZXN0X2lkGAEgASgEEicKB3dlbGNvbWUYAiABKAsyFC5wYXJhbGxheC52MS5XZWxjb21lSAASLgoLdmlld19vcGVuZWQYAyABKAsyFy5wYXJhbGxheC52MS5WaWV3T3BlbmVkSAASIwoFZnJhbWUYBCABKAsyEi5wYXJhbGxheC52MS5GcmFtZUgAEiMKBWVycm9yGAUgASgLMhIucGFyYWxsYXgudjEuRXJyb3JIABIwCgx0YWJsZV9zdGF0dXMYBiABKAsyGC5wYXJhbGxheC52MS5UYWJsZVN0YXR1c0gAEjwKD2Rpc3RpbmN0X3ZhbHVlcxgHIAEoCzIhLnBhcmFsbGF4LnYxLkRpc3RpbmN0VmFsdWVzUmVzdWx0SAASLgoLY2hhcnRfZnJhbWUYCCABKAsyFy5wYXJhbGxheC52MS5DaGFydEZyYW1lSABCBgoEYm9keUoECAkQClINY2hhcnRfbWVhc3VyZSIhCgVIZWxsbxIYChBwcm90b2NvbF92ZXJzaW9uGAEgASgNIk8KB1dlbGNvbWUSGAoQcHJvdG9jb2xfdmVyc2lvbhgBIAEoDRIqCghkYXRhc2V0cxgCIAMoCzIYLnBhcmFsbGF4LnYxLkRhdGFzZXRJbmZvIj4KC0RhdGFzZXRJbmZvEgwKBG5hbWUYASABKAkSEgoKcGFyYW1ldGVycxgCIAMoCUoECAMQBFIHYnJvd3NlciKvAQoIT3BlblZpZXcSDwoHdmlld19pZBgBIAEoDRIPCgdkYXRhc2V0GAIgASgJEjkKCnBhcmFtZXRlcnMYAyADKAsyJS5wYXJhbGxheC52MS5PcGVuVmlldy5QYXJhbWV0ZXJzRW50cnkSEwoLbGF5b3V0X2pzb24YBCABKAkaMQoPUGFyYW1ldGVyc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEicgoKVmlld09wZW5lZBIPCgd2aWV3X2lkGAEgASgNEhQKDHRhYmxlX3NjaGVtYRgCIAEoDBIoCgZzdGF0dXMYAyABKAsyGC5wYXJhbGxheC52MS5UYWJsZVN0YXR1cxITCgtsYXlvdXRfanNvbhgEIAEoCSJ1CgpVcGRhdGVWaWV3Eg8KB3ZpZXdfaWQYASABKA0SEwoLbGF5b3V0X2pzb24YAiABKAkSFgoOY29uZmlnX3ZlcnNpb24YAyABKAQSKQoIdmlld3BvcnQYBCABKAsyFy5wYXJhbGxheC52MS5HcmlkV2luZG93Il4KCkdyaWRXaW5kb3cSEQoJZmlyc3Rfcm93GAEgASgEEhEKCXJvd19jb3VudBgCIAEoBBIUCgxmaXJzdF9jb2x1bW4YAyABKA0SFAoMY29sdW1uX2NvdW50GAQgASgNInAKC1NldFZpZXdwb3J0Eg8KB3ZpZXdfaWQYASABKA0SEQoJZmlyc3Rfcm93GAIgASgEEhEKCXJvd19jb3VudBgDIAEoBBIUCgxmaXJzdF9jb2x1bW4YBCABKA0SFAoMY29sdW1uX2NvdW50GAUgASgNIkMKC1NldEV4cGFuZGVkEg8KB3ZpZXdfaWQYASABKA0SEQoJcGF0aF9qc29uGAIgASgJEhAKCGV4cGFuZGVkGAMgASgIInAKC0ZldGNoV2luZG93Eg8KB3ZpZXdfaWQYASABKA0SEQoJZmlyc3Rfcm93GAIgASgEEhEKCXJvd19jb3VudBgDIAEoBBIUCgxmaXJzdF9jb2x1bW4YBCABKA0SFAoMY29sdW1uX2NvdW50GAUgASgNIhwKCUNsb3NlVmlldxIPCgd2aWV3X2lkGAEgASgNIkEKDERyaWxsVGhyb3VnaBIPCgd2aWV3X2lkGAEgASgNEgsKA3JvdxgCIAEoBBITCgtuZXdfdmlld19pZBgDIAEoDSJQCg5EaXN0aW5jdFZhbHVlcxIPCgd2aWV3X2lkGAEgASgNEg4KBmNvbHVtbhgCIAEoCRIOCgZzZWFyY2gYAyABKAkSDQoFbGltaXQYBCABKA0iWgoURGlzdGluY3RWYWx1ZXNSZXN1bHQSDwoHdmlld19pZBgBIAEoDRIOCgZjb2x1bW4YAiABKAkSDgoGdmFsdWVzGAMgASgMEhEKCXRydW5jYXRlZBgEIAEoCCKiAgoFRnJhbWUSDwoHdmlld19pZBgBIAEoDRIWCg5jb25maWdfdmVyc2lvbhgCIAEoBBIUCgxsb2FkX3ZlcnNpb24YAyABKAQSEQoJZmlyc3Rfcm93GAQgASgEEhQKDGZpcnN0X2NvbHVtbhgFIAEoDRISCgp0b3RhbF9yb3dzGAYgASgEEhUKDXRvdGFsX2NvbHVtbnMYByABKA0SDQoFYmF0Y2gYCCABKAwSGwoTc291cmNlX2FzX29mX21pY3JvcxgJIAEoAxIOCgZwdXNoZWQYCiABKAgSDgoGdG90YWxzGAsgASgMEg8KB2RvbWFpbnMYDCABKAwSEwoLc2FtZV90b3RhbHMYDSABKAgSFAoMc2FtZV9kb21haW5zGA4gASgIIsUBCgtUYWJsZVN0YXR1cxIPCgd2aWV3X2lkGAcgASgNEhQKDGxvYWRfdmVyc2lvbhgBIAEoBBIMCgRyb3dzGAIgASgEEhgKEGxvYWRlZF9hdF9taWNyb3MYAyABKAMSFQoNcmVmcmVzaF9lcnJvchgEIAEoCRIgChhyZWZyZXNoX2ZhaWxlZF9hdF9taWNyb3MYBSABKAMSLgoMbmFuc190b19udWxsGAYgAygLMhgucGFyYWxsYXgudjEuQ29sdW1uQ291bnQiLAoLQ29sdW1uQ291bnQSDgoGY29sdW1uGAEgASgJEg0KBWNvdW50GAIgASgEIikKBUVycm9yEg8KB3ZpZXdfaWQYASABKA0SDwoHbWVzc2FnZRgCIAEoCSK4AQoOU2V0Q2hhcnRXaW5kb3cSDwoHdmlld19pZBgBIAEoDRITCgZ4X2Zyb20YAiABKAFIAIgBARIRCgR4X3RvGAMgASgBSAGIAQESEwoGeV9mcm9tGAQgASgBSAKIAQESEQoEeV90bxgFIAEoAUgDiAEBEg0KBXdpZHRoGAYgASgNEg4KBmhlaWdodBgHIAEoDUIJCgdfeF9mcm9tQgcKBV94X3RvQgkKB195X2Zyb21CBwoFX3lfdG8ilgQKCkNoYXJ0RnJhbWUSDwoHdmlld19pZBgBIAEoDRIWCg5jb25maWdfdmVyc2lvbhgCIAEoBBIUCgxsb2FkX3ZlcnNpb24YAyABKAQSGwoTc291cmNlX2FzX29mX21pY3JvcxgEIAEoAxIOCgZwdXNoZWQYBSABKAgSDgoGeF9mcm9tGAYgASgBEgwKBHhfdG8YByABKAESJQoFdGlja3MYCCADKAsyFi5wYXJhbGxheC52MS5DaGFydFRpY2sSKAoGc2VyaWVzGAkgAygLMhgucGFyYWxsYXgudjEuQ2hhcnRTZXJpZXMSDQoFYmF0Y2gYCiABKAwSDwoHY29sdW1ucxgLIAEoDRIMCgRyb3dzGAwgASgNEg4KBnlfZnJvbRgNIAEoARIMCgR5X3RvGA4gASgBEhMKC2V4dGVudF9mcm9tGBAgASgBEhEKCWV4dGVudF90bxgRIAEoARInCgZldmVudHMYFSADKAsyFy5wYXJhbGxheC52MS5DaGFydEV2ZW50EhQKDGV2ZW50c190b3RhbBgWIAEoDRImCgRmaXRzGBcgAygLMhgucGFyYWxsYXgudjEuQ2hhcnRTZXJpZXMSEQoJZml0X2JhdGNoGBggASgMSgQIDxAQSgQIEhAVUghpbnRlcnZhbFIPaW5kaWNhdG9yX2xpbmVzUg9pbmRpY2F0b3JfYmF0Y2hSB2FuY2hvcnMiRQoKQ2hhcnRFdmVudBIJCgF4GAEgASgBEg4KBnhfdGV4dBgCIAEoCRIMCgR0ZXh0GAMgASgJEg4KBnNlcmllcxgEIAEoCSIlCglDaGFydFRpY2sSCQoBeBgBIAEoARINCgVsYWJlbBgCIAEoCSJICgtDaGFydFNlcmllcxINCgVsYWJlbBgBIAEoCRIOCgZjb2x1bW4YAiABKAkSDQoFcmlnaHQYAyABKAgSCwoDa2V5GAQgASgJYgZwcm90bzM");
 
 /**
  * Sent by the client.
@@ -96,12 +96,6 @@ export type ClientMessage = Message<"parallax.v1.ClientMessage"> & {
      */
     value: SetChartWindow;
     case: "setChartWindow";
-  } | {
-    /**
-     * @generated from field: parallax.v1.MeasureChart measure_chart = 12;
-     */
-    value: MeasureChart;
-    case: "measureChart";
   } | { case: undefined; value?: undefined };
 };
 
@@ -170,12 +164,6 @@ export type ServerMessage = Message<"parallax.v1.ServerMessage"> & {
      */
     value: ChartFrame;
     case: "chartFrame";
-  } | {
-    /**
-     * @generated from field: parallax.v1.ChartMeasure chart_measure = 9;
-     */
-    value: ChartMeasure;
-    case: "chartMeasure";
   } | { case: undefined; value?: undefined };
 };
 
@@ -896,12 +884,7 @@ export const SetChartWindowSchema: GenMessage<SetChartWindow> = /*@__PURE__*/
  *   per dot, series by series;
  * - scatter, past 5,000 rows: count, one row per density cell, row by row from
  *   the bottom;
- * - histogram: series, from, to, count, from_text and to_text, one row per bin;
- * - candlestick and OHLC: from, to, open, high, low, close and their texts,
- *   x_text for the bucket's start, and x_json and end_json, the bucket's start
- *   and the next bucket's start as exact JSON, one row per bucket; with a
- *   volume indicator, also volume (NaN for none or an overflow) and
- *   volume_text (null for none, "overflow" for a total too large to hold).
+ * - histogram: series, from, to, count, from_text and to_text, one row per bin.
  *
  * @generated from message parallax.v1.ChartFrame
  */
@@ -984,14 +967,6 @@ export type ChartFrame = Message<"parallax.v1.ChartFrame"> & {
   yTo: number;
 
   /**
-   * A candlestick or OHLC chart's bucket: minutes as "<n>m" (1, 5, 15, 30 or
-   * 60), "day", "week", "month", "quarter", "year", or years as "<n>y".
-   *
-   * @generated from field: string interval = 15;
-   */
-  interval: string;
-
-  /**
    * The data's whole x range, in axis positions, which zooming and panning
    * stay within. It equals x_from and x_to when the window names no range.
    *
@@ -1003,32 +978,6 @@ export type ChartFrame = Message<"parallax.v1.ChartFrame"> & {
    * @generated from field: double extent_to = 17;
    */
   extentTo: number;
-
-  /**
-   * The indicators' lines, each for one series, and their points in
-   * indicator_batch.
-   *
-   * @generated from field: repeated parallax.v1.ChartIndicatorLine indicator_lines = 18;
-   */
-  indicatorLines: ChartIndicatorLine[];
-
-  /**
-   * One Arrow IPC stream holding one record batch: one row per kept point of each
-   * indicator line, line by line, with columns line (the index in
-   * indicator_lines), x, y (NaN at a break), x_text (null at a break) and y_text.
-   * Empty without indicators.
-   *
-   * @generated from field: bytes indicator_batch = 19;
-   */
-  indicatorBatch: Uint8Array;
-
-  /**
-   * Where each distinct x value the layout's drawings are anchored to sits on
-   * the axis.
-   *
-   * @generated from field: repeated parallax.v1.ChartAnchor anchors = 20;
-   */
-  anchors: ChartAnchor[];
 
   /**
    * The rows the layout's events column marks in the range shown, at most 500,
@@ -1112,201 +1061,6 @@ export const ChartEventSchema: GenMessage<ChartEvent> = /*@__PURE__*/
   messageDesc(file_parallax, 22);
 
 /**
- * Asks what changed between two places on a chart: the price at the row nearest
- * each, the change between them, and the rows from one to the other.
- *
- * @generated from message parallax.v1.MeasureChart
- */
-export type MeasureChart = Message<"parallax.v1.MeasureChart"> & {
-  /**
-   * @generated from field: uint32 view_id = 1;
-   */
-  viewId: number;
-
-  /**
-   * The two places, in axis positions.
-   *
-   * @generated from field: double from = 2;
-   */
-  from: number;
-
-  /**
-   * @generated from field: double to = 3;
-   */
-  to: number;
-
-  /**
-   * The series to measure, by the series column's value as text, or empty for
-   * the first.
-   *
-   * @generated from field: string series = 4;
-   */
-  series: string;
-
-  /**
-   * The y column to measure, by name, one of the chart's y columns; empty for
-   * its first, or an OHLC chart's close. A column the chart does not draw is
-   * not found.
-   *
-   * @generated from field: string y = 5;
-   */
-  y: string;
-};
-
-/**
- * Describes the message parallax.v1.MeasureChart.
- * Use `create(MeasureChartSchema)` to create a new message.
- */
-export const MeasureChartSchema: GenMessage<MeasureChart> = /*@__PURE__*/
-  messageDesc(file_parallax, 23);
-
-/**
- * What changed between two rows of a chart's series, all as the engine's text.
- *
- * @generated from message parallax.v1.ChartMeasure
- */
-export type ChartMeasure = Message<"parallax.v1.ChartMeasure"> & {
-  /**
-   * @generated from field: uint32 view_id = 1;
-   */
-  viewId: number;
-
-  /**
-   * False when the series has no row with a price.
-   *
-   * @generated from field: bool found = 2;
-   */
-  found: boolean;
-
-  /**
-   * The rows' x values, and their axis positions.
-   *
-   * @generated from field: string from_x = 3;
-   */
-  fromX: string;
-
-  /**
-   * @generated from field: string to_x = 4;
-   */
-  toX: string;
-
-  /**
-   * @generated from field: double from_position = 5;
-   */
-  fromPosition: number;
-
-  /**
-   * @generated from field: double to_position = 6;
-   */
-  toPosition: number;
-
-  /**
-   * Their prices, in the price column's format.
-   *
-   * @generated from field: string from_value = 7;
-   */
-  fromValue: string;
-
-  /**
-   * @generated from field: string to_value = 8;
-   */
-  toValue: string;
-
-  /**
-   * The later price less the earlier, in the price's format, and as a percentage
-   * of the earlier; "" when the earlier is zero.
-   *
-   * @generated from field: string change = 9;
-   */
-  change: string;
-
-  /**
-   * @generated from field: string percent = 10;
-   */
-  percent: string;
-
-  /**
-   * Rows with a price from the earlier to the later, counting the later and not
-   * the earlier: the bars between them.
-   *
-   * @generated from field: uint64 rows = 11;
-   */
-  rows: bigint;
-};
-
-/**
- * Describes the message parallax.v1.ChartMeasure.
- * Use `create(ChartMeasureSchema)` to create a new message.
- */
-export const ChartMeasureSchema: GenMessage<ChartMeasure> = /*@__PURE__*/
-  messageDesc(file_parallax, 24);
-
-/**
- * An x value a drawing is anchored to, and its place on the axis.
- *
- * @generated from message parallax.v1.ChartAnchor
- */
-export type ChartAnchor = Message<"parallax.v1.ChartAnchor"> & {
-  /**
-   * The value as JSON, as the layout gave it.
-   *
-   * @generated from field: string x_json = 1;
-   */
-  xJson: string;
-
-  /**
-   * Its axis position, NaN for a value the axis cannot place.
-   *
-   * @generated from field: double position = 2;
-   */
-  position: number;
-};
-
-/**
- * Describes the message parallax.v1.ChartAnchor.
- * Use `create(ChartAnchorSchema)` to create a new message.
- */
-export const ChartAnchorSchema: GenMessage<ChartAnchor> = /*@__PURE__*/
-  messageDesc(file_parallax, 25);
-
-/**
- * One line of an indicator, for one series.
- *
- * @generated from message parallax.v1.ChartIndicatorLine
- */
-export type ChartIndicatorLine = Message<"parallax.v1.ChartIndicatorLine"> & {
-  /**
-   * The indicator, by index in the layout's chart indicators.
-   *
-   * @generated from field: uint32 indicator = 1;
-   */
-  indicator: number;
-
-  /**
-   * Which of its lines: "sma", "ema", "wma", "upper", "middle", "lower", "rsi",
-   * "macd", "signal", "histogram", "atr", "k", "d" or "vwap".
-   *
-   * @generated from field: string line = 2;
-   */
-  line: string;
-
-  /**
-   * The series column's value it follows, as text, or empty without a series
-   * column.
-   *
-   * @generated from field: string series = 3;
-   */
-  series: string;
-};
-
-/**
- * Describes the message parallax.v1.ChartIndicatorLine.
- * Use `create(ChartIndicatorLineSchema)` to create a new message.
- */
-export const ChartIndicatorLineSchema: GenMessage<ChartIndicatorLine> = /*@__PURE__*/
-  messageDesc(file_parallax, 26);
-
-/**
  * A labelled tick on a chart's x axis.
  *
  * @generated from message parallax.v1.ChartTick
@@ -1328,7 +1082,7 @@ export type ChartTick = Message<"parallax.v1.ChartTick"> & {
  * Use `create(ChartTickSchema)` to create a new message.
  */
 export const ChartTickSchema: GenMessage<ChartTick> = /*@__PURE__*/
-  messageDesc(file_parallax, 27);
+  messageDesc(file_parallax, 23);
 
 /**
  * A series of a line, area or histogram chart.
@@ -1371,5 +1125,5 @@ export type ChartSeries = Message<"parallax.v1.ChartSeries"> & {
  * Use `create(ChartSeriesSchema)` to create a new message.
  */
 export const ChartSeriesSchema: GenMessage<ChartSeries> = /*@__PURE__*/
-  messageDesc(file_parallax, 28);
+  messageDesc(file_parallax, 24);
 

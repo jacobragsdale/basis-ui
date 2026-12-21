@@ -1,9 +1,7 @@
 //! CSV export of parallax views.
 //!
-//! Runs the layout through the same engine and formatter as the screen, streaming
-//! rows in chunks with a UTF-8 BOM and formula-injection protection.
-
-use std::io::Write;
+//! Runs the layout through the same engine and formatter as the screen, a step of
+//! rows at a time, with a UTF-8 BOM and formula-injection protection.
 
 use arrow_array::cast::AsArray;
 use arrow_array::types::{Date32Type, Decimal128Type, Float64Type, Int64Type};
@@ -14,34 +12,13 @@ use parallax_engine::view::{flag, meta, role};
 use parallax_engine::{ConfigError, Scalar, Table, View};
 use parallax_protocol::layout::{Layout, LayoutError};
 
-const CHUNK_CELLS: usize = 200_000;
+/// The cells one step writes: few enough that whoever steps it answers a scroll
+/// in between without a visible wait.
+const STEP_CELLS: usize = 50_000;
 
-/// Rows read at a time for a view this wide.
-fn chunk_rows(columns: usize) -> usize {
-    (CHUNK_CELLS / columns.max(1)).max(100)
-}
-
-/// Access to a table that other threads may reload.
-pub trait ReadTable {
-    /// The guard of one read.
-    type Guard<'a>: std::ops::Deref<Target = Table>
-    where
-        Self: 'a;
-
-    /// Locks the table for reading.
-    ///
-    /// # Errors
-    ///
-    /// Returns a message if the table cannot be read.
-    fn read(&self) -> Result<Self::Guard<'_>, String>;
-}
-
-impl ReadTable for Table {
-    type Guard<'a> = &'a Table;
-
-    fn read(&self) -> Result<&Table, String> {
-        Ok(self)
-    }
+/// Rows one step writes for a view this wide.
+fn step_rows(columns: usize) -> usize {
+    (STEP_CELLS / columns.max(1)).max(100)
 }
 
 /// An export that cannot be made.
@@ -53,9 +30,6 @@ pub enum ExportError {
     /// The view cannot be built.
     #[error(transparent)]
     Config(#[from] ConfigError),
-    /// The table could not be locked.
-    #[error("{0}")]
-    Read(String),
     /// The table load does not match what the screen shows.
     #[error(
         "the table reloaded since the view was drawn (shown load {shown}, current {current}); refresh before exporting"
@@ -69,30 +43,6 @@ pub enum ExportError {
     /// The table reloaded partway through exporting.
     #[error("the table reloaded while exporting; try again")]
     Reloaded,
-    /// Writing failed.
-    #[error(transparent)]
-    Io(#[from] std::io::Error),
-}
-
-/// What the exported file holds.
-#[derive(Debug, Default)]
-pub struct ExportSummary {
-    /// Data rows written.
-    pub rows: usize,
-    /// Data columns written.
-    pub columns: usize,
-    /// Notes recorded during export.
-    pub notes: Vec<String>,
-}
-
-/// Metadata identifying the dataset and load version being exported.
-pub struct ExportSource {
-    /// The dataset's name.
-    pub dataset: String,
-    /// When the source was read, as text.
-    pub as_of: String,
-    /// Expected table load version, or `None` for latest.
-    pub load_version: Option<u64>,
 }
 
 struct Column<'a> {
@@ -120,7 +70,7 @@ struct Tree<'a> {
 }
 
 struct Frame<'a> {
-    tree: Option<Tree<'a>>,
+    tree: Tree<'a>,
     groups: Vec<&'a ArrayRef>,
     columns: Vec<Column<'a>>,
 }
@@ -147,18 +97,14 @@ fn index_of(batch: &RecordBatch, i: usize, key: &str) -> Option<usize> {
 impl<'a> Frame<'a> {
     fn read(batch: &'a RecordBatch) -> Self {
         let schema = batch.schema_ref();
-        let by_role = |r: &str| (0..schema.fields().len()).find(|&i| role_of(batch, i) == r);
-        let tree = match (
-            by_role(role::DEPTH),
-            by_role(role::KIND),
-            by_role(role::LABEL),
-        ) {
-            (Some(d), Some(k), Some(l)) => Some(Tree {
-                depth: batch.column(d).as_primitive(),
-                kind: batch.column(k).as_string(),
-                label: batch.column(l).as_string(),
-            }),
-            _ => None,
+        let by_role = |r: &str| {
+            let i = (0..schema.fields().len()).find(|&i| role_of(batch, i) == r);
+            batch.column(i.expect("a pivot's frame has its tree's columns"))
+        };
+        let tree = Tree {
+            depth: by_role(role::DEPTH).as_primitive(),
+            kind: by_role(role::KIND).as_string(),
+            label: by_role(role::LABEL).as_string(),
         };
         let mut groups: Vec<(usize, &ArrayRef)> = (0..schema.fields().len())
             .filter(|&i| role_of(batch, i) == role::GROUP)
@@ -215,56 +161,13 @@ fn view_of(table: &Table, layout: &Layout) -> Result<View, ExportError> {
     Ok(view)
 }
 
-/// The view an export reads, showing every group while it does: one open
-/// already, such as a session's, which shows as before once the export ends,
-/// or one built for the export.
-struct ShowingAll<'v>(&'v mut View);
-
-impl<'v> ShowingAll<'v> {
-    /// Shows every group of `open`, or of a view of `layout` built into
-    /// `built` when there is none.
-    fn new(
-        open: Option<&'v mut View>,
-        built: &'v mut Option<View>,
-        table: &Table,
-        layout: &Layout,
-    ) -> Result<Self, ExportError> {
-        let view = match open {
-            Some(view) => view,
-            None => built.insert(view_of(table, layout)?),
-        };
-        view.show_all(true);
-        Ok(Self(view))
-    }
-}
-
-impl std::ops::Deref for ShowingAll<'_> {
-    type Target = View;
-
-    fn deref(&self) -> &View {
-        self.0
-    }
-}
-
-impl std::ops::DerefMut for ShowingAll<'_> {
-    fn deref_mut(&mut self) -> &mut View {
-        self.0
-    }
-}
-
-impl Drop for ShowingAll<'_> {
-    fn drop(&mut self) {
-        self.0.show_all(false);
-    }
-}
-
 /// The first of `views` that shows what an export of `layout` builds over
 /// `table`: the layout's configuration and groups opened by hand, at the
 /// table's load. An export handed it reads it rather than building another,
 /// which for a pivot of a million rows takes a fifth of a second and tens of
 /// megabytes; a view a session keeps caught up with its table equals one
 /// built on it.
-pub fn matching_view<'v>(
+fn matching_view<'v>(
     views: impl IntoIterator<Item = &'v mut View>,
     table: &Table,
     layout: &Layout,
@@ -286,36 +189,10 @@ pub fn matching_view<'v>(
     })
 }
 
-/// The table's load version, refusing one other than the load the screen shows.
-fn check_load(table: &Table, source: &ExportSource) -> Result<u64, ExportError> {
-    let current = table.load_version();
-    match source.load_version {
-        Some(shown) if shown != current => Err(ExportError::Stale { shown, current }),
-        _ => Ok(current),
-    }
-}
-
-fn read_at<T: ReadTable + ?Sized>(source: &T, version: u64) -> Result<T::Guard<'_>, ExportError> {
-    let guard = source.read().map_err(ExportError::Read)?;
-    if guard.load_version() == version {
-        Ok(guard)
-    } else {
-        Err(ExportError::Reloaded)
-    }
-}
-
 /// Text that spreadsheets would run as a formula: it starts with `=`, `+`, `-`,
 /// `@`, a tab or a carriage return.
 fn formula_like(text: &str) -> bool {
     text.starts_with(['=', '+', '-', '@', '\t', '\r'])
-}
-
-fn csv_field(text: &str) -> String {
-    if text.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", text.replace('"', "\"\""))
-    } else {
-        text.to_owned()
-    }
 }
 
 fn exact_text(column: &Column<'_>, i: usize) -> String {
@@ -401,8 +278,19 @@ fn csv_text(text: &str) -> String {
     }
 }
 
-/// Adds `text` to a CSV line as [`csv_field`] writes it, quoted only when it
-/// holds a comma, a quote or a line break.
+/// Adds a line of `fields` to a CSV.
+fn push_line(out: &mut String, fields: impl Iterator<Item = String>) {
+    for (i, field) in fields.enumerate() {
+        if i > 0 {
+            out.push(',');
+        }
+        push_field(out, &field);
+    }
+    out.push('\n');
+}
+
+/// Adds `text` to a CSV line, quoted only when it holds a comma, a quote or a line
+/// break.
 fn push_field(line: &mut String, text: &str) {
     if text.contains([',', '"', '\n', '\r']) {
         line.push('"');
@@ -473,228 +361,221 @@ fn push_flat_cell(line: &mut String, values: &ArrayRef, i: usize, formatter: &Fo
     };
 }
 
-/// Writes a flat view's CSV from the table: its rows a chunk at a time, each
-/// column's values gathered for the chunk, and each cell written as a frame of
-/// the chunk would have it, without a frame's display text for every cell.
-fn write_flat_csv<T: ReadTable + ?Sized, W: Write>(
-    tables: &T,
-    version: u64,
-    view: &View,
-    out: &mut W,
-) -> Result<(), ExportError> {
-    let first = read_at(tables, version)?;
-    let (all, columns) = view.flat_rows(&first).expect("a flat view");
-    let rows = all.len();
-    out.write_all("\u{feff}".as_bytes())?;
-    let mut line = String::new();
-    for (i, column) in columns.iter().enumerate() {
-        if i > 0 {
-            line.push(',');
-        }
-        push_field(&mut line, &csv_text(&column.title));
+/// Writes the rows of a flat view from `start` on, as many as a step takes, after
+/// the header if they are the first: from the table, each column's values
+/// gathered for the step, and each cell written as a frame would have it,
+/// without a frame's display text for every cell. Returns where the next step
+/// starts, if rows are left.
+fn flat_step(table: &Table, view: &View, start: usize, out: &mut String) -> Option<usize> {
+    let (all, columns) = view.flat_rows(table).expect("a flat view");
+    if start == 0 {
+        push_line(out, columns.iter().map(|c| csv_text(&c.title)));
     }
-    line.push('\n');
-    out.write_all(line.as_bytes())?;
-    drop(first);
-    let chunk = chunk_rows(columns.len());
-    for start in (0..rows).step_by(chunk) {
-        let table = read_at(tables, version)?;
-        let (all, _) = view.flat_rows(&table).expect("a flat view");
-        let slots: Vec<usize> = all[start..(start + chunk).min(rows)]
-            .iter()
-            .map(|&s| s as usize)
-            .collect();
-        let arrays: Vec<ArrayRef> = columns
-            .iter()
-            .map(|c| table.column(c.column).to_arrow(&slots))
-            .collect();
-        drop(table);
-        // A line at a time, as a writer that hands on chunks of a size expects.
-        for i in 0..slots.len() {
-            line.clear();
-            for (c, (values, column)) in arrays.iter().zip(&columns).enumerate() {
-                if c > 0 {
-                    line.push(',');
-                }
-                push_flat_cell(&mut line, values, i, column.formatter);
-            }
-            line.push('\n');
-            out.write_all(line.as_bytes())?;
-        }
-    }
-    out.flush()?;
-    Ok(())
-}
-
-/// Writes the layout's view of a table as CSV, with every digit. A pivot writes
-/// a `level` column (0 for the grand total) and one column per group level, then
-/// the values. The file starts with a UTF-8 byte-order mark, which tells Excel
-/// the encoding; without it Excel reads non-ASCII text in the system code page.
-/// Text that would run as a formula in a spreadsheet is written with a leading
-/// apostrophe.
-///
-/// # Errors
-///
-/// Returns an error if the layout does not fit the table, the table reloads partway, or writing fails.
-pub fn write_csv<T: ReadTable + ?Sized, W: Write>(
-    tables: &T,
-    layout: &Layout,
-    source: &ExportSource,
-    out: W,
-) -> Result<ExportSummary, ExportError> {
-    write_csv_with(tables, layout, source, out, (None, true))
-}
-
-/// Writes the CSV as [`write_csv`] does, reading `view` rather than building a
-/// view of the layout: one that [`matching_view`] found for it. The view shows
-/// every group while the export reads it, and as before after.
-///
-/// # Errors
-///
-/// As [`write_csv`].
-pub fn write_csv_with_view<T: ReadTable + ?Sized, W: Write>(
-    tables: &T,
-    layout: &Layout,
-    source: &ExportSource,
-    view: &mut View,
-    out: W,
-) -> Result<ExportSummary, ExportError> {
-    write_csv_with(tables, layout, source, out, (Some(view), true))
-}
-
-/// Writes the CSV as [`write_csv`] does, but a flat view's through frames too,
-/// as every view's was written before flat views were read from the table: for
-/// tests that the two write the same bytes.
-///
-/// # Errors
-///
-/// As [`write_csv`].
-#[doc(hidden)]
-pub fn write_csv_through_frames<T: ReadTable + ?Sized, W: Write>(
-    tables: &T,
-    layout: &Layout,
-    source: &ExportSource,
-    out: W,
-) -> Result<ExportSummary, ExportError> {
-    write_csv_with(tables, layout, source, out, (None, false))
-}
-
-fn write_csv_with<T: ReadTable + ?Sized, W: Write>(
-    tables: &T,
-    layout: &Layout,
-    source: &ExportSource,
-    mut out: W,
-    (open, flat_from_table): (Option<&mut View>, bool),
-) -> Result<ExportSummary, ExportError> {
-    let first = tables.read().map_err(ExportError::Read)?;
-    let version = check_load(&first, source)?;
-    let mut built = None;
-    let mut view = ShowingAll::new(open, &mut built, &first, layout)?;
-    let rows = view.num_rows(&first);
-    let columns = view.num_columns(&first);
-    let grouped = view.is_grouped();
-    if flat_from_table && !grouped {
-        drop(first);
-        write_flat_csv(tables, version, &view, &mut out)?;
-        return Ok(ExportSummary {
-            rows,
-            columns,
-            notes: Vec::new(),
-        });
-    }
-    let key_formatters: Vec<Formatter> = layout
-        .group_by
+    let end = (start + step_rows(columns.len())).min(all.len());
+    let slots: Vec<usize> = all[start..end].iter().map(|&s| s as usize).collect();
+    let arrays: Vec<ArrayRef> = columns
         .iter()
-        .map(|g| {
-            view.column_formatter(&first, g)
-                .cloned()
-                .unwrap_or_default()
+        .map(|c| table.column(c.column).to_arrow(&slots))
+        .collect();
+    for i in 0..slots.len() {
+        for (c, (values, column)) in arrays.iter().zip(&columns).enumerate() {
+            if c > 0 {
+                out.push(',');
+            }
+            push_flat_cell(out, values, i, column.formatter);
+        }
+        out.push('\n');
+    }
+    (end < all.len()).then_some(end)
+}
+
+/// Writes the rows of a grouped view as [`flat_step`] does a flat one's.
+fn grouped_step(
+    table: &Table,
+    layout: &Layout,
+    view: &mut View,
+    start: usize,
+    out: &mut String,
+) -> Option<usize> {
+    let rows = view.num_rows(table);
+    let columns = view.num_columns(table);
+    let end = start + step_rows(columns);
+    let frame = view.window(table, start..end, 0..columns);
+    let read = Frame::read(&frame.batch);
+    if start == 0 {
+        let keys = layout
+            .group_by
+            .iter()
+            .map(|g| csv_text(layout.titles.get(g).unwrap_or(g)));
+        let values = read.columns.iter().map(|c| csv_text(&c.title));
+        push_line(
+            out,
+            std::iter::once("level".to_owned())
+                .chain(keys)
+                .chain(values),
+        );
+    }
+    let keys: Vec<Vec<String>> = read
+        .groups
+        .iter()
+        .zip(&layout.group_by)
+        .map(|(group, column)| {
+            let formatter = view.column_formatter(table, column);
+            let texts = key_texts(group, formatter.unwrap_or(&Formatter::default()));
+            if matches!(group.data_type(), DataType::Utf8) {
+                texts.iter().map(|t| csv_text(t)).collect()
+            } else {
+                texts
+            }
         })
         .collect();
-    drop(first);
-    out.write_all("\u{feff}".as_bytes())?;
-    let mut line = String::new();
-    let chunk = chunk_rows(columns);
-    for start in (0..rows.max(1)).step_by(chunk) {
-        let table = read_at(tables, version)?;
-        let frame = view.window(&table, start..start + chunk, 0..columns);
-        drop(table);
-        let read = Frame::read(&frame.batch);
-        if start == 0 {
-            let mut titles: Vec<String> = Vec::new();
-            if grouped {
-                titles.push("level".to_owned());
-                titles.extend(
-                    layout
-                        .group_by
-                        .iter()
-                        .map(|g| layout.titles.get(g).unwrap_or(g).clone()),
-                );
+    for i in 0..frame.batch.num_rows() {
+        let tree = &read.tree;
+        let depth = usize::try_from(tree.depth.value(i)).unwrap_or(0);
+        let keys = keys.iter().enumerate().map(|(level, texts)| {
+            if level >= depth {
+                String::new()
+            } else if tree.kind.value(i) == "other" && level + 1 == depth {
+                tree.label.value(i).to_owned()
+            } else {
+                texts[i].clone()
             }
-            titles.extend(read.columns.iter().map(|c| c.title.clone()));
-            writeln!(
-                out,
-                "{}",
-                titles
-                    .iter()
-                    .map(|t| csv_field(&csv_text(t)))
-                    .collect::<Vec<_>>()
-                    .join(",")
-            )?;
-        }
-        let keys: Vec<Vec<String>> = read
-            .groups
-            .iter()
-            .zip(&key_formatters)
-            .map(|(group, formatter)| {
-                let texts = key_texts(group, formatter);
-                if matches!(group.data_type(), DataType::Utf8) {
-                    texts.iter().map(|t| csv_text(t)).collect()
-                } else {
-                    texts
-                }
-            })
-            .collect();
-        #[allow(clippy::needless_range_loop)]
-        for i in 0..frame.batch.num_rows() {
-            line.clear();
-            let mut fields: Vec<String> =
-                Vec::with_capacity(read.columns.len() + read.groups.len() + 1);
-            if let Some(tree) = &read.tree {
-                let depth = usize::try_from(tree.depth.value(i)).unwrap_or(0);
-                fields.push(depth.to_string());
-                for (level, texts) in keys.iter().enumerate() {
-                    fields.push(if level >= depth {
-                        String::new()
-                    } else if tree.kind.value(i) == "other" && level + 1 == depth {
-                        tree.label.value(i).to_owned()
-                    } else {
-                        texts[i].clone()
-                    });
-                }
+        });
+        let values = read.columns.iter().map(|c| {
+            let text = exact_text(c, i);
+            if matches!(c.values.data_type(), DataType::Utf8) {
+                csv_text(&text)
+            } else {
+                text
             }
-            fields.extend(read.columns.iter().map(|c| {
-                let text = exact_text(c, i);
-                if matches!(c.values.data_type(), DataType::Utf8) {
-                    csv_text(&text)
-                } else {
-                    text
-                }
-            }));
-            line.push_str(
-                &fields
-                    .iter()
-                    .map(|f| csv_field(f))
-                    .collect::<Vec<_>>()
-                    .join(","),
-            );
-            writeln!(out, "{line}")?;
+        });
+        push_line(
+            out,
+            std::iter::once(depth.to_string()).chain(keys).chain(values),
+        );
+    }
+    (end < rows).then_some(end)
+}
+
+/// A layout's view of a table as CSV, with every digit, written a step of rows at
+/// a time so that its caller can answer others in between. A pivot writes a
+/// `level` column (0 for the grand total) and one column per group level, then the
+/// values. The file starts with a UTF-8 byte-order mark, which tells Excel the
+/// encoding; without it Excel reads non-ASCII text in the system code page. Text
+/// that would run as a formula in a spreadsheet is written with a leading
+/// apostrophe.
+pub struct CsvExport {
+    layout: Layout,
+    /// The load every step reads: rows of two loads are never mixed.
+    load_version: u64,
+    /// The view built for the export, once a step found no open one to read.
+    built: Option<View>,
+    /// The first row of the next step, or `None` once every row is written.
+    next: Option<usize>,
+}
+
+impl CsvExport {
+    /// An export of `layout` over `table`, whose load must be `load_version`, the
+    /// one the screen shows, if it is given.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ExportError::Stale`] for another load.
+    pub fn new(
+        table: &Table,
+        layout: Layout,
+        load_version: Option<u64>,
+    ) -> Result<Self, ExportError> {
+        let current = table.load_version();
+        match load_version {
+            Some(shown) if shown != current => Err(ExportError::Stale { shown, current }),
+            _ => Ok(Self {
+                layout,
+                load_version: current,
+                built: None,
+                next: Some(0),
+            }),
         }
     }
-    out.flush()?;
-    Ok(ExportSummary {
-        rows,
-        columns,
-        notes: Vec::new(),
-    })
+
+    /// Writes the next rows, or returns `None` once every row is written. The step
+    /// reads the one of the `open` views that shows the layout, which shows as it
+    /// did before afterwards, or else builds a view, which later steps read.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if the layout does not fit the table, or the table has
+    /// reloaded since the export began.
+    pub fn step<'v>(
+        &mut self,
+        table: &Table,
+        open: impl IntoIterator<Item = &'v mut View>,
+    ) -> Result<Option<String>, ExportError> {
+        let Some(start) = self.next else {
+            return Ok(None);
+        };
+        if table.load_version() != self.load_version {
+            return Err(ExportError::Reloaded);
+        }
+        let mut opened = match self.built {
+            Some(_) => None,
+            None => matching_view(open, table, &self.layout),
+        };
+        let view = match (&mut opened, &mut self.built) {
+            (Some(view), _) => &mut **view,
+            (None, Some(view)) => view,
+            (None, built) => built.insert(view_of(table, &self.layout)?),
+        };
+        let mut out = String::new();
+        if start == 0 {
+            out.push('\u{feff}');
+        }
+        self.next = if view.is_grouped() {
+            view.show_all(true);
+            grouped_step(table, &self.layout, view, start, &mut out)
+        } else {
+            flat_step(table, view, start, &mut out)
+        };
+        if let Some(view) = opened {
+            view.show_all(false);
+        }
+        Ok(Some(out))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use arrow_array::Int64Array;
+    use arrow_schema::{Field, Schema};
+    use parallax_engine::TableOptions;
+
+    use super::*;
+
+    #[test]
+    fn an_export_builds_a_view_only_when_no_open_one_shows_its_layout() {
+        let schema = Arc::new(Schema::new(vec![Field::new("a", DataType::Int64, false)]));
+        let rows = RecordBatch::try_new(
+            Arc::clone(&schema),
+            vec![Arc::new(Int64Array::from(vec![2, 1, 2]))],
+        )
+        .unwrap();
+        let mut table = Table::new(&schema, TableOptions::default()).unwrap();
+        table.load(&[rows]).unwrap();
+        let layout = |group_by: &str| {
+            Layout::from_json(&format!(
+                r#"{{"group_by":["a"],"measures":[{{"aggregate":"count_all"}}]{group_by}}}"#
+            ))
+            .unwrap()
+        };
+        let mut open = view_of(&table, &layout("")).unwrap();
+        for (extra, builds) in [("", false), (r#","expand_depth":1"#, true)] {
+            let mut export = CsvExport::new(&table, layout(extra), None).unwrap();
+            let file = export.step(&table, [&mut open]).unwrap().unwrap();
+            assert_eq!(file, "\u{feff}level,a,count(*)\n0,,3\n1,1,1\n1,2,2\n");
+            assert_eq!(export.built.is_some(), builds);
+            assert_eq!(export.step(&table, [&mut open]).unwrap(), None);
+        }
+    }
 }

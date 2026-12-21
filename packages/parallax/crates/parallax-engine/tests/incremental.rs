@@ -309,6 +309,82 @@ fn applied_changes_equal_a_rebuild() {
     }
 }
 
+/// A flat view finds a lazy total from its rows, where a pivot of no groups
+/// keeps every value and takes each change to them: both must say the same.
+#[test]
+fn flat_totals_equal_the_grand_totals_a_pivot_keeps_up() {
+    let aggregates = [
+        Aggregate::Min,
+        Aggregate::Max,
+        Aggregate::Median,
+        Aggregate::Percentile(0.95),
+        Aggregate::DistinctCount,
+        Aggregate::First,
+        Aggregate::Last,
+    ];
+    let mut batch = positions(2_000, 200, true, 21);
+    let mut table = table_from(&batch);
+    table.load(std::slice::from_ref(&batch)).unwrap();
+    let mut pairs: Vec<(View, View)> = Vec::new();
+    for aggregate in aggregates {
+        let mut measures: Vec<Measure> = ["market_value_usd", "beta", "position_id"]
+            .into_iter()
+            .map(|column| Measure::new(aggregate.clone(), column))
+            .collect();
+        if !matches!(aggregate, Aggregate::Median | Aggregate::Percentile(_)) {
+            measures.extend(["sector", "as_of_date"].map(|c| Measure::new(aggregate.clone(), c)));
+        }
+        measures.push(
+            Measure::new(aggregate.clone(), "market_value_local").with_unit_column("currency"),
+        );
+        // A sum beside them takes the path that reads each row's inputs.
+        measures.push(Measure::new(Aggregate::Sum, "weight_in_fund"));
+        for filters in [
+            Vec::new(),
+            vec![Filter::new("sector", FilterOp::Contains("er".into()))],
+            vec![Filter::new(
+                "currency",
+                FilterOp::Eq(Scalar::Utf8("EUR".into())),
+            )],
+            vec![Filter::new(
+                "sector",
+                FilterOp::Eq(Scalar::Utf8("none".into())),
+            )],
+        ] {
+            let view = |config| View::new(&table, config).unwrap();
+            let flat = view(ViewConfig {
+                totals: measures.clone(),
+                filters: filters.clone(),
+                ..ViewConfig::default()
+            });
+            let pivot = view(ViewConfig {
+                measures: measures.clone(),
+                filters,
+                ..ViewConfig::default()
+            });
+            pairs.push((flat, pivot));
+        }
+    }
+    let mut picker = Picker::new(21);
+    let mut next_id = 10_000_000;
+    for round in 0..6 {
+        for (flat, pivot) in &mut pairs {
+            assert_eq!(
+                flat.totals(&table),
+                pivot.cells(&table)[0].values,
+                "round {round}: {:?}",
+                flat.config()
+            );
+        }
+        batch = mutate(&batch, &mut picker, &mut next_id);
+        let (_, change) = table.load(std::slice::from_ref(&batch)).unwrap();
+        for (flat, pivot) in &mut pairs {
+            flat.apply(&table, &change);
+            pivot.apply(&table, &change);
+        }
+    }
+}
+
 #[test]
 fn a_refused_load_leaves_the_table_and_views_unchanged() {
     let batch = positions(500, 100, false, 13);
