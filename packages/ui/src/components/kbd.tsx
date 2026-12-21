@@ -9,7 +9,7 @@ import type { ComponentProps, ReactElement } from "react";
  *
  * @use For a key or keys in text or a tooltip, such as Ctrl+K. A menu item's shortcut is its menu's own part, such as
  * DropdownMenuShortcut.
- * @see Tooltip, DropdownMenuShortcut, CommandShortcut, useShortcut
+ * @see Tooltip, DropdownMenuShortcut, useShortcut
  *
  * @example
  * ```tsx

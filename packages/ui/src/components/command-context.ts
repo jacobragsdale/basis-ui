@@ -11,8 +11,6 @@ interface CommandContextValue {
   readonly label: string;
   /** Whether an item with this value and these keywords matches the search. */
   readonly matches: (value: string, keywords: readonly string[]) => boolean;
-  /** What the user has typed. */
-  readonly search: string;
 }
 
 const CommandContext = createContext<CommandContextValue | null>(null);

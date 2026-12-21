@@ -1,11 +1,10 @@
 /* Separator, from Jacob's ui, which matches shadcn's Base UI source: Base UI's separator, a line in the theme's
- * border colour, drawn by `separatorVariants`. */
+ * border colour, with shadcn's `data-horizontal` and `data-vertical` variants, which come from its own stylesheet,
+ * matching Base UI's `data-orientation` instead. */
 
 import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 import { cn } from "cn";
 import type { ReactElement } from "react";
-
-import { separatorVariants } from "./separator-variants.ts";
 
 /** A line between groups of content, horizontal by default. Screen readers announce it as a separator.
  *
@@ -33,7 +32,10 @@ function Separator({
     <SeparatorPrimitive
       data-slot="separator"
       orientation={orientation}
-      className={cn(separatorVariants(), className)}
+      className={cn(
+        "shrink-0 bg-border data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:w-px data-[orientation=vertical]:self-stretch",
+        className,
+      )}
       {...props}
     />
   );

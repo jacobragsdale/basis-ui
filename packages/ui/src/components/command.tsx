@@ -2,8 +2,9 @@
  * highlighted command on Enter. shadcn builds it on cmdk; this one is built on Base UI's Autocomplete in its inline
  * mode, the pattern Base UI documents for a command palette, so the package adds no dependency. It keeps shadcn's
  * parts and the props cmdk gives them: CommandItem takes `value`, `keywords`, `disabled`, `forceMount` and
- * `onSelect(value)`, CommandGroup a `heading`, CommandSeparator `alwaysRender`, and Command `label`, `loop` and
- * `shouldFilter`. CommandItem and CommandShortcut are in command-item.tsx, CommandDialog in command-dialog.tsx.
+ * `onSelect(value)`, CommandGroup a `heading`, and Command `label`, `loop` and `shouldFilter`. CommandItem and
+ * CommandShortcut are in command-item.tsx, CommandDialog in command-dialog.tsx. The package exports none of them: they
+ * are CommandPalette's.
  *
  * How it differs from cmdk:
  * - An item matches when its value, or one of its keywords, contains the search, compared by Base UI's filter. cmdk
@@ -39,28 +40,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "./input-group.tsx"
 
 /** A command menu: a CommandInput over a CommandList of CommandItems. The list narrows as the user types, the arrow
  * keys move the highlight, and Enter or a click runs the highlighted item's `onSelect`. `label` names the menu for
- * assistive technology, and `shouldFilter={false}` shows every item, for a list the app filters itself.
- *
- * @use For a searchable list of actions or pages inside a page or a popover. For the app's Ctrl+K palette, AppShell
- * already holds a CommandPalette; for choosing a form's value, use Combobox.
- * @see CommandPalette, Popover, Combobox, Kbd
- *
- * @example
- * ```tsx
- * import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@basis/ui";
- *
- * <Command label="Go to">
- *   <CommandInput placeholder="Search pages" />
- *   <CommandList>
- *     <CommandEmpty>No page matches.</CommandEmpty>
- *     <CommandGroup heading="Pages">
- *       <CommandItem onSelect={() => undefined}>Positions</CommandItem>
- *       <CommandItem onSelect={() => undefined}>Trades</CommandItem>
- *     </CommandGroup>
- *   </CommandList>
- * </Command>;
- * ```
- */
+ * assistive technology, and `shouldFilter={false}` shows every item, for a list the app filters itself. */
 function Command({
   className,
   label = "Commands",
@@ -80,10 +60,7 @@ function Command({
   const [search, changeSearch] = useSearch();
   const [resultCount, addResult] = useResultCount();
   const matches = useMatches(search, shouldFilter);
-  const context = useMemo(
-    () => ({ addResult, label, matches, search }),
-    [addResult, label, matches, search],
-  );
+  const context = useMemo(() => ({ addResult, label, matches }), [addResult, label, matches]);
 
   return (
     <CommandContext value={context}>
@@ -201,26 +178,4 @@ function CommandGroup({
   );
 }
 
-/** A line between groups, hidden while the user searches unless `alwaysRender` is set. */
-function CommandSeparator({
-  className,
-  alwaysRender = false,
-  ...props
-}: AutocompletePrimitive.Separator.Props & {
-  /** Whether the line stays while the user searches; it hides then unless set. */
-  readonly alwaysRender?: boolean;
-}): ReactElement | null {
-  const { search } = useCommand("CommandSeparator");
-  if (!alwaysRender && search !== "") {
-    return null;
-  }
-  return (
-    <AutocompletePrimitive.Separator
-      data-slot="command-separator"
-      className={cn("-mx-1 h-px bg-border", className)}
-      {...props}
-    />
-  );
-}
-
-export { Command, CommandEmpty, CommandGroup, CommandInput, CommandList, CommandSeparator };
+export { Command, CommandEmpty, CommandGroup, CommandInput, CommandList };

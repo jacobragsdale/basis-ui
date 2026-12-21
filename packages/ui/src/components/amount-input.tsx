@@ -227,7 +227,7 @@ function useAmountField({
  * line under the input that echoes the number and the error line.
  *
  * @use For an amount, a par or a rate the user types, such as `1.5MM` or `25bp`: a rate input, such as a yield, a coupon
- * or a spread in percent or basis points, takes `rateSuffixes`. For text, use Input; for a value on a scale, Slider.
+ * or a spread in percent or basis points, takes `rateSuffixes`. For text, use Input.
  * @see Field, FieldLabel, amountSchema, parSuffixes, rateSuffixes, amountSuffixes, parseAmount
  *
  * @example

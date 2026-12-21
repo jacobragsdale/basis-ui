@@ -1,4 +1,4 @@
-/* The value wrappers' types: RadioGroup, Tabs, Slider, ToggleGroup and the menus' radio groups each take one value
+/* The value wrappers' types: RadioGroup, Tabs, ToggleGroup and the menus' radio groups each take one value
  * type, so `value`, `defaultValue`, `onValueChange` and an item typed with it agree, where Base UI's own props take
  * any value. `vp check` type-checks this file, so each `@ts-expect-error` is an assertion that the line does not
  * compile; the tests themselves only build the elements. */
@@ -10,7 +10,6 @@ import { describe, expect, expectTypeOf, test } from "vite-plus/test";
 import { ContextMenuRadioGroup, ContextMenuRadioItem } from "#components/context-menu.tsx";
 import { DropdownMenuRadioGroup, DropdownMenuRadioItem } from "#components/dropdown-menu-radio.tsx";
 import { RadioGroup, RadioGroupItem } from "#components/radio-group.tsx";
-import { Slider } from "#components/slider.tsx";
 import { Tabs, TabsContent, TabsTrigger } from "#components/tabs.tsx";
 import { ToggleGroup, ToggleGroupItem } from "#components/toggle-group.tsx";
 
@@ -90,29 +89,6 @@ describe("Tabs", () => {
         <TabsContent value={2}>Two</TabsContent>,
       ),
     ).toBe(true);
-  });
-});
-
-describe("Slider", () => {
-  test("hands onValueChange a number for a number, and a list for a range", () => {
-    expect(
-      built(
-        <Slider value={25} onValueChange={setNumber} aria-label="Ratio" />,
-        <Slider
-          defaultValue={[2, 10]}
-          onValueChange={(values) => {
-            expectTypeOf(values).toEqualTypeOf<number[]>();
-          }}
-          aria-label="Range"
-        />,
-      ),
-    ).toBe(true);
-  });
-
-  test("refuses a number's handler on a range", () => {
-    // @ts-expect-error -- a range hands its handler a list of numbers.
-    const range = <Slider defaultValue={[2, 10]} onValueChange={setNumber} aria-label="Range" />;
-    expect(built(range)).toBe(true);
   });
 });
 

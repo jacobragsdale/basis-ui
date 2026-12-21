@@ -67,7 +67,6 @@ export {
   SelectTrigger,
   SelectValue,
 } from "./components/select.tsx";
-export { Slider, type SliderProps } from "./components/slider.tsx";
 export { Switch } from "./components/switch.tsx";
 export { Textarea } from "./components/textarea.tsx";
 export { Toggle } from "./components/toggle.tsx";
@@ -77,7 +76,6 @@ export {
   type ToggleGroupItemProps,
   type ToggleGroupProps,
 } from "./components/toggle-group.tsx";
-export { Toolbar, ToolbarButton, ToolbarGroup, ToolbarSeparator } from "./components/toolbar.tsx";
 
 // Overlays and menus.
 export {
@@ -94,16 +92,6 @@ export {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "./components/alert-dialog.tsx";
-export {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandList,
-  CommandSeparator,
-} from "./components/command.tsx";
-export { CommandDialog } from "./components/command-dialog.tsx";
-export { CommandItem, CommandShortcut } from "./components/command-item.tsx";
 export {
   ContextMenu,
   ContextMenuCheckboxItem,
@@ -179,12 +167,6 @@ export { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./comp
 
 // Navigation and layout.
 export {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "./components/accordion.tsx";
-export {
   Breadcrumb,
   BreadcrumbEllipsis,
   BreadcrumbItem,
@@ -202,7 +184,6 @@ export {
   CardHeader,
   CardTitle,
 } from "./components/card.tsx";
-export { Collapsible, CollapsibleContent, CollapsibleTrigger } from "./components/collapsible.tsx";
 export {
   Pagination,
   PaginationContent,
@@ -219,7 +200,6 @@ export {
   type PageSearchOptions,
   type PageSearchSchema,
 } from "./components/pagination-search.ts";
-export { ScrollArea, ScrollBar } from "./components/scroll-area.tsx";
 export { Separator } from "./components/separator.tsx";
 export {
   Sidebar,
@@ -228,30 +208,14 @@ export {
   SidebarRail,
   SidebarTrigger,
 } from "./components/sidebar.tsx";
-export {
-  SidebarContent,
-  SidebarFooter,
-  SidebarHeader,
-  SidebarInput,
-  SidebarSeparator,
-} from "./components/sidebar-sections.tsx";
+export { SidebarContent, SidebarFooter, SidebarHeader } from "./components/sidebar-sections.tsx";
 export { useSidebar, type SidebarContextProps } from "./components/sidebar-context.ts";
 export {
   SidebarGroup,
-  SidebarGroupAction,
   SidebarGroupContent,
   SidebarGroupLabel,
 } from "./components/sidebar-group.tsx";
-export {
-  SidebarMenu,
-  SidebarMenuAction,
-  SidebarMenuBadge,
-  SidebarMenuItem,
-  SidebarMenuSkeleton,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-} from "./components/sidebar-menu.tsx";
+export { SidebarMenu, SidebarMenuBadge, SidebarMenuItem } from "./components/sidebar-menu.tsx";
 export { SidebarMenuButton } from "./components/sidebar-menu-button.tsx";
 export {
   Tabs,
@@ -265,14 +229,6 @@ export {
 
 // Feedback and display.
 export { Alert, AlertAction, AlertDescription, AlertTitle } from "./components/alert.tsx";
-export {
-  Avatar,
-  AvatarBadge,
-  AvatarFallback,
-  AvatarGroup,
-  AvatarGroupCount,
-  AvatarImage,
-} from "./components/avatar.tsx";
 export { Badge } from "./components/badge.tsx";
 export {
   Empty,
@@ -380,7 +336,6 @@ export { useRouteEntries, type RouteEntry } from "./components/route-entries.ts"
 export { ShortcutProvider, ShortcutScope } from "./components/shortcuts.tsx";
 export { useShortcut, type Shortcut } from "./components/shortcuts-context.ts";
 export { UserMenu } from "./components/user-menu.tsx";
-export { CellBar, type CellBarProps } from "./components/cell-bar.tsx";
 export { CopyButton, type CopyButtonProps } from "./components/copy-button.tsx";
 export {
   DescriptionList,

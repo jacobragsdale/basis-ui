@@ -1,27 +1,8 @@
-/* Sidebar's sections, from shadcn's Base UI source: its header, footer, separator, input and the content between
- * them. The separator and the input draw on Base UI's separator and input with Separator's and Input's classes, since
- * shadcn's colour and background classes on @basis/ui's own Separator and Input would fail `no-restyle`. The content
- * keeps its scrollbar, which shadcn hides with a utility from its own stylesheet. */
+/* Sidebar's sections, from shadcn's Base UI source: its header, footer and the content between them. The content keeps
+ * its scrollbar, which shadcn hides with a utility from its own stylesheet. */
 
-import { Input as InputPrimitive } from "@base-ui/react/input";
-import { Separator as SeparatorPrimitive } from "@base-ui/react/separator";
 import { cn } from "cn";
 import type { ComponentProps, ReactElement } from "react";
-
-import { inputVariants } from "./input-variants.ts";
-import { separatorVariants } from "./separator-variants.ts";
-
-/** A search or filter field in the sidebar, with the Input's look on the page's background. */
-function SidebarInput({ className, ...props }: ComponentProps<"input">): ReactElement {
-  return (
-    <InputPrimitive
-      data-slot="sidebar-input"
-      data-sidebar="input"
-      className={cn(inputVariants(), "bg-background shadow-none", className)}
-      {...props}
-    />
-  );
-}
 
 /** The sidebar's top row, over its content, for the app's name. */
 function SidebarHeader({ className, ...props }: ComponentProps<"div">): ReactElement {
@@ -47,27 +28,6 @@ function SidebarFooter({ className, ...props }: ComponentProps<"div">): ReactEle
   );
 }
 
-/** A line between the sidebar's sections, in the sidebar's border colour. */
-function SidebarSeparator({
-  className,
-  orientation = "horizontal",
-  ...props
-}: SeparatorPrimitive.Props): ReactElement {
-  return (
-    <SeparatorPrimitive
-      data-slot="sidebar-separator"
-      data-sidebar="separator"
-      orientation={orientation}
-      className={cn(
-        separatorVariants(),
-        "mx-2 bg-sidebar-border data-[orientation=horizontal]:w-auto",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
-
 /** The sidebar's scrolling middle, between its header and footer. */
 function SidebarContent({ className, ...props }: ComponentProps<"div">): ReactElement {
   return (
@@ -83,4 +43,4 @@ function SidebarContent({ className, ...props }: ComponentProps<"div">): ReactEl
   );
 }
 
-export { SidebarContent, SidebarFooter, SidebarHeader, SidebarInput, SidebarSeparator };
+export { SidebarContent, SidebarFooter, SidebarHeader };

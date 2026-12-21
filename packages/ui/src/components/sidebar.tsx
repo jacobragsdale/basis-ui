@@ -1,5 +1,5 @@
 /* Sidebar's frame, from shadcn's Base UI source: the provider, the sidebar itself, its trigger, its rail and the
- * inset beside it. Its header, footer, separator, input and content are in sidebar-sections.tsx, its groups in
+ * inset beside it. Its header, footer and content are in sidebar-sections.tsx, its groups in
  * sidebar-group.tsx, its menus in sidebar-menu.tsx, and its state, cookie and shortcut in sidebar-context.ts.
  *
  * Changes from shadcn's source:
