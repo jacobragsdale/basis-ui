@@ -39,11 +39,8 @@ const eventHalf = 4;
 const eventHeight = 7;
 
 /** An upright bar's value over its top, or under its bottom if it is negative, if it fits. */
-function columnLabel(
-  { ctx, theme, sizes }: Painting,
-  { model, mark, label, width }: BarLabel,
-): void {
-  const { lineHeight } = sizes;
+function columnLabel({ ctx, theme }: Painting, { model, mark, label, width }: BarLabel): void {
+  const { lineHeightSmall: lineHeight } = theme;
   const { rect } = mark;
   const { plot } = model;
   const up = mark.round === "top";
@@ -76,18 +73,18 @@ function acrossPlace({ model, mark, width }: BarLabel): {
 }
 
 /** A bar running across: its value past its end if that stays in the plot, else inside its end if it is long enough. */
-function acrossLabel({ ctx, theme, sizes }: Painting, bar: BarLabel): void {
+function acrossLabel({ ctx, theme }: Painting, bar: BarLabel): void {
   const { rect } = bar.mark;
   const right = bar.mark.round === "right";
   const { fitsOutside, x } = acrossPlace(bar);
   if (
-    rect.height < sizes.lineHeight - labelGap ||
+    rect.height < theme.lineHeightSmall - labelGap ||
     (!fitsOutside && rect.width < bar.width + insideRoom)
   ) {
     return;
   }
   style(ctx, {
-    fillStyle: fitsOutside ? theme.foreground : inkOn(bar.mark.color, sizes.inks),
+    fillStyle: fitsOutside ? theme.foreground : inkOn(bar.mark.color, theme.inks),
     textAlign: right === fitsOutside ? "left" : "right",
     textBaseline: "middle",
   });
@@ -132,18 +129,18 @@ function fitsSlice(
 }
 
 /** A slice's share across its middle, in the ink that reads best on it, if the slice has room for it. */
-function sliceLabel({ ctx, sizes }: Painting, mark: SliceMark): void {
+function sliceLabel({ ctx, theme }: Painting, mark: SliceMark): void {
   const text = mark.label;
   if (
     text === undefined ||
-    !fitsSlice(mark, { height: sizes.lineHeight, width: ctx.measureText(text).width })
+    !fitsSlice(mark, { height: theme.lineHeightSmall, width: ctx.measureText(text).width })
   ) {
     return;
   }
   const middle = (mark.start + mark.end) / 2;
   const radius = labelRadius(mark);
   style(ctx, {
-    fillStyle: inkOn(mark.color, sizes.inks),
+    fillStyle: inkOn(mark.color, theme.inks),
     textAlign: "center",
     textBaseline: "middle",
   });
@@ -152,8 +149,8 @@ function sliceLabel({ ctx, sizes }: Painting, mark: SliceMark): void {
 
 /** Bars' values at their ends and slices' shares on them, each only where it fits. */
 function dataLabels(painting: Painting, model: ChartModel): void {
-  const { ctx } = painting;
-  ctx.font = painting.small;
+  const { ctx, theme } = painting;
+  ctx.font = theme.smallFont;
   for (const mark of model.marks) {
     if (mark.kind === "rect" && mark.label !== undefined) {
       ctx.globalAlpha = mark.dim === true ? dim : 1;
@@ -208,7 +205,7 @@ function writeCentre(
   const gap = Math.round(size * centreGap);
   ctx.fillStyle = theme.foreground;
   ctx.fillText(written.value, cx, cy - gap);
-  style(ctx, { font: size > centreBody ? theme.font : painting.small, fillStyle: theme.muted });
+  style(ctx, { font: size > centreBody ? theme.font : theme.smallFont, fillStyle: theme.muted });
   ctx.fillText(
     fitText(written.label, room, (text) => ctx.measureText(text).width),
     cx,

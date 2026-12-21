@@ -70,7 +70,7 @@ function levelLabel(
   tick: AxisTick,
   at: { readonly top: number; readonly lastRight: number; readonly width: number },
 ): number {
-  const { ctx } = painting;
+  const { ctx, theme } = painting;
   const lines = tick.lines ?? [tick.label];
   const halfWidth = Math.max(...lines.map((line) => ctx.measureText(line).width)) / 2;
   const inset = halfWidth + edgeRoom;
@@ -79,7 +79,7 @@ function levelLabel(
     return at.lastRight;
   }
   for (const [i, line] of lines.entries()) {
-    ctx.fillText(line, centre, at.top + i * painting.sizes.lineHeight);
+    ctx.fillText(line, centre, at.top + i * theme.lineHeightSmall);
   }
   return centre + halfWidth;
 }
@@ -147,7 +147,7 @@ function paintAxes(painting: Painting, model: ChartModel): void {
   const { ctx, theme } = painting;
   const { plot } = model;
   style(ctx, {
-    font: painting.small,
+    font: theme.smallFont,
     fillStyle: theme.muted,
     strokeStyle: theme.gridline,
     lineWidth: 1,

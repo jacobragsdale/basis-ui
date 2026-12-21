@@ -9,7 +9,8 @@ import { ColumnFitter } from "#grid/fit.ts";
 import { metricsOf } from "#grid/paint/metrics.ts";
 import { TextWidths } from "#grid/paint/text.ts";
 import { parseLayout } from "#layout/layout.ts";
-import { defaultTheme } from "#theme/read.ts";
+
+import { theme } from "../theme-inputs.ts";
 
 import { column, floats, frameMessage, text } from "./arrow.ts";
 
@@ -64,7 +65,6 @@ function counting(): { context: CanvasRenderingContext2D; calls: string[] } {
 
 describe(ColumnFitter, () => {
   test("measures a frame's columns once, and sets no font for a frame with none due", () => {
-    const theme = defaultTheme;
     const { calls, context } = counting();
     const ruler = { context, metrics: metricsOf(theme), theme, widths: new TextWidths() };
     const frame = decodeFrame(frameMessage(frameColumns, 2));

@@ -1,15 +1,13 @@
-/* `<ParallaxProvider>`: the page's engine and the tokens parallax draws with, for the React tree inside it. */
+/* `<ParallaxProvider>`: the page's engine, for the React tree inside it. */
 
-import { useEffect, useInsertionEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo } from "react";
 import type { ReactNode } from "react";
 
 import { ParallaxClient } from "#engine/client.ts";
 import { packagedWorker } from "#engine/packaged-worker.ts";
 import type { WorkerSource } from "#engine/client.ts";
-import { pageWatcher } from "#theme/page.ts";
-import { installTokenStyles } from "#theme/tokens.ts";
 
-import { ParallaxClientContext, PageStateContext } from "./context.ts";
+import { ParallaxClientContext } from "./context.ts";
 
 interface ParallaxProviderProps {
   /**
@@ -52,10 +50,9 @@ function useSessionChanges(client: ParallaxClient): void {
 
 /**
  * Starts parallax's engine for the tree inside it, in a Web Worker, and ends it, freeing its memory, when it unmounts.
- * It installs the canvases' tokens, and follows the page's mode and density, so that every grid, pivot and chart
- * inside repaints when they change. When `@basis/ui`'s shell says the signed-in user changed, with its
- * `basis:sessionchange` event, it drops every dataset and view, and each dataset loads again for the user now signed
- * in. Without a Web Worker, as in a test's Node DOM, it starts no engine, and its datasets wait as `loading`.
+ * When `@basis/ui`'s shell says the signed-in user changed, with its `basis:sessionchange` event, it drops every
+ * dataset and view, and each dataset loads again for the user now signed in. Without a Web Worker, as in a test's Node
+ * DOM, it starts no engine, and its datasets wait as `loading`.
  *
  * @use Once, around the part of the app that shows a Grid, a Pivot or a Chart, since it starts the engine's worker. Put
  * it around only the pages that use parallax: with `prewarm`, every page under it downloads the engine.
@@ -81,8 +78,6 @@ function ParallaxProvider({
     () => new ParallaxClient(worker, { inert: typeof Worker === "undefined" }),
     [worker],
   );
-  const watcher = pageWatcher(document);
-  const page = useSyncExternalStore(watcher.subscribe, watcher.getSnapshot);
   useEffect(
     () => (): void => {
       client.close();
@@ -95,15 +90,7 @@ function ParallaxProvider({
     }
   }, [client, prewarm]);
   useSessionChanges(client);
-  // Before any layout effect, so a canvas that reads its tokens on mount finds them declared.
-  useInsertionEffect(() => {
-    installTokenStyles(document);
-  }, []);
-  return (
-    <ParallaxClientContext value={client}>
-      <PageStateContext value={page}>{children}</PageStateContext>
-    </ParallaxClientContext>
-  );
+  return <ParallaxClientContext value={client}>{children}</ParallaxClientContext>;
 }
 
 export { ParallaxProvider };

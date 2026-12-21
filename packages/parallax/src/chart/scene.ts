@@ -8,7 +8,7 @@ import type { ViewHandle } from "#engine/view.ts";
 import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { Layout, LayoutFilter, LayoutFormat, LayoutScalar } from "#layout/layout.ts";
-import type { PageState } from "#theme/page.ts";
+import type { ThemeReader } from "#theme/page.ts";
 
 import { TextMeasurer } from "./measurer.ts";
 import type { CategoryData, ChartModel, LegendEntry, Point } from "./model-types.ts";
@@ -205,7 +205,7 @@ class ChartScene implements PointerScene {
   #brushed: Range | null = null;
   #handle: ViewHandle | null = null;
   #measurer: TextMeasurer | null = null;
-  #readTokens: PageState["read"] | null = null;
+  #themeReader: ThemeReader | null = null;
   #frameRequest: number | null = null;
 
   public constructor() {
@@ -285,9 +285,9 @@ class ChartScene implements PointerScene {
     this.#model.setSize(size, compact);
   }
 
-  /** How to read the theme's tokens for an element: a new reader whenever they may have changed. */
-  public setThemeReader(read: PageState["read"]): void {
-    this.#readTokens = read;
+  /** How to read the canvas's theme: a new reader whenever it may have changed. */
+  public setThemeReader(read: ThemeReader): void {
+    this.#themeReader = read;
     this.#readTheme();
   }
 
@@ -400,10 +400,10 @@ class ChartScene implements PointerScene {
 
   #readTheme(): void {
     const canvas = this.parts.get("canvas");
-    if (canvas !== null && this.#readTokens !== null) {
-      const tokens = this.#readTokens(canvas);
-      this.#measurer?.fontLoaded(tokens.theme.fontLoaded);
-      this.#model.setTheme(tokens.theme, tokens.colors);
+    if (canvas !== null && this.#themeReader !== null) {
+      const theme = this.#themeReader(canvas);
+      this.#measurer?.fontLoaded(theme.fontLoaded);
+      this.#model.setTheme(theme);
     }
   }
 

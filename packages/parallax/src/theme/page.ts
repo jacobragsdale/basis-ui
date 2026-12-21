@@ -1,57 +1,28 @@
-/* The page's mode and density, as `@basis/ui`'s preferences put them on the root element, and the page changes that
- * may change any canvas's tokens. A canvas reads its tokens from computed styles, which CSS cannot announce changing,
- * so the watcher counts the changes that usually mean new tokens, and nothing else, since each count makes every canvas
- * read its tokens and repaint: the class, `data-density` or `data-motion` of `<html>` or `<body>`
- * changing, but never their `style`, which a dialog's scroll lock writes; `data-density` or a `dark`
- * class set on any element, such as a wrapper in the other mode; a stylesheet added to or taken from the head,
- * but no other node; `@basis/ui`'s `themeChangeEvent`,
- * which `applyPreferences` dispatches and which code that changes the tokens some other way, such as a variable set on
- * a wrapper, dispatches on the document; and a web font arriving after the first paint. Its snapshot suits React's `useSyncExternalStore`. */
+/* The page changes that may change any canvas's theme. A canvas reads its theme from computed styles, which CSS cannot
+ * announce changing, so the watcher counts the changes that usually mean new values, and nothing else, since each count
+ * makes every canvas read its theme and repaint: the class, `data-density` or `data-motion` of `<html>` or `<body>`
+ * changing, but never their `style`, which a dialog's scroll lock writes; `data-density` or a `dark` class set on any
+ * element, such as a wrapper in the other mode; a stylesheet added to or taken from the head, but no other node;
+ * `@basis/ui`'s `themeChangeEvent`, which `applyPreferences` dispatches and which code that changes the theme some
+ * other way, such as a variable set on a wrapper, dispatches on the document; the system's colours changing; and a web
+ * font arriving after the first paint. Its snapshot suits React's `useSyncExternalStore`. */
 
 import { themeChangeEvent } from "@basis/ui";
-import type { Density } from "@basis/ui";
 
-import { readChartColors, readTheme } from "./read.ts";
+import { readTheme } from "./read.ts";
 import type { Theme } from "./read.ts";
-import type { ChartColors, Scheme } from "./tokens.ts";
 
-/** The tokens in effect for an element, as a canvas draws with them. */
-interface CanvasTokens {
-  readonly theme: Theme;
-  readonly colors: ChartColors;
-}
+/** Reads the theme in effect for an element. */
+type ThemeReader = (element: Element) => Theme;
 
-/** The page's mode and density, and a count of the changes that may have changed any token. */
-interface PageState {
-  /** The mode `@basis/ui` shows: dark when the root element has the `dark` class. */
-  readonly mode: Scheme;
-  readonly density: Density;
-  readonly changes: number;
-  /** Reads the tokens in effect for an element. Each state has a function of its own, so an effect that depends on it
-   * reads the tokens again, and repaints, whenever they may have changed. */
-  readonly read: (element: Element) => CanvasTokens;
-}
-
-function readPage(document: Document, changes: number): PageState {
-  const root = document.documentElement;
-  return {
-    changes,
-    // Compact is @basis/ui's default, and its stylesheet's base: a page no script has touched shows it.
-    density: root.dataset["density"] === "comfortable" ? "comfortable" : "compact",
-    mode: root.classList.contains("dark") ? "dark" : "light",
-    read: (element) => {
-      // One computed style for the tokens and the colours.
-      const style = getComputedStyle(element);
-      return { colors: readChartColors(element, style), theme: readTheme(element, style) };
-    },
-  };
-}
+/** The system's settings a theme reads: a high contrast palette, and whether it is a dark one. */
+const systemQueries = ["(forced-colors: active)", "(prefers-color-scheme: dark)"];
 
 /** The `dark` class in a class attribute's text, found in place: an app changes classes all the time, and each change
  * is read here, so none is split into a list. */
 const darkClass = /(?:^|\s)dark(?:\s|$)/u;
 
-/** Whether a change of an attribute below the root may change a canvas's tokens: any change of a density,
+/** Whether a change of an attribute below the root may change a canvas's tokens: any change of a theme or a density,
  * and a class that gains or loses `dark`. */
 function themed(record: MutationRecord): boolean {
   if (record.attributeName !== "class") {
@@ -64,7 +35,7 @@ function themed(record: MutationRecord): boolean {
   );
 }
 
-/** Calls `changed` when a density or a mode is shown on an element below the body. An app changes classes
+/** Calls `changed` when a theme, a density or a mode is shown on an element below the body. An app changes classes
  * all the time, so a class counts only when it gains or loses `dark`. */
 function observeBelow(document: Document, changed: () => void): MutationObserver {
   const below = new MutationObserver((records) => {
@@ -135,27 +106,33 @@ function observe(document: Document, changed: () => void): () => void {
   observer.observe(document.body, { attributeFilter: pageAttributes });
   const head = observeHead(document, changed);
   const below = observeBelow(document, changed);
+  const queries = systemQueries.map((query) => document.defaultView?.matchMedia(query));
+  for (const query of queries) {
+    query?.addEventListener("change", changed);
+  }
   const unwatchFonts = watchFonts(document, changed);
   document.addEventListener(themeChangeEvent, changed);
   return () => {
     observer.disconnect();
     head.disconnect();
     below.disconnect();
+    for (const query of queries) {
+      query?.removeEventListener("change", changed);
+    }
     unwatchFonts();
     document.removeEventListener(themeChangeEvent, changed);
   };
 }
 
-/** One document's page state, observed while anything subscribes. */
+/** One document's changes, observed while anything subscribes. */
 class PageWatcher {
   readonly #document: Document;
   readonly #listeners = new Set<() => void>();
-  #state: PageState;
+  #read: ThemeReader = readTheme;
   #stop: (() => void) | null = null;
 
   public constructor(document: Document) {
     this.#document = document;
-    this.#state = readPage(document, 0);
   }
 
   /** Calls `listener` on each change, observing the page while anything listens. Returns a function that stops. */
@@ -173,35 +150,20 @@ class PageWatcher {
     };
   };
 
-  /** The page's state now, the same object until it changes. While nothing listens the page is not observed, so it
-   * is read again. */
-  public readonly getSnapshot = (): PageState => {
-    if (this.#stop === null) {
-      this.#refresh();
-    }
-    return this.#state;
-  };
+  /** Reads an element's theme: a new function after each change, so that an effect that depends on it runs again. */
+  public readonly getSnapshot = (): ThemeReader => this.#read;
 
   #changed(): void {
-    this.#state = readPage(this.#document, this.#state.changes + 1);
+    this.#read = (element) => readTheme(element);
     for (const listener of this.#listeners) {
       listener();
-    }
-  }
-
-  /** Reads the page again, counting a change only if it made one. */
-  #refresh(): void {
-    const now = readPage(this.#document, this.#state.changes);
-    const was = this.#state;
-    if (now.mode !== was.mode || now.density !== was.density) {
-      this.#state = { ...now, changes: was.changes + 1 };
     }
   }
 }
 
 const watchers = new WeakMap<Document, PageWatcher>();
 
-/** The watcher of a document's page state, one a document. */
+/** The watcher of a document, one a document. */
 function pageWatcher(document: Document): PageWatcher {
   const known = watchers.get(document);
   if (known !== undefined) {
@@ -213,4 +175,4 @@ function pageWatcher(document: Document): PageWatcher {
 }
 
 export { pageWatcher };
-export type { CanvasTokens, PageState, PageWatcher };
+export type { PageWatcher, ThemeReader };

@@ -83,11 +83,11 @@ function expectCrispHeader(canvas: HTMLCanvasElement): void {
   const colours = strip(canvas, Math.floor(2 * ratio), [0, Math.ceil((headerPx + rowPx) * ratio)]);
   const allowed = fills(
     theme,
-    ["background", "stripe", "headerBackground", "groupBackground", "totalBackground"],
-    ["headerBorder", "rowBorder", "columnBorder", "totalBorder", "borderColor"],
+    ["background", "stripe", "chromeBackground"],
+    ["columnBorder", "totalBorder", "borderColor"],
   );
   expect(colours.filter((colour) => !allowed.has(colour))).toStrictEqual([]);
-  const rule = painted(theme.headerBorder, theme.headerBackground);
+  const rule = painted(theme.borderColor, theme.chromeBackground);
   expect(colours.filter((colour) => colour === rule)).toHaveLength(ruleThickness());
 }
 

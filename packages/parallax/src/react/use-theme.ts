@@ -1,28 +1,15 @@
-/* `useParallaxTheme()`: the attribute that gives a component's element the canvas tokens, and the reader of them. */
+/* `useThemeReader()`: how a grid or a chart reads the theme its canvas draws with. */
 
-import type { PageState } from "#theme/page.ts";
+import { useSyncExternalStore } from "react";
 
-import { usePageState } from "./context.ts";
+import { pageWatcher } from "#theme/page.ts";
+import type { ThemeReader } from "#theme/page.ts";
 
-/** The attribute the stylesheet declares the tokens by: the page's mode. */
-interface ParallaxThemeAttributes {
-  readonly "data-px-scheme": PageState["mode"];
+/** Reads the theme in effect for an element. A new function whenever the page may have changed it, such as its mode or
+ * its density, so an effect that depends on it reads the theme again, and repaints. */
+function useThemeReader(): ThemeReader {
+  const watcher = pageWatcher(document);
+  return useSyncExternalStore(watcher.subscribe, watcher.getSnapshot);
 }
 
-/**
- * What a component inside `ParallaxProvider` draws with. Spread `attributes` on the component's element, and read its
- * tokens with `read(element)` in an effect that depends on `read`, which changes whenever they may have:
- *
- *   const { attributes, read } = useParallaxTheme();
- *   useEffect(() => { paint(canvas, read(canvas)); }, [read]);
- */
-function useParallaxTheme(): {
-  readonly attributes: ParallaxThemeAttributes;
-  readonly read: PageState["read"];
-} {
-  const { mode, read } = usePageState();
-  return { attributes: { "data-px-scheme": mode }, read };
-}
-
-export { useParallaxTheme };
-export type { ParallaxThemeAttributes };
+export { useThemeReader };

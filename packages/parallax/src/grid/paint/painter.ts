@@ -9,7 +9,6 @@ import type { FrameData } from "#frame/frame.ts";
 import { rangeOf } from "#grid/selection.ts";
 import type { Theme } from "#theme/read.ts";
 
-import { invisible, translucent } from "./metrics.ts";
 import { paintChanged, paintCopy, paintWhole } from "./passes.ts";
 import type { Draw, Mode, Painted } from "./passes.ts";
 import { Memory, nothingShown, rowsToRedraw, sameParts, shapeOf } from "./redraw.ts";
@@ -25,8 +24,8 @@ import { TextWidths } from "./text.ts";
 function fontsOf(theme: Theme): Pass["fonts"] {
   return {
     body: theme.font,
-    group: `${theme.groupFontWeight} ${theme.font}`,
-    header: `${theme.headerFontWeight} ${theme.font}`,
+    group: theme.strongFont,
+    header: theme.strongFont,
   };
 }
 
@@ -58,18 +57,11 @@ function scenePart(
     detail: scene.layout?.detail ?? false,
     fonts: fontsOf(theme),
     geometry: scene.geometry,
-    hover:
-      hoverRow === null || invisible(theme.rowHover)
-        ? null
-        : { color: theme.rowHover, row: hoverRow },
+    hoverRow,
     metrics,
-    rowRule: invisible(theme.rowBorder) ? null : theme.rowBorder,
     scene,
     scrollLeft: scene.scrollLeft,
     theme,
-    translucent: new Set(
-      [theme.stripe, theme.groupBackground, theme.rowHover].filter((fill) => translucent(fill)),
-    ),
   };
 }
 

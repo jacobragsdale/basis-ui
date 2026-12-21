@@ -16,6 +16,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { SourceField } from "#grid/fields.ts";
+import { columnTitle } from "#grid/names.ts";
 import type { Layout } from "#layout/layout.ts";
 
 import { DragList } from "./drag-list.tsx";
@@ -36,6 +37,7 @@ interface FieldListProps {
 /** A field as the list shows it: whether the pivot uses it, and in which areas. */
 interface Line {
   readonly field: SourceField;
+  readonly title: string;
   readonly used: boolean;
   readonly areas: string;
 }
@@ -46,12 +48,19 @@ const placed: readonly ChipArea[] = ["rows", "columns", "values"];
 function linesOf(layout: Layout, fields: readonly SourceField[], search: string): readonly Line[] {
   const needle = search.trim().toLowerCase();
   return fields
-    .filter((field) => needle === "" || field.name.toLowerCase().includes(needle))
-    .map((field) => {
+    .map((field) => ({ field, title: columnTitle(layout, field.name) }))
+    .filter(
+      ({ field, title }) =>
+        needle === "" ||
+        title.toLowerCase().includes(needle) ||
+        field.name.toLowerCase().includes(needle),
+    )
+    .map(({ field, title }) => {
       const areas = areasOf(layout, field.name);
       return {
         areas: areas.map((area) => areaNames[area]).join(", "),
         field,
+        title,
         used: areas.length > 0,
       };
     });
@@ -63,19 +72,19 @@ type LineActions = Pick<FieldListProps, "layout" | "onChange" | "onFilter">;
 
 /** A field's menu, which adds it to any area. */
 function AddMenu({
-  field,
+  line: { field, title },
   layout,
   onChange,
   onFilter,
-}: LineActions & { readonly field: SourceField }): ReactNode {
+}: LineActions & { readonly line: Line }): ReactNode {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon-xs" aria-label={`Add ${field.name} to`} />}
+        render={<Button variant="ghost" size="icon-xs" aria-label={`Add ${title} to`} />}
       >
         <ChevronDownIcon />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-44" aria-label={`Add ${field.name}`}>
+      <DropdownMenuContent align="end" className="w-44" aria-label={`Add ${title}`}>
         {placed.map((area) => (
           <DropdownMenuItem
             key={area}
@@ -119,10 +128,10 @@ function FieldLine({
             onChange(checked ? withField(layout, field) : withoutField(layout, field.name));
           }}
         />
-        <span className="truncate">{field.name}</span>
+        <span className="truncate">{line.title}</span>
       </label>
       <span className="text-xs text-muted-foreground">{line.areas}</span>
-      <AddMenu field={field} {...actions} />
+      <AddMenu line={line} {...actions} />
     </li>
   );
 }

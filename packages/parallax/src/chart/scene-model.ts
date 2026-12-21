@@ -7,15 +7,12 @@ import type { FrameData } from "#frame/frame.ts";
 import type { LayoutChart } from "#layout/chart.ts";
 import { checkLayout } from "#layout/layout.ts";
 import type { Layout, LayoutFormat } from "#layout/layout.ts";
-import { plainChartColors } from "#theme/tokens.ts";
-import type { ChartColors } from "#theme/tokens.ts";
-import { defaultTheme, sameChartColors, sameTheme } from "#theme/read.ts";
+import { sameTheme } from "#theme/read.ts";
 import type { Theme } from "#theme/read.ts";
 
 import { axisFormats } from "./axis-styles.ts";
 import { categoryAt, dotPicked } from "./marks-at.ts";
 import { chartModel } from "./model.ts";
-import { modelSizes } from "./paint-canvas.ts";
 import type { CategoryData, ChartModel, LegendEntry, ModelInput, Point } from "./model-types.ts";
 import type { Range } from "./range.ts";
 import type { ChartSelection } from "./scene.ts";
@@ -79,7 +76,8 @@ class SceneModel {
   /** When the data's source was read, in microseconds since the epoch, as the latest frame says. */
   public asOfMicros: bigint | null = null;
   public size: PlotSize = { height: 0, width: 0 };
-  public theme: Theme = defaultTheme;
+  /** Null until the canvas is in the page. */
+  public theme: Theme | null = null;
   /** The display formats the view's API declares, by column, which the layout's own override. */
   public declared: Readonly<Record<string, LayoutFormat>> = {};
   #layout: Layout | null = null;
@@ -87,7 +85,6 @@ class SceneModel {
   #shape: string | null = null;
   #rows: string | null = null;
   #compact = false;
-  #colors: ChartColors = plainChartColors;
   /** The selected group or dot. */
   #selected: ChartSelection | null = null;
   #version = 0;
@@ -192,9 +189,9 @@ class SceneModel {
     }
   }
 
-  public setTheme(theme: Theme, colors: ChartColors): void {
-    if (!sameTheme(theme, this.theme) || !sameChartColors(colors, this.#colors)) {
-      [this.theme, this.#colors] = [theme, colors];
+  public setTheme(theme: Theme): void {
+    if (this.theme === null || !sameTheme(theme, this.theme)) {
+      this.theme = theme;
       this.changed();
     }
   }
@@ -329,21 +326,20 @@ class SceneModel {
 
   /** What the model is made from: the latest data at the plot's size, measured in the axes' font. */
   #input(): ModelInput | null {
-    const { chart } = this;
-    const small = `${this.theme.fontSizeSmall} ${this.theme.fontFamily}`;
-    if (chart === null || this.#host.measure("", small) === null) {
+    const { chart, theme } = this;
+    if (chart === null || theme === null || this.#host.measure("", theme.smallFont) === null) {
       return null;
     }
     return {
       categories: this.categories,
       chart,
-      colors: this.#colors,
+      colors: theme.colors,
       compact: this.#compact,
       frame: this.frame,
       height: this.size.height,
-      measure: (text) => this.#host.measure(text, small) ?? 0,
-      muted: this.theme.muted,
-      ...modelSizes(this.theme),
+      measure: (text) => this.#host.measure(text, theme.smallFont) ?? 0,
+      lineHeight: theme.lineHeightSmall,
+      muted: theme.muted,
       selected: this.#selected?.label ?? null,
       width: this.size.width,
       ...axisFormats(this.#layout, this.declared),

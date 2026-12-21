@@ -1,5 +1,5 @@
-/* Words for a layout's names, as the grid's menus and chips say them, and the values a filter reads from what the
- * user types. The pivot's settings say the same names the same way. */
+/* Words for a layout's choices, such as its aggregates and filter operators, as the grid's menus, its chips and the
+ * pivot's settings say them, and the values a filter reads from what the user types. */
 
 import type { FilterOp, LayoutFormat, LayoutMeasure, LayoutScalar } from "#layout/layout.ts";
 
@@ -53,13 +53,6 @@ function aggregateLabel(aggregate: LayoutMeasure["aggregate"]): string {
   return label(aggregate);
 }
 
-/** A measure's short name, such as `Sum of pnl`, as a pivot's chips and menus say it. */
-function measureName(measure: LayoutMeasure): string {
-  return measure.aggregate === "count_all"
-    ? label("count_all")
-    : `${label(measure.aggregate)} of ${measure.column ?? "?"}`;
-}
-
 /** How many values a filter operator takes: a list, one, or none. */
 function operandOf(op: FilterOp): "one" | "many" | "none" {
   if (op === "in" || op === "not_in") {
@@ -108,4 +101,4 @@ function filterValue(kind: FieldKind, text: string, format?: LayoutFormat): Layo
   return kind === "text" ? text : trimmed;
 }
 
-export { aggregateLabel, filterValue, label, measureName, operandOf };
+export { aggregateLabel, filterValue, label, operandOf };

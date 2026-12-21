@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import type { Layout } from "#layout/layout.ts";
 
 import { filterLabel, withoutFilter, withoutFilters } from "./filters.ts";
+import { columnTitle } from "./names.ts";
 
 interface FilterChipsProps {
   /** The layout whose filters show. */
@@ -18,7 +19,7 @@ interface FilterChipsProps {
 function FilterChips({ layout, onChange }: FilterChipsProps): ReactNode {
   const chips = layout.filters.map((filter, index) => ({
     index,
-    text: filterLabel(filter, (column) => layout.titles[column] ?? column),
+    text: filterLabel(filter, (column) => columnTitle(layout, column)),
   }));
   // Clear all shows when it would clear more than one thing.
   const clearsAll = chips.length + (layout.search === "" ? 0 : 1) > 1;

@@ -4,7 +4,7 @@
 
 import { vi } from "vite-plus/test";
 
-import type { Theme } from "#theme/read.ts";
+import type { ColorName, Theme } from "#theme/read.ts";
 
 /** A pixel's channels with its alpha, and without. */
 const rgba = 4;
@@ -39,16 +39,16 @@ function painted(color: string, under: string): string {
  * each line drawn over another where two cross. A pixel a rule half covers is a blend of the two, and none of these. */
 function fills(
   theme: Theme,
-  surfaces: readonly (keyof Theme)[],
-  lines: readonly (keyof Theme)[],
+  surfaces: readonly ColorName[],
+  lines: readonly ColorName[],
 ): ReadonlySet<string> {
   const colours = new Set<string>();
-  for (const surface of surfaces.map((name) => String(theme[name]))) {
+  for (const surface of surfaces.map((name) => theme[name])) {
     colours.add(painted(surface, surface));
-    for (const line of lines.map((name) => String(theme[name]))) {
+    for (const line of lines.map((name) => theme[name])) {
       const once = painted(line, surface);
       colours.add(once);
-      for (const top of lines.map((name) => String(theme[name]))) {
+      for (const top of lines.map((name) => theme[name])) {
         colours.add(painted(top, `rgb(${once})`));
       }
     }

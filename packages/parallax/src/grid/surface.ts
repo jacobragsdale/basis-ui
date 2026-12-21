@@ -19,7 +19,6 @@ import type { CellRef, Selection } from "./selection.ts";
 import { wheelTop } from "./wheel.ts";
 import { searchIn } from "./window.ts";
 import { observeNextFrame } from "./next-frame-resize.ts";
-import type { DrawStats } from "./paint/stats.ts";
 
 /** The room an auto-height grid keeps below its rows when no horizontal scrollbar shows. */
 const scrollbarSlack = 2;
@@ -75,7 +74,7 @@ class GridSurface {
   }
 
   /** Listens to the elements, calling `changed` after a scroll or a resize; returns a function that stops. */
-  public listen(changed: () => void, _counted: { readonly drawStats: DrawStats }): () => void {
+  public listen(changed: () => void): () => void {
     const { scroll, canvas } = this.dom.parts;
     const pointer = this.#pointer;
     const moved = (measure: () => boolean): void => {

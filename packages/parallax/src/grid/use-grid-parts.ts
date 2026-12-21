@@ -1,10 +1,10 @@
 /* The elements a grid's controller drives: refs for React to render them with, the controller attached to them once
- * they are in the page, until the grid unmounts, and the canvas's tokens read again whenever they may have changed. */
+ * they are in the page, until the grid unmounts, and the canvas's theme read again whenever it may have changed. */
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import type { RefObject } from "react";
 
-import { useParallaxTheme } from "#react/use-theme.ts";
+import { useThemeReader } from "#react/use-theme.ts";
 
 import type { GridController } from "./controller.ts";
 import type { GridParts } from "./dom.ts";
@@ -34,17 +34,16 @@ function partsOf(refs: GridRefs): GridParts {
   };
 }
 
-/** Reads the canvas's tokens for the controller, and again whenever they may have changed. */
-function useTokens(controller: GridController, canvas: RefObject<HTMLCanvasElement | null>): void {
-  const { read } = useParallaxTheme();
+/** Reads the canvas's theme for the controller, and again whenever it may have changed. */
+function useTheme(controller: GridController, canvas: RefObject<HTMLCanvasElement | null>): void {
+  const read = useThemeReader();
   useEffect(() => {
-    const { theme, colors } = read(present(canvas, "canvas"));
-    controller.setTokens({ ...theme, colors });
+    controller.setTheme(read(present(canvas, "canvas")));
   }, [canvas, controller, read]);
 }
 
 /** Refs for a grid's elements, with `controller` driving them while the grid is mounted, and reading the canvas's
- * tokens. `groupPanel` is the strip a dragged header can drop on. */
+ * theme. `groupPanel` is the strip a dragged header can drop on. */
 function useGridParts(
   controller: GridController,
   groupPanel: RefObject<HTMLElement | null>,
@@ -66,7 +65,7 @@ function useGridParts(
       ),
     [body, canvas, controller, groupPanel, menuAnchor, pinnedEdge, scroll, spacer, tooltip],
   );
-  useTokens(controller, canvas);
+  useTheme(controller, canvas);
   return { body, canvas, menuAnchor, pinnedEdge, scroll, spacer, tooltip };
 }
 

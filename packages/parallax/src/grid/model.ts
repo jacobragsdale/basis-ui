@@ -7,7 +7,7 @@ import type { FrameData } from "#frame/frame.ts";
 import type { Layout } from "#layout/layout.ts";
 import { treeWidthKey, widthsOf } from "#layout/widths.ts";
 import type { Widths } from "#layout/widths.ts";
-import type { GridTheme, Theme } from "#theme/read.ts";
+import type { Theme } from "#theme/read.ts";
 
 import { sortMarkOf } from "./changes.ts";
 import { isPivotLayout, searchColumns, shownColumns } from "./edit.ts";
@@ -49,7 +49,7 @@ class GridModel {
   public layout: Layout | null = null;
   public fields: readonly SourceField[] = [];
   public frame: FrameData | null = null;
-  public theme: GridTheme | null = null;
+  public theme: Theme | null = null;
   public area: Area = { height: 0, scrollLeft: 0, scrollTop: 0, width: 0 };
   /** Whether the page's stylesheet lays the grid out; in a page without it the canvas would size the box it fills. */
   public styled = true;

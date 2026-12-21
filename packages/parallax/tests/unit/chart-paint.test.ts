@@ -1,7 +1,8 @@
 import { describe, expect, test } from "vite-plus/test";
 
 import { paintChart } from "#chart/paint.ts";
-import { defaultTheme } from "#theme/read.ts";
+
+import { theme } from "../theme-inputs.ts";
 
 import { categoriesOf, modelOf as smallModel } from "./chart-model-inputs.ts";
 import type { GroupSeries } from "./chart-model-inputs.ts";
@@ -39,7 +40,11 @@ function recorder(): { readonly ctx: CanvasRenderingContext2D; readonly steps: S
   return { ctx, steps };
 }
 
-const theme = defaultTheme;
+/** How many times `steps` set the gridlines' colour. */
+function gridlines(steps: readonly Step[]): number {
+  return steps.filter(([name, value]) => name === "strokeStyle=" && value === theme.gridline)
+    .length;
+}
 
 describe(paintChart, () => {
   test("says what is missing instead of a plot, on the surface's colour", () => {
@@ -77,8 +82,6 @@ describe(paintChart, () => {
       { xTo: 2 },
     );
     paintChart(line.ctx, modelOf(chartOf({ kind: "line" }), { frame }), { theme });
-    const gridlines = (steps: readonly Step[]): number =>
-      steps.filter(([name, value]) => name === "strokeStyle=" && value === theme.gridline).length;
     expect([gridlines(pie.steps), gridlines(line.steps)]).toStrictEqual([0, 1]);
   });
 

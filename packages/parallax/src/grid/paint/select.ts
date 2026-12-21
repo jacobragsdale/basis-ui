@@ -5,7 +5,7 @@
 import { hairline } from "#canvas/device-pixels.ts";
 import { selectColumn } from "#grid/geometry.ts";
 
-import { cellBackground, cellLines, keepCell, rowMark, unchanged } from "./cells.ts";
+import { cellBackground, cellBorder, keepCell, rowMark, unchanged } from "./cells.ts";
 import type { RowAt } from "./cells.ts";
 import { fillRect } from "./canvas.ts";
 import type { Pass } from "./scene.ts";
@@ -107,7 +107,7 @@ function outline(pass: Pass, at: BoxAt, state: CheckState): void {
   context.beginPath();
   context.roundRect(at.left, at.top, at.width, at.height, box.radius);
   Object.assign(context, {
-    fillStyle: on ? theme.accent : theme.controlBackground,
+    fillStyle: on ? theme.accent : theme.background,
     lineWidth: at.line,
     strokeStyle: on ? theme.accent : theme.controlBorder,
   });
@@ -158,7 +158,7 @@ function selectCell(pass: Pass, at: RowAt): number {
   const cell = { column: selectColumn, width: pass.geometry.selectPx, x: 0 };
   cellBackground(pass, at, cell);
   rowCheckbox(pass, at, selectable);
-  cellLines(pass, at, cell);
+  cellBorder(pass, at, cell);
   keepCell(pass, { at, cell, drawn });
   return 1;
 }

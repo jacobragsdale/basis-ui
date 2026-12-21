@@ -12,7 +12,6 @@ import type { Pressed } from "./header-drag.ts";
 import { onMarker } from "./hit.ts";
 import type { Hit } from "./hit.ts";
 import type { GridHost } from "./host.ts";
-import { invisible } from "./paint/metrics.ts";
 import { Tooltips } from "./tooltips.ts";
 
 /** The cursor over what the pointer hit. */
@@ -145,13 +144,10 @@ class PointerInput {
     }
   };
 
-  /** Highlights the row at the pointer, or none, if the theme highlights rows under the pointer. */
+  /** Highlights the row at the pointer, or none. */
   public hoverAt(): void {
     const { model } = this.#host;
     const { pointerAt } = model.interaction;
-    if (model.theme === null || invisible(model.theme.rowHover)) {
-      return;
-    }
     model.interaction.hoverRow =
       pointerAt === null ? null : (this.#host.hit(pointerAt.x, pointerAt.y)?.row ?? null);
   }

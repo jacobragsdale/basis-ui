@@ -1,9 +1,10 @@
 /* Words and choices for the pivot's settings, by the layout's names, as Excel's PivotTable field list says them. The
- * names themselves are the grid's, in `#grid/labels.ts`, so a value reads the same in a header, a chip and a menu. */
+ * names themselves are the grid's, in `#grid/names.ts`, so a value reads the same in a header, a chip and a menu. */
 
 import type { FieldKind, SourceField } from "#grid/fields.ts";
 import { label } from "#grid/labels.ts";
-import type { LayoutMeasure } from "#layout/layout.ts";
+import { columnTitle } from "#grid/names.ts";
+import type { Layout, LayoutMeasure } from "#layout/layout.ts";
 
 type Aggregate = LayoutMeasure["aggregate"];
 
@@ -51,9 +52,9 @@ function choices(keys: readonly string[]): readonly Choice[] {
   return keys.map((key) => ({ text: label(key), value: key }));
 }
 
-/** Choices for columns, by their names. */
-function fieldChoices(fields: readonly SourceField[]): readonly Choice[] {
-  return fields.map((field) => ({ text: field.name, value: field.name }));
+/** Choices for columns, by what the layout calls them. */
+function fieldChoices(layout: Layout, fields: readonly SourceField[]): readonly Choice[] {
+  return fields.map(({ name }) => ({ text: columnTitle(layout, name), value: name }));
 }
 
 export { areaNames, choices, fieldChoices, isNumeric, numericAggregates };

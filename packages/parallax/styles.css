@@ -1,11 +1,77 @@
 /* Parallax's stylesheet, which @basis/ui ships as "@basis/ui/analytics/styles.css". An app imports it after
-   "@basis/ui/styles.css", so that Tailwind, which does not scan node_modules, generates the classes its parts use. Their colours and sizes
-   are @basis/ui's tokens, which its stylesheet declares. */
+   "@basis/ui/styles.css", so that Tailwind, which does not scan node_modules, generates the classes its parts use.
+   Their colours and sizes are @basis/ui's theme, which its stylesheet declares. */
 
 @source "./dist";
 
-/* The grid reads this to tell a page with this stylesheet from one with @basis/ui's alone, whose classes place the
-   grid's scroll but are not all of the grid's. */
+/* The theme's lengths a canvas draws with. The theme writes them in rem and calc(), so each is registered here, which
+   makes a computed style give it in pixels: rows and headers are as tall as the page's controls at its density, and
+   text is as large as a table's and a chart's in the DOM. */
+@property --px-bar-radius {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --px-cell-padding {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --px-font-size {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --px-font-size-small {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --px-header-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --px-icon-size {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --px-line-height-small {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --px-row-height {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+@property --px-selection-width {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 0px;
+}
+
+[data-slot="grid"],
+[data-slot="chart"] {
+  --px-bar-radius: var(--radius-sm);
+  --px-cell-padding: var(--control-md-inset);
+  --px-font-size: var(--text-sm);
+  --px-font-size-small: var(--text-xs);
+  --px-header-height: var(--control-lg-height);
+  --px-icon-size: var(--control-md-icon);
+  --px-line-height-small: calc(var(--text-xs) * var(--text-xs--line-height));
+  --px-row-height: var(--control-md-height);
+  --px-selection-width: var(--focus-width);
+}
+
 [data-slot="grid"] {
+  /* The grid reads this to tell a page with this stylesheet from one with @basis/ui's alone, whose classes place the
+     grid's scroll but are not all of the grid's. */
   --px-styled: 1;
+  scrollbar-color: color-mix(in srgb, var(--card-foreground) 25%, var(--card)) transparent;
+}
+.dark [data-slot="grid"] {
+  scrollbar-color: color-mix(in srgb, var(--card-foreground) 30%, var(--card)) transparent;
 }

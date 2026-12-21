@@ -48,7 +48,7 @@ function readingOf({ model, frame, hidden, hover }: ReadingInput): Reading | nul
       : markAt(model, hover.x, hover.y);
   return reading === null || frame === null
     ? reading
-    : { ...reading, rows: [...reading.rows, ...eventRows(frame, model, x)] };
+    : { ...reading, rows: [...reading.rows, ...eventRows(model, x)] };
 }
 
 /** A reading placed beside its crosshair or the pointer, flipped near the plot's right edge. */

@@ -2,6 +2,7 @@
  * group column's title; the row selection's checkbox; and where a dragged header would drop. */
 
 import { screenX } from "#grid/geometry.ts";
+import { groupTitle } from "#grid/names.ts";
 
 import { fillRect } from "./canvas.ts";
 import { columnsInView } from "./columns.ts";
@@ -147,10 +148,8 @@ function columnHeader(pass: Pass, column: number): void {
 /** Draws the group column's header: the levels it groups by, and their sort. */
 function treeHeader(pass: Pass): void {
   const { context, theme, metrics, geometry, scene } = pass;
-  const { layout } = scene;
   Object.assign(context, { fillStyle: theme.headerForeground });
-  const title =
-    layout === null || layout.group_by.length === 0 ? "Group" : layout.group_by.join(" › ");
+  const title = groupTitle(scene.layout);
   const x = geometry.selectPx;
   headerText(pass, { mark: scene.sortMark(-1), title, width: geometry.treePx, x });
   fillRect(pass, theme.columnBorder, [x + geometry.treePx - 1, 0, 1, metrics.headerPx]);
@@ -185,7 +184,7 @@ function frozenHeaders(pass: Pass): void {
 /** Draws the whole header row. */
 function drawHeader(pass: Pass): void {
   const { context, theme, metrics, pen } = pass;
-  fillRect(pass, theme.headerBackground, [0, 0, pass.width, metrics.headerPx]);
+  fillRect(pass, theme.chromeBackground, [0, 0, pass.width, metrics.headerPx]);
   pen.widths.use(context, pass.fonts.header);
   frozenHeaders(pass);
   const band = { height: metrics.headerPx, top: 0 };
@@ -197,7 +196,7 @@ function drawHeader(pass: Pass): void {
   });
   pen.widths.use(context, pass.fonts.body);
   dropMark(pass);
-  fillRect(pass, theme.headerBorder, [0, metrics.headerPx - 1, pass.width, 1]);
+  fillRect(pass, theme.borderColor, [0, metrics.headerPx - 1, pass.width, 1]);
 }
 
 export { drawHeader, markWidth, titleOf };

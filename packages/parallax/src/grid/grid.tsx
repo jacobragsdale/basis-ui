@@ -3,19 +3,20 @@
  * stay idle. User edits (sort, width, filter, groups) pass a new layout to `onLayoutChange`. Overflow shows `###` with
  * hover tooltips; copying puts full-precision TSV on the clipboard; rows select by checkbox or focus. */
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode, Ref, RefObject } from "react";
 
 import type { ExportFormat } from "#engine/messages.ts";
+import { checkLayout } from "#layout/layout.ts";
 import type { Layout } from "#layout/layout.ts";
 import { Maximizable } from "#react/maximize-parts.tsx";
 import type { MaximizeFrame } from "#react/maximize-parts.tsx";
 import type { Dataset } from "#react/use-dataset.ts";
-import { useParallaxTheme } from "#react/use-theme.ts";
 import { useErrorReport, useView } from "#react/use-view.ts";
 import type { View } from "#react/use-view.ts";
 
 import { GridController } from "./controller.ts";
+import { engineLayout } from "./engine-layout.ts";
 import { GridBody } from "./grid-body.tsx";
 import { GridChrome } from "./grid-chrome.tsx";
 import type { MeasureMenuProps } from "./grid-menu.tsx";
@@ -110,13 +111,22 @@ interface GridState {
 
 /** Opens the grid's view on the controller, which takes its frames, and keeps the controller's inputs current. */
 function useGrid(props: GridProps): GridState {
-  const { dataset, height = "fill", maxHeight = defaultMaxHeight, onFieldsChange } = props;
+  const { dataset, height = "fill", maxHeight = defaultMaxHeight, onFieldsChange, rowKey } = props;
   const { layout, change, fromEngine, editable } = useFilteredLayout(props);
   // oxlint-disable-next-line react/hook-use-state -- one controller for the grid's life, made once; nothing sets it.
   const [controller] = useState(() => new GridController());
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const { opening } = snapshot;
-  const view = useView(opening === null ? held(dataset) : dataset, layout, {
+  const checked = useMemo(
+    () => checkLayout({ ...layout, dataset: dataset.name }),
+    [layout, dataset.name],
+  );
+  const own = checked.ok ? checked.layout : null;
+  const sent = useMemo(
+    () => (own === null ? layout : engineLayout(own, rowKey)),
+    [own, layout, rowKey],
+  );
+  const view = useView(opening === null ? held(dataset) : dataset, sent, {
     onFrame: controller.receiveFrame,
     ...(opening === null ? {} : { viewport: opening }),
   });
@@ -127,10 +137,10 @@ function useGrid(props: GridProps): GridState {
   useGridInputs(controller, props, {
     change: fromEngine,
     fields,
-    layout: view.layout,
+    layout: own,
     maxHeight: height === "auto" ? Math.min(maxHeight, mostAutoHeight) : null,
   });
-  return { change, controller, fields, snapshot, view, editable: editable(view.layout) };
+  return { change, controller, fields, snapshot, view, editable: editable(own) };
 }
 
 /** The error the grid shows in place of its rows, which `onError` hears of. */
@@ -189,10 +199,8 @@ function GridFrame(props: GridFrameProps): ReactNode {
   const search = useRef<HTMLInputElement>(null);
   const groupPanel = useRef<HTMLElement>(null);
   const onExport = useHandles(state, { ref, searchBox: search });
-  const { attributes } = useParallaxTheme();
   return (
     <div
-      {...attributes}
       {...maximizing.props}
       ref={root}
       data-slot="grid"

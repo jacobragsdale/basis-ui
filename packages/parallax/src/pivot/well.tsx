@@ -15,7 +15,7 @@ import { useState } from "react";
 import type { ReactNode } from "react";
 
 import type { SourceField } from "#grid/fields.ts";
-import { measureName } from "#grid/labels.ts";
+import { columnTitle, measureTitle } from "#grid/names.ts";
 import type { Layout } from "#layout/layout.ts";
 
 import { DragList } from "./drag-list.tsx";
@@ -62,11 +62,11 @@ function chipsOf(layout: Layout, area: ChipArea): readonly Chip[] {
   if (area === "values") {
     return layout.measures.map((entry, index) => ({
       key: String(index),
-      text: measureName(entry),
+      text: measureTitle(layout, entry),
     }));
   }
   const columns = area === "rows" ? layout.group_by : layout.split_by;
-  return columns.map((column) => ({ key: column, text: layout.titles[column] ?? column }));
+  return columns.map((column) => ({ key: column, text: columnTitle(layout, column) }));
 }
 
 /** A Values chip's menu, in a popover from its button. */

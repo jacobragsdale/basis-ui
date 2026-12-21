@@ -81,8 +81,11 @@ describe("header menu edits", () => {
       "price",
       "fund",
     ]);
-    expect(withTitle(base, "fund", " Fund ").titles).toStrictEqual({ fund: "Fund" });
-    expect(withTitle(withTitle(base, "fund", "Fund"), "fund", "").titles).toStrictEqual({});
+    const titled = withTitle(base, "fund", " Portfolio ");
+    expect(titled.titles).toStrictEqual({ fund: "Portfolio" });
+    expect(withTitle(titled, "fund", "").titles).toStrictEqual({});
+    // What the column is called without a title is no title.
+    expect(withTitle(titled, "fund", "Fund").titles).toStrictEqual({});
   });
 
   test("keeps the last column shown, since a layout that lists none shows every one", () => {

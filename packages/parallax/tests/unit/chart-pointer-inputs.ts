@@ -7,7 +7,8 @@ import type { ChartContent, ChartFrameData, SeriesData } from "#frame/chart-data
 import type { LayoutChart } from "#layout/chart.ts";
 import { parseLayout } from "#layout/layout.ts";
 import type { LayoutInput } from "#layout/layout.ts";
-import { plainChartColors } from "#theme/tokens.ts";
+
+import { colors } from "../theme-inputs.ts";
 
 const characterWidth = 6;
 const defaultWidth = 400;
@@ -61,7 +62,7 @@ function modelOf(chart: LayoutChart, data: ModelData): ChartModel {
   return chartModel({
     categories: data.categories ?? null,
     chart,
-    colors: plainChartColors,
+    colors,
     frame: data.frame ?? null,
     height: data.height ?? defaultHeight,
     measure,

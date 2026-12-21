@@ -5,7 +5,7 @@
 import type { CellValue } from "#frame/cell.ts";
 import type { FrameColumn } from "#frame/columns.ts";
 import type { LayoutCell, LayoutRule, Tone } from "#layout/cells.ts";
-import type { GridTheme } from "#theme/read.ts";
+import type { Theme } from "#theme/read.ts";
 
 import { fillRect } from "./canvas.ts";
 import type { CellAt, RowAt } from "./cells.ts";
@@ -32,7 +32,7 @@ interface Look {
 }
 
 /** A tone's ink. */
-function inkOf(theme: GridTheme, tone: Tone): string {
+function inkOf(theme: Theme, tone: Tone): string {
   const inks: Readonly<Record<Tone, string>> = {
     info: theme.info,
     negative: theme.negative,
@@ -44,11 +44,11 @@ function inkOf(theme: GridTheme, tone: Tone): string {
 }
 
 /** A tone's tint. */
-function tintOf(theme: GridTheme, tone: Tone): string {
+function tintOf(theme: Theme, tone: Tone): string {
   const tints: Readonly<Record<Tone, string>> = {
     info: theme.infoSubtle,
     negative: theme.negativeSubtle,
-    neutral: theme.groupBackground,
+    neutral: theme.chromeBackground,
     positive: theme.positiveSubtle,
     warning: theme.warningSubtle,
   };
@@ -121,7 +121,7 @@ function step(ramp: readonly string[], fraction: number): string {
 
 /** A heat cell's fill: from the sequential ramp, or for a diverging scale the ramp above zero and the negative ramp
  * below it. */
-function heatFill(theme: GridTheme, look: Look, value: number): string | null {
+function heatFill(theme: Theme, look: Look, value: number): string | null {
   const [low, high] = look.domain ?? [value, value];
   const { ramp, negativeRamp, middle } = theme.colors;
   if (look.kind?.kind === "heat" && look.kind.scale === "diverging") {
@@ -155,7 +155,7 @@ function zeroAxis(pass: Pass, at: RowAt, x: number): void {
 }
 
 /** Tint for a data bar cell: signed columns use gain/loss tints, unsigned use info. */
-function barTint(theme: GridTheme, signed: boolean, value: number): string {
+function barTint(theme: Theme, signed: boolean, value: number): string {
   if (!signed) {
     return theme.infoSubtle;
   }
@@ -200,11 +200,11 @@ function heat(
     return null;
   }
   fillRect(pass, fill, rect);
-  return (lightness(fill) ?? 1) < darkBelow ? theme.lightInk : theme.darkInk;
+  return (lightness(fill) ?? 1) < darkBelow ? theme.inks.light : theme.inks.dark;
 }
 
 /** A rule's ink, or null for the column's. */
-function ruleInk(theme: GridTheme, rule: LayoutRule["format"] | null): string | null {
+function ruleInk(theme: Theme, rule: LayoutRule["format"] | null): string | null {
   return rule?.tone === undefined || rule.tone === null ? null : inkOf(theme, rule.tone);
 }
 
