@@ -27,7 +27,12 @@ function useGridLayout({
   const controlled = layout !== undefined && onLayoutChange !== undefined;
   const base = layout ?? initial;
   const given = layout === undefined || controlled ? "" : JSON.stringify(layout);
-  const shown = !controlled && edited?.from === given ? edited.layout : base;
+  const stands = !controlled && edited?.from === given;
+  if (edited !== null && !stands) {
+    // Forgotten, so that going back to the layout it was made to shows that layout.
+    setEdited(null);
+  }
+  const shown = stands ? edited.layout : base;
   const change = (next: Layout): void => {
     if (!controlled) {
       setEdited({ from: given, layout: next });

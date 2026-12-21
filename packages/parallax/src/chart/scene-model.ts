@@ -22,7 +22,7 @@ import { FrameShapes, fitsShape } from "./scene-inputs.ts";
 import type { PlotSize } from "./scene-inputs.ts";
 import type { ChartSelection } from "./scene.ts";
 import { toggledHidden } from "./series-keys.ts";
-import { categoriesOf, rowsPart, shapeOf } from "./source.ts";
+import { categoriesOf, drawsGroups, rowsPart, shapeOf } from "./source.ts";
 
 /** How a scene's model tells it to draw again, and measures labels: null until it can. */
 interface ModelHost {
@@ -53,8 +53,8 @@ class SceneModel {
   #rows: string | null = null;
   #compact = false;
   #colors: ChartColors = chartColors.light;
-  /** The selected group, by its label. */
-  #selected: string | null = null;
+  /** The selected group or dot. */
+  #selected: ChartSelection | null = null;
   #version = 0;
   #resting: Built | null = null;
   #hovered: Built | null = null;
@@ -191,9 +191,7 @@ class SceneModel {
       return this.#pickGroup(model, at);
     }
     const dot = dotPicked(model, at.x, at.y);
-    const picked = dot?.label === this.#selected ? null : dot;
-    const changed = this.#select(picked?.label ?? null);
-    return picked === null ? changed : { column: id, ...picked };
+    return this.#select(dot === null ? null : { column: id, ...dot });
   }
 
   #pickGroup(model: ChartModel | null, at: Point): ChartSelection | null | undefined {
@@ -204,11 +202,37 @@ class SceneModel {
     const index = categoryAt(model, at.x, at.y);
     const label = index === null ? null : (data.categories[index] ?? null);
     const [column] = layout.group_by;
-    if (index === null || label === null || column === undefined || label === this.#selected) {
-      return this.#select(null);
+    return this.#select(
+      index === null || label === null || column === undefined
+        ? null
+        : { column, label, value: data.keys[index] ?? null },
+    );
+  }
+
+  /** Clears a selection of what the data no longer holds, as once a filter takes it away, and returns whether it did. */
+  public unselectGone(): boolean {
+    return this.#selected !== null && !this.#holds(this.#selected) && this.#select(null) === null;
+  }
+
+  /** Whether the data drawn holds a selected group or dot, as far as it says: while another answer is on its way it
+   * does, and a scatter zoomed in, or drawn as a density, does not hold every dot. */
+  #holds({ column, label }: ChartSelection): boolean {
+    const [layout, { frame, categories }] = [this.#layout, this];
+    if (layout !== null && drawsGroups(layout)) {
+      return (
+        layout.group_by[0] === column &&
+        (categories === null || categories.categories.includes(label))
+      );
     }
-    this.#select(label);
-    return { column, label, value: data.keys[index] ?? null };
+    if (layout?.chart?.id !== column) {
+      return false;
+    }
+    return (
+      frame?.content.kind !== "points" ||
+      frame.xFrom > frame.extentFrom ||
+      frame.xTo < frame.extentTo ||
+      frame.content.series.some(({ idText }) => idText.includes(label))
+    );
   }
 
   /** The model as drawn with the pointer at `hover`: a pie's slice under it moves out. */
@@ -234,13 +258,17 @@ class SceneModel {
     return this.#hovered?.model ?? null;
   }
 
-  #select(label: string | null): ChartSelection | null | undefined {
-    if (label === this.#selected) {
+  /** Selects `next`, or nothing for null or what is already selected; returns the selection now, or undefined when
+   * it did not change. */
+  #select(next: ChartSelection | null): ChartSelection | null | undefined {
+    const before = this.#selected;
+    const selection = next?.label === before?.label ? null : next;
+    if (selection === before) {
       return undefined;
     }
-    this.#selected = label;
+    this.#selected = selection;
     this.changed();
-    return null;
+    return selection;
   }
 
   #withChart(apply: (next: Layout) => void, change: (chart: LayoutChart) => LayoutChart): void {
@@ -281,7 +309,7 @@ class SceneModel {
       measure: (text) => this.#host.measure(text, small) ?? 0,
       muted: this.theme.muted,
       ...modelSizes(this.theme),
-      selected: this.#selected,
+      selected: this.#selected?.label ?? null,
       width: this.size.width,
       ...axisFormats(this.#layout, this.declared),
     };
