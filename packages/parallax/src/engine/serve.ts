@@ -82,7 +82,7 @@ function reply(replies: readonly unknown[]): void {
   }
 }
 
-/** The loads the page asks for, one after another. */
+/** The loads the page asks for. */
 const loads = new WorkerLoads({
   post: (message): void => {
     post(message);
@@ -111,9 +111,9 @@ function exportView(engine: Engine, request: ExportRequest): void {
 /** The engine's WebAssembly memory, once it has started. */
 let memory: WebAssembly.Memory | null = null;
 
-/** Drops a dataset once the loads before it have ended, and says what the memory holds then. */
+/** Drops a dataset once its loads before it have ended, and says what the memory holds then. */
 function unload(engine: Engine, request: UnloadRequest): void {
-  loads.after(() => {
+  loads.after(request.dataset, () => {
     run(
       () => {
         engine.unloadTable(request.dataset);
