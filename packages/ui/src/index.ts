@@ -42,6 +42,7 @@ export {
   InputGroupText,
   InputGroupTextarea,
 } from "./components/input-group.tsx";
+export { SearchInput, type SearchInputProps } from "./components/search-input.tsx";
 export { Label } from "./components/label.tsx";
 export {
   MultiSelect,
@@ -230,6 +231,7 @@ export {
 // Feedback and display.
 export { Alert, AlertAction, AlertDescription, AlertTitle } from "./components/alert.tsx";
 export { Badge } from "./components/badge.tsx";
+export { FilterChip, type FilterChipProps } from "./components/filter-chip.tsx";
 export {
   Empty,
   EmptyContent,
