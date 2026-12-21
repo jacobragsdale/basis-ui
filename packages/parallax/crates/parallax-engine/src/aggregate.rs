@@ -268,7 +268,7 @@ pub(crate) enum State {
     WeightedExact(Box<WeightedExact>),
     Values(FxHashMap<Key, u32>),
     Sequence(BTreeMap<u64, Key>),
-    /// A lazy measure at a node above the leaves.
+    /// A lazy measure at a node above the leaves, or a flat view's total.
     Lazy,
 }
 
@@ -423,6 +423,9 @@ pub(crate) struct CompiledMeasure {
     pub weight_type: Option<ColumnType>,
     pub unit: Option<usize>,
     pub show_as: ShowAs,
+    /// A flat view's total, found again from the view's rows on every change:
+    /// a lazy one's cell keeps none of their values.
+    pub total: bool,
 }
 
 /// How a measure adds rows up in flat arrays, one entry per cell, when it needs
@@ -433,6 +436,8 @@ pub(crate) enum Tally {
     Count { of: Option<usize> },
     /// The exact sum, and the count, of an integer or decimal column's values.
     Exact { of: usize },
+    /// Nothing: a flat view's lazy total.
+    Nothing,
 }
 
 impl CompiledMeasure {
@@ -449,8 +454,14 @@ impl CompiledMeasure {
             Aggregate::Sum | Aggregate::Mean if self.exact_input() => {
                 self.column.map(|of| Tally::Exact { of })
             }
+            _ if self.kept_nowhere() => Some(Tally::Nothing),
             _ => None,
         }
+    }
+
+    /// Whether no cell keeps the values the measure needs.
+    pub(crate) fn kept_nowhere(&self) -> bool {
+        self.total && self.aggregate.is_lazy()
     }
 
     fn exact_input(&self) -> bool {
@@ -528,7 +539,7 @@ impl CompiledMeasure {
                     }
                 }
             }
-            a if a.is_lazy() && !leaf => State::Lazy,
+            a if a.is_lazy() && (!leaf || self.total) => State::Lazy,
             Aggregate::First | Aggregate::Last => State::Sequence(BTreeMap::new()),
             _ => State::Values(FxHashMap::default()),
         }
@@ -1019,16 +1030,10 @@ fn finish_values(
             MeasureValue::Key(KeyValue(k))
         }
         Aggregate::Median | Aggregate::Percentile(_) => {
-            let p = match measure.aggregate {
-                Aggregate::Percentile(p) => p,
-                _ => 0.5,
-            };
             let mut keys: Vec<(Key, u32)> = map.iter().map(|(&k, &c)| (k, c)).collect();
             keys.sort_by(|a, b| cmp(a.0, b.0));
             let n: u64 = keys.iter().map(|(_, c)| u64::from(*c)).sum();
-            let position = (n - 1) as f64 * p;
-            let lo = position.floor();
-            let at = |rank: u64| {
+            percentile(measure, n, |rank| {
                 let mut seen = 0u64;
                 for &(k, c) in &keys {
                     seen += u64::from(c);
@@ -1037,23 +1042,39 @@ fn finish_values(
                     }
                 }
                 keys.last().expect("non-empty").0
-            };
-            let scale = measure.scale();
-            let lo_value = key_to_f64(at(lo as u64), scale);
-            let hi_value = key_to_f64(at(position.ceil() as u64), scale);
-            let fraction = position - lo;
-            // Interpolating between equal neighbours, infinities included, must
-            // give that value rather than inf - inf = NaN.
-            if fraction == 0.0 || lo_value == hi_value {
-                MeasureValue::Float(lo_value)
-            } else if (hi_value - lo_value).is_finite() {
-                MeasureValue::Float(lo_value + fraction * (hi_value - lo_value))
-            } else {
-                // Neighbours further apart than the largest double: weigh each
-                // rather than take their difference, which is infinite.
-                MeasureValue::Float(lo_value * (1.0 - fraction) + hi_value * fraction)
-            }
+            })
         }
         _ => unreachable!("values state for {:?}", measure.aggregate),
     }
+}
+
+/// A median's or a percentile's value among `n` values, of which `at` gives the
+/// key at a rank in ascending order.
+pub(crate) fn percentile(
+    measure: &CompiledMeasure,
+    n: u64,
+    at: impl Fn(u64) -> Key,
+) -> MeasureValue {
+    let Some(last) = n.checked_sub(1) else {
+        return MeasureValue::Null;
+    };
+    let position = match measure.aggregate {
+        Aggregate::Percentile(p) => last as f64 * p,
+        _ => last as f64 * 0.5,
+    };
+    let lo = position.floor();
+    let value = |rank: f64| key_to_f64(at(rank as u64), measure.scale());
+    let (lo_value, hi_value) = (value(lo), value(position.ceil()));
+    let fraction = position - lo;
+    // Interpolating between equal neighbours, infinities included, must
+    // give that value rather than inf - inf = NaN.
+    MeasureValue::Float(if fraction == 0.0 || lo_value == hi_value {
+        lo_value
+    } else if (hi_value - lo_value).is_finite() {
+        lo_value + fraction * (hi_value - lo_value)
+    } else {
+        // Neighbours further apart than the largest double: weigh each
+        // rather than take their difference, which is infinite.
+        lo_value * (1.0 - fraction) + hi_value * fraction
+    })
 }

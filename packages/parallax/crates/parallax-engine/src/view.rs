@@ -22,7 +22,7 @@ use rustc_hash::FxHashMap;
 
 use crate::aggregate::{
     Aggregate, CompiledMeasure, Input, KeyValue, Measure, MeasureValue, ShowAs, State, Tally,
-    finish, pow10,
+    finish, percentile, pow10,
 };
 use crate::bignum::ratio_to_f64;
 use crate::bitmap::Bitmap;
@@ -718,6 +718,61 @@ impl Flat {
     }
 }
 
+/// Works out a flat view's `totals` over its rows `slots`, which `passes`
+/// accepts. A lazy total is found from the rows, and only its value kept.
+fn find_totals(
+    totals: &mut Grouped,
+    table: &Table,
+    passes: &(dyn Fn(usize) -> bool + Sync),
+    slots: &[u32],
+) {
+    let built = totals.build(table, passes, slots.len(), Limits::NONE);
+    debug_assert!(built.is_ok(), "totals have one leaf and no limits");
+    totals.invalidate();
+    for (m, measure) in totals.measures.iter().enumerate() {
+        if measure.kept_nowhere() {
+            let value = if totals.mixes_units(&totals.node(0).total, m) {
+                MeasureValue::Mixed
+            } else {
+                lazy_total(table, measure, slots)
+            };
+            totals
+                .lazy_values
+                .borrow_mut()
+                .insert((0, ROW_TOTAL, m), value);
+        }
+    }
+}
+
+/// A lazy measure's value over the rows `slots`.
+fn lazy_total(table: &Table, measure: &CompiledMeasure, slots: &[u32]) -> MeasureValue {
+    let column = table.column(measure.column.expect("a total names its column"));
+    let key = |slot: u32| column.key(slot as usize);
+    let seq = |slot: &u32| table.seq(*slot as usize);
+    let present = || {
+        slots
+            .iter()
+            .copied()
+            .filter(|&slot| column.is_valid(slot as usize))
+    };
+    let found = match measure.aggregate {
+        Aggregate::Min => extremes(column, slots)[0],
+        Aggregate::Max => extremes(column, slots)[1],
+        Aggregate::First => present().min_by_key(seq).map(key),
+        Aggregate::Last => present().max_by_key(seq).map(key),
+        _ => {
+            let mut rows: Vec<u32> = present().collect();
+            let (_, distinct) = crate::sort::sort_column(column, None, &mut rows);
+            return if measure.aggregate == Aggregate::DistinctCount {
+                MeasureValue::Count(i64::from(distinct))
+            } else {
+                percentile(measure, rows.len() as u64, |rank| key(rows[rank as usize]))
+            };
+        }
+    };
+    found.map_or(MeasureValue::Null, |k| MeasureValue::Key(KeyValue(k)))
+}
+
 /// A flat view's domains: for each column of `ViewConfig::domains`, its least
 /// and greatest value over the rows that pass the filters, found in one pass
 /// over those rows each time the view rebuilds, as a flat view does on every
@@ -1022,6 +1077,7 @@ fn compile_measure(table: &Table, m: &Measure) -> Result<CompiledMeasure, Config
         weight_type,
         unit,
         show_as: m.show_as,
+        total: false,
     })
 }
 
@@ -1077,8 +1133,12 @@ fn compile_totals(table: &Table, config: &ViewConfig) -> Result<Option<Box<Group
     if config.totals.is_empty() {
         return Ok(None);
     }
+    let mut measures = total_measures(table, config)?;
+    for measure in &mut measures {
+        measure.total = true;
+    }
     Ok(Some(Box::new(Grouped::new(
-        total_measures(table, config)?,
+        measures,
         Vec::new(),
         Vec::new(),
     ))))
@@ -1446,14 +1506,9 @@ impl View {
             flat.order = flat.ordered(table, mask.as_ref());
         }
         if let Some(mut totals) = totals {
-            if let Some(grouped) = &mut totals {
-                let rows = mask
-                    .as_ref()
-                    .map_or_else(|| table.num_rows(), Bitmap::count_ones);
+            if let Some(totals) = &mut totals {
                 let passes = |slot: usize| mask.as_ref().is_none_or(|m| m.get(slot));
-                let built = grouped.build(table, &passes, rows, Limits::NONE);
-                debug_assert!(built.is_ok(), "totals have one leaf and no limits");
-                grouped.invalidate();
+                find_totals(totals, table, &passes, flat.order.slots());
             }
             flat.totals = totals;
         }
@@ -1639,11 +1694,9 @@ impl View {
                     flat.orders.refresh(table);
                 }
                 flat.order = flat.ordered(table, mask.as_ref());
-                if let Some(grouped) = &mut flat.totals {
+                if let Some(totals) = &mut flat.totals {
                     let _phase = crate::profile::span("flat: totals");
-                    let built = grouped.build(table, &passes, rows, Limits::NONE);
-                    debug_assert!(built.is_ok(), "totals have one leaf and no limits");
-                    grouped.invalidate();
+                    find_totals(totals, table, &passes, flat.order.slots());
                 }
                 if let Some(domains) = &mut flat.domains {
                     let _phase = crate::profile::span("flat: domains");
@@ -2665,6 +2718,7 @@ impl Leaves<'_, '_> {
 /// row's input to the cell's state in turn gives.
 fn tally_states(table: &Table, tally: Tally, rows: &[(u32, u32)], counts: &[i64]) -> Vec<State> {
     match tally {
+        Tally::Nothing => vec![State::Lazy; counts.len()],
         Tally::Count { of: None } => counts.iter().map(|&c| State::Count(c)).collect(),
         Tally::Count { of: Some(c) } => {
             let valid = &table.column(c).valid;
@@ -3327,6 +3381,17 @@ impl Grouped {
         out
     }
 
+    /// Whether measure `m` would combine values of `cell` in different units.
+    fn mixes_units(&self, cell: &Cell, m: usize) -> bool {
+        cell.units
+            .get(m)
+            .is_some_and(|units| units.as_ref().is_some_and(|units| units.len() > 1))
+            && !matches!(
+                self.measures[m].aggregate,
+                Aggregate::Count | Aggregate::CountAll | Aggregate::DistinctCount
+            )
+    }
+
     fn measure_value(
         &self,
         table: &Table,
@@ -3335,13 +3400,7 @@ impl Grouped {
         m: usize,
     ) -> MeasureValue {
         let measure = &self.measures[m];
-        if let Some(Some(units)) = cell.units.get(m)
-            && units.len() > 1
-            && !matches!(
-                measure.aggregate,
-                Aggregate::Count | Aggregate::CountAll | Aggregate::DistinctCount
-            )
-        {
+        if self.mixes_units(cell, m) {
             return MeasureValue::Mixed;
         }
         let column = measure.column.map(|c| table.column(c));
@@ -3373,8 +3432,8 @@ impl Grouped {
             // A count of every distinct value, which a minimum, maximum, median
             // or distinct count keeps at a leaf, is read whole to find its
             // value, so the value is kept until the view changes, as a node
-            // above the leaves keeps the value it merges them for: a flat
-            // view's totals row is such a leaf, read for every frame.
+            // above the leaves keeps the value it merges them for, and a flat
+            // view's totals the value found for them.
             let counted = matches!(cell.states[m], State::Values(_));
             if !counted && !matches!(cell.states[m], State::Lazy) {
                 return self.measure_value(table, cell, None, m);

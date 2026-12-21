@@ -212,7 +212,11 @@ fn by_column(table: &Table, c: usize, orders: &Orders, ties: &[u32]) -> Sorted {
 /// Sorts `slots`, none of them null, stably by their values in `column`, or for
 /// text by `ranks` if given, each code's place, or else the dictionary's text
 /// order. Returns where each run of equal values starts, and their number.
-fn sort_column(column: &Column, ranks: Option<&[u32]>, slots: &mut Vec<u32>) -> (Bitmap, u32) {
+pub(crate) fn sort_column(
+    column: &Column,
+    ranks: Option<&[u32]>,
+    slots: &mut Vec<u32>,
+) -> (Bitmap, u32) {
     const SIGN: u64 = 1 << 63;
     match &column.values {
         Values::Boolean(v) => sort_by(slots, |s| u64::from(v[s as usize])),

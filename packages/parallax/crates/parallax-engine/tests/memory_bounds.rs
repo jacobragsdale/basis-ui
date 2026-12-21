@@ -170,3 +170,28 @@ fn a_pivot_past_both_limits_is_refused_for_its_columns_as_when_they_were_counted
         ConfigError::TooManyColumns(10_002, 10_000)
     );
 }
+
+#[test]
+fn a_flat_view_keeps_the_value_of_a_total_and_not_the_rows_values() {
+    let rows = 50_000;
+    let mut table = Table::new(&quotes(0, rows).schema(), TableOptions::default()).unwrap();
+    table.load(&[quotes(0, rows)]).unwrap();
+    for aggregate in [
+        Aggregate::Min,
+        Aggregate::Max,
+        Aggregate::Median,
+        Aggregate::Percentile(0.9),
+        Aggregate::DistinctCount,
+        Aggregate::First,
+        Aggregate::Last,
+    ] {
+        let config = ViewConfig {
+            totals: vec![Measure::new(aggregate.clone(), "price")],
+            ..ViewConfig::default()
+        };
+        let mut view = View::new(&table, config).unwrap();
+        view.totals(&table);
+        let bytes = view.heap_bytes();
+        assert!(bytes < 2_000, "{aggregate:?} keeps {bytes} bytes");
+    }
+}
