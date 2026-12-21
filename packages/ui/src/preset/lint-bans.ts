@@ -152,7 +152,7 @@ const clientImports = ["@basis/ui", "@basis/ui/mutator"].map((name) => ({
 /** The network APIs besides `fetch`, by the global that opens one, with what to use instead. */
 const bannedNetwork: Readonly<Record<string, string>> = {
   EventSource:
-    "ERROR an app reaches its API only through the generated client, and a basis API serves no event stream: poll the operation's hook with refetchInterval, imported from src/api/client.ts.",
+    "ERROR EventSource sends the API no token and hides why it failed: read the operation's events with apiEvents from @basis/ui, given its URL from src/api/client.ts, as in for await (const { data } of apiEvents(getChangesUrl(), { signal })).",
   WebSocket:
     "ERROR an app reaches its API only through the generated client, and a basis API serves no WebSocket: poll the operation's hook with refetchInterval, imported from src/api/client.ts.",
   XMLHttpRequest: bannedFetch.message,

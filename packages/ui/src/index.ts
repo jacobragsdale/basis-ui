@@ -527,6 +527,7 @@ export {
   type TokenRenewal,
   type TokenSource,
 } from "./api/fetch.ts";
+export { apiEvents, type ServerEvent } from "./api/events.ts";
 export {
   errorsOnFields,
   submitErrors,
