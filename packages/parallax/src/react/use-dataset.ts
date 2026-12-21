@@ -72,13 +72,13 @@ function stateOf(request: LoadRequest, settled: Settled | null, stopped: string 
  * What a restart leaves of a dataset. A dataset that was loaded on the engine that stopped loads again on the new one,
  * when the client says to recover. One whose load was under way, most likely the load that ran the engine out of
  * memory, fails with the reason, and loads again only when the app calls `reload` or gives it other data, so it cannot
- * stop the engine again and again. A planned restart, which only gives memory back, stopped no load: every dataset
- * loads again.
+ * stop the engine again and again. When no load is to blame, as after a planned restart or an engine that did not
+ * start, every dataset loads again.
  */
 function restarted(
   was: Tracked,
   request: LoadRequest | null,
-  { planned, reason, recover }: Restart,
+  { reason, recover, reloadAll }: Restart,
 ): Tracked {
   const engine = was.engine + 1;
   const held =
@@ -86,7 +86,7 @@ function restarted(
     was.settled !== null &&
     was.settled.state.status === "loaded" &&
     sameRequest(was.settled.request, request);
-  if (request === null || planned || (recover && held)) {
+  if (request === null || reloadAll || (recover && held)) {
     return { engine, settled: was.settled, stopped: null };
   }
   return { engine, settled: was.settled, stopped: { reason, request } };
@@ -197,7 +197,9 @@ function useLoad(client: ParallaxClient, wanted: Wanted, settle: (settled: Settl
  * reload that fails, in its fetch or in the engine, leaves the dataset `loaded` and its views as they were, says why in
  * `refreshError`, and shows in a grid's and a chart's status bar. When the engine runs out of memory it starts again empty and fails every view; a dataset that was loaded then loads its source again, and its
  * views reopen. A dataset whose load was under way, most likely the one that ran the engine out of memory, fails with
- * the reason until `reload` is called or the source changes, as does every dataset once the engine keeps stopping.
+ * the reason until `reload` is called or the source changes, as does every dataset once the engine keeps stopping. When
+ * the engine does not start, as when its download fails, the dataset fails with the reason and loads again by itself,
+ * twice; after that, `reload`, or the next component that loads a dataset, tries again.
  *
  * Components that ask for the same name and the same source share one load, so a page whose cards and grid show one
  * dataset fetches it once, and `reload` reloads it for all of them. The name is the page's key for the rows: two
