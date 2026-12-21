@@ -126,7 +126,7 @@ function OverviewPage(): ReactElement {
       description="The desk's day on 30 October: its figures, P&L, exposure and alerts."
     >
       <QueryState query={overview} isEmpty={() => false}>
-        {(response) => <OverviewBody overview={response.data} />}
+        {(data) => <OverviewBody overview={data} />}
       </QueryState>
     </Page>
   );

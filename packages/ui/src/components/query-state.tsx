@@ -2,19 +2,23 @@
  * waits to be enabled, as a query that needs the user's choice does, an Empty says what it waits for; if it failed, an ErrorAlert says why from the problem details the API answered, with a button to try again; with nothing
  * to show, an Empty says so; and otherwise its children draw the data, under the time it was current, which turns to
  * the warning colour once it is older than `staleAfter`. A refetch that fails keeps the data on show, with the error
- * above it. It reads TanStack Query's result, or anything shaped like it. */
+ * above it. It reads TanStack Query's result, or anything shaped like it, and draws the body of the response a
+ * generated client's hook returns. */
 
 import { cn } from "cn";
 import type { ReactElement, ReactNode } from "react";
 
 import { isApiError } from "#api/api-error.ts";
+import type { ApiResponse } from "#api/fetch.ts";
 import { httpStatus } from "#api/http-status.ts";
+
+/** Whether `instant` is longer ago than `threshold`, whose weeks and months are New York's calendar's. */
 function isStale(
   instant: Temporal.Instant,
   { now, threshold }: { readonly now: Temporal.Instant; readonly threshold: Temporal.DurationLike },
 ): boolean {
-  const limitMs = Temporal.Duration.from(threshold).total({ unit: "millisecond" });
-  return now.epochMilliseconds - instant.epochMilliseconds > limitMs;
+  const staleFrom = instant.toZonedDateTimeISO(defaultZone).add(threshold);
+  return staleFrom.epochMilliseconds < now.epochMilliseconds;
 }
 
 function relativeTime(
@@ -60,13 +64,17 @@ interface QueryLike<TData> {
   readonly refetch: () => unknown;
 }
 
+/** What QueryState draws of a query's data: the body of the response a generated client's hook returns,
+ * `{ data, status, headers }`, and any other data as it is. */
+type QueryBody<TData> = TData extends ApiResponse<infer TBody> ? TBody : TData;
+
 interface QueryStateProps<TData> {
-  /** The query, such as a generated client's `usePositions()`. */
+  /** The query, such as a generated client's `usePositions()`, passed as the hook returns it. */
   readonly query: QueryLike<TData>;
-  /** Draws the data once it is there and not empty. */
-  readonly children: (data: TData) => ReactNode;
-  /** Whether the data has nothing to show: by default, an empty array. */
-  readonly isEmpty?: ((data: TData) => boolean) | undefined;
+  /** Draws the data once it is there and not empty. From a generated client's hook, it is the response's body. */
+  readonly children: (data: QueryBody<NoInfer<TData>>) => ReactNode;
+  /** Whether the data, as `children` takes it, has nothing to show: by default, an empty array. */
+  readonly isEmpty?: ((data: QueryBody<NoInfer<TData>>) => boolean) | undefined;
   /** What the empty state says, such as "No trades today", and what may change that. */
   readonly emptyTitle?: string | undefined;
   /** The empty state's line under its title, such as what may change that. */
@@ -94,6 +102,22 @@ const lines = ["first", "second", "third"] as const;
 /** An empty array, or a data the caller says is empty. */
 function emptyOf<TData>(data: TData, isEmpty: ((data: TData) => boolean) | undefined): boolean {
   return isEmpty === undefined ? Array.isArray(data) && data.length === 0 : isEmpty(data);
+}
+
+function isResponse(data: unknown): data is ApiResponse<unknown> {
+  return (
+    typeof data === "object" &&
+    data !== null &&
+    "data" in data &&
+    "headers" in data &&
+    data.headers instanceof Headers
+  );
+}
+
+/** The body of a generated client's response, or the data itself. */
+function bodyOf<TData>(data: TData): QueryBody<TData>;
+function bodyOf(data: unknown): unknown {
+  return isResponse(data) ? data.data : data;
 }
 
 /** Short clock time in New York for the "As of" line, such as `14:32 ET`. */
@@ -261,8 +285,7 @@ function Unloaded({
  */
 function QueryState<TData>(props: QueryStateProps<TData>): ReactElement {
   const { query, children, isEmpty, emptyTitle = "Nothing to show" } = props;
-  const { data } = query;
-  if (data === undefined) {
+  if (query.data === undefined) {
     return (
       <Unloaded
         query={query}
@@ -274,6 +297,7 @@ function QueryState<TData>(props: QueryStateProps<TData>): ReactElement {
       />
     );
   }
+  const data = bodyOf(query.data);
   const empty = emptyOf(data, isEmpty);
   return (
     <div
@@ -308,4 +332,4 @@ function QueryState<TData>(props: QueryStateProps<TData>): ReactElement {
 }
 
 export { QueryState };
-export type { QueryLike, QueryStateProps };
+export type { QueryBody, QueryLike, QueryStateProps };
