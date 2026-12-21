@@ -31,9 +31,11 @@ import { exactText } from "./num-text.ts";
 
 type FieldErrors = NonNullable<ComponentProps<typeof FieldError>["errors"]>;
 
+/** An input's props, but those AmountInput sets itself, and `min`, `max` and `step`, which a text input ignores:
+ * `amountSchema` checks a value's bounds and tick. */
 interface AmountInputProps extends Omit<
   ComponentProps<"input">,
-  "value" | "defaultValue" | "onChange" | "type" | "children" | "size"
+  "value" | "defaultValue" | "onChange" | "type" | "children" | "size" | "min" | "max" | "step"
 > {
   /** The field's height: the select's default, or `sm` for a dense row. */
   readonly size?: "default" | "sm" | undefined;
@@ -60,15 +62,20 @@ function valueOf(text: string, suffixes: Suffixes): number | string | null {
   return reading.ok ? reading.value : text;
 }
 
-/** The exact decimal text in a set's unit, when it needs one, as decimal text's exponent moves it: `0.0025` is
- * `0.25%`. */
-function inUnit(exact: string, suffixes: Suffixes): string {
+/** The exact decimal text as `write` writes it, in a set's unit when it needs one, as decimal text's exponent moves
+ * it: `0.0025` is `0.25%`. */
+function inUnit(exact: string, suffixes: Suffixes, write: (exact: string) => string): string {
   const unit = unitOf(suffixes);
   const power = unit === undefined ? undefined : suffixes[unit];
   if (unit === undefined || power === undefined) {
-    return exactText(exact);
+    return write(exact);
   }
-  return `${exactText(`${exact}E${power > 0 ? "" : "+"}${String(-power)}`)}${unit}`;
+  return `${write(`${exact}E${power > 0 ? "" : "+"}${String(-power)}`)}${unit}`;
+}
+
+/** Exact decimal text without an exponent, which the parser reads back. */
+function plainText(exact: string): string {
+  return decimalText(parseDecimal(exact));
 }
 
 /** What the field shows under its input while the text reads: the number in full, such as `= 1,500,000`, or in the
@@ -78,7 +85,7 @@ function echoOf(text: string, suffixes: Suffixes): string | undefined {
     return undefined;
   }
   const reading = parseAmountText(text, suffixes);
-  return reading.ok ? `= ${inUnit(reading.value, suffixes)}` : undefined;
+  return reading.ok ? `= ${inUnit(reading.value, suffixes, exactText)}` : undefined;
 }
 
 /** Why the text reads as no number, or `undefined` when it reads or is empty. */
@@ -94,9 +101,9 @@ function reasonOf(text: string, suffixes: Suffixes): string | undefined {
 const significantDigits = 15;
 
 /** A value set from outside as the field writes it: plain decimal text at 15 significant digits, as the formatter
- * reads a double, so `0.1 + 0.2` is `0.3` and `1e-7` is `0.0000001`, which the parser reads back. Text, a value that
- * reads as no number, is shown as it is. */
-function valueText(value: number | string | null): string {
+ * reads a double, so `0.1 + 0.2` is `0.3` and `1e-7` is `0.0000001`, in the unit of a set that needs one, so a rate of
+ * `0.0525` is `5.25%`: what the parser reads back. Text, a value that reads as no number, is shown as it is. */
+function valueText(value: number | string | null, suffixes: Suffixes): string {
   if (value === null) {
     return "";
   }
@@ -104,7 +111,7 @@ function valueText(value: number | string | null): string {
     return String(value);
   }
   const rounded = Number(value.toPrecision(significantDigits));
-  return decimalText(parseDecimal(String(rounded)));
+  return inUnit(plainText(String(rounded)), suffixes, plainText);
 }
 
 /** The field's text and what it reads as. */
@@ -162,7 +169,8 @@ function useAmountText({
   if (typed !== null && !typed.taken && reading === current) {
     setTyped({ ...typed, taken: true });
   }
-  const text = typed !== null && keeps(typed, reading, current) ? typed.text : valueText(current);
+  const text =
+    typed !== null && keeps(typed, reading, current) ? typed.text : valueText(current, suffixes);
   return {
     echo: echoOf(text, suffixes),
     leave: () => {
