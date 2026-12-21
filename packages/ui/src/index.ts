@@ -18,9 +18,11 @@ export {
   ComboboxSeparator,
   ComboboxTrigger,
   ComboboxValue,
+  ComboboxChip,
+  ComboboxChips,
+  ComboboxChipsInput,
+  useComboboxAnchor,
 } from "./components/combobox.tsx";
-export { useComboboxAnchor } from "./components/combobox-anchor.ts";
-export { ComboboxChip, ComboboxChips, ComboboxChipsInput } from "./components/combobox-chips.tsx";
 export {
   Field,
   FieldContent,
@@ -213,25 +215,25 @@ export {
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuItem,
+  SidebarMenuButton,
+  type SidebarMenuButtonProps,
   type SidebarProps,
   type SidebarProviderProps,
 } from "./components/sidebar.tsx";
-export { SidebarContent, SidebarFooter, SidebarHeader } from "./components/sidebar-sections.tsx";
 export {
   useSidebar,
   type SidebarContextProps,
   type SidebarState,
 } from "./components/sidebar-context.ts";
-export {
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-} from "./components/sidebar-group.tsx";
-export { SidebarMenu, SidebarMenuBadge, SidebarMenuItem } from "./components/sidebar-menu.tsx";
-export {
-  SidebarMenuButton,
-  type SidebarMenuButtonProps,
-} from "./components/sidebar-menu-button.tsx";
 export {
   Tabs,
   TabsContent,
