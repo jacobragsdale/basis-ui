@@ -39,6 +39,11 @@ interface LoadState {
   readonly rows: number | null;
   /** Why the load failed, as the engine or the source said. */
   readonly error: string | null;
+  /** Why the latest reload failed, while the rows loaded before it stay shown and the dataset `loaded`: `reload` asks
+   * again. Null when no reload has failed since the last that succeeded, and while one is under way. */
+  readonly refreshError: string | null;
+  /** When that reload failed, in microseconds since the epoch. */
+  readonly refreshFailedAtMicros: number | null;
   /** Where a load under way stands, once the engine has read rows of it: the rows read of the rows expected, and
    * whether they show yet. Null when no load is under way, or before its first rows. */
   readonly progress: LoadProgress | null;
@@ -67,8 +72,20 @@ interface Settled {
   readonly state: LoadState;
 }
 
-const idle: LoadState = { error: null, progress: null, rows: null, status: "idle" };
-const loading: LoadState = { error: null, progress: null, rows: null, status: "loading" };
+const idle: LoadState = {
+  error: null,
+  progress: null,
+  refreshError: null,
+  refreshFailedAtMicros: null,
+  rows: null,
+  status: "idle",
+};
+const loading: LoadState = { ...idle, status: "loading" };
+
+/** A dataset that has no rows to show, for `error`. */
+function failed(error: string): LoadState {
+  return { ...idle, error, status: "failed" };
+}
 
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -115,9 +132,9 @@ async function load(
       onProgress: progress,
       signal,
     });
-    return { error: null, progress: null, rows, status: "loaded" };
+    return { ...idle, rows, status: "loaded" };
   } catch (error: unknown) {
-    return { error: describe(error), progress: null, rows: null, status: "failed" };
+    return failed(describe(error));
   }
 }
 
@@ -148,7 +165,7 @@ function start(
   };
 }
 
-export { idle, loading, start };
+export { failed, idle, loading, start };
 export type {
   DatasetData,
   DatasetSource,

@@ -8,7 +8,7 @@ import type { LoadOptions } from "#engine/limits.ts";
 import type { AnyRow } from "#layout/typed.ts";
 
 import { useParallaxClient } from "./context.ts";
-import { idle, loading, start } from "./dataset-load.ts";
+import { failed, idle, loading, start } from "./dataset-load.ts";
 import { claimDataset, reloadDataset, sharedOf, watchDataset } from "./dataset-share.ts";
 import type { DatasetShared } from "./dataset-share.ts";
 import type { DatasetSource, LoadRequest, LoadState, Settled } from "./dataset-load.ts";
@@ -63,7 +63,7 @@ function stoppedFor(stopped: Stopped | null, request: LoadRequest): string | nul
 /** The dataset's state now: what its latest load came to, if that load was for the request now. */
 function stateOf(request: LoadRequest, settled: Settled | null, stopped: string | null): LoadState {
   if (stopped !== null) {
-    return { error: stopped, progress: null, rows: null, status: "failed" };
+    return failed(stopped);
   }
   return settled !== null && sameRequest(settled.request, request) ? settled.state : loading;
 }
@@ -193,9 +193,9 @@ function useLoad(client: ParallaxClient, wanted: Wanted, settle: (settled: Settl
  * read have grown fourfold, while `progress` says how many have been read of how many are expected, and a grid's status
  * bar how many are still to come. Sorts, filters and pivots apply to the rows so far and update as more arrive; a
  * chart waits for the whole load, and an export is refused until it is done. A reload is read whole and checked before
- * anything changes: its views keep the rows before it until it applies, and a refused reload leaves them so, while
- * `progress` says how far it has read. When the engine runs out of
- * memory it starts again empty and fails every view; a dataset that was loaded then loads its source again, and its
+ * anything changes: its views keep the rows before it until it applies, while `progress` says how far it has read. A
+ * reload that fails, in its fetch or in the engine, leaves the dataset `loaded` and its views as they were, says why in
+ * `refreshError`, and shows in a grid's and a chart's status bar. When the engine runs out of memory it starts again empty and fails every view; a dataset that was loaded then loads its source again, and its
  * views reopen. A dataset whose load was under way, most likely the one that ran the engine out of memory, fails with
  * the reason until `reload` is called or the source changes, as does every dataset once the engine keeps stopping.
  *

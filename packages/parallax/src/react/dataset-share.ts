@@ -54,8 +54,14 @@ interface Claim {
   readonly data: DatasetData | null;
 }
 
+/** The rows a dataset last loaded, and the client's engine that holds them. */
+interface Held {
+  readonly rows: number | null;
+  readonly generation: number;
+}
+
 /** One dataset of a client's: the components that show it, those that gave it the data it last loaded, those that
- * watch what they share of it, that, and its latest load. */
+ * watch what they share of it, that, its latest load, and what its last good load left in the engine. */
 interface Named {
   readonly name: string;
   readonly claims: Set<Claim>;
@@ -63,8 +69,10 @@ interface Named {
   readonly listeners: Set<() => void>;
   shared: DatasetShared;
   load: SharedLoad | null;
+  held: Held | null;
 }
 
+const microsPerMilli = 1000;
 const unshared: DatasetShared = { conflict: null, reloads: 0 };
 
 const shares = new WeakMap<ParallaxClient, Map<string, Named>>();
@@ -84,6 +92,7 @@ function namedOf(client: ParallaxClient, name: string): Named {
   if (named === undefined) {
     named = {
       claims: new Set(),
+      held: null,
       listeners: new Set(),
       load: null,
       name,
@@ -134,6 +143,7 @@ function share(named: Named, shared: DatasetShared): void {
 /** Unloads a dataset, and forgets what was loaded of it. */
 function unload(client: ParallaxClient, named: Named): void {
   named.load = null;
+  named.held = null;
   named.owners.clear();
   client.unload(named.name).catch(() => null);
 }
@@ -220,6 +230,26 @@ function reloadDataset(client: ParallaxClient, name: string): void {
   share(named, { ...named.shared, reloads: named.shared.reloads + 1 });
 }
 
+/** What a load leaves of its dataset: a reload that failed leaves the rows loaded before it, for as long as the engine
+ * that holds them runs, so the dataset stays loaded and says why the reload failed. */
+function outcomeOf(client: ParallaxClient, named: Named, state: LoadState): LoadState {
+  if (state.status === "loaded") {
+    named.held = { generation: client.generation, rows: state.rows };
+    return state;
+  }
+  const { held } = named;
+  return held !== null && client.running && held.generation === client.generation
+    ? {
+        ...state,
+        error: null,
+        refreshError: state.error,
+        refreshFailedAtMicros: Date.now() * microsPerMilli,
+        rows: held.rows,
+        status: "loaded",
+      }
+    : state;
+}
+
 /** A shared load's outcome for one component, and how it stops waiting for it. */
 interface Joined {
   readonly outcome: Promise<LoadState>;
@@ -245,7 +275,11 @@ function sharedLoad(
     existing.generation === client.generation &&
     !existing.controller.signal.aborted &&
     sameLoad(existing.request, request);
-  const shared = current ? existing : new SharedLoad(client, request, run);
+  const shared = current
+    ? existing
+    : new SharedLoad(client, request, async (heard, signal) =>
+        outcomeOf(client, named, await run(heard, signal)),
+      );
   named.load = shared;
   shared.waiters += 1;
   shared.listeners.add(progress);
