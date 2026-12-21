@@ -7,8 +7,8 @@ import { Tally } from "#grid/paint/damage.ts";
 import { metricsOf } from "#grid/paint/metrics.ts";
 import { CellMap } from "#grid/paint/cell-map.ts";
 import { clearRow } from "#grid/paint/rows.ts";
-import { chartColors } from "#theme/charts.ts";
-import { defaultTheme } from "#theme/read.ts";
+
+import { theme } from "../theme-inputs.ts";
 
 /** Whether `value` takes a painter's calls as a context does: the recorder answers every one. */
 function paintsLikeContext(value: unknown): value is CanvasRenderingContext2D {
@@ -26,7 +26,6 @@ function sink(): CanvasRenderingContext2D {
 
 describe(clearRow, () => {
   test("forgets the text a cleared row's cells were drawn with, and only that row's", () => {
-    const theme = { ...defaultTheme("light"), colors: chartColors.light };
     const drawn = new CellMap<string>();
     for (const [row, column, text] of [
       [5, 0, "100.50"],

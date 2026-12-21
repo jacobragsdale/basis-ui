@@ -8,8 +8,8 @@ import type { ViewHandle } from "#engine/view.ts";
 import type { Viewport } from "#engine/view-types.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { Layout } from "#layout/layout.ts";
-import { measuresDiffer, sameGridTheme } from "#theme/read.ts";
-import type { GridTheme } from "#theme/read.ts";
+import { measuresDiffer, sameTheme } from "#theme/read.ts";
+import type { Theme } from "#theme/read.ts";
 
 import type { GridParts } from "./dom.ts";
 import { drillAt, toggleAt } from "./groups.ts";
@@ -112,10 +112,10 @@ class GridController {
     this.#update();
   }
 
-  /** Takes the tokens in effect, read again whenever they may have changed; equal tokens change nothing. */
-  public setTokens(theme: GridTheme): void {
+  /** Takes the theme in effect, read again whenever it may have changed; an equal one changes nothing. */
+  public setTheme(theme: Theme): void {
     const was = this.#model.theme;
-    if (was !== null && sameGridTheme(was, theme)) {
+    if (was !== null && sameTheme(was, theme)) {
       return;
     }
     this.#model.theme = theme;

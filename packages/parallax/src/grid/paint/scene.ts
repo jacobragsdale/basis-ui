@@ -7,7 +7,7 @@ import type { ColumnGeometry, RowGeometry } from "#grid/geometry.ts";
 import type { HeaderCheck } from "#grid/row-selection.ts";
 import type { CellRange, CellRef, Selection } from "#grid/selection.ts";
 import type { Layout } from "#layout/layout.ts";
-import type { GridTheme } from "#theme/read.ts";
+import type { Theme } from "#theme/read.ts";
 
 import type { Exposed, Tally } from "./damage.ts";
 import type { CellMap } from "./cell-map.ts";
@@ -45,7 +45,7 @@ interface Searched {
 interface Scene {
   readonly frame: FrameData | null;
   readonly layout: Layout | null;
-  readonly theme: GridTheme;
+  readonly theme: Theme;
   readonly metrics: Metrics;
   readonly geometry: ColumnGeometry;
   readonly rows: RowGeometry;
@@ -55,7 +55,7 @@ interface Scene {
   readonly width: number;
   readonly height: number;
   readonly selection: Selection | null;
-  /** The view row under the pointer, which the theme's row hover highlights. */
+  /** The view row under the pointer, which is highlighted. */
   readonly hoverRow: number | null;
   /** The header column under the pointer. */
   readonly hoverHeader: number | null;
@@ -91,18 +91,13 @@ interface Pass extends Searched {
   /** The device pixels of one CSS pixel, which the context's transform scales by and drawing snaps to. */
   readonly ratio: number;
   readonly pen: Pen;
-  readonly theme: GridTheme;
+  readonly theme: Theme;
   readonly metrics: Metrics;
   readonly geometry: ColumnGeometry;
   readonly scrollLeft: number;
   readonly width: number;
-  /** The line under each row, or null for none. */
-  readonly rowRule: string | null;
-  /** The rows' fills that let what is under them show, as `translucent` finds them, found once for the pass rather
-   * than for each cell: a row's stripe, a group's background and the pointer's row. */
-  readonly translucent: ReadonlySet<string>;
-  /** The row under the pointer and its highlight, or null for none. */
-  readonly hover: { readonly row: number; readonly color: string } | null;
+  /** The row under the pointer, which is highlighted, or null for none. */
+  readonly hoverRow: number | null;
   /** Whether the rows are a grouped grid's, whose group rows have a background of their own. */
   readonly detail: boolean;
   /** The fonts of the body, of group rows and of the header. */

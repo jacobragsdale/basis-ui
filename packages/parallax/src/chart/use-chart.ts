@@ -7,8 +7,7 @@ import type { Layout, LayoutCheck, LayoutFilter, LayoutInput } from "#layout/lay
 import { useLatest } from "#react/latest.ts";
 import { sameValue } from "#react/same-value.ts";
 import type { Dataset } from "#react/use-dataset.ts";
-import { useParallaxTheme } from "#react/use-theme.ts";
-import type { ParallaxThemeAttributes } from "#react/use-theme.ts";
+import { useThemeReader } from "#react/use-theme.ts";
 import { useView } from "#react/use-view.ts";
 import type { View } from "#react/use-view.ts";
 
@@ -55,7 +54,6 @@ interface ChartState {
   readonly layout: Layout | null;
   readonly view: View;
   readonly legend: readonly LegendEntry[];
-  readonly attributes: ParallaxThemeAttributes;
   readonly wordsId: string;
   /** A small tile's chart: less padding, and no legend. */
   readonly compact: boolean;
@@ -169,9 +167,9 @@ function useSceneInputs(
     readonly plot: PlotSize;
     readonly compact: boolean;
   },
-): ParallaxThemeAttributes {
+): void {
   const { layout, view, order, plot, compact } = inputs;
-  const { attributes, read } = useParallaxTheme();
+  const read = useThemeReader();
   useEffect(() => {
     scene.setLayout(layout);
   }, [scene, layout]);
@@ -189,7 +187,6 @@ function useSceneInputs(
   useEffect(() => {
     scene.setThemeReader(read);
   }, [scene, read]);
-  return attributes;
 }
 
 /** A chart's layout checked for `dataset`, and the layout it draws: a grouped chart given as x and y draws the grouped
@@ -218,8 +215,8 @@ function useChart(input: ChartInput): ChartState {
   const [legend, setLegend] = useState<readonly LegendEntry[]>([]);
   useSceneHost(scene, { ...input, keep, setLegend, setSizes });
   const view = useChartView(scene, { current, dataset: input.dataset, layout }, sizes.plot);
+  useSceneInputs(scene, { ...input, compact, layout, plot: sizes.plot, view });
   return {
-    attributes: useSceneInputs(scene, { ...input, compact, layout, plot: sizes.plot, view }),
     beside: layout?.chart?.kind === "pie" && !compact && sizes.outer.width >= besideWidth,
     checked,
     compact,

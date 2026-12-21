@@ -22,7 +22,7 @@ import { treeCell } from "./tree.ts";
 function stripeOf(pass: Pass, kind: RowKind | null, row: number): string {
   const { theme } = pass;
   if (kind === "group" && pass.detail) {
-    return theme.groupBackground;
+    return theme.chromeBackground;
   }
   return row % 2 === 0 ? theme.background : theme.stripe;
 }
@@ -250,8 +250,8 @@ function drawFooter(pass: Pass, frame: FrameData, height: number): void {
   if (frame.totals === null) {
     return;
   }
-  fillRect(pass, theme.totalBackground, [0, y, pass.width, metrics.rowPx]);
-  pen.widths.use(context, `${theme.totalFontWeight} ${theme.font}`);
+  fillRect(pass, theme.chromeBackground, [0, y, pass.width, metrics.rowPx]);
+  pen.widths.use(context, theme.strongFont);
   totalLabel(pass, y);
   totalCells(pass, frame, y);
   pen.widths.use(context, theme.font);

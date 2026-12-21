@@ -3,7 +3,6 @@
 
 // The React layer.
 export { ParallaxProvider, type ParallaxProviderProps } from "./react/provider.tsx";
-export type { ParallaxThemeState } from "./react/context.ts";
 export {
   useDataset,
   type Dataset,
@@ -13,12 +12,6 @@ export {
 } from "./react/use-dataset.ts";
 export { useView, type View, type ViewOptions } from "./react/use-view.ts";
 export type { ViewState, ViewStatus } from "./react/view-state.ts";
-export {
-  useParallaxTheme,
-  type ParallaxThemeAttributes,
-  type ParallaxThemeInfo,
-  type ParallaxTokens,
-} from "./react/use-theme.ts";
 
 // The charts.
 export {
@@ -93,18 +86,3 @@ export {
 export { chartKinds, type LayoutChart } from "./layout/chart.ts";
 export type { LayoutCell, LayoutRule, Tone } from "./layout/cells.ts";
 export type { AnyRow, ChangedLayout, ColumnOf, LayoutFor } from "./layout/typed.ts";
-
-// Theming.
-export { basisTheme } from "./theme/basis.ts";
-export {
-  defineTheme,
-  token,
-  type ParallaxTheme,
-  type ThemeParams,
-  type ThemeSpec,
-} from "./theme/define.ts";
-export { chartColors, type ChartColors } from "./theme/charts.ts";
-export type { Theme } from "./theme/read.ts";
-export { tokenProperties } from "./theme/styles.ts";
-export type { ResolvedScheme, Scheme } from "./theme/kinds.ts";
-export type { TokenName } from "./theme/tokens.ts";

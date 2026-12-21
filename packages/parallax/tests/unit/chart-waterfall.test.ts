@@ -5,11 +5,10 @@ import { smallLayout } from "#chart/small-data.ts";
 import { smallTable, tableContent } from "#chart/small-table.ts";
 import { drawsGroups, withWaterfallRun } from "#chart/source.ts";
 import { parseLayout } from "#layout/layout.ts";
-import { chartColors } from "#theme/charts.ts";
+
+import { colors } from "../theme-inputs.ts";
 
 import { marksOf, modelOf, muted } from "./chart-model-inputs.ts";
-
-const colors = chartColors.light;
 
 /** A P&L explain: each factor's P&L, the engine's running total of it, and the grand total. */
 function explain(

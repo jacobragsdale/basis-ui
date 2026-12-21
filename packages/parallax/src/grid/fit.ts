@@ -57,7 +57,7 @@ function widestTexts(
   const { context, widths, theme } = ruler;
   const widest = texts.map(() => 0);
   for (const strong of tree === null ? [false] : [false, true]) {
-    widths.use(context, strong ? `${theme.groupFontWeight} ${theme.font}` : theme.font);
+    widths.use(context, strong ? theme.strongFont : theme.font);
     for (let local = 0; local < rows; local += 1) {
       const kind = tree?.kind(local) ?? null;
       if ((kind === "group" || kind === "total") === strong) {
@@ -90,7 +90,7 @@ function fittedWidths(
 ): readonly number[] {
   const { context, widths, theme, metrics } = ruler;
   const { padding, funnelPx, iconPx, arrowPx } = metrics;
-  widths.use(context, `${theme.headerFontWeight} ${theme.font}`);
+  widths.use(context, theme.strongFont);
   const { pinned } = view;
   const titles = columns.map((data) => {
     if (pinned === null) {
@@ -128,7 +128,7 @@ function treeWidth(ruler: Ruler, frame: FrameData, tree: TreeRows): number {
 /** The width of a header's title in the header's font, with room for an unsorted mark. */
 function titleWidth(ruler: Ruler, title: string): number {
   const { context, widths, theme, metrics } = ruler;
-  widths.use(context, `${theme.headerFontWeight} ${theme.font}`);
+  widths.use(context, theme.strongFont);
   const width = widths.measure(context, title) + metrics.arrowPx + arrowGap;
   widths.use(context, theme.font);
   return width;

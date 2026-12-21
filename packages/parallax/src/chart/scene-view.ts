@@ -99,8 +99,14 @@ class SceneView {
 
   #paint(canvas: HTMLCanvasElement, model: ChartModel | null): void {
     const device = this.#device;
-    if (model !== null && device !== null && (model !== this.#painted || this.#dirty)) {
-      paintCanvas(canvas, model, { device, theme: this.#model.theme });
+    const { theme } = this.#model;
+    if (
+      model !== null &&
+      theme !== null &&
+      device !== null &&
+      (model !== this.#painted || this.#dirty)
+    ) {
+      paintCanvas(canvas, model, { device, theme });
       [this.#painted, this.#dirty] = [model, false];
     }
   }

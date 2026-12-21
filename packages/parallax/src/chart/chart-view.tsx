@@ -133,7 +133,6 @@ function ChartView(props: ChartViewProps): ReactNode {
     <MaximizeContext value={maximizing.state}>
       {maximize ? <MaximizeBefore maximizing={maximizing} /> : null}
       <div
-        {...chart.attributes}
         {...(maximize ? maximizing.props : {})}
         ref={root}
         data-slot="chart"

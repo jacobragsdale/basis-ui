@@ -42,17 +42,10 @@ const pixelsPerTick = 56;
 const ticksPerPixel = 1 / pixelsPerTick;
 /** A label's height where labels stack down the side, unless the theme gives one. */
 const defaultLineHeight = 16;
-/** A series' line width, unless the theme gives one. */
-const defaultLineWidth = 2;
 
 /** The height of a line of label text, the theme's. */
 function lineHeightOf(input: Pick<ModelInput, "lineHeight">): number {
   return input.lineHeight ?? defaultLineHeight;
-}
-
-/** A series' line width, the theme's. */
-function lineWidthOf(input: Pick<ModelInput, "lineWidth">): number {
-  return input.lineWidth ?? defaultLineWidth;
 }
 
 const count = new Intl.NumberFormat("en-US");
@@ -303,7 +296,6 @@ export {
   hidden,
   legendOf,
   lineHeightOf,
-  lineWidthOf,
   maxBar,
   maxLabel,
   onto,

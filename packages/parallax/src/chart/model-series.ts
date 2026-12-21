@@ -7,7 +7,6 @@ import {
   axis,
   columnStyle,
   hidden,
-  lineWidthOf,
   onto,
   padOf,
   plotFor,
@@ -29,6 +28,9 @@ import type {
 } from "./model-types.ts";
 import { linearScale, pixel } from "./scale.ts";
 import { seriesKey, seriesLabel } from "./series-keys.ts";
+
+/** A series' line width. */
+const lineWidth = 2;
 
 /** A series shown, and its place among all the series, which picks its colour. */
 interface Visible {
@@ -112,7 +114,7 @@ function seriesMarks(
             dashed: false,
             kind: "line",
             segments,
-            width: lineWidthOf(input),
+            width: lineWidth,
           },
         ];
   });

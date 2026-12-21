@@ -6,7 +6,7 @@ import type { Theme } from "#theme/read.ts";
 
 import type { ChartModel } from "./model-types.ts";
 import { paintAxes } from "./paint-axes.ts";
-import { paintSizes, style } from "./paint-canvas.ts";
+import { style } from "./paint-canvas.ts";
 import type { Painting } from "./paint-canvas.ts";
 import { paintLabels } from "./paint-labels.ts";
 import { paintClipped } from "./paint-marks.ts";
@@ -67,9 +67,7 @@ function paintChart(
   model: ChartModel,
   { theme, ratio = 1 }: PaintOptions,
 ): void {
-  const small = `${theme.fontSizeSmall} ${theme.fontFamily}`;
-  const painting: Painting = { ctx, ratio, sizes: paintSizes(theme), small, theme };
-  paintModel(painting, model);
+  paintModel({ ctx, ratio, theme }, model);
 }
 
 export { paintChart };

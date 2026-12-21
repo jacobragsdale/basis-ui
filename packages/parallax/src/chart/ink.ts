@@ -1,6 +1,7 @@
 /* The ink that reads on a colour: the theme's light ink or its dark one, by contrast with the colour's luminance, for
- * labels painted on bars and slices. The theme's colours are registered colour properties, which `getComputedStyle` gives in the form
- * they were written in: `oklch()` for @basis/ui's, `rgb()` for hex and named colours. */
+ * labels painted on bars and slices. The theme writes its colours in `oklch()`, and its charts' categories in hex. */
+
+import type { Inks } from "#theme/read.ts";
 
 /** The largest value of one channel written in hexadecimal. */
 const channelMax = 255;
@@ -22,15 +23,6 @@ const okFullScale = 0.4;
 const cube = 3;
 const degreesPerTurn = 360;
 const radiansPerDegree = (2 * Math.PI) / degreesPerTurn;
-
-/** The two inks a label may take: the theme's `lightInk` and `darkInk`. */
-interface Inks {
-  readonly light: string;
-  readonly dark: string;
-}
-
-/** The inks of parallax's own defaults: white and near-black. */
-const defaultInks: Inks = { dark: "#111827", light: "#ffffff" };
 
 /** One row of a 3 × 3 matrix, by the three coordinates it weighs. */
 interface Row {
@@ -151,7 +143,7 @@ function contrast(first: number, second: number): number {
 
 /** The light ink or the dark one, whichever has the higher contrast with `color`; the light one if `color` can't be
  * read. An ink that can't be read counts as white, or as black. */
-function inkOn(color: string, inks: Inks = defaultInks): string {
+function inkOn(color: string, inks: Inks): string {
   const shade = luminance(color);
   if (shade === null) {
     return inks.light;
@@ -161,5 +153,4 @@ function inkOn(color: string, inks: Inks = defaultInks): string {
   return contrast(light, shade) >= contrast(dark, shade) ? inks.light : inks.dark;
 }
 
-export { defaultInks, inkOn, luminance };
-export type { Inks };
+export { inkOn, luminance };

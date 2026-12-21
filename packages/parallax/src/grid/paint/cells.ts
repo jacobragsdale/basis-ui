@@ -69,7 +69,7 @@ function ring(pass: Pass, at: RowAt, cell: CellAt): void {
   const { width, radius } = metrics.ring;
   const half = width / 2;
   withClip(pass, [0, at.y, pass.width, metrics.rowPx], () => {
-    Object.assign(context, { lineWidth: width, strokeStyle: theme.selectionBorder });
+    Object.assign(context, { lineWidth: width, strokeStyle: theme.accent });
     context.beginPath();
     context.roundRect(
       cell.x + half,
@@ -96,25 +96,18 @@ function cellTint(pass: Pass, at: RowAt, cell: CellAt): void {
 
 /** Fills a cell's background, highlighting it if its row is under the pointer and marking it if it is selected. */
 function cellBackground(pass: Pass, at: RowAt, cell: CellAt): void {
-  const { theme, metrics, focus, hover } = pass;
+  const { theme, metrics, focus, hoverRow } = pass;
   const rect = [cell.x, at.y, cell.width, metrics.rowPx] as const;
-  const fill = hover?.row === at.row ? hover.color : at.stripe;
-  if (fill !== theme.background && pass.translucent.has(fill)) {
-    fillRect(pass, theme.background, rect);
-  }
-  fillRect(pass, fill, rect);
+  fillRect(pass, hoverRow === at.row ? theme.rowHover : at.stripe, rect);
   cellTint(pass, at, cell);
   if (focus !== null && focus.row === at.row && focus.column === cell.column) {
     ring(pass, at, cell);
   }
 }
 
-/** Draws the line under a cell, if the theme has one, and the cell's right border. */
-function cellLines(pass: Pass, at: RowAt, cell: CellAt): void {
-  const { rowRule, theme, metrics } = pass;
-  if (rowRule !== null) {
-    fillRect(pass, rowRule, [cell.x, at.y + metrics.rowPx - 1, cell.width, 1]);
-  }
+/** Draws a cell's right border. */
+function cellBorder(pass: Pass, at: RowAt, cell: CellAt): void {
+  const { theme, metrics } = pass;
   fillRect(pass, theme.columnBorder, [cell.x + cell.width - 1, at.y, 1, metrics.rowPx]);
 }
 
@@ -169,7 +162,7 @@ function paintCell(
   cellBackground(pass, at, cell);
   const ink = look === null ? null : richBehind(pass, { at, cell }, look);
   cellText(pass, at, { cell, data, ink, look });
-  cellLines(pass, at, cell);
+  cellBorder(pass, at, cell);
   keepCell(pass, { at, cell, drawn });
 }
 
@@ -190,5 +183,5 @@ function dataCell(pass: Pass, at: RowAt, column: number): boolean {
   return true;
 }
 
-export { cellBackground, cellLines, dataCell, keepCell, rowMark, selectionMark, unchanged };
+export { cellBackground, cellBorder, dataCell, keepCell, rowMark, selectionMark, unchanged };
 export type { CellAt, RowAt };

@@ -5,7 +5,14 @@ import { highlightRanges } from "#grid/filters.ts";
 import type { Ranges } from "#grid/filters.ts";
 
 import { noteCell } from "./cell-text.ts";
-import { cellBackground, cellLines, keepCell, rowMark, selectionMark, unchanged } from "./cells.ts";
+import {
+  cellBackground,
+  cellBorder,
+  keepCell,
+  rowMark,
+  selectionMark,
+  unchanged,
+} from "./cells.ts";
 import type { RowAt } from "./cells.ts";
 import { closedPath, drawIcon, openPath } from "./icons.ts";
 import { groupText } from "./scene.ts";
@@ -38,7 +45,7 @@ function treeContent(pass: Pass, tree: TreeRows, at: RowAt & { readonly label: s
   const { context, theme, metrics, geometry } = pass;
   const left = geometry.selectPx + metrics.padding + tree.depth(at.local) * metrics.indent;
   marker(pass, { ...at, left }, tree.expanded(at.local));
-  const ink = tree.kind(at.local) === "total" ? theme.totalForeground : theme.foreground;
+  const ink = tree.kind(at.local) === "total" ? theme.accent : theme.foreground;
   Object.assign(context, { fillStyle: ink });
   const start = left + metrics.markerPx;
   const text = {
@@ -73,7 +80,7 @@ function treeCell(pass: Pass, tree: TreeRows, at: RowAt): number {
   const cell = { column: -1, width: pass.geometry.treePx, x: pass.geometry.selectPx };
   cellBackground(pass, at, cell);
   treeContent(pass, tree, { ...at, label });
-  cellLines(pass, at, cell);
+  cellBorder(pass, at, cell);
   keepCell(pass, { at, cell, drawn });
   return 1;
 }

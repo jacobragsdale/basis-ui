@@ -184,7 +184,7 @@ function frozenHeaders(pass: Pass): void {
 /** Draws the whole header row. */
 function drawHeader(pass: Pass): void {
   const { context, theme, metrics, pen } = pass;
-  fillRect(pass, theme.headerBackground, [0, 0, pass.width, metrics.headerPx]);
+  fillRect(pass, theme.chromeBackground, [0, 0, pass.width, metrics.headerPx]);
   pen.widths.use(context, pass.fonts.header);
   frozenHeaders(pass);
   const band = { height: metrics.headerPx, top: 0 };
@@ -196,7 +196,7 @@ function drawHeader(pass: Pass): void {
   });
   pen.widths.use(context, pass.fonts.body);
   dropMark(pass);
-  fillRect(pass, theme.headerBorder, [0, metrics.headerPx - 1, pass.width, 1]);
+  fillRect(pass, theme.borderColor, [0, metrics.headerPx - 1, pass.width, 1]);
 }
 
 export { drawHeader, markWidth, titleOf };

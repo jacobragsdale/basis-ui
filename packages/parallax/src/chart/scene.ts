@@ -8,7 +8,7 @@ import type { ViewHandle } from "#engine/view.ts";
 import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { Layout, LayoutFilter, LayoutFormat, LayoutScalar } from "#layout/layout.ts";
-import type { ParallaxTokens } from "#react/use-theme.ts";
+import type { ThemeReader } from "#theme/page.ts";
 
 import { HostRelay } from "./host-relay.ts";
 import { TextMeasurer } from "./measurer.ts";
@@ -75,7 +75,7 @@ class ChartScene {
   readonly #host = new HostRelay();
   #handle: ViewHandle | null = null;
   #measurer: TextMeasurer | null = null;
-  #readTokens: ((element: Element) => ParallaxTokens) | null = null;
+  #themeReader: ThemeReader | null = null;
   #frameRequest: number | null = null;
 
   public constructor() {
@@ -164,9 +164,9 @@ class ChartScene {
     this.#model.setSize(size, compact);
   }
 
-  /** How to read the theme's tokens for an element: a new reader whenever they may have changed. */
-  public setThemeReader(read: (element: Element) => ParallaxTokens): void {
-    this.#readTokens = read;
+  /** How to read the canvas's theme: a new reader whenever it may have changed. */
+  public setThemeReader(read: ThemeReader): void {
+    this.#themeReader = read;
     this.#readTheme();
   }
 
@@ -221,10 +221,10 @@ class ChartScene {
 
   #readTheme(): void {
     const canvas = this.parts.get("canvas");
-    if (canvas !== null && this.#readTokens !== null) {
-      const tokens = this.#readTokens(canvas);
-      this.#measurer?.fontLoaded(tokens.theme.fontLoaded);
-      this.#model.setTheme(tokens.theme, tokens.colors);
+    if (canvas !== null && this.#themeReader !== null) {
+      const theme = this.#themeReader(canvas);
+      this.#measurer?.fontLoaded(theme.fontLoaded);
+      this.#model.setTheme(theme);
     }
   }
 

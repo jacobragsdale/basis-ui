@@ -48,8 +48,8 @@ function corners(side: Side, round: number): [number, number, number, number] {
 }
 
 /** A bar or column: its data end rounded by the theme's radius, its baseline square. */
-function paintRect({ ctx, sizes }: Painting, rect: Rect, side: Side): void {
-  const round = Math.max(0, Math.min(sizes.barRadius, rect.width / 2, rect.height / 2));
+function paintRect({ ctx, theme }: Painting, rect: Rect, side: Side): void {
+  const round = Math.max(0, Math.min(theme.barRadius, rect.width / 2, rect.height / 2));
   ctx.beginPath();
   ctx.roundRect(rect.x, rect.y, rect.width, rect.height, corners(side, round));
   ctx.fill();

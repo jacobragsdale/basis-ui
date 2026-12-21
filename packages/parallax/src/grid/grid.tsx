@@ -12,7 +12,6 @@ import type { Layout } from "#layout/layout.ts";
 import { Maximizable } from "#react/maximize-parts.tsx";
 import type { MaximizeFrame } from "#react/maximize-parts.tsx";
 import type { Dataset } from "#react/use-dataset.ts";
-import { useParallaxTheme } from "#react/use-theme.ts";
 import { useErrorReport, useView } from "#react/use-view.ts";
 import type { View } from "#react/use-view.ts";
 
@@ -200,10 +199,8 @@ function GridFrame(props: GridFrameProps): ReactNode {
   const search = useRef<HTMLInputElement>(null);
   const groupPanel = useRef<HTMLElement>(null);
   const onExport = useHandles(state, { ref, searchBox: search });
-  const { attributes } = useParallaxTheme();
   return (
     <div
-      {...attributes}
       {...maximizing.props}
       ref={root}
       data-slot="grid"

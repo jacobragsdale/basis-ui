@@ -23,11 +23,6 @@ const layout = {
   rules: { fund: [{ format: { fill: true, tone: "info" }, when: { op: "eq", value: "Boreal" } }] },
 } satisfies LayoutInput;
 
-/** A length in CSS pixels, such as `24px`. */
-function pixels(length: string): number {
-  return Number(length.replace(/px$/u, ""));
-}
-
 /** A CSS colour as the canvas draws it, `r,g,b`. */
 function rgbOf(color: string): string {
   const canvas = document.createElement("canvas");
@@ -41,9 +36,8 @@ function rgbOf(color: string): string {
 /** The canvas's colour at CSS pixel `x` across, in the middle of row `row`, `r,g,b`. */
 function pixelAt(canvas: HTMLCanvasElement, x: number, row: number): string {
   const ratio = canvas.width / canvas.clientWidth;
-  const theme = readTheme(canvas);
-  const [headerPx, rowPx] = [pixels(theme.headerHeight), pixels(theme.rowHeight)];
-  const y = headerPx + row * rowPx + rowPx / 2;
+  const { headerHeight, rowHeight } = readTheme(canvas);
+  const y = headerHeight + row * rowHeight + rowHeight / 2;
   const context = canvas.getContext("2d") ?? expect.unreachable("no context");
   return context
     .getImageData(Math.round(x * ratio), Math.round(y * ratio), 1, 1)
@@ -72,9 +66,8 @@ function underlinedAt(
   color: string,
 ): boolean {
   const ratio = canvas.width / canvas.clientWidth;
-  const theme = readTheme(canvas);
-  const [headerPx, rowPx] = [pixels(theme.headerHeight), pixels(theme.rowHeight)];
-  const middle = headerPx + row * rowPx + rowPx / 2;
+  const { headerHeight, rowHeight } = readTheme(canvas);
+  const middle = headerHeight + row * rowHeight + rowHeight / 2;
   const context = canvas.getContext("2d") ?? expect.unreachable("no context");
   const [top, bottom] = [Math.round((middle + 6) * ratio), Math.round((middle + 11) * ratio)];
   const strip = context.getImageData(Math.round(x * ratio), top, 1, bottom - top).data;
@@ -95,7 +88,7 @@ describe("Grid with rich cells", () => {
 
   test("draws a badge in its value's tint, and a rule's fill where the value meets it", async () => {
     const { canvas, theme } = await richGrid();
-    const badgeX = Math.ceil(pixels(theme.cellPadding)) + 2;
+    const badgeX = Math.ceil(theme.cellPadding) + 2;
     expect(pixelAt(canvas, badgeX, 1)).toBe(rgbOf(theme.warningSubtle));
     // Boreal's funds are filled in the note's tint, Atlas's are not.
     expect(pixelAt(canvas, left - 10, 3)).toBe(rgbOf(theme.infoSubtle));
@@ -109,9 +102,10 @@ describe("Grid with rich cells", () => {
     await drawn();
     const canvas = canvasOf(grid);
     const { accent, cellPadding } = readTheme(canvas);
-    const padding = pixels(cellPadding);
     // 400.00 is drawn at the right of its 160 pixels, and its underline with it.
-    expect(underlinedAt(canvas, { row: 3, x: left + valuePx - padding - 3 }, accent)).toBe(true);
-    expect(underlinedAt(canvas, { row: 3, x: left + padding + 3 }, accent)).toBe(false);
+    expect(underlinedAt(canvas, { row: 3, x: left + valuePx - cellPadding - 3 }, accent)).toBe(
+      true,
+    );
+    expect(underlinedAt(canvas, { row: 3, x: left + cellPadding + 3 }, accent)).toBe(false);
   });
 });
