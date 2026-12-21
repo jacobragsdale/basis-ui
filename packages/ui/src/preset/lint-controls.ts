@@ -10,6 +10,7 @@ const inputs: Readonly<Record<string, string>> = {
   date: "DatePicker",
   number: "AmountInput",
   radio: "RadioGroup and RadioGroupItem",
+  search: "SearchInput",
 };
 const withoutComponent = new Set(["file", "hidden"]);
 

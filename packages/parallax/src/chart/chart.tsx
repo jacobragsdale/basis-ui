@@ -1,17 +1,16 @@
 /* `<Chart>`: every chart of the firm's apps, drawn by parallax on a Canvas 2D surface. It takes a dataset that
  * `useDataset` loads and a layout whose `chart` section says what to draw:
  *
- *   <Chart dataset={prices} layout={{ filters, chart: { kind: "candlestick", x: "date", ohlc } }} />
+ *   <Chart dataset={prices} layout={{ filters, chart: { kind: "line", x: "date", y: ["yield"] } }} />
  *
  * or, for a small chart, the rows themselves, which it makes into an Arrow table and loads:
  *
  *   <Chart rows={rows} kind="bar" x="sector" y="exposure" />
  *
- * The engine, in its worker, reduces line, area, scatter, histogram, candlestick and OHLC charts to the plot's pixels;
- * bar charts, heatmaps, pies and waterfalls draw the layout's grouped view. The legend hides and shows series, drawings and their
- * tools sit on charts along an x axis, the wheel zooms, a drag pans, Shift and drag brushes, a click selects a bar, a
- * slice or a scatter's dot, and crosshairs of the same dataset and x move together. The canvas carries a text
- * alternative: what the chart draws, and the values it shows. */
+ * The engine, in its worker, reduces line, area, scatter and histogram charts to the plot's pixels;
+ * bar charts, heatmaps, pies and waterfalls draw the layout's grouped view. The legend hides and shows series, the wheel
+ * zooms, a drag pans, Shift and drag brushes, and a click selects a bar, a slice or a scatter's dot. The canvas carries
+ * a text alternative: what the chart draws, and the values it shows. */
 
 import { useId } from "react";
 import type { ReactNode } from "react";
@@ -101,9 +100,9 @@ function RowsChart(props: RowsChartProps): ReactNode {
 
 /** A chart of a dataset, as a layout describes it, or of rows the page holds.
  *
- * @use For every chart of a dataset, or of rows the page holds, from a line to a candlestick or a waterfall. For a
- * series too small to load parallax for, use `@basis/ui`'s Sparkline; for a bar behind a table cell's text, CellBar.
- * @see ParallaxProvider, useDataset, Grid, LayoutInput, LayoutChart, Sparkline, CellBar
+ * @use For every chart of a dataset, or of rows the page holds, from a line to a waterfall. For one
+ * figure and its change, use `@basis/ui`'s StatCard.
+ * @see ParallaxProvider, useDataset, Grid, LayoutInput, LayoutChart
  *
  * @example
  * ```tsx

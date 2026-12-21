@@ -9,8 +9,11 @@ import { ListLimit, listLimit } from "./combobox-limit.ts";
 /** A combobox: an input and the list it filters. Give it `items`, and render each in ComboboxList's child function;
  * `multiple` chooses several, shown as ComboboxChips.
  *
- * @use For a list the page holds that is too long to scan. For a short list, use Select; for a search, EntityPicker.
- * @see Field, FieldLabel, Select, EntityPicker
+ * @use For a list the page holds that is too long to scan. For a short list, use Select. For a search
+ * an API answers, ask it with the text `onInputValueChange` gives, pass the answer as `items`, and set `filter={null}`,
+ * so the list shows what the API found.
+ * @see Field, FieldLabel, Select, MultiSelect
+ *
  * @example
  * ```tsx
  * import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@basis/ui";

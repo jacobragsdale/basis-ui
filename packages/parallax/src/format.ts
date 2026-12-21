@@ -1,6 +1,6 @@
 /* Exact conversions of cell values, for layouts and for colouring.
  *
- * Display text is not made here: the engine formats every cell by the rules the Excel export uses and sends the text
+ * Display text is not made here: the engine formats every cell by the rules the CSV export uses and sends the text
  * in the frame. These helpers turn values into the exact JSON a layout's group paths hold, and read the sign of
  * display text. */
 

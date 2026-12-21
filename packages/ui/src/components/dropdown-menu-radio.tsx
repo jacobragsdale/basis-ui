@@ -1,6 +1,6 @@
 /* Dropdown Menu's radio group and its options, from shadcn's Base UI source (its base-nova style), on Base UI's Menu,
  * whose `value`, `defaultValue`, `onValueChange` and each option's `value` take any value: here they take one type,
- * `TValue`, so a group of `"light" | "dark"` hands `onValueChange` one of them. Context Menu and Menubar draw their
+ * `TValue`, so a group of `"light" | "dark"` hands `onValueChange` one of them. Context Menu draws its
  * radio groups with these. The option's classes are Dropdown Menu's item's, as dropdown-menu.tsx's header says. */
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";

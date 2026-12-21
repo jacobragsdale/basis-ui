@@ -22,7 +22,7 @@ import { ShortcutLayer } from "./shortcut-layer.tsx";
  *
  * @use For a short task that holds the user before they go back to the page, such as editing a position. For a
  * confirmation, use AlertDialog; for a panel beside the page, Sheet; for a few fields by their button, Popover.
- * @see AlertDialog, Sheet, Drawer, Popover, Button, Field
+ * @see AlertDialog, Sheet, Popover, Button, Field
  *
  * @controls
  * - dialog "{title}": the dialog while open, named by its DialogTitle; find what is in it with

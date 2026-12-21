@@ -81,7 +81,7 @@ interface GridBaseProps<TRow extends AnyRow = AnyRow> {
   /** Takes the dataset's columns when the view opens, and again whenever they change, as the pivot's field list
    * reads them. */
   readonly onFieldsChange?: ((fields: readonly SourceField[]) => void) | undefined;
-  /** The grid's handle: `drawStats()`, `export(format)` as `xlsx` or `csv`, and `distinctValues(column, search)`. */
+  /** The grid's handle: `drawStats()`, `export("csv")`, and `distinctValues(column, search)`. */
   readonly ref?: Ref<GridHandle> | undefined;
 }
 

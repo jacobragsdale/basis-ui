@@ -31,7 +31,7 @@ interface FormErrorSummaryProps {
  *
  * @use At the top or bottom of multi-section order tickets or settlement forms when submit validation fails. Pair with
  * `focusFirstInvalidField` inside your form's `onSubmitInvalid` handler.
- * @see ErrorAlert, Alert, FormTextField, FormAmountField
+ * @see ErrorAlert, Alert, Field, FieldError
  *
  * @example
  * ```tsx

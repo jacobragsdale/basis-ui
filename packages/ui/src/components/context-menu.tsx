@@ -32,7 +32,7 @@ const alignShift = 4;
  *
  * @use For actions on what is under the pointer, such as a row, as a shortcut. Each action must also be reachable
  * another way, such as the row's DropdownMenu, since few users find a right click.
- * @see DropdownMenu, Menubar
+ * @see DropdownMenu
  *
  * @example
  * ```tsx

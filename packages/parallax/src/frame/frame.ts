@@ -4,7 +4,7 @@
  * reads it. Each field names its role in its metadata, and data columns are matched to their flags and text by index,
  * never by name: names are for people and can repeat.
  *
- * Display text comes from the engine's formatter, the one the Excel export uses, so the screen and the export agree. */
+ * Display text comes from the engine's formatter, the one the CSV export uses, so the screen and the export agree. */
 
 import { RecordBatchReader, Table } from "apache-arrow";
 import type { Field, Vector } from "apache-arrow";

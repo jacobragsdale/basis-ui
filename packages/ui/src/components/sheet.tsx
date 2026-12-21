@@ -20,8 +20,8 @@ import { sheetContentVariants, sheetOverlayVariants } from "./sheet-variants.ts"
  * Escape, a click outside and its close button close it, and focus returns to the trigger.
  *
  * @use For a form or details beside the current page, from one edge, such as a trade's detail. For a short task in the
- * middle of the page, use Dialog; for a panel swiped away on a touch screen, Drawer.
- * @see Dialog, Drawer, Button, Field
+ * middle of the page, use Dialog.
+ * @see Dialog, Button, Field
  *
  * @controls
  * - dialog "{title}": the sheet while open, named by its SheetTitle.

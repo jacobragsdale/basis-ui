@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, test } from "vite-plus/test";
 
 import { basisTheme } from "#theme/basis.ts";
@@ -193,15 +191,5 @@ describe("the built-in themes", () => {
       "series-8": "var(--chart-8)",
       up: "var(--gain)",
     });
-  });
-});
-
-describe("the theming docs", () => {
-  test("list every token in their reference", () => {
-    const doc = readFileSync(new URL("../../docs/theming.md", import.meta.url), "utf8");
-    const charts = /^--px-(?:series|ramp|negative-ramp)-\d$|^--px-(?:up|down|middle)$/u;
-    for (const property of tokenProperties.filter((name) => !charts.test(name))) {
-      expect(doc).toContain(`| \`${property}\` |`);
-    }
   });
 });

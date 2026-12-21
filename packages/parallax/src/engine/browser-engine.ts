@@ -120,9 +120,9 @@ class BrowserEngine {
   }
 
   /**
-   * Writes the view a layout describes as xlsx or CSV, in the worker, which already holds its table, and returns the
+   * Writes the view a layout describes as CSV, in the worker, which already holds its table, and returns the
    * file. `loadVersion` is the load the screen shows; an export of any other load is refused, so the file holds what
-   * the screen does. An xlsx of more than `maxXlsxCells` cells is refused with a reason that says to export CSV.
+   * the screen does.
    * A CSV arrives in chunks as it is written, joined into the file without being held whole anywhere else.
    */
   public async export(
