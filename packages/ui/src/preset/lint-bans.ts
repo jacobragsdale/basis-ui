@@ -25,11 +25,6 @@ const bannedImports = [
   })),
   {
     message:
-      "Import icons from @basis/ui under lucide's names; add a missing one to @basis/ui, as its README says.",
-    name: "lucide-react",
-  },
-  {
-    message:
       "ERROR feature code calls the API only through the generated client: import the operation's hook from src/api/client.ts.",
     name: "axios",
   },
@@ -117,7 +112,11 @@ const bannedPatterns = [
     group: ["date-fns/*", "dayjs/*", "moment/*"],
     message: "Use Temporal and @basis/ui/dates.",
   },
-  { group: ["lucide-react/*"], message: "Import icons from @basis/ui." },
+  {
+    group: ["lucide-react/*"],
+    message:
+      "Import icons by name from @basis/ui, or from lucide-react for one it does not export.",
+  },
   {
     group: ["@react-aria/*", "@react-stately/*"],
     message:

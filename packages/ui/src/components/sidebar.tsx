@@ -20,9 +20,8 @@ import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
+import { PanelLeftIcon } from "lucide-react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-
-import { PanelLeftIcon } from "#vendor/lucide/panel-left.tsx";
 
 import { Button } from "./button.tsx";
 import { Sheet } from "./sheet.tsx";

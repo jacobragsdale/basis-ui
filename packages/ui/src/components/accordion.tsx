@@ -7,10 +7,8 @@
 
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 import { cn } from "cn";
+import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import type { ReactElement } from "react";
-
-import { ChevronDownIcon } from "#vendor/lucide/chevron-down.tsx";
-import { ChevronUpIcon } from "#vendor/lucide/chevron-up.tsx";
 
 /** A stack of sections, each opened by its trigger. One opens at a time unless `multiple` is set.
  *

@@ -399,126 +399,114 @@ export {
 export { StatusDot, type StatusDotProps } from "./components/status-dot.tsx";
 export type { CssVariable } from "./components/css-variables.ts";
 
-// Icons (vendored Lucide subset).
-export { ArrowDownIcon } from "./vendor/lucide/arrow-down.tsx";
+// Icons, lucide's under lucide's names. An app that needs another imports it from lucide-react.
 export {
+  AlertCircleIcon,
+  AlertTriangleIcon,
+  ArrowDownIcon,
   ArrowDownWideNarrowIcon,
-  ArrowDownWideNarrowIcon as SortDescIcon,
-} from "./vendor/lucide/arrow-down-wide-narrow.tsx";
-export { ArrowLeftIcon } from "./vendor/lucide/arrow-left.tsx";
-export { ArrowRightIcon } from "./vendor/lucide/arrow-right.tsx";
-export { ArrowUpIcon } from "./vendor/lucide/arrow-up.tsx";
-export { ArrowUpDownIcon } from "./vendor/lucide/arrow-up-down.tsx";
-export {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  ArrowUpDownIcon,
+  ArrowUpIcon,
   ArrowUpNarrowWideIcon,
-  ArrowUpNarrowWideIcon as SortAscIcon,
-} from "./vendor/lucide/arrow-up-narrow-wide.tsx";
-export { ArrowUpRightIcon } from "./vendor/lucide/arrow-up-right.tsx";
-export { CalendarIcon } from "./vendor/lucide/calendar.tsx";
-export {
+  ArrowUpRightIcon,
+  BarChart3Icon,
+  CalendarIcon,
+  CandlestickChartIcon,
   ChartCandlestickIcon,
-  ChartCandlestickIcon as CandlestickChartIcon,
-} from "./vendor/lucide/chart-candlestick.tsx";
-export {
   ChartColumnIcon,
-  ChartColumnIcon as BarChart3Icon,
-} from "./vendor/lucide/chart-column.tsx";
-export { ChartLineIcon, ChartLineIcon as LineChartIcon } from "./vendor/lucide/chart-line.tsx";
-export { ChartPieIcon, ChartPieIcon as PieChartIcon } from "./vendor/lucide/chart-pie.tsx";
-export {
+  ChartLineIcon,
+  ChartPieIcon,
   ChartScatterIcon,
-  ChartScatterIcon as ScatterChartIcon,
-} from "./vendor/lucide/chart-scatter.tsx";
-export { CheckIcon } from "./vendor/lucide/check.tsx";
-export { ChevronDownIcon } from "./vendor/lucide/chevron-down.tsx";
-export { ChevronLeftIcon } from "./vendor/lucide/chevron-left.tsx";
-export { ChevronRightIcon } from "./vendor/lucide/chevron-right.tsx";
-export { ChevronUpIcon } from "./vendor/lucide/chevron-up.tsx";
-export { ChevronsLeftIcon } from "./vendor/lucide/chevrons-left.tsx";
-export { ChevronsRightIcon } from "./vendor/lucide/chevrons-right.tsx";
-export { ChevronsDownUpIcon } from "./vendor/lucide/chevrons-down-up.tsx";
-export { ChevronsUpDownIcon } from "./vendor/lucide/chevrons-up-down.tsx";
-export { CircleIcon } from "./vendor/lucide/circle.tsx";
-export {
-  CircleCheckIcon,
-  CircleCheckIcon as CheckCircle2Icon,
-} from "./vendor/lucide/circle-check.tsx";
-export {
+  CheckCircle2Icon,
+  CheckCircleIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronLeftIcon,
+  ChevronRightIcon,
+  ChevronUpIcon,
+  ChevronsDownUpIcon,
+  ChevronsLeftIcon,
+  ChevronsRightIcon,
+  ChevronsUpDownIcon,
+  CircleAlertIcon,
   CircleCheckBigIcon,
-  CircleCheckBigIcon as CheckCircleIcon,
-} from "./vendor/lucide/circle-check-big.tsx";
-export {
+  CircleCheckIcon,
   CircleExclamationPointIcon,
-  CircleExclamationPointIcon as AlertCircleIcon,
-  CircleExclamationPointIcon as CircleAlertIcon,
-} from "./vendor/lucide/circle-exclamation-point.tsx";
-export { CircleXIcon, CircleXIcon as XCircleIcon } from "./vendor/lucide/circle-x.tsx";
-export { ClockIcon } from "./vendor/lucide/clock.tsx";
-export { Columns3Icon, Columns3Icon as PanelsLeftRightIcon } from "./vendor/lucide/columns-3.tsx";
-export { CompassIcon } from "./vendor/lucide/compass.tsx";
-export { CopyIcon } from "./vendor/lucide/copy.tsx";
-export { DownloadIcon } from "./vendor/lucide/download.tsx";
-export { EllipsisIcon, EllipsisIcon as MoreHorizontalIcon } from "./vendor/lucide/ellipsis.tsx";
-export {
+  CircleIcon,
+  CircleXIcon,
+  ClockIcon,
+  Columns3Icon,
+  CompassIcon,
+  CopyIcon,
+  DownloadIcon,
+  EditIcon,
+  EllipsisIcon,
   EllipsisVerticalIcon,
-  EllipsisVerticalIcon as MoreVerticalIcon,
-} from "./vendor/lucide/ellipsis-vertical.tsx";
-export { ExpandIcon } from "./vendor/lucide/expand.tsx";
-export { ExternalLinkIcon } from "./vendor/lucide/external-link.tsx";
-export { EyeIcon } from "./vendor/lucide/eye.tsx";
-export { EyeOffIcon } from "./vendor/lucide/eye-off.tsx";
-export { FunnelIcon, FunnelIcon as FilterIcon } from "./vendor/lucide/funnel.tsx";
-export { GaugeIcon } from "./vendor/lucide/gauge.tsx";
-export { GripVerticalIcon } from "./vendor/lucide/grip-vertical.tsx";
-export { GroupIcon } from "./vendor/lucide/group.tsx";
-export { InboxIcon } from "./vendor/lucide/inbox.tsx";
-export { InfoIcon } from "./vendor/lucide/info.tsx";
-export { LandmarkIcon } from "./vendor/lucide/landmark.tsx";
-export { LayoutDashboardIcon } from "./vendor/lucide/layout-dashboard.tsx";
-export {
+  ExpandIcon,
+  ExternalLinkIcon,
+  EyeIcon,
+  EyeOffIcon,
+  FilterIcon,
+  FunnelIcon,
+  GaugeIcon,
+  GripVerticalIcon,
+  GroupIcon,
+  InboxIcon,
+  InfoIcon,
+  LandmarkIcon,
+  LayoutDashboardIcon,
+  LineChartIcon,
+  Loader2Icon,
   LoaderCircleIcon,
-  LoaderCircleIcon as Loader2Icon,
-} from "./vendor/lucide/loader-circle.tsx";
-export { LogOutIcon } from "./vendor/lucide/log-out.tsx";
-export { Maximize2Icon } from "./vendor/lucide/maximize-2.tsx";
-export { MenuIcon } from "./vendor/lucide/menu.tsx";
-export { Minimize2Icon } from "./vendor/lucide/minimize-2.tsx";
-export { MinusIcon } from "./vendor/lucide/minus.tsx";
-export { OctagonXIcon, OctagonXIcon as XOctagonIcon } from "./vendor/lucide/octagon-x.tsx";
-export { PaletteIcon } from "./vendor/lucide/palette.tsx";
-export { PanelLeftIcon, PanelLeftIcon as SidebarIcon } from "./vendor/lucide/panel-left.tsx";
-export { PencilIcon } from "./vendor/lucide/pencil.tsx";
-export { PinIcon } from "./vendor/lucide/pin.tsx";
-export { PlusIcon } from "./vendor/lucide/plus.tsx";
-export { RefreshCwIcon } from "./vendor/lucide/refresh-cw.tsx";
-export { SearchIcon } from "./vendor/lucide/search.tsx";
-export { SettingsIcon } from "./vendor/lucide/settings.tsx";
-export { ShuffleIcon } from "./vendor/lucide/shuffle.tsx";
-export { SigmaIcon } from "./vendor/lucide/sigma.tsx";
-export { SparklesIcon, SparklesIcon as StarsIcon } from "./vendor/lucide/sparkles.tsx";
-export {
+  LogOutIcon,
+  Maximize2Icon,
+  MenuIcon,
+  Minimize2Icon,
+  MinusIcon,
+  MoreHorizontalIcon,
+  MoreVerticalIcon,
+  OctagonXIcon,
+  PaletteIcon,
+  PanelLeftIcon,
+  PanelsLeftRightIcon,
+  PenBoxIcon,
+  PenSquareIcon,
+  PencilIcon,
+  PieChartIcon,
+  PinIcon,
+  PlusIcon,
+  RefreshCwIcon,
+  ScatterChartIcon,
+  SearchIcon,
+  SettingsIcon,
+  ShuffleIcon,
+  SidebarIcon,
+  SigmaIcon,
+  SortAscIcon,
+  SortDescIcon,
+  SparklesIcon,
   SquarePenIcon,
-  SquarePenIcon as EditIcon,
-  SquarePenIcon as PenBoxIcon,
-  SquarePenIcon as PenSquareIcon,
-} from "./vendor/lucide/square-pen.tsx";
-export { SunMoonIcon } from "./vendor/lucide/sun-moon.tsx";
-export { SunIcon } from "./vendor/lucide/sun.tsx";
-export { TableIcon } from "./vendor/lucide/table.tsx";
-export { TrashIcon, TrashIcon as Trash2Icon } from "./vendor/lucide/trash.tsx";
-export { TrendingDownIcon } from "./vendor/lucide/trending-down.tsx";
-export { TrendingUpIcon } from "./vendor/lucide/trending-up.tsx";
-export {
+  StarsIcon,
+  SunIcon,
+  SunMoonIcon,
+  TableIcon,
+  Trash2Icon,
+  TrashIcon,
+  TrendingDownIcon,
+  TrendingUpIcon,
+  TriangleAlertIcon,
   TriangleExclamationPointIcon,
-  TriangleExclamationPointIcon as AlertTriangleIcon,
-  TriangleExclamationPointIcon as TriangleAlertIcon,
-} from "./vendor/lucide/triangle-exclamation-point.tsx";
-export { Undo2Icon } from "./vendor/lucide/undo-2.tsx";
-export { UploadIcon } from "./vendor/lucide/upload.tsx";
-export { UserIcon } from "./vendor/lucide/user.tsx";
-export { UsersIcon } from "./vendor/lucide/users.tsx";
-export { XIcon } from "./vendor/lucide/x.tsx";
-export type { IconProps } from "./vendor/lucide/icon.tsx";
+  Undo2Icon,
+  UploadIcon,
+  UserIcon,
+  UsersIcon,
+  XCircleIcon,
+  XIcon,
+  XOctagonIcon,
+} from "lucide-react";
+export type { LucideProps as IconProps } from "lucide-react";
 
 // Formatting, preferences, and API.
 export {

@@ -9,10 +9,8 @@
 
 import { Checkbox as CheckboxPrimitive } from "@base-ui/react/checkbox";
 import { cn } from "cn";
+import { CheckIcon, MinusIcon } from "lucide-react";
 import type { ReactElement } from "react";
-
-import { CheckIcon } from "#vendor/lucide/check.tsx";
-import { MinusIcon } from "#vendor/lucide/minus.tsx";
 
 /** A checkbox. Name it with a `<label>` around it or a `Label` whose `htmlFor` is its `id`. `indeterminate`, for a
  * checkbox over others of which some are checked, fills the box and draws a dash in place of the check.

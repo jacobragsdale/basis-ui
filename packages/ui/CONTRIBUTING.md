@@ -102,8 +102,8 @@ skips the pack, taking the three tarballs from DIR. A packed package drops its `
    `dark:` class with a token and every arbitrary value with the theme's scales. Draw every colour whole from a token:
    a test fails on an opacity modifier such as `hover:bg-primary/80`, so take the theme's token for it (see [The
    theme's tokens](README.md#the-themes-tokens)). Merge classes
-   with `cn` from the `cn` package, as shadcn does; take `cva` from `#vendor/cva/cva.ts`, and each icon from its file
-   in `src/vendor/lucide`, such as `#vendor/lucide/chevron-down.tsx`.
+   with `cn` from the `cn` package, as shadcn does; take `cva` from `#vendor/cva/cva.ts`, and each icon by name
+   from `lucide-react`.
 
    shadcn's source names its look in `cn-*` classes that its styles define; the components here take its nova style's
    classes, written out in place of the `cn-*` names. shadcn's Tailwind setup also brings `tw-animate-css` and the variants in
@@ -175,31 +175,8 @@ UI's declarations names itself. Parallax's examples compile against its source t
 
 ## Adding an icon
 
-An icon is copied from lucide-react 1.70.0, the version the other icons came from, under lucide's name.
-
-To add one:
-
-1. In a scratch folder outside the repo, download the package with `npm pack lucide-react@1.70.0` and unpack it with
-   `tar xzf lucide-react-1.70.0.tgz`. The icon is `package/dist/esm/icons/NAME.mjs`, where `NAME` is lucide's
-   kebab-case name, such as `ellipsis`: its shapes are the `node` array, and its older names the `aliases` array, such
-   as `more-horizontal`, if it has one.
-2. Copy `src/vendor/lucide/copy.tsx` to `src/vendor/lucide/NAME.tsx`, and change its header line's name, its JSDoc,
-   its component's name (lucide's current name with `Icon` after it, such as `CopyIcon`) and its shapes. Write each
-   shape as a JSX element with lucide's attributes, leaving out `key`. If `src/vendor/lucide/LICENSE` lists the icon,
-   or one of its older names, among those lucide took from Feather, its header says so, as `chevron-down.tsx`'s does.
-3. Export it from the icons block of `src/index.ts` under its current name and each older name, each in Pascal case
-   with `Icon` after it, as lucide-react exports them:
-
-   ```ts
-   export { EllipsisIcon, EllipsisIcon as MoreHorizontalIcon } from "./vendor/lucide/ellipsis.tsx";
-   ```
-
-4. Add `NAME` to the group it belongs in, in `src/catalogue/icons.ts`, which `vp run docs icons` lists the icons by,
-   and run `vp run @basis/ui#catalogue`: the catalogue's build fails while an icon is in no group.
-5. Import it under its current name in `packages/gallery/src/pages/icons.tsx` and add that name to the page's `icons`
-   object; its older names need no entry. The page's test fails while an exported icon is missing from the page.
-6. Run `vp run @basis/ui#build`, then `vp run -r test`. `tests/icons.test.tsx` checks that every `*Icon` export renders
-   lucide's SVG.
+The icons are `lucide-react`'s, under its names. Add the name to the icons block of `src/index.ts`. An app that needs an
+icon before then installs `lucide-react` and imports it from there; `styles.css` gives both the same stroke.
 
 ## Making a theme
 
@@ -244,14 +221,13 @@ leaves `theme.css` as it was: diff it before committing.
 folder holds the upstream license, which the published package carries, and each file opens with the upstream package,
 its version and its license.
 
-| Folder                   | Upstream                                                                   | License                                             | Changed                                                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------- | --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `src/vendor/clsx`        | `clsx` 2.1.1                                                               | MIT                                                 | Rewritten in strict TypeScript, giving the package's output                                                                |
-| `src/vendor/cva`         | `class-variance-authority` 0.7.1                                           | Apache-2.0                                          | Rewritten in strict TypeScript, giving the package's output; `cx` left out; still named `cva`, which `@shadcn/lint` reads  |
-| `src/vendor/lucide`      | `lucide-react` 1.70.0, some of its icons                                   | ISC, and MIT for the icons lucide took from Feather | One `Icon` base without lucide-react's `size`, `color` and stroke props, its context, its `lucide` classes or its children |
-| `src/vendor/sum-precise` | The `Math.sumPrecise` polyfill in `tc39/proposal-math-sum`, commit 77d52dc | BSD-3-Clause                                        | Rewritten in strict TypeScript, giving the polyfill's results; without its RangeError at 2^53 carries                      |
+| Folder                   | Upstream                                                                   | License      | Changed                                                                                                                   |
+| ------------------------ | -------------------------------------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `src/vendor/clsx`        | `clsx` 2.1.1                                                               | MIT          | Rewritten in strict TypeScript, giving the package's output                                                               |
+| `src/vendor/cva`         | `class-variance-authority` 0.7.1                                           | Apache-2.0   | Rewritten in strict TypeScript, giving the package's output; `cx` left out; still named `cva`, which `@shadcn/lint` reads |
+| `src/vendor/sum-precise` | The `Math.sumPrecise` polyfill in `tc39/proposal-math-sum`, commit 77d52dc | BSD-3-Clause | Rewritten in strict TypeScript, giving the polyfill's results; without its RangeError at 2^53 carries                     |
 
-`tests/vendor.test.ts` holds clsx's and cva's behaviour, `tests/icons.test.tsx` the icons', and
+`tests/vendor.test.ts` holds clsx's and cva's behaviour, and
 `tests/sum-precise.test.ts` and `tests/numbers-oracle.test.ts` the sum's. To move to a newer upstream version, copy its
 changes in, update the headers' versions, and run the tests.
 

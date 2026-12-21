@@ -4,11 +4,10 @@
  * an arrow, a sign and a colour that `rising: "loss"` turns round. */
 
 import { cn } from "cn";
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
-import { ArrowDownIcon } from "#vendor/lucide/arrow-down.tsx";
-import { ArrowUpIcon } from "#vendor/lucide/arrow-up.tsx";
 
 import { cva } from "#vendor/cva/cva.ts";
 

@@ -5,9 +5,8 @@
 
 import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { cn } from "cn";
+import { CheckIcon } from "lucide-react";
 import type { ReactElement } from "react";
-
-import { CheckIcon } from "#vendor/lucide/check.tsx";
 
 /** DropdownMenuRadioGroup's props: Base UI's, whose `value`, `defaultValue` and `onValueChange` take any value,
  * declared here to take `TValue`, the value of each option. */

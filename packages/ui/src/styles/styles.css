@@ -24,6 +24,12 @@
   body {
     @apply bg-background text-foreground tabular-nums;
   }
+
+  /* Every lucide icon, @basis/ui's or one an app imports itself: lucide's 2-unit stroke reads heavier than Inter's
+     regular weight beside it at 12 to 16 pixels. A `stroke-*` class still wins. */
+  .lucide {
+    stroke-width: 1.75;
+  }
 }
 
 /* A card on a long board or list, laid out only when it is in view: a column of hundreds costs a CPU-drawn desktop

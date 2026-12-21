@@ -8,12 +8,11 @@
 
 import { Button as ButtonPrimitive } from "@base-ui/react/button";
 import { cn } from "cn";
+import { CheckIcon, CopyIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
-import { CheckIcon } from "#vendor/lucide/check.tsx";
-import { CopyIcon } from "#vendor/lucide/copy.tsx";
 
 import { buttonVariants as copyButtonVariants } from "./button-variants.ts";
 import { toast } from "./toast-manager.ts";

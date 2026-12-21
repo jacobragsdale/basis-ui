@@ -10,10 +10,9 @@
 
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { cn } from "cn";
+import { XIcon } from "lucide-react";
 import { useId } from "react";
 import type { ComponentProps, ReactElement } from "react";
-
-import { XIcon } from "#vendor/lucide/x.tsx";
 
 import { Button } from "./button.tsx";
 import { ShortcutLayer } from "./shortcut-layer.tsx";

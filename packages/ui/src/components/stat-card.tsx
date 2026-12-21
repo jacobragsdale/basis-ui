@@ -4,10 +4,8 @@
  * so it is formatted as anywhere else; the change is formatted here, as a percentage, basis points or a number. */
 
 import { cn } from "cn";
+import { ArrowDownIcon, ArrowUpIcon } from "lucide-react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
-
-import { ArrowDownIcon } from "#vendor/lucide/arrow-down.tsx";
-import { ArrowUpIcon } from "#vendor/lucide/arrow-up.tsx";
 
 import { Card, CardContent, CardDescription, CardHeader } from "./card.tsx";
 import { bpsText, numText, pctText, signedText } from "./num-text.ts";

@@ -22,11 +22,11 @@ const probeFolder = new URL(".lint-probe/", consumer);
 const probe = `import { groupBy } from "lodash";
 import dayjs from "dayjs";
 import Decimal from "decimal.js";
-import { Check } from "lucide-react";
+import { DynamicIcon } from "lucide-react/dynamic";
 import axios from "axios";
 import { client } from "#api/generated/client.ts";
 
-export const used = [groupBy, dayjs, Decimal, Check, axios, client, fetch("/api/positions")];
+export const used = [groupBy, dayjs, Decimal, DynamicIcon, axios, client, fetch("/api/positions")];
 const price = 99.515_625;
 export const shown = [price.toFixed(2), price.toPrecision(4), price.toLocaleString(), Math.round(price)];
 export const format = new Intl.NumberFormat("en-US");
@@ -68,7 +68,7 @@ describe("the preset's lint against what an app must not import or call", () => 
     ['"lodash"', "Use @basis/ui/utils"],
     ['"dayjs"', "Use Temporal and @basis/ui/dates"],
     ['"decimal.js"', "show it with Num, Money, Pct, Bps or Price32"],
-    ['"lucide-react"', "Import icons from @basis/ui"],
+    ['"lucide-react/dynamic"', "Import icons by name from @basis/ui"],
     ['"axios"', "import the operation's hook from src/api/client.ts"],
     ["api/generated", "import the generated client through src/api/client.ts"],
   ])("refuses an import of %s, naming the fix", (specifier, fix) => {

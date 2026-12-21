@@ -17,12 +17,10 @@
 
 import type { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
+import { ChevronLeftIcon, ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
-import { ChevronLeftIcon } from "#vendor/lucide/chevron-left.tsx";
-import { ChevronRightIcon } from "#vendor/lucide/chevron-right.tsx";
-import { EllipsisIcon } from "#vendor/lucide/ellipsis.tsx";
 
 import { ButtonLink } from "./button-link.ts";
 // oxlint-disable-next-line typescript/consistent-type-imports -- `@shadcn/lint` reads no type-only import, and this value import is how its errors on PaginationLink list Button's sizes.

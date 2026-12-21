@@ -16,15 +16,17 @@
 
 import { Toast as ToastPrimitive } from "@base-ui/react/toast";
 import { cn } from "cn";
+import {
+  CircleCheckIcon,
+  InfoIcon,
+  LoaderCircleIcon,
+  OctagonXIcon,
+  TriangleExclamationPointIcon,
+  XIcon,
+} from "lucide-react";
 import type { ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
-import { CircleCheckIcon } from "#vendor/lucide/circle-check.tsx";
-import { InfoIcon } from "#vendor/lucide/info.tsx";
-import { LoaderCircleIcon } from "#vendor/lucide/loader-circle.tsx";
-import { OctagonXIcon } from "#vendor/lucide/octagon-x.tsx";
-import { TriangleExclamationPointIcon } from "#vendor/lucide/triangle-exclamation-point.tsx";
-import { XIcon } from "#vendor/lucide/x.tsx";
 
 import { Button } from "./button.tsx";
 import { toast } from "./toast-manager.ts";

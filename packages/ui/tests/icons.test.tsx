@@ -1,8 +1,8 @@
-/* The icons copied from lucide: each renders lucide's SVG, under each name lucide gives it. The gallery's tests check
- * how they look on a page. */
+/* The icons @basis/ui re-exports from lucide-react: each renders lucide's SVG, under each name lucide gives it, and the
+ * stylesheet thins its stroke. */
 
 import { renderToStaticMarkup } from "react-dom/server";
-import type { ComponentType } from "react";
+import { readFileSync } from "node:fs";
 import { describe, expect, test, vi } from "vite-plus/test";
 
 import {
@@ -25,21 +25,15 @@ import type { IconProps } from "#index.ts";
  * where Vitest's 5 s did not, and a test that hangs still fails. */
 vi.setConfig({ testTimeout: 60_000 });
 
-// The attributes lucide-react 1.70.0 gives every icon, in its order, with basis-ui's 1.75-unit stroke for its 2, then
-// `aria-hidden` for an unnamed one.
+// The attributes lucide-react gives every icon, in its order, then `aria-hidden` for an unnamed one.
 const svgOpening =
-  '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
-
-/** Whether an export is a component, as every `*Icon` export should be. */
-function isComponent(value: unknown): value is ComponentType<IconProps> {
-  return typeof value === "function";
-}
+  /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide [^"]+" aria-hidden="true">/u;
 
 /** Every `*Icon` export of the package's root, by name. */
-async function exportedIcons(): Promise<[string, ComponentType<IconProps>][]> {
-  const exports: Record<string, unknown> = await import("#index.ts");
-  return Object.entries(exports).flatMap(([name, value]) =>
-    name.endsWith("Icon") && isComponent(value) ? [[name, value]] : [],
+async function exportedIcons(): Promise<[string, typeof CheckIcon][]> {
+  const exports = await import("#index.ts");
+  return Object.entries(exports).filter((entry): entry is [string, typeof CheckIcon] =>
+    entry[0].endsWith("Icon"),
   );
 }
 
@@ -49,16 +43,21 @@ describe("the icons", () => {
     expect(icons.length).toBeGreaterThan(50);
     for (const [name, Glyph] of icons) {
       const markup = renderToStaticMarkup(<Glyph />);
-      expect(markup.startsWith(svgOpening), name).toBe(true);
+      expect(markup, name).toMatch(svgOpening);
       expect(markup, name).toMatch(/<(?<shape>path|circle|rect|line) [^>]+><\/\k<shape>>/u);
       expect(markup.endsWith("</svg>"), name).toBe(true);
     }
   });
 
   test("an icon draws lucide's shapes", () => {
-    expect(renderToStaticMarkup(<CheckIcon />)).toBe(
-      `${svgOpening}<path d="M20 6 9 17l-5-5"></path></svg>`,
+    expect(renderToStaticMarkup(<CheckIcon />)).toContain(
+      '<path d="M20 6 9 17l-5-5"></path></svg>',
     );
+  });
+
+  test("the stylesheet thins lucide's stroke in the base layer, which a stroke class overrides", () => {
+    const styles = readFileSync(new URL("../src/styles/styles.css", import.meta.url), "utf8");
+    expect(styles).toMatch(/@layer base \{.*\.lucide \{\s+stroke-width: 1\.75;/su);
   });
 
   test("each older lucide name is the icon under its current name", () => {
@@ -75,7 +74,7 @@ describe("the icons", () => {
       <CheckIcon className="size-3" data-icon="inline-start" width={16} />,
     );
     expect(markup).toContain('width="16"');
-    expect(markup).toContain('class="size-3"');
+    expect(markup).toMatch(/class="lucide [^"]*size-3"/u);
     expect(markup).toContain('data-icon="inline-start"');
   });
 

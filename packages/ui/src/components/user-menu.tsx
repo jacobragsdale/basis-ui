@@ -2,6 +2,7 @@
  * These are the cookie every app of the firm's shares (docs/design/shell.md, The user's preferences), so a change here
  * reaches them all. */
 
+import { ChevronDownIcon } from "lucide-react";
 import { useState } from "react";
 import type { ReactElement } from "react";
 
@@ -18,7 +19,6 @@ import type {
   ThemeName,
 } from "#theme/preferences.ts";
 import { themeNames } from "#theme/theme-names.ts";
-import { ChevronDownIcon } from "#vendor/lucide/chevron-down.tsx";
 
 import { Button } from "./button.tsx";
 import {

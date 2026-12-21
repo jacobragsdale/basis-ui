@@ -7,10 +7,10 @@
  * `color-scheme` already follows the mode. */
 
 import { cn } from "cn";
+import { ChevronDownIcon } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
-import { ChevronDownIcon } from "#vendor/lucide/chevron-down.tsx";
 
 import { cva } from "#vendor/cva/cva.ts";
 

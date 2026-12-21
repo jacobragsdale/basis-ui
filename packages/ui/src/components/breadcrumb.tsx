@@ -6,10 +6,8 @@
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
 import { cn } from "cn";
+import { ChevronRightIcon, EllipsisIcon } from "lucide-react";
 import type { ComponentProps, ReactElement } from "react";
-
-import { ChevronRightIcon } from "#vendor/lucide/chevron-right.tsx";
-import { EllipsisIcon } from "#vendor/lucide/ellipsis.tsx";
 
 /** The trail of links to the current page: a navigation landmark named "breadcrumb".
  *
