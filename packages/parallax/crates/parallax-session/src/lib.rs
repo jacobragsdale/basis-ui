@@ -772,7 +772,6 @@ impl Session {
             client_message::Body::DistinctValues(m) => m.view_id,
             client_message::Body::FetchWindow(m) => m.view_id,
             client_message::Body::SetChartWindow(m) => m.view_id,
-            client_message::Body::MeasureChart(m) => m.view_id,
         };
         match self.dispatch(id, body) {
             Ok(messages) => messages,
@@ -972,9 +971,6 @@ impl Session {
                 id,
                 server_message::Body::DistinctValues(self.distinct_values(&request)?),
             )],
-            client_message::Body::MeasureChart(_) => {
-                return Err("chart measurement is not supported".to_owned());
-            }
         })
     }
 

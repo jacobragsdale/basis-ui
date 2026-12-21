@@ -25,7 +25,6 @@ fn the_conversation_answers_every_request() {
             Body::TableStatus(_) => "status",
             Body::DistinctValues(_) => "distinct",
             Body::ChartFrame(_) => "chart",
-            Body::ChartMeasure(_) => "measure",
         })
         .collect();
     assert_eq!(
