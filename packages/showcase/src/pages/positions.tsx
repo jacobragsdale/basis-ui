@@ -33,7 +33,7 @@ function PositionsPage(): ReactElement {
   return (
     <Page
       title="Positions"
-      description="Every lot on 30 October, 1,000,000 of them, pivoted: regroup with the settings, and double-click a value for the rows behind it."
+      description="Every lot on 30 October, pivoted: regroup with the settings, and double-click a value for the rows behind it."
       layout="fill"
     >
       <Pivot dataset={positions} layout={byFund} />

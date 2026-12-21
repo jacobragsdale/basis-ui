@@ -70,7 +70,7 @@ function BlotterPage(): ReactElement {
   return (
     <Page
       title="Blotter"
-      description="Two years of the desk's trades: filter, sort, group, and export to CSV."
+      description="The desk's trades: filter, sort, group, and export to CSV."
       layout="fill"
     >
       <Grid

@@ -26,7 +26,8 @@ interface PageProps {
   readonly actions?: ReactNode;
   /** How the content takes the height below the header: `scroll`, a column that scrolls, for cards, forms and small
    * tables; or `fill`, the window's height and no more, for a grid, a pivot or a chart, which fills it and scrolls
-   * itself; other content takes the height with `flex-1`.
+   * itself; other content takes the height with `flex-1`. A page that fills has a lower header, with the description
+   * beside the title, to leave the height to its content.
    * @default "scroll" */
   readonly layout?: "scroll" | "fill";
   /** The page's breadcrumb from its data, such as the bond's name on `/bonds/$security` once its query has it, in
@@ -47,21 +48,34 @@ function PageHeader({
   description,
   tabs,
   actions,
+  compact,
 }: Omit<PageProps, "layout" | "breadcrumb" | "children"> & {
   readonly titleId: string;
+  readonly compact: boolean;
 }): ReactElement {
   return (
     <header
       data-slot="page-header"
-      className="flex shrink-0 flex-wrap items-start gap-x-4 gap-y-2 border-b px-5 py-4 has-data-[slot=page-tabs]:pb-0"
+      className={cn(
+        "flex shrink-0 flex-wrap gap-x-4 gap-y-2 border-b px-5 has-data-[slot=page-tabs]:pb-0",
+        compact ? "items-center py-2" : "items-start py-4",
+      )}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-1">
+      <div
+        className={cn(
+          "flex min-w-0 flex-1",
+          compact ? "flex-wrap items-baseline gap-x-3" : "flex-col gap-1",
+        )}
+      >
         {eyebrow === undefined ? null : <TypographyEyebrow>{eyebrow}</TypographyEyebrow>}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <h1
             id={titleId}
             tabIndex={-1}
-            className="font-display text-2xl font-(--font-weight-heading) tracking-heading outline-none focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring"
+            className={cn(
+              "font-display font-(--font-weight-heading) tracking-heading outline-none focus-visible:outline-solid focus-visible:outline focus-visible:outline-offset-(--focus-offset) focus-visible:outline-ring",
+              compact ? "text-lg" : "text-2xl",
+            )}
           >
             {title}
           </h1>
@@ -94,8 +108,8 @@ function PageHeader({
  * `breadcrumb` titles the last breadcrumb from its data.
  *
  * @use For every page an app's route shows inside AppShell: the shell keeps the sidebar and breadcrumbs, the page its
- * header and content. Give a grid's, pivot's or chart's page `layout="fill"`, and a page of several views `tabs`. For a heading inside a page, use
- * TypographyH2 or a Card's title.
+ * header and content. Give a grid's, pivot's or chart's page `layout="fill"`, and a page of several views `tabs`. For
+ * a heading inside a page, use TypographyH2 or a Card's title.
  * @see AppShell, RouteBreadcrumbs, useShortcut, Button
  *
  * @example
@@ -145,6 +159,7 @@ function Page({
         description={description}
         tabs={tabs}
         actions={actions}
+        compact={!scrolls}
       />
       <div
         data-slot="page-content"
