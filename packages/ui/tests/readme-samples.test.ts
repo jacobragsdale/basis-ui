@@ -23,14 +23,16 @@ import type { DataTag, QueryKey, UseMutationOptions, UseMutationResult, UseQuery
 import type { ApiError, Problem, ValidationProblem } from "@basis/ui";
 import type { Desk, NewDesk } from "./model/index.ts";
 type Failure = ApiError<Problem | ValidationProblem>;
-export function useListDesks(): UseQueryResult<Desk[], Failure> & { queryKey: DataTag<QueryKey, Desk[], Failure> } {
-  const queryKey = ["desks"] as unknown as DataTag<QueryKey, Desk[], Failure>;
-  return { ...useQuery<Desk[], Failure>({ queryKey }), queryKey };
+type Listed = { data: Desk[]; status: 200; headers: Headers };
+type Created = { data: Desk; status: 201; headers: Headers };
+export function useListDesks(): UseQueryResult<Listed, Failure> & { queryKey: DataTag<QueryKey, Listed, Failure> } {
+  const queryKey = ["desks"] as unknown as DataTag<QueryKey, Listed, Failure>;
+  return { ...useQuery<Listed, Failure>({ queryKey }), queryKey };
 }
 export function useCreateDesk(options?: {
-  mutation?: UseMutationOptions<Desk, Failure, { data: NewDesk }>;
-}): UseMutationResult<Desk, Failure, { data: NewDesk }> {
-  return useMutation<Desk, Failure, { data: NewDesk }>({ ...options?.mutation });
+  mutation?: UseMutationOptions<Created, Failure, { data: NewDesk }>;
+}): UseMutationResult<Created, Failure, { data: NewDesk }> {
+  return useMutation<Created, Failure, { data: NewDesk }>({ ...options?.mutation });
 }
 `,
   "src/api/generated/model/index.ts": `export interface NewDesk { name: string }
