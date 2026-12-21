@@ -24,7 +24,8 @@ function rowForKey(model: GridModel, key: string): number | null {
   return null;
 }
 
-/** Keeps `selection` pinned to the row carrying `focusKey` after a reload changes row order. */
+/** Keeps `selection` pinned to the row carrying `focusKey` after a reload changes row order: a range moves with its
+ * focus, as many rows as it was. */
 function pinSelectionToKey(
   model: GridModel,
   selection: Selection | null,
@@ -34,14 +35,14 @@ function pinSelectionToKey(
     return selection;
   }
   const nextRow = rowForKey(model, focusKey);
-  if (nextRow === null || nextRow === selection.focus.row) {
+  const { anchor, focus } = selection;
+  if (nextRow === null || nextRow === focus.row) {
     return selection;
   }
-  const single =
-    selection.anchor.row === selection.focus.row &&
-    selection.anchor.column === selection.focus.column;
-  const focus: CellRef = { column: selection.focus.column, row: nextRow };
-  return { anchor: single ? focus : selection.anchor, focus };
+  return {
+    anchor: { ...anchor, row: anchor.row + nextRow - focus.row },
+    focus: { ...focus, row: nextRow },
+  };
 }
 
 function focusTooltipPosition(
