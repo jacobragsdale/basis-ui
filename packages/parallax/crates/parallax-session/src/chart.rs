@@ -178,9 +178,24 @@ fn x_format<'a>(
     (numeric && styled && config.axis == XAxis::Value).then_some(format)
 }
 
+/// Whether an axis of `column`, whose values span `extent`, writes its round
+/// numbers without commas: where the column's format says so, and for years,
+/// which are a column named one, such as `maturity_year`, of values from 1900
+/// to 2199, unless its format asks for commas.
+fn ungrouped(column: &str, format: Option<&Format>, extent: (f64, f64)) -> bool {
+    match format.and_then(|f| f.thousands) {
+        Some(thousands) => !thousands,
+        None => {
+            let named = column.to_ascii_lowercase().ends_with("year");
+            named && extent.0 >= 1_900.0 && extent.1 < 2_200.0
+        }
+    }
+}
+
 /// The x axis's ticks, labelled in the x column's format when it has a style of
-/// its own, with as many decimals as the step between ticks needs.
-fn x_ticks(ticks: &[Tick], format: Option<&Format>) -> Vec<ChartTick> {
+/// its own, with as many decimals as the step between ticks needs, and else as
+/// the engine labels them, without commas if `ungrouped`.
+fn x_ticks(ticks: &[Tick], format: Option<&Format>, ungrouped: bool) -> Vec<ChartTick> {
     let formatter = format.and_then(|format| {
         let step = ticks
             .windows(2)
@@ -211,9 +226,11 @@ fn x_ticks(ticks: &[Tick], format: Option<&Format>) -> Vec<ChartTick> {
         .iter()
         .map(|t| ChartTick {
             x: t.x,
-            label: formatter
-                .as_ref()
-                .map_or_else(|| t.label.clone(), |f| f.float(t.x)),
+            label: match &formatter {
+                Some(f) => f.float(t.x),
+                None if ungrouped => t.label.replace(',', ""),
+                None => t.label.clone(),
+            },
         })
         .collect()
 }
@@ -272,7 +289,11 @@ pub(crate) fn chart_frame(table: &Table, state: &ChartState) -> Result<ChartFram
         x_to: x.1,
         extent_from: extent.0,
         extent_to: extent.1,
-        ticks: x_ticks(&ticks, x_format(table, config, &state.formats)),
+        ticks: x_ticks(
+            &ticks,
+            x_format(table, config, &state.formats),
+            ungrouped(&config.x, state.formats.get(&config.x), extent),
+        ),
         events_total: u32::try_from(events_total).unwrap_or(u32::MAX),
         ..ChartFrame::default()
     };

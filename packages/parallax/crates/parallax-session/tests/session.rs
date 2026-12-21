@@ -521,6 +521,62 @@ mod races {
         kept(&at(&mut session, 0, 0));
     }
 
+    /// The x axis's labels of a line chart of `column`, holding `values`, in a
+    /// layout with `formats`.
+    fn axis_labels(column: &str, values: [i64; 2], formats: &str) -> Vec<String> {
+        let numbers = || Arc::new(arrow_array::Int64Array::from(values.to_vec())) as _;
+        let batch =
+            arrow_array::RecordBatch::try_from_iter([(column, numbers()), ("y", numbers())])
+                .unwrap();
+        let mut table = Table::new(&batch.schema(), TableOptions::default()).unwrap();
+        table.load(&[batch]).unwrap();
+        let catalog = Arc::new(MemoryCatalog::new());
+        catalog.insert("t", Arc::new(RwLock::new(TableState::new(table, 1, 1))));
+        let mut session = Session::new(catalog);
+        let open = OpenView {
+            view_id: 1,
+            dataset: "t".into(),
+            parameters: Default::default(),
+            layout_json: format!(
+                r#"{{"chart":{{"kind":"line","x":"{column}","y":["y"]}},"formats":{formats}}}"#
+            ),
+        };
+        ask(&mut session, client_message::Body::OpenView(open));
+        let window = parallax_protocol::v1::SetChartWindow {
+            view_id: 1,
+            width: 400,
+            height: 100,
+            ..Default::default()
+        };
+        let replies = ask(&mut session, client_message::Body::SetChartWindow(window));
+        let Some(Body::ChartFrame(frame)) = replies.into_iter().next() else {
+            panic!("a chart")
+        };
+        frame.ticks.into_iter().map(|t| t.label).collect()
+    }
+
+    #[test]
+    fn an_axis_of_years_has_no_commas() {
+        let years = ["2020", "2025", "2030", "2035", "2040"];
+        for column in ["year", "maturity_year", "MATURITY_YEAR", "maturityYear"] {
+            assert_eq!(axis_labels(column, [2_020, 2_040], "{}"), years, "{column}");
+        }
+        // A format that says how its numbers are grouped has the last word.
+        let format = |grouped| format!(r#"{{"year":{{"thousands":{grouped}}}}}"#);
+        assert_eq!(
+            axis_labels("year", [2_020, 2_040], &format(true))[0],
+            "2,020"
+        );
+        let ungrouped = r#"{"vintage":{"thousands":false}}"#;
+        assert_eq!(axis_labels("vintage", [2_020, 2_040], ungrouped), years);
+        // A number that only looks like a year, and a column of years' numbers.
+        assert_eq!(axis_labels("bonds", [2_020, 2_040], "{}")[0], "2,020");
+        assert_eq!(
+            axis_labels("trades_a_year", [0, 4_000], "{}")[1..3],
+            ["1,000", "2,000"]
+        );
+    }
+
     #[test]
     fn drilling_into_an_infinite_float_group_works() {
         use arrow_array::{Float64Array, Int64Array, RecordBatch};
