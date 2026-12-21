@@ -161,7 +161,6 @@
     "happy-dom": "catalog:",
     "highlight.js": "catalog:",
     "marked": "catalog:",
-    "monaco-editor": "catalog:",
     "msw": "catalog:",
     "orval": "catalog:",
     "playwright": "catalog:",
@@ -176,6 +175,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "mermaid": "catalog:",
+    "monaco-editor": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "typescript": "catalog:",
@@ -184,9 +184,15 @@
   "peerDependencies": {
     "@tanstack/react-query": "^5.106.1",
     "@tanstack/react-router": "^1.170.46",
+    "monaco-editor": "0.58.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "vite-plus": "1.5.0"
+  },
+  "peerDependenciesMeta": {
+    "monaco-editor": {
+      "optional": true
+    }
   },
   "engines": {
     "node": ">=26.0.0"

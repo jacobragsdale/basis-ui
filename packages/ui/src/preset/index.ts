@@ -15,7 +15,7 @@ import { lint } from "./lint.ts";
 import { precompressPlugin } from "./precompress.ts";
 import { scriptArgument } from "./task-command.ts";
 import { fixturesSetup, warningCommands, warningSetup } from "./test-setup.ts";
-import { uiOptimizeDepsPlugin, usesAnalytics, usesEditor } from "./ui-optimize.ts";
+import { requireMonaco, uiOptimizeDepsPlugin, usesAnalytics, usesEditor } from "./ui-optimize.ts";
 
 type Task = NonNullable<NonNullable<ViteUserConfig["run"]>["tasks"]>[string];
 
@@ -97,19 +97,30 @@ function parallaxWorkerPlugin(): Plugin {
   };
 }
 
-const editorDependencies = ["dompurify", "highlight.js/lib/common", "marked"];
+const editorDependencies = [
+  "dompurify",
+  "highlight.js/lib/common",
+  "marked",
+  // Base UI's CommonJS dependencies, which a browser cannot import as they are.
+  "@base-ui/react > use-sync-external-store/shim",
+  "@base-ui/react > use-sync-external-store/shim/with-selector",
+];
 
+/** Keeps the editor out of the optimizer, which cannot bundle its workers, and pre-bundles what it imports. */
 function editorWorkerPlugin(): Plugin {
   return {
-    config: (config) =>
-      usesEditor(config.root ?? process.cwd())
-        ? {
-            optimizeDeps: {
-              exclude: ["@basis/ui/editor", "monaco-editor"],
-              include: editorDependencies.map((name) => `@basis/ui > ${name}`),
-            },
-          }
-        : {},
+    config: (config) => {
+      if (!usesEditor(config.root ?? process.cwd())) {
+        return {};
+      }
+      requireMonaco();
+      return {
+        optimizeDeps: {
+          exclude: ["@basis/ui/editor", "monaco-editor"],
+          include: editorDependencies.map((name) => `@basis/ui > ${name}`),
+        },
+      };
+    },
     name: "basis:editor-worker",
   };
 }

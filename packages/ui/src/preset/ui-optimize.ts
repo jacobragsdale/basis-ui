@@ -7,11 +7,14 @@
  * `vp dev` without pulling unused heavy subpaths such as `@basis/ui/markdown`. */
 
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import type { Plugin } from "vite-plus";
+import { z } from "zod";
 
-import { filesUnder } from "./files.ts";
+import { filesUnder, readJson } from "./files.ts";
 import { installedManifest } from "./installed.ts";
 import { importsOf } from "./test-dependencies.ts";
 
@@ -87,4 +90,22 @@ function usesEditor(root: string): boolean {
   });
 }
 
-export { uiOptimizeDepsPlugin, uiOptimizedEntries, usesAnalytics, usesEditor };
+const manifestSchema = z.object({
+  peerDependencies: z.object({ "monaco-editor": z.string() }),
+});
+
+/** Fails with the fix when `monaco-editor`, an optional peer that only the editor needs, is not installed where
+ * `from`, a module of `@basis/ui`, can import it. */
+function requireMonaco(from: string = import.meta.url): void {
+  try {
+    createRequire(from).resolve("monaco-editor/editor/editor.api");
+  } catch {
+    const manifest = readJson(fileURLToPath(new URL("../../package.json", import.meta.url)));
+    const version = manifestSchema.parse(manifest).peerDependencies["monaco-editor"];
+    throw new Error(
+      `ERROR src/ imports @basis/ui/editor, which needs monaco-editor: run vp add monaco-editor@${version}.`,
+    );
+  }
+}
+
+export { requireMonaco, uiOptimizeDepsPlugin, uiOptimizedEntries, usesAnalytics, usesEditor };
