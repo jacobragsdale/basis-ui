@@ -15,7 +15,7 @@ import type { View } from "#react/use-view.ts";
 import { declaredFormats } from "./axis-styles.ts";
 import { engineLayout } from "./engine-layout.ts";
 import type { CategoryData, LegendEntry } from "./model-types.ts";
-import type { PlotSize } from "./scene-inputs.ts";
+import type { PlotSize } from "./scene-model.ts";
 import { ChartScene } from "./scene.ts";
 import type { ChartSelection } from "./scene.ts";
 import { groupsViewport } from "./group-limits.ts";

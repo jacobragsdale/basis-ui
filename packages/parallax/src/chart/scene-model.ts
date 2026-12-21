@@ -1,10 +1,11 @@
 /* What a scene's draw model is built from, and the model itself, built again only when one of its inputs changes, and
- * the layout changes the scene makes: a series hidden, a zoom recorded, a drawing saved. */
+ * the layout changes the scene makes: a series hidden, or a zoom recorded. */
 
 import type { ViewHandle } from "#engine/view.ts";
 import type { ChartFrameData } from "#frame/chart-data.ts";
 import type { FrameData } from "#frame/frame.ts";
 import type { LayoutChart } from "#layout/chart.ts";
+import { checkLayout } from "#layout/layout.ts";
 import type { Layout, LayoutFormat } from "#layout/layout.ts";
 import { plainChartColors } from "#theme/tokens.ts";
 import type { ChartColors } from "#theme/tokens.ts";
@@ -12,17 +13,51 @@ import { defaultTheme, sameChartColors, sameTheme } from "#theme/read.ts";
 import type { Theme } from "#theme/read.ts";
 
 import { axisFormats } from "./axis-styles.ts";
-import { categoryAt } from "./interaction.ts";
-import { dotPicked } from "./marks-at.ts";
+import { categoryAt, dotPicked } from "./marks-at.ts";
 import { chartModel } from "./model.ts";
 import { modelSizes } from "./paint-canvas.ts";
 import type { CategoryData, ChartModel, LegendEntry, ModelInput, Point } from "./model-types.ts";
 import type { Range } from "./range.ts";
-import { FrameShapes, fitsShape } from "./scene-inputs.ts";
-import type { PlotSize } from "./scene-inputs.ts";
 import type { ChartSelection } from "./scene.ts";
 import { toggledHidden } from "./series-keys.ts";
 import { categoriesOf, drawsGroups, rowsPart, shapeOf } from "./source.ts";
+
+/** A plot's size in CSS pixels. */
+interface PlotSize {
+  readonly width: number;
+  readonly height: number;
+}
+
+/** The shape of the layout a view sent at each configuration version, read back from the view, the last one kept. */
+class FrameShapes {
+  #json = "";
+  #shape: string | null = null;
+
+  /** The shape of the layout `handle` sent at `configVersion`, or null if the view no longer remembers it. */
+  public shapeAt(handle: ViewHandle | null, configVersion: bigint): string | null {
+    const json = handle?.layoutAt(configVersion);
+    if (json === undefined) {
+      return null;
+    }
+    if (json !== this.#json) {
+      const parsed: unknown = JSON.parse(json);
+      const checked = checkLayout(parsed);
+      this.#json = json;
+      this.#shape = checked.ok ? shapeOf(checked.layout) : null;
+    }
+    return this.#shape;
+  }
+}
+
+/** Whether a frame of `configVersion` was built for a layout of `shape`, so it can be drawn as the chart is now; a
+ * frame whose layout the view has forgotten is older than any it remembers, and is not. */
+function fitsShape(
+  shapes: FrameShapes,
+  frame: { readonly handle: ViewHandle | null; readonly configVersion: bigint },
+  shape: string | null,
+): boolean {
+  return shape !== null && shapes.shapeAt(frame.handle, frame.configVersion) === shape;
+}
 
 /** How a scene's model tells it to draw again, and measures labels: null until it can. */
 interface ModelHost {
@@ -317,3 +352,4 @@ class SceneModel {
 }
 
 export { SceneModel };
+export type { PlotSize };

@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vite-plus/test";
 
-import { categoryAt, markAt, nearestIndex, readSeries } from "#chart/interaction.ts";
+import { nearestIndex, readSeries } from "#chart/interaction.ts";
+import { categoryAt, markAt } from "#chart/marks-at.ts";
 import type { ChartContent } from "#frame/chart-data.ts";
 import { plainChartColors } from "#theme/tokens.ts";
 

@@ -2,8 +2,9 @@
 
 import type { ChartFrameData } from "#frame/chart-data.ts";
 
-import { eventRows, markAt, readSeries } from "./interaction.ts";
+import { eventRows, readSeries } from "./interaction.ts";
 import type { Reading } from "./interaction.ts";
+import { markAt } from "./marks-at.ts";
 import { plotBottom } from "./model.ts";
 import type { ChartModel, Point } from "./model-types.ts";
 
