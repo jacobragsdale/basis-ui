@@ -134,7 +134,7 @@ function EditorPage(): ReactElement {
       title="Notes & Editor"
       eyebrow="Tools"
       meta={<Badge variant="secondary">@basis/ui/editor</Badge>}
-      description="Lean Monaco code, JSON Schema, diff, and VS Code-style Markdown preview tuned for Citrix desktops."
+      description="Lean Monaco code, JSON Schema, diff, and Markdown preview tuned for Citrix desktops."
     >
       <Tabs defaultValue="notes">
         <div className="flex items-center justify-between gap-4">
