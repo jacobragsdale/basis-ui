@@ -379,9 +379,10 @@ pub enum Step {
 }
 
 /// A stream's record batches, decoded one message at a time: each is copied
-/// from the source into a buffer of its own and decoded in place there, so a
-/// batch costs its own size and is freed once it is dropped, and the stream is
-/// never held whole. Dictionaries the stream sends stay with the decoder. The
+/// from the source into a buffer and decoded in place there, so the stream is
+/// never held whole. The next message is copied into the same buffer if the
+/// batch has been dropped by then, or else into one of its own, as it is after
+/// a dictionary the stream sends, which stays with the decoder. The
 /// source may still be arriving, as [`Pieces`] are: [`StreamBatches::step`]
 /// then waits at a message that has not all come.
 pub struct StreamBatches<S: StreamSource> {
@@ -391,6 +392,8 @@ pub struct StreamBatches<S: StreamSource> {
     schema: Option<SchemaRef>,
     /// Batches decoded and not yet returned.
     decoded: VecDeque<RecordBatch>,
+    /// The last message's buffer, which its batch slices.
+    last: Option<Buffer>,
     done: bool,
     /// The rows of the record batches whose headers have been read.
     rows: u64,
@@ -425,6 +428,7 @@ impl<S: StreamSource> StreamBatches<S> {
             decoder: StreamDecoder::new(),
             schema: None,
             decoded: VecDeque::new(),
+            last: None,
             done: false,
             rows: 0,
             most_rows: None,
@@ -519,13 +523,23 @@ impl<S: StreamSource> StreamBatches<S> {
                 }
                 self.rows = rows;
                 self.at = span.end;
-                // Arrow's own buffer, aligned for any type the body holds.
-                let mut bytes = MutableBuffer::from_len_zeroed(span.end - span.start);
+                // Arrow's own buffer, aligned for any type the body holds: the last
+                // one, if nothing reads it any more.
+                // Too small a one is freed before a larger is made.
+                let length = span.end - span.start;
+                let last = self.last.take().and_then(|b| b.into_mutable().ok());
+                let mut bytes = last
+                    .filter(|last| last.capacity() >= length)
+                    .unwrap_or_else(|| MutableBuffer::new(length));
+                bytes.resize(length, 0);
                 self.source.read(span.start, bytes.as_slice_mut());
-                Buffer::from(bytes)
+                let buffer = Buffer::from(bytes);
+                self.last = Some(buffer.clone());
+                buffer
             }
             Next::End => {
                 self.done = true;
+                self.last = None;
                 Buffer::from_slice_ref(END_OF_STREAM)
             }
             Next::Waiting => return Ok(false),
@@ -705,6 +719,29 @@ mod tests {
         batches.source_mut().end();
         assert!(matches!(batches.step().unwrap(), Step::End));
         assert_eq!(batches.schema(), decode_stream(&empty).ok().map(|(s, _)| s));
+    }
+
+    #[test]
+    fn a_batch_is_read_into_the_last_ones_buffer_unless_that_is_still_held() {
+        let bytes = stream(&[1000, 900, 1100, 1000]);
+        let (_, whole) = decode_stream(&bytes).unwrap();
+        let place = |batch: &RecordBatch| batch.column(0).to_data().buffers()[0].as_ptr();
+        // Each dropped before the next is read: only a larger one takes more room.
+        let mut batches = StreamBatches::new(bytes.as_slice()).unwrap();
+        let mut places = Vec::new();
+        for expected in &whole {
+            let batch = batches.next().unwrap().unwrap();
+            assert_eq!(&batch, expected);
+            places.push(place(&batch));
+        }
+        assert_eq!(places[0], places[1]);
+        assert_eq!(places[2], places[3]);
+        // All held at once, none is written over.
+        let held: Vec<RecordBatch> = StreamBatches::new(bytes.as_slice())
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap();
+        assert_eq!(held, whole);
     }
 
     #[test]
