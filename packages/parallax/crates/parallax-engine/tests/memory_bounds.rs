@@ -65,7 +65,6 @@ fn reloads_whose_text_changes_keep_only_the_strings_rows_use() {
             &quotes(0, rows).schema(),
             TableOptions {
                 primary_key: key.map(str::to_owned),
-                ..TableOptions::default()
             },
         )
         .unwrap();
@@ -84,10 +83,9 @@ fn reloads_whose_text_changes_keep_only_the_strings_rows_use() {
         // Twelve loads of 5,000 new quote ids each would hold 60,000 strings.
         let last = table.heap_bytes();
         assert!(last < first * 3, "{key:?}: {first} bytes, then {last}");
-        // A keyed table still finds its rows by key after its text is recoded.
+        // A table still finds its rows after its text is recoded.
         let (report, _) = table.load(&[quotes(11, rows)]).unwrap();
-        let unchanged = if key.is_some() { rows } else { 0 };
-        assert_eq!(report.unchanged, unchanged, "{key:?}");
+        assert_eq!(report.unchanged, rows, "{key:?}");
     }
 }
 

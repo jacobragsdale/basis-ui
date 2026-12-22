@@ -202,8 +202,10 @@ describe(parseToWorker, () => {
       bytes,
       dataset: "x",
       expectedBytes: null,
+      fetched: null,
       id: 1,
       kind: "load",
+      maxBytes: 100,
       maxRows: 10,
       nowMicros: 5,
       primaryKey: null,
@@ -230,15 +232,17 @@ describe(parseToWorker, () => {
       bytes: null,
       dataset: "x",
       expectedBytes: 64,
+      fetched: 2,
       id: 1,
       kind: "load",
+      maxBytes: 100,
       maxRows: 10,
       nowMicros: 5,
       primaryKey: null,
       sourceAsOfMicros: null,
     };
     expect(parseToWorker(streamed)).toStrictEqual(streamed);
-    const chunk = { bytes: new ArrayBuffer(4), id: 1, kind: "load-bytes" };
+    const chunk = { bytes: new Uint8Array(4), id: 1, kind: "load-bytes" };
     expect(parseToWorker(chunk)).toStrictEqual(chunk);
     for (const error of [null, "the network dropped"]) {
       const end = { error, id: 1, kind: "load-end" };
@@ -246,6 +250,27 @@ describe(parseToWorker, () => {
     }
     expect(parseToWorker({ bytes: "not bytes", id: 1, kind: "load-bytes" })).toBeNull();
     expect(parseToWorker({ error: 5, id: 1, kind: "load-end" })).toBeNull();
+  });
+
+  test("reads a request the worker is to send, and its end", () => {
+    const request = {
+      body: null,
+      cache: "no-store",
+      credentials: "same-origin",
+      headers: [["accept", "*/*"]],
+      id: 1,
+      integrity: "",
+      kind: "fetch",
+      method: "GET",
+      mode: "cors",
+      redirect: "follow",
+      url: "https://desk.test/api/positions",
+    };
+    expect(parseToWorker(request)).toStrictEqual(request);
+    expect(parseToWorker({ ...request, headers: [["accept"]] })).toBeNull();
+    expect(parseToWorker({ ...request, cache: "sometimes" })).toBeNull();
+    const cancel = { id: 1, kind: "fetch-cancel" };
+    expect(parseToWorker(cancel)).toStrictEqual(cancel);
   });
 
   test.each([

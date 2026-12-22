@@ -32,7 +32,7 @@ function bodyFed(
 }
 
 describe("the engine's loads of a response's body", () => {
-  test("post the body chunk by chunk as it arrives, each chunk's buffer moved, then its end", async () => {
+  test("post a body that is not a byte stream chunk by chunk as it arrives, each buffer moved, then its end", async () => {
     const { engine, worker } = engineWithWorker();
     const chunks = [Uint8Array.of(1, 2, 3), Uint8Array.of(4, 5, 6)];
     const loaded = engine.load("positions", bodyFed(6, chunks).response);
@@ -41,13 +41,13 @@ describe("the engine's loads of a response's body", () => {
     });
     expect(worker.sent("load")).toMatchObject([{ bytes: null, expectedBytes: 6, id: 1 }]);
     const posted = worker.sent("load-bytes");
-    expect(posted.map((chunk) => [...new Uint8Array(chunk.bytes)])).toStrictEqual([
+    expect(posted.map((chunk) => [...chunk.bytes])).toStrictEqual([
       [1, 2, 3],
       [4, 5, 6],
     ]);
     // Each chunk's buffer moves with its message.
     expect(worker.transferred.filter((moved) => moved.length > 0).slice(-2)).toStrictEqual(
-      posted.map((chunk) => [chunk.bytes]),
+      posted.map((chunk) => [chunk.bytes.buffer]),
     );
     worker.answer({ id: 1, kind: "loaded", rows: 2 });
     await expect(loaded).resolves.toStrictEqual({ dataset: "positions", rows: 2 });

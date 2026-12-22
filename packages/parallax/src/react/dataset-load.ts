@@ -9,16 +9,24 @@ import { checkBytes } from "#engine/stream.ts";
 import { applyWhenCurrent, reportUncaught } from "./current.ts";
 import { sharedLoad } from "./dataset-share.ts";
 
-/** What a dataset's source is given each time it is called: `signal` aborts once no component waits for the load,
- * as when the source changes again or the component unmounts first, so pass it to the fetch. */
+/** What a dataset's source is given each time it is called, which a source that calls `arrowResponse` passes on whole. */
 interface SourceContext {
+  /** Aborts once no component waits for the load, as when the source changes again or the component unmounts first. */
   readonly signal: AbortSignal;
+  /**
+   * Sends a request as the page's `fetch` does, but from the engine's worker, which then reads the response itself: the
+   * page stays free to answer the user however large the data is. Return the response as it comes. It has its status and
+   * its headers, and a failed one its body, but reading the body of one that succeeded throws, since the page never has
+   * it. The request ends with the load.
+   */
+  readonly fetch: (input: string | URL, init?: RequestInit) => Promise<Response>;
 }
 
 /**
  * Where a dataset's Arrow IPC stream comes from: bytes the app holds, or a function that fetches them. A function that
- * returns the response itself, such as `() => fetch(url)`, streams it: its body moves to the engine as it arrives, and
- * a first load's rows show batch by batch, the first long before the last has come. One that returns bytes, such as
+ * returns the response itself, such as `({ fetch }) => fetch(url)`, streams it: the engine reads its body as it arrives,
+ * and a first load's rows show batch by batch, the first long before the last has come. The page's own `fetch` streams
+ * too, through the page. One that returns bytes, such as
  * `() => fetch(url).then((response) => response.arrayBuffer())`, shows them once they have all come. Bytes the app
  * holds are copied before they move to the engine, so the app's copy, such as a query cache's, stays readable; a
  * function's bytes or body move without a copy, so it returns fresh ones each call: bytes that already moved, or a
@@ -113,6 +121,21 @@ interface Running {
   readonly signal: AbortSignal;
 }
 
+/** What one load's source is given. Its requests end when nobody waits for the load, or when it is `over`, so that a
+ * response the source did not return stays nowhere; one asked for later than that, as by a source that waited for its
+ * token, starts no engine. */
+function contextOf(client: ParallaxClient, signal: AbortSignal, over: AbortSignal): SourceContext {
+  return {
+    fetch: async (input, init = {}) => {
+      const own = init.signal ?? null;
+      const ends = AbortSignal.any(own === null ? [signal, over] : [signal, over, own]);
+      ends.throwIfAborted();
+      return client.fetch(input, { ...init, signal: ends });
+    },
+    signal,
+  };
+}
+
 /** Loads a request's source, telling `progress` where it stands, and settling to the load's state. */
 async function load(
   client: ParallaxClient,
@@ -124,9 +147,13 @@ async function load(
     // No engine starts, so nothing is fetched for it: the dataset waits as loading.
     return Promise.withResolvers<LoadState>().promise;
   }
+  const over = new AbortController();
   try {
     // A copy of the app's bytes, or what its function returns.
-    const bytes = typeof source === "function" ? source({ signal }) : copyOf(name, source);
+    const bytes =
+      typeof source === "function"
+        ? source(contextOf(client, signal, over.signal))
+        : copyOf(name, source);
     const { rows } = await client.load(name, bytes, {
       ...optionsOf(request),
       onProgress: progress,
@@ -135,6 +162,8 @@ async function load(
     return { ...idle, rows, status: "loaded" };
   } catch (error: unknown) {
     return failed(describe(error));
+  } finally {
+    over.abort();
   }
 }
 

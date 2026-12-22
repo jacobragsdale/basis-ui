@@ -68,7 +68,7 @@ columns.
    export function usePositions() {
      return useDataset<Position>(
        "positions",
-       async ({ signal }) => arrowResponse(getPositionsUrl(), { signal }),
+       async (load) => arrowResponse(getPositionsUrl(), load),
        { primaryKey: "position_id" },
      );
    }
@@ -79,8 +79,48 @@ columns.
      does not is refused by name where a layout uses it.
    - **The name is the table's identity.** Components that use one name share one load, so a table that depends on a
      parameter puts it in the name: `` useDataset(`positions-${fund}`, …) ``.
-   - **`arrowResponse` streams.** The first rows show while the rest arrive.
-   - **`primaryKey`** lets a reload apply only the rows that changed.
+   - **`arrowResponse` streams.** The first rows show while the rest arrive. Pass it `load` whole: the request then goes
+     from the engine's worker, so the page still answers the user while a large table arrives, and ends once no component
+     needs it. The user's token, retries and errors work as they do for any other call.
+   - **`primaryKey`** lets a reload find the rows that changed wherever they are in the response. Without one, a reload
+     compares the rows by their position, so one row added at the top changes every row after it.
+
+### Serve the table from your API
+
+The engine reads any Arrow IPC stream, but how the API writes it decides how soon the first rows show and how much there
+is to download. In Python:
+
+```python
+import pyarrow as pa
+import pyarrow.compute as pc
+
+FIRST_ROWS = 2_048
+BATCH_ROWS = 65_536
+
+
+def arrow_bytes(table: pa.Table) -> memoryview:
+    """The table as an Arrow stream: repeated text as codes, and a small first batch."""
+    for index, field in enumerate(table.schema):
+        if pa.types.is_string(field.type) or pa.types.is_large_string(field.type):
+            column = table.column(index)
+            if pc.count_distinct(column).as_py() < len(column) / 10:
+                codes = column.dictionary_encode()
+                table = table.set_column(index, field.with_type(codes.type), codes)
+    table = table.unify_dictionaries()
+    sink = pa.BufferOutputStream()
+    with pa.ipc.new_stream(sink, table.schema) as writer:
+        writer.write_table(table.slice(0, FIRST_ROWS))
+        writer.write_table(table.slice(FIRST_ROWS), max_chunksize=BATCH_ROWS)
+    return memoryview(sink.getvalue())
+```
+
+In FastAPI, return `Response(arrow_bytes(table), media_type="application/vnd.apache.arrow.stream")`.
+
+- **Send a small first batch.** The engine shows no row of a batch until all of the batch has arrived.
+- **Send repeated text as codes.** Funds, tickers and currencies are then sent once each rather than once a row. A
+  million positions of 40 columns came to 333 MB rather than 460 MB.
+- **Send a `Content-Length`,** as a response made from the whole buffer does. The engine then makes room for the table
+  once, and the page can say how much of it has loaded.
 
 ## Show a grid
 

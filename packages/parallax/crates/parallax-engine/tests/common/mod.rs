@@ -213,7 +213,6 @@ pub fn engine_table(batch: &RecordBatch) -> Table {
         &batch.schema(),
         TableOptions {
             primary_key: Some("position_id".into()),
-            ..TableOptions::default()
         },
     )
     .unwrap();

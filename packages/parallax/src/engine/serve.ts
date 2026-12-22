@@ -13,7 +13,15 @@
 import init, { Worker as Engine, takePanic } from "#wasm/parallax_wasm.js";
 
 import { parseToWorker } from "./messages.ts";
-import type { ExportRequest, FromWorker, UnloadRequest } from "./messages.ts";
+import type {
+  ExportRequest,
+  FromWorker,
+  LoadRequest,
+  ToWorker,
+  UnloadRequest,
+} from "./messages.ts";
+import { cancelled } from "./stream.ts";
+import { WorkerFetches } from "./worker-fetches.ts";
 import { openTurns, WorkerLoads } from "./worker-loads.ts";
 
 /** Sends the page a message, moving the buffers in `transfer` rather than copying them. */
@@ -84,13 +92,24 @@ function reply(replies: readonly unknown[]): void {
 
 /** The loads the page asks for. */
 const loads = new WorkerLoads({
-  post: (message): void => {
-    post(message);
-  },
+  post,
   reply,
   run,
   trapped: (): boolean => trapped,
 });
+
+/** The requests the page has this worker send, whose bodies its loads read. */
+const fetches = new WorkerFetches(post);
+
+/** Starts a load, of a body kept here when it names one; the page may have ended that request meanwhile. */
+function load(engine: Engine, request: LoadRequest): void {
+  const { dataset, fetched, id } = request;
+  const kept = fetched === null ? null : fetches.take(fetched);
+  loads.start(engine, request, kept);
+  if (fetched !== null && kept === null) {
+    loads.end({ error: cancelled(dataset).message, id, kind: "load-end" });
+  }
+}
 
 /** Sends the page the next rows of an export, or says it has them all. Returns whether more may follow. */
 function exportStep(engine: Engine, id: number): boolean {
@@ -161,15 +180,15 @@ function protocol(engine: Engine, bytes: Uint8Array): void {
   );
 }
 
-/** Handles one message from the page. */
-function handle(engine: Engine, data: unknown): void {
-  const message = parseToWorker(data);
-  if (message === null) {
-    post({ kind: "fatal", message: "The parallax worker received a message it does not know." });
-  } else if (message.kind === "message") {
+/** A message the engine answers: any but those of the requests this worker sends. */
+type ForEngine = Exclude<ToWorker, { readonly kind: "fetch" | "fetch-cancel" }>;
+
+/** Handles one message from the page that the engine answers. */
+function handle(engine: Engine, message: ForEngine): void {
+  if (message.kind === "message") {
     protocol(engine, message.bytes);
   } else if (message.kind === "load") {
-    loads.start(engine, message);
+    load(engine, message);
   } else if (message.kind === "load-bytes") {
     loads.bytes(message);
   } else if (message.kind === "load-end") {
@@ -193,11 +212,19 @@ async function start(): Promise<Engine> {
 }
 
 /** Handles a message once the engine has started. Messages are handled in the order they came, since each waits on
- * the one start in turn. */
+ * the one start in turn; but a request is sent at once, to be on its way while the engine starts. */
 async function receive(data: unknown): Promise<void> {
   started ??= start();
-  const engine = await started;
-  handle(engine, data);
+  const message = parseToWorker(data);
+  if (message === null) {
+    post({ kind: "fatal", message: "The parallax worker received a message it does not know." });
+  } else if (message.kind === "fetch") {
+    fetches.send(message);
+  } else if (message.kind === "fetch-cancel") {
+    fetches.cancel(message.id);
+  } else {
+    handle(await started, message);
+  }
 }
 
 /** Tells the page the engine did not start, so that it fails every view and load with the reason. */

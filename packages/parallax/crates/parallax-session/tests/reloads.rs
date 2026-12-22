@@ -30,7 +30,6 @@ fn table(primary_key: Option<&str>) -> (Arc<MemoryCatalog>, Arc<RwLock<TableStat
         &batch.schema(),
         TableOptions {
             primary_key: primary_key.map(str::to_owned),
-            ..TableOptions::default()
         },
     )
     .unwrap();
@@ -134,9 +133,10 @@ fn reloads_of_an_unkeyed_table_hold_no_old_rows_once_its_views_catch_up() {
     open(&mut session, 1);
     for seed in 2..30 {
         reload(&shared, seed);
-        // The open view has yet to apply this load, which replaced every row:
-        // it rebuilds, and the table keeps none of the old ones for it.
-        assert_eq!(shared.read().unwrap().held_rows(), 0);
+        // The open view has yet to apply this load, whose old rows are kept for it.
+        let state = shared.read().unwrap();
+        assert!((1..=state.table.num_slots()).contains(&state.held_rows()));
+        drop(state);
         let pushed = session.refresh();
         let frame = pushed
             .iter()
@@ -149,6 +149,35 @@ fn reloads_of_an_unkeyed_table_hold_no_old_rows_once_its_views_catch_up() {
         assert_eq!(frame_ids(&frame), fresh_ids(&shared));
         assert_eq!(shared.read().unwrap().held_rows(), 0, "after reload {seed}");
     }
+}
+
+#[test]
+fn a_reload_that_changes_nothing_leaves_every_view_showing_the_same_rows_at_its_load() {
+    let (catalog, shared) = table(None);
+    let mut session = Session::new(catalog);
+    open(&mut session, 1);
+    let opened = ask(
+        &mut session,
+        client_message::Body::OpenView(OpenView {
+            view_id: 2,
+            dataset: "positions".into(),
+            parameters: Default::default(),
+            layout_json: r#"{"chart":{"kind":"histogram","x":"beta"}}"#.into(),
+        }),
+    );
+    assert!(matches!(opened[0], Body::ViewOpened(_)), "{opened:?}");
+    let before = viewport(&mut session, 1);
+    reload(&shared, 1);
+    let pushed = session.refresh();
+    let errors = pushed
+        .iter()
+        .filter(|m| matches!(m.body, Some(Body::Error(_))));
+    assert_eq!(errors.count(), 0, "{pushed:?}");
+    let after = viewport(&mut session, 1);
+    assert_eq!((before.load_version, after.load_version), (1, 2));
+    assert_eq!(frame_ids(&before), frame_ids(&after));
+    // Both views are at the new load: nothing is left to push.
+    assert!(session.refresh().is_empty());
 }
 
 #[test]
@@ -275,7 +304,6 @@ fn a_pivot_that_missed_two_keyed_reloads_shows_the_sums_of_the_last() {
         &desks([1.0, 2.0, 3.0]).schema(),
         TableOptions {
             primary_key: Some("id".into()),
-            ..TableOptions::default()
         },
     )
     .unwrap();

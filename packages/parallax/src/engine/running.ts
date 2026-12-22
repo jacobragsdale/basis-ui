@@ -5,6 +5,7 @@ import { Connection } from "./connection.ts";
 import type { Job, LoadBody } from "./holdings.ts";
 import { listen } from "./port.ts";
 import type { PortListener, WorkerPort } from "./port.ts";
+import { cancelled } from "./stream.ts";
 
 /** One worker and the connection to its engine, and why it stopped, once it has. */
 interface Running {
@@ -41,11 +42,6 @@ function spawn(
   return { connection, stopped: null, worker };
 }
 
-/** Why a load nobody waits for any more, which its signal cancelled, loads nothing. */
-function cancelled(dataset: string): Error {
-  return new Error(`${dataset}'s load was cancelled, as nothing waits for it any more.`);
-}
-
 /** Why a load of a dataset unloaded before its data arrived loads nothing. */
 function unloadedFirst(dataset: string): Error {
   return new Error(`${dataset} was unloaded before its data arrived, so it was not loaded.`);
@@ -78,5 +74,5 @@ async function checkArrival(
   throw refusal;
 }
 
-export { cancelled, checkArrival, movable, spawn, unloadedFirst };
+export { checkArrival, movable, spawn, unloadedFirst };
 export type { Running };

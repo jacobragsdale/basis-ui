@@ -84,9 +84,21 @@ interface ApiResponse<TData> {
   readonly headers: Headers;
 }
 
-/** `fetch`, its own failure thrown as a `NetworkError`. */
-async function send(url: string, init: RequestInit): Promise<Response> {
-  return overNetwork(async () => fetch(`${apiPrefix}${url}`, init));
+/** What sends a request: the page's `fetch`, or another that answers as it does. */
+type Sender = (url: string, init: RequestInit) => Promise<Response>;
+
+/** A request whose response streams, and what sends it, the page's `fetch` by default. */
+interface StreamedInit extends RequestInit {
+  readonly fetch?: Sender;
+}
+
+async function pageFetch(url: string, init: RequestInit): Promise<Response> {
+  return fetch(url, init);
+}
+
+/** Sends a request under `/api` by `sender`, whose own failure is thrown as a `NetworkError`. */
+async function send(url: string, init: RequestInit, sender: Sender): Promise<Response> {
+  return overNetwork(async () => sender(`${apiPrefix}${url}`, init));
 }
 
 /** A response's body as text, a connection lost while it arrives thrown as a `NetworkError`. */
@@ -120,18 +132,22 @@ async function refusesToken(response: Response): Promise<boolean> {
   }
 }
 
+/** How a request is sent: its `Idempotency-Key`, if it has one, and by what. */
+interface Sending {
+  readonly idempotencyKey?: string | undefined;
+  readonly sender?: Sender | undefined;
+}
+
 /** Sends the request with the user's token, and, when the API answers `invalid-token` and the adapter renews the
  * token, once more with the new one. */
 async function sendSigned(
   url: string,
   request: RequestInit,
-  idempotencyKey?: string,
+  { idempotencyKey, sender = pageFetch }: Sending = {},
 ): Promise<Response> {
   const token = tokenSource === null ? null : await tokenSource();
-  const response = await send(url, {
-    ...request,
-    headers: headersWith(request, token, idempotencyKey),
-  });
+  const headers = headersWith(request, token, idempotencyKey);
+  const response = await send(url, { ...request, headers }, sender);
   if (token === null || tokenRenewal === null || !(await refusesToken(response))) {
     return response;
   }
@@ -139,7 +155,8 @@ async function sendSigned(
     return response;
   }
   const renewed = tokenSource === null ? null : await tokenSource();
-  return send(url, { ...request, headers: headersWith(request, renewed, idempotencyKey) });
+  const signed = { ...request, headers: headersWith(request, renewed, idempotencyKey) };
+  return send(url, signed, sender);
 }
 
 /** The statuses that never carry a body, whatever the headers say. */
@@ -231,7 +248,7 @@ async function apiFetch<TData>(
 async function apiFetch(url: string, init?: ApiRequestInit): Promise<ApiResponse<unknown>>;
 async function apiFetch(url: string, init: ApiRequestInit = {}): Promise<ApiResponse<unknown>> {
   const { idempotencyKey, schema, ...request } = init;
-  const response = await sendSigned(url, request, idempotencyKey);
+  const response = await sendSigned(url, request, { idempotencyKey });
   const body = await readBody(response, wantsBinary(new Headers(request.headers).get("accept")));
   if (!response.ok) {
     throw failure(response, body);
@@ -243,12 +260,16 @@ async function apiFetch(url: string, init: ApiRequestInit = {}): Promise<ApiResp
 /** A response that answers `accept`, its body left for the caller to read as it arrives. It carries the user's token
  * and throws a failure as an `ApiError`, as the generated call does, and goes through the shell as a query does: a
  * failure that may pass is asked again, and the last is reported to telemetry and its sign-in problem answered. */
-async function streamedResponse(url: string, accept: string, init: RequestInit): Promise<Response> {
+async function streamedResponse(
+  url: string,
+  accept: string,
+  { fetch: sender, ...init }: StreamedInit,
+): Promise<Response> {
   return requestRunner(
     async () => {
       const headers = new Headers(init.headers);
       headers.set("Accept", accept);
-      const response = await sendSigned(url, { ...init, headers });
+      const response = await sendSigned(url, { ...init, headers }, { sender });
       if (!response.ok) {
         throw failure(response, await readBody(response, false));
       }
@@ -260,12 +281,12 @@ async function streamedResponse(url: string, accept: string, init: RequestInit):
 }
 
 /** A dataset route's response, its Arrow body unread, for `@basis/ui/analytics`'s `useDataset` to stream batch by
- * batch: `useDataset("trades", async ({ signal }) => arrowResponse(getTradesUrl(), { signal }))`, with the URL from the
- * generated client, and the signal that aborts the request once no component waits for the load. It asks for Arrow
- * under `/api` with the user's token, as the generated call does, whose `Blob` has arrived whole before the engine sees
+ * batch: `useDataset("trades", async (load) => arrowResponse(getTradesUrl(), load))`, with the URL from the generated
+ * client. `load` holds the signal that aborts the request once no component waits for it, and the `fetch` that sends it
+ * from the engine's worker, so that the page's own thread reads none of the data. It asks for Arrow under `/api` with the user's token, as the generated call does, whose `Blob` has arrived whole before the engine sees
  * a byte; a failure throws the same `ApiError`. Inside `BasisApp` it goes through the shell as a query does: a failure
  * that may pass is asked again, and the last is reported to telemetry and its sign-in problem answered. */
-async function arrowResponse(url: string, init: RequestInit = {}): Promise<Response> {
+async function arrowResponse(url: string, init: StreamedInit = {}): Promise<Response> {
   return streamedResponse(url, arrowStream, init);
 }
 
@@ -278,7 +299,7 @@ export {
   setTokenSource,
   streamedResponse,
 };
-export type { ApiRequestInit, ApiResponse, RequestRunner, TokenRenewal, TokenSource };
+export type { ApiRequestInit, ApiResponse, RequestRunner, StreamedInit, TokenRenewal, TokenSource };
 
 export { ApiError, isApiError } from "./api-error.ts";
 export type { AnyProblem, ErrorType } from "./api-error.ts";

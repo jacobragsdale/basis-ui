@@ -8,6 +8,7 @@
 
 import { Answers } from "./answers.ts";
 import type { Answered } from "./answers.ts";
+import { BodyBuffers } from "./body-buffers.ts";
 import type { Connection } from "./connection.ts";
 import { Holdings, loadRequest } from "./holdings.ts";
 import type { Job, LoadBody, LoadRun } from "./holdings.ts";
@@ -21,11 +22,13 @@ import { arriving } from "./port.ts";
 import type { WorkerPort } from "./port.ts";
 import { parseFromWorker } from "./replies.ts";
 import type { Reply } from "./replies.ts";
+import { messageOf, responseOf, takeKept } from "./page-fetches.ts";
+import type { Kept } from "./page-fetches.ts";
 import { Restarts } from "./restarts.ts";
 import type { RestartListener } from "./restarts.ts";
 import { checkArrival, spawn } from "./running.ts";
 import type { Running } from "./running.ts";
-import { checkBytes, checkResponse, postingTo, streamBody } from "./stream.ts";
+import { checkBytes, checkResponse, contentLength, postingTo, streamBody } from "./stream.ts";
 
 /** The worker-hosted engine and its connection. */
 class BrowserEngine {
@@ -33,6 +36,8 @@ class BrowserEngine {
   readonly #failed: (reason: string) => void;
   readonly #answers = new Answers();
   readonly #holdings = new Holdings();
+  /** The buffers of each body on its way, by its load's id. */
+  readonly #bodies = new Map<number, BodyBuffers>();
   readonly #restarts = new Restarts();
   readonly #memory: MemoryWatch;
   #running: Running;
@@ -97,6 +102,39 @@ class BrowserEngine {
       this.#restartIfIdle();
     });
     return this.#failure === null ? this.#holdings.track(job, done) : done;
+  }
+
+  /**
+   * Sends a request from the worker, as the page's `fetch` sends one, for a load to read. The body of a response that
+   * succeeded stays there, so that however large it is the page's thread reads none of it: pass the response to `load`,
+   * once, and read nothing of it here. A response that did not succeed comes with its body, and a request that got
+   * none throws `fetch`'s `TypeError`. `init`'s signal ends the request, and a load still reading its body. An engine
+   * that stops ends it too, with the `AbortError` of a request nobody waits for: the load says why it stopped.
+   */
+  public async fetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
+    const request = await messageOf(new Request(input, init));
+    init.signal?.throwIfAborted();
+    const running = this.#running;
+    const { worker } = running;
+    let sent = 0;
+    const cancel = (): void => {
+      if (this.#running.worker === worker) {
+        worker.postMessage({ id: sent, kind: "fetch-cancel" }, { transfer: [] });
+      }
+    };
+    const answering = this.#request(
+      (id) => {
+        sent = id;
+        return { ...request, id };
+      },
+      request.body === null ? [] : [request.body],
+    );
+    init.signal?.addEventListener("abort", cancel, { once: true });
+    const answer = await answering.catch((error: unknown) => {
+      throw running.stopped === null ? error : new DOMException(running.stopped, "AbortError");
+    });
+    init.signal?.throwIfAborted();
+    return responseOf(answer, { cancel, worker });
   }
 
   /**
@@ -177,7 +215,7 @@ class BrowserEngine {
   /** Asks the worker to load a job, moving its bytes there, and returns the load's id and its answer. */
   #ask(
     job: Job,
-    fields: Pick<LoadRequest, "bytes" | "expectedBytes">,
+    fields: Pick<LoadRequest, "bytes" | "expectedBytes" | "fetched">,
   ): { readonly id: number; readonly answer: Promise<Answered> } {
     let loadId = 0;
     const transfer = fields.bytes === null ? [] : [fields.bytes];
@@ -196,22 +234,45 @@ class BrowserEngine {
   /** Checks the bytes against the byte limit and moves them to the worker to load. */
   async #send(job: Job, bytes: ArrayBuffer): Promise<Loaded> {
     checkBytes(job.dataset, bytes, loadLimits().maxArrowBytes);
-    const { answer } = this.#ask(job, { bytes, expectedBytes: null });
+    const { answer } = this.#ask(job, { bytes, expectedBytes: null, fetched: null });
     return this.#loaded(job, await answer);
   }
 
-  /** Checks a response and posts its body to the worker chunk by chunk as it arrives, to load. */
+  /** Checks a response and posts its body to the worker piece by piece as it arrives, to load, unless the worker sent
+   * the request and has the body. */
   async #stream(job: Job, response: Response): Promise<Loaded> {
     const { maxArrowBytes: mostBytes } = loadLimits();
-    const expectedBytes = await checkResponse(job.dataset, response, mostBytes);
+    const kept = takeKept(response);
+    const expectedBytes = kept === null ? contentLength(response) : kept.length;
+    await checkResponse(job.dataset, response, { length: expectedBytes, mostBytes });
+    if (kept !== null) {
+      return this.#loadKept(job, kept, expectedBytes);
+    }
     if (response.body === null) {
       return this.#send(job, new ArrayBuffer(0));
     }
-    const { answer, id } = this.#ask(job, { bytes: null, expectedBytes });
+    const { answer, id } = this.#ask(job, { bytes: null, expectedBytes, fetched: null });
     const post = postingTo(this.#running.worker, () => this.#running.worker);
+    const buffers = new BodyBuffers();
+    this.#bodies.set(id, buffers);
     // The answer may come first, as a refusal; a body that fails tells the worker, which answers with the reason.
-    const pipe = { answer, dataset: job.dataset, id, mostBytes, post, signal: job.signal };
-    streamBody(response.body, pipe).catch(() => null);
+    const pipe = { answer, buffers, dataset: job.dataset, id, mostBytes, post, signal: job.signal };
+    streamBody(response.body, pipe)
+      .finally(() => {
+        this.#bodies.delete(id);
+      })
+      .catch(() => null);
+    return this.#loaded(job, await answer);
+  }
+
+  /** Has the worker load the body it keeps of a response to a request it sent. */
+  async #loadKept(job: Job, kept: Kept, expectedBytes: number | null): Promise<Loaded> {
+    if (kept.worker !== this.#running.worker) {
+      throw new Error(
+        `${job.dataset} did not arrive: the engine that fetched it has stopped; load it again.`,
+      );
+    }
+    const { answer } = this.#ask(job, { bytes: null, expectedBytes, fetched: kept.id });
     return this.#loaded(job, await answer);
   }
 
@@ -243,10 +304,13 @@ class BrowserEngine {
     }
   }
 
-  /** Takes what the worker sent for one request: a load's progress, a CSV's chunk, or the request's answer. */
+  /** Takes what the worker sent for one request: a load's progress or the buffers it has read, a CSV's chunk, or the
+   * request's answer. */
   #answer(message: Extract<Reply, { readonly id: number }>): void {
     if (message.kind === "progress") {
       this.#holdings.heard(message);
+    } else if (message.kind === "load-read") {
+      this.#bodies.get(message.id)?.returned(message);
     } else if (message.kind === "chunk") {
       this.#answers.chunk(message.id, message.bytes);
     } else {

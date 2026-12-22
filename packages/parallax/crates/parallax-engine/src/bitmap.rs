@@ -124,6 +124,57 @@ impl Bitmap {
         }
     }
 
+    /// A bitmap of `len` clear bits.
+    pub(crate) fn zeros(len: usize) -> Self {
+        Self::from_words(vec![0; len.div_ceil(64)], len)
+    }
+
+    /// The 64 bits from `first` on, the first of them lowest, clear past the end.
+    pub(crate) fn word_from(&self, first: usize) -> u64 {
+        let word = |at: usize| self.words.get(at).copied().unwrap_or(0);
+        let low = word(first / 64) >> (first % 64);
+        match first % 64 {
+            0 => low,
+            shift => low | word(first / 64 + 1) << (64 - shift),
+        }
+    }
+
+    /// The number of the `count` bits from `first` on that are set.
+    pub(crate) fn count_in(&self, first: usize, count: usize) -> usize {
+        (0..count)
+            .step_by(64)
+            .map(|at| (self.word_from(first + at) & low_bits(count - at)).count_ones() as usize)
+            .sum()
+    }
+
+    /// Sets the `count` bits from `first` on.
+    pub(crate) fn set_ones(&mut self, first: usize, count: usize) {
+        let end = first + count;
+        assert!(end <= self.len, "bits to {end} of {}", self.len);
+        let mut at = first;
+        while at < end {
+            let bits = (64 - at % 64).min(end - at);
+            self.words[at / 64] |= low_bits(bits) << (at % 64);
+            at += bits;
+        }
+    }
+
+    /// Sets the bits of word `word` that `bits` has set.
+    pub(crate) fn set_bits(&mut self, word: usize, bits: u64) {
+        self.words[word] |= bits;
+    }
+
+    /// Makes the bitmap `len` bits long, those it gains clear.
+    pub(crate) fn resize(&mut self, len: usize) {
+        self.words.resize(len.div_ceil(64), 0);
+        if len < self.len
+            && let Some(last) = self.words.last_mut()
+        {
+            *last &= low_bits(len - (len - 1) / 64 * 64);
+        }
+        self.len = len;
+    }
+
     /// Returns the number of set bits.
     #[must_use]
     pub fn count_ones(&self) -> usize {
@@ -176,9 +227,50 @@ impl Bitmap {
     }
 }
 
+/// A word with its lowest `count` bits set, or all of them for 64 or more.
+pub(crate) const fn low_bits(count: usize) -> u64 {
+    if count >= 64 {
+        u64::MAX
+    } else {
+        (1 << count) - 1
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runs_of_bits_are_read_set_and_counted_wherever_they_start() {
+        let bits: Vec<bool> = (0..300).map(|i| i * i % 7 < 3).collect();
+        let mut map = Bitmap::new();
+        for &bit in &bits {
+            map.push(bit);
+        }
+        for first in 0..bits.len() {
+            let word = map.word_from(first);
+            for i in 0..64 {
+                let expected = bits.get(first + i).copied().unwrap_or(false);
+                assert_eq!(word >> i & 1 == 1, expected, "bit {i} from {first}");
+            }
+            for count in [0, 1, 63, 64, 65, 128, 170] {
+                let end = (first + count).min(bits.len());
+                let set = bits[first..end].iter().filter(|&&b| b).count();
+                assert_eq!(map.count_in(first, end - first), set);
+                let mut ones = Bitmap::zeros(bits.len());
+                ones.set_ones(first, end - first);
+                assert!(ones.ones().eq(first..end), "{count} from {first}");
+            }
+            // Shorter, then longer again: the bits past the end are gone.
+            let mut cut = map.clone();
+            cut.resize(first);
+            cut.resize(bits.len());
+            assert_eq!(
+                cut.count_ones(),
+                bits[..first].iter().filter(|&&b| b).count()
+            );
+        }
+    }
 
     #[test]
     fn push_get_set_and_count() {

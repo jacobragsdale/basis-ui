@@ -5,7 +5,7 @@ import type { ViewHandle } from "#engine/view.ts";
 import type { FrameData } from "#frame/frame.ts";
 import { parseLayout } from "#layout/layout.ts";
 
-import { arriving, batchedStream } from "./arriving.ts";
+import { arriving, batchRows, batchedStream } from "./arriving.ts";
 import {
   byFund,
   countedBytes,
@@ -87,6 +87,68 @@ describe("the engine's real worker", () => {
     expect(lines.at(-1)).toBe("199999.0");
     expect(sent.slice(0, 3)).toStrictEqual(["chunk", "reply", "chunk"]);
     expect(sent.at(-1)).toBe("exported");
+    engine.close();
+  });
+});
+
+describe("the engine's real worker, given a response", () => {
+  test("holds every row of a body read into buffers used again and again", async () => {
+    // 3 MB in batches of 8 kB, read 128 kB at a time.
+    const batches = 400;
+    const { bytes } = batchedStream(batches);
+    const { promise: buffersBack, resolve } = Promise.withResolvers<null>();
+    const worker = startWorker();
+    worker.addEventListener("message", ({ data }: MessageEvent<{ readonly kind: unknown }>) => {
+      if (data.kind === "load-read") {
+        resolve(null);
+      }
+    });
+    const engine = new BrowserEngine(() => worker);
+    // A byte stream, as the network's bodies are, whose second half comes once the first half's buffers are back.
+    const body = new ReadableStream({
+      start: async (controller): Promise<void> => {
+        controller.enqueue(bytes.slice(0, bytes.length / 2));
+        await buffersBack;
+        controller.enqueue(bytes.slice(bytes.length / 2));
+        controller.close();
+      },
+      type: "bytes",
+    });
+    const { rows } = await engine.load("batched", new Response(body));
+    expect(rows).toBe(batches * batchRows);
+    const layout = JSON.stringify(parseLayout({ dataset: "batched" }));
+    const lines = (await (await engine.export(layout, "csv")).text()).trimEnd().split("\n");
+    expect(lines.slice(1)).toStrictEqual(
+      Array.from({ length: rows }, (_entry, row) => `${String(row)}.0`),
+    );
+    engine.close();
+  });
+});
+
+describe("the engine's real worker, given a request to send", () => {
+  test("loads every row of the response itself, and sends the page none of its bytes", async () => {
+    const batches = 400;
+    const { bytes } = batchedStream(batches);
+    const url = URL.createObjectURL(new Blob([bytes.slice()]));
+    const worker = startWorker();
+    const sent: unknown[] = [];
+    worker.addEventListener("message", ({ data }: MessageEvent<{ readonly kind: unknown }>) => {
+      sent.push(data.kind);
+    });
+    const engine = new BrowserEngine(() => worker);
+    const response = await engine.fetch(url);
+    expect(response.status).toBe(200);
+    const { rows } = await engine.load("batched", response);
+    expect(rows).toBe(batches * batchRows);
+    // No buffer goes back to the page, which read none of the body.
+    expect(new Set(sent)).toStrictEqual(new Set(["fetched", "reply", "progress", "loaded"]));
+    const layout = JSON.stringify(parseLayout({ dataset: "batched" }));
+    const lines = (await (await engine.export(layout, "csv")).text()).trimEnd().split("\n");
+    expect(lines.slice(1)).toStrictEqual(
+      Array.from({ length: rows }, (_entry, row) => `${String(row)}.0`),
+    );
+    URL.revokeObjectURL(url);
+    await expect(engine.fetch(url)).rejects.toThrow(TypeError);
     engine.close();
   });
 });

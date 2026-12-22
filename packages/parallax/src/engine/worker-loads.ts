@@ -2,17 +2,22 @@
  * other messages, so that views open on a first load's rows so far, which reach them each time the engine publishes
  * more. One load reads at a time, in the order the page sent them, except that a load waiting for more of its stream
  * lets the next read, so a slow response holds up only its own dataset. A dataset's loads and unloads run one after
- * another. A response's body comes chunk by chunk as the
- * page receives it; its chunks wait here until their load reads them, and are handed to the engine, which reads them
- * in place, outside its own memory, and lets each go once it has read past it. */
+ * another. A response's body comes a piece at a time as the page receives it; its pieces wait here until their load
+ * reads them, and are handed to the engine, which reads them in place, outside its own memory. Once it has read past
+ * some, their buffers go back to the page, which reads more of the body into them, as `body-buffers.ts` says. The body
+ * of a response the worker fetched itself is read here the same way, its buffers never leaving. */
 
 import type { Worker as Engine } from "#wasm/parallax_wasm.js";
 
+import { BodyBuffers, BodyPieces } from "./body-buffers.ts";
 import type { FromWorker, LoadBytes, LoadEnd, LoadRequest } from "./messages.ts";
+import { streamBody } from "./stream.ts";
+import type { KeptBody } from "./worker-fetches.ts";
 
 /** What the loads need of the worker that serves them. */
 interface WorkerSide {
-  readonly post: (message: FromWorker) => void;
+  /** Sends the page a message, moving the buffers in `transfer`. */
+  readonly post: (message: FromWorker, transfer?: Transferable[]) => void;
   /** Sends the engine's encoded replies to the page, in order. */
   readonly reply: (replies: readonly unknown[]) => void;
   /** Runs work on the engine, returning what it returns, or null when it failed, which goes to `failed`, or trapped,
@@ -21,11 +26,15 @@ interface WorkerSide {
   readonly trapped: () => boolean;
 }
 
-/** A load the page asked for: its stream's pieces that have come and not yet gone to the engine, whether the stream
- * has ended and the engine been told, and why it failed on its way, if it did. */
+/** A load the page asked for: its stream's pieces that the engine has not read past, whether the stream has ended and
+ * the engine been told, and why it failed on its way, if it did. */
 interface LoadTask {
   readonly request: LoadRequest;
-  readonly pieces: Uint8Array[];
+  readonly pieces: BodyPieces;
+  /** The buffers a body the worker fetched is read into, or null for one that comes from the page. */
+  readonly buffers: BodyBuffers | null;
+  /** Says that the load is over, which stops a body still being read here. */
+  readonly over: () => void;
   ended: boolean;
   told: boolean;
   /** When the page was last told where the load stands, by `performance.now()`. */
@@ -47,6 +56,8 @@ interface Stepped {
   readonly published: boolean;
   readonly waiting: boolean;
   readonly ended: boolean;
+  /** How far into the stream the engine has read: it reads nothing before that again. */
+  readonly readBytes: number;
 }
 
 /** A step's report as the engine returns it, a plain object of `Stepped`'s fields. */
@@ -59,6 +70,7 @@ function steppedOf(value: unknown): Stepped {
     estimated: field("estimated") === true,
     expectedRows: typeof expected === "number" ? expected : null,
     published: field("published") === true,
+    readBytes: Number(field("readBytes") ?? 0),
     rows: Number(field("rows")),
     shown: field("shown") === true,
     waiting: field("waiting") === true,
@@ -125,16 +137,16 @@ class Turn {
 
 /** Whether a load has nothing new to read: its step waited, and no piece, end or failure has come since. */
 function idle(task: LoadTask, stepped: Stepped): boolean {
-  const unchanged = task.pieces.length === 0 && task.error === null && task.ended === task.told;
+  const unchanged = task.pieces.handedOver && task.error === null && task.ended === task.told;
   return stepped.waiting && unchanged;
 }
 
 /** Hands the engine the pieces of a load's stream that have come, and says when it has ended. */
 function feed(engine: Engine, task: LoadTask): void {
   const { dataset } = task.request;
-  for (const piece of task.pieces.splice(0)) {
+  task.pieces.handOver((piece) => {
     engine.addLoadBytes(dataset, piece);
-  }
+  });
   if (task.ended && !task.told) {
     engine.endLoadBytes(dataset);
     task.told = true;
@@ -153,19 +165,32 @@ class WorkerLoads {
     this.#side = side;
   }
 
-  /** Starts a load once its dataset's loads before it have ended; a body's chunks wait meanwhile. */
-  public start(engine: Engine, request: LoadRequest): void {
+  /** Starts a load once its dataset's loads before it have ended; a body's pieces wait meanwhile. `kept` is the body
+   * of a response the worker fetched, when the load reads one. */
+  public start(engine: Engine, request: LoadRequest, kept: KeptBody | null = null): void {
     const whole = request.bytes;
+    const { promise: answer, resolve } = Promise.withResolvers<null>();
+    const buffers = kept === null ? null : new BodyBuffers();
     const task: LoadTask = {
+      buffers,
       ended: whole !== null,
       error: null,
-      pieces: whole === null ? [] : [new Uint8Array(whole)],
+      over: (): void => {
+        resolve(null);
+      },
+      pieces: new BodyPieces(),
       request,
       told: false,
       toldAt: Number.NEGATIVE_INFINITY,
       wake: null,
     };
+    if (whole !== null) {
+      task.pieces.push(new Uint8Array(whole));
+    }
     this.#tasks.set(request.id, task);
+    if (kept !== null && buffers !== null) {
+      this.#readHere(request, kept, { answer, buffers });
+    }
     this.after(request.dataset, async () => this.#guarded(engine, task));
   }
 
@@ -182,11 +207,11 @@ class WorkerLoads {
       .catch(reportError);
   }
 
-  /** Keeps the next chunk of a load's body for the load to read. */
+  /** Keeps the next piece of a load's body for the load to read. */
   public bytes(message: LoadBytes): void {
     const task = this.#tasks.get(message.id);
     if (task !== undefined && !task.ended) {
-      task.pieces.push(new Uint8Array(message.bytes));
+      task.pieces.push(message.bytes);
       task.wake?.();
     }
   }
@@ -199,6 +224,23 @@ class WorkerLoads {
       task.error = message.error;
       task.wake?.();
     }
+  }
+
+  /** Reads the body of a response the worker fetched into its load's pieces, as the page sends those of its own. */
+  #readHere(
+    { dataset, id, maxBytes }: LoadRequest,
+    { body, signal }: KeptBody,
+    reading: { readonly answer: Promise<null>; readonly buffers: BodyBuffers },
+  ): void {
+    const post = (message: LoadBytes | LoadEnd): void => {
+      if (message.kind === "load-bytes") {
+        this.bytes(message);
+      } else {
+        this.end(message);
+      }
+    };
+    const pipe = { ...reading, dataset, id, mostBytes: maxBytes, post, signal };
+    streamBody(body, pipe).catch(reportError);
   }
 
   /** Runs one load, failing the worker if the load itself breaks, so the loads after it still run. */
@@ -237,6 +279,7 @@ class WorkerLoads {
     } finally {
       release();
       turns.close();
+      task.over();
     }
     this.#tasks.delete(task.request.id);
   }
@@ -277,8 +320,23 @@ class WorkerLoads {
     }
     feed(engine, task);
     const next = steppedOf(engine.stepLoad(task.request.dataset));
+    this.#giveBack(task, next);
     this.#tell(engine, task, next);
     return next.ended ? this.#finish(engine, task) : next;
+  }
+
+  /** Gives the buffers the engine has read past back to whoever reads the body, here or the page, while there is more
+   * of it to read. */
+  #giveBack({ buffers, ended, pieces, request }: LoadTask, { readBytes, waiting }: Stepped): void {
+    const spent = pieces.spent(readBytes, waiting);
+    if (spent === null || ended) {
+      return;
+    }
+    if (buffers === null) {
+      this.#side.post({ ...spent, id: request.id, kind: "load-read" }, spent.buffers);
+    } else {
+      buffers.returned(spent);
+    }
   }
 
   /** Gives up a load whose stream failed on its way to the page. */

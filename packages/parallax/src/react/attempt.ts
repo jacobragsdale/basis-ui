@@ -70,6 +70,8 @@ class ViewAttempt {
   #view: ViewHandle | null = null;
   #source: Source | null = null;
   #layoutJson: string | null = null;
+  /** What the hook was last told, or null before anything was. */
+  #reported: Opened | null = null;
 
   /** `key` names the dataset and engine the view opens on; what it reports under another key is not its own.
    * `sinks` may take each chart reduction and each frame, which then stay out of the state. */
@@ -86,7 +88,11 @@ class ViewAttempt {
 
   /** Opens the view once its dataset is loaded, with the newest of what `latest` holds then, and asks for its first
    * window. */
-  public async open(client: ParallaxClient, dataset: string, latest: Latest): Promise<void> {
+  public async open(
+    client: Pick<ParallaxClient, "connectionFor">,
+    dataset: string,
+    latest: Latest,
+  ): Promise<void> {
     const whole = latest.current?.whole ?? false;
     try {
       /* A view's effect runs before the effects of the components above it, so a dataset that a page loads for the
@@ -161,21 +167,21 @@ class ViewAttempt {
     this.#change((state) => state);
   }
 
+  /** Tells the hook of a change, and of one that changes nothing, as a scroll's frames mostly are, nothing: React keeps
+   * even an update that leaves its state as it was until the component next renders, and with it the frame it came
+   * from. */
   #change(next: Change): void {
     if (!this.#live) {
       return;
     }
-    const key = this.#key;
-    const attempt = this.#id;
-    const view = this.#view;
-    // A change that changes nothing hands back what the hook holds, so it renders nothing.
-    this.#report((was) => {
-      const mine = was?.attempt === attempt ? was : null;
-      const state = next(mine?.state ?? opening);
-      return mine?.handle === view && mine.state === state
-        ? mine
-        : { attempt, handle: view, key, state };
-    });
+    const before = this.#reported;
+    const state = next(before?.state ?? opening);
+    if (before?.handle === this.#view && before.state === state) {
+      return;
+    }
+    const reported = { attempt: this.#id, handle: this.#view, key: this.#key, state };
+    this.#reported = reported;
+    this.#report(() => reported);
   }
 }
 

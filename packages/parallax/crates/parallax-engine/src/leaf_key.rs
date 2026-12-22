@@ -13,6 +13,7 @@
 //! arrangement does, so packed keys sort as their slices do.
 
 use crate::bitmap::Bitmap;
+use crate::codes::TextCodes;
 use crate::column::Values;
 use crate::table::Table;
 use crate::types::Key;
@@ -26,7 +27,9 @@ struct Digit<'a> {
 
 /// Where a digit's values are, with the least of those it counts from.
 enum Digits<'a> {
-    Text(&'a [u32]),
+    Byte(&'a [u8]),
+    Short(&'a [u16]),
+    Word(&'a [u32]),
     Bool(&'a [bool]),
     Date(&'a [i32], i32),
     Int(&'a [i64], i64),
@@ -39,7 +42,12 @@ impl<'a> Digit<'a> {
         // A null's or a freed slot's value may widen the range, never narrow it.
         let (values, most) = match values {
             Values::Utf8 { codes, dictionary } => {
-                (Digits::Text(codes), u64::try_from(dictionary.len()).ok()?)
+                let codes = match codes {
+                    TextCodes::Byte(codes) => Digits::Byte(codes),
+                    TextCodes::Short(codes) => Digits::Short(codes),
+                    TextCodes::Word(codes) => Digits::Word(codes),
+                };
+                (codes, u64::try_from(dictionary.len()).ok()?)
             }
             Values::Boolean(values) => (Digits::Bool(values), 2),
             Values::Date32(values) => {
@@ -69,7 +77,9 @@ impl<'a> Digit<'a> {
             return 0;
         }
         1 + match self.values {
-            Digits::Text(codes) => u64::from(codes[slot]),
+            Digits::Byte(codes) => u64::from(codes[slot]),
+            Digits::Short(codes) => u64::from(codes[slot]),
+            Digits::Word(codes) => u64::from(codes[slot]),
             Digits::Bool(values) => u64::from(values[slot]),
             Digits::Date(values, least) => u64::from(values[slot].abs_diff(least)),
             Digits::Int(values, least) => values[slot].abs_diff(least),
@@ -82,7 +92,7 @@ impl<'a> Digit<'a> {
         };
         // A digit came from a value of the column, so it converts back.
         match self.values {
-            Digits::Text(_) => Key::Str(above as u32),
+            Digits::Byte(_) | Digits::Short(_) | Digits::Word(_) => Key::Str(above as u32),
             Digits::Bool(_) => Key::Bool(above == 1),
             Digits::Date(_, least) => Key::Date(least.wrapping_add_unsigned(above as u32)),
             Digits::Int(_, least) => Key::Int(least.wrapping_add_unsigned(above)),

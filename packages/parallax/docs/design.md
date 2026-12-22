@@ -12,18 +12,30 @@ per slot. A slot is stable for the life of a row:
 
 - an update overwrites the slot in place
 - a delete frees it for reuse
-- a hash index on the primary key finds the slot for a key
+- a hash index of slots finds the slot for a primary key, built by the first
+  load that has to look one up
 
 Text columns are dictionary-encoded. Each dictionary keeps a rank for every
 string in the engine's text order, so sorting and grouping compare integers
 instead of strings. Arrow is the format at the edges: loads arrive as Arrow
 batches, and every window leaves as one.
 
-A load into a keyed table is a diff against the current contents. New keys are
-inserted, changed rows are updated in place, and missing keys are deleted. The
-load is validated in full before anything changes. The result is a change set:
-the old images of removed and overwritten rows, and the slots of new and updated
-ones.
+A load into a table is a diff against its contents. New keys are inserted,
+changed rows are updated in place, and missing keys are deleted; without a
+primary key, a row's place in the load is its key. The load is validated in full
+before anything changes. The result is a change set: the old images of removed
+and overwritten rows, and the slots of new and updated ones.
+
+Each batch of a reload is compared with the table as it arrives, and only what
+differs is kept: the changed rows of the columns that changed, and the new rows.
+WebAssembly memory never shrinks, so the copy a reload once staged of every
+column stayed for the life of the page. A source asked again mostly sends its
+rows in the same order, so a row is looked for in the slot after the last one's
+first, and in the index only when it is not there. A load that changes more than
+a quarter of the rows keeps no old images, and its views build themselves again.
+Reloading 1,000,000 positions with 1% of the rows changed took 260 ms natively
+this way, against 790 ms, and 1 MB more memory at its peak, against 465 MB
+(2026-12-21).
 
 A view is a pipeline over a table:
 
@@ -37,9 +49,11 @@ A view is a pipeline over a table:
 A grouped view applies a change set as a diff, as Perspective does. It removes
 the old images' contributions and adds the new rows'. That gives the same
 state as building the view from scratch, which the tests check after random
-streams of loads and upserts. Live streams use this, but its main use is
-refresh. About 90% of pages show snapshot data, and applying a reload as a diff
-keeps an open pivot's expanded rows, sort and scroll position intact.
+streams of loads. Its main use is refresh. About 90% of pages show snapshot
+data, and applying a reload as a diff keeps an open pivot's expanded rows, sort
+and scroll position intact. A pivot whose measures all add up is built again
+instead once a change holds a third of the rows, since a build reads each row
+once into flat arrays; a reload that changed nothing leaves every view as it is.
 
 A flat view re-filters and re-sorts the table on every change, on the worker's
 one thread.
@@ -47,8 +61,8 @@ one thread.
 Text is stored as dictionary codes, so a filter on a text column decides each
 distinct string once. It keeps a bit per code saying whether that string
 passes, and testing a row reads its code and one bit; new strings are decided
-as a reload interns them. Removed rows carry dictionaries of their own, so they
-are tested on their text. On 1,000,000 trades, a "contains" filter on the
+as a reload interns them. Removed rows share the table's codes, so they are
+tested the same way. On 1,000,000 trades, a "contains" filter on the
 ticker took 1.4 ms this way, against 27 ms when each row's text was lowered
 and searched (2026-11-03). Text conditions ignore case: contains, does not
 contain, starts with and ends with. "Does not contain" keeps blanks, as a
@@ -254,8 +268,7 @@ native and browser builds agree. Diagnostics show the database version.
 
 A load that would change the meaning of the data fails loudly instead:
 
-- Duplicate primary keys are an error, unless the table opts into
-  last-one-wins.
+- Duplicate primary keys are an error.
 - A column that changes type or disappears is an error naming the column.
 - A table past the browser's row or byte limit is refused before it is decoded,
   with the limit and its size.
@@ -299,6 +312,11 @@ every view's tagged by its ID.
 - Data travels as Arrow IPC. The app's table reaches the worker as one Arrow
   stream, moved rather than copied; frames for the visible window come back as
   small streams of their own.
+- The worker can send the request for a table itself. The page's source asks for
+  it through the `fetch` it is given, and signs, checks and retries it as any
+  other, but the body of a response that succeeded stays in the worker. A
+  desktop held to part of a CPU spent one to three seconds of the page's thread
+  only on receiving 460 MB.
 - Every data frame carries the view ID, configuration version, window bounds,
   table load version and source timestamp.
 - A client can fetch a window once without moving the view's viewport, which

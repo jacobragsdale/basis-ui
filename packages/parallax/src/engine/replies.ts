@@ -10,6 +10,7 @@ const bytes = z.custom<Uint8Array<ArrayBuffer>>(
   "expected bytes",
 );
 const id = z.int();
+const buffer = z.instanceof(ArrayBuffer);
 
 /** Messages the worker sends; see `messages.ts`. */
 const fromWorkerSchema = z.discriminatedUnion("kind", [
@@ -22,6 +23,24 @@ const fromWorkerSchema = z.discriminatedUnion("kind", [
     rows: z.int().nonnegative(),
     shown: z.boolean(),
   }),
+  z.strictObject({
+    buffers: z.array(buffer),
+    id,
+    kind: z.literal("load-read"),
+    most: z.int().nonnegative(),
+  }),
+  z.strictObject({
+    body: buffer.nullable(),
+    headers: z.array(z.tuple([z.string(), z.string()])),
+    id,
+    kind: z.literal("fetched"),
+    length: z.int().nonnegative().nullable(),
+    redirected: z.boolean(),
+    status: z.int(),
+    statusText: z.string(),
+    url: z.string(),
+  }),
+  z.strictObject({ id, kind: z.literal("unsent"), message: z.string() }),
   z.strictObject({ id, kind: z.literal("loaded"), rows: z.int().nonnegative() }),
   z.strictObject({ bytes, id, kind: z.literal("chunk") }),
   z.strictObject({ bytes: bytes.nullable(), id, kind: z.literal("exported") }),

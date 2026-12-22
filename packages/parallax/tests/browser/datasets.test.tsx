@@ -160,6 +160,32 @@ function sourced(source: DatasetSource | null): ReactNode {
   );
 }
 
+describe("a source that sends its request from the engine's worker", () => {
+  test("loads the response, and loads it anew when asked", async () => {
+    const urls = [new Uint8Array(countedBytes(10)), new Uint8Array(countedBytes(20))].map((bytes) =>
+      URL.createObjectURL(new Blob([bytes])),
+    );
+    let calls = 0;
+    const source: DatasetSource = async ({ fetch }) => {
+      calls += 1;
+      return fetch(urls[calls - 1] ?? "");
+    };
+    const screen = await render(
+      <ParallaxProvider worker={startWorker}>
+        <Shown label="positions" source={source} />
+      </ParallaxProvider>,
+    );
+    const shown = screen.getByLabelText("positions", { exact: true });
+    await expect.element(shown).toHaveTextContent("loaded 10");
+    await screen.getByLabelText("reload positions").click();
+    await expect.element(shown).toHaveTextContent("loaded 20");
+    expect(calls).toBe(2);
+    for (const url of urls) {
+      URL.revokeObjectURL(url);
+    }
+  });
+});
+
 describe("a load nobody waits for", () => {
   test("is cancelled through the signal its source was given, when superseded or unmounted", async () => {
     const signals: AbortSignal[] = [];
