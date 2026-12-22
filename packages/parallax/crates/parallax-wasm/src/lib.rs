@@ -80,6 +80,9 @@ pub struct Progress {
     pub waiting: bool,
     /// Whether the stream has ended: finish the load.
     pub ended: bool,
+    /// How far into the stream the load has read. It has let go of every piece
+    /// that ends by here, whose memory the page may read the next one into.
+    pub read_bytes: u64,
 }
 
 impl Progress {
@@ -102,6 +105,7 @@ impl Progress {
         set("published", JsValue::from_bool(self.published));
         set("waiting", JsValue::from_bool(self.waiting));
         set("ended", JsValue::from_bool(self.ended));
+        set("readBytes", JsValue::from_f64(self.read_bytes as f64));
         object.into()
     }
 }
@@ -194,6 +198,7 @@ impl Loading {
             published,
             waiting,
             ended,
+            read_bytes: self.batches.position() as u64,
         }
     }
 }
