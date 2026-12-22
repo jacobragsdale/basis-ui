@@ -148,6 +148,11 @@ class ParallaxClient {
     return this.#current().load(dataset, bytes, options);
   }
 
+  /** Sends a request from the engine's worker, for `load` to read its response there; see `BrowserEngine.fetch`. */
+  public async fetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
+    return this.#current().fetch(input, init);
+  }
+
   /** The connection for views of `dataset`, once its load has succeeded or its first rows show, or, `whole`, once it
    * has all loaded; see `BrowserEngine.connectionFor`. */
   public async connectionFor(dataset: string, whole = false): Promise<Connection> {

@@ -3,16 +3,23 @@
  * record batch as soon as it is all there; the worker moves the buffer back to be read into again, as
  * `body-buffers.ts` says. The page pushes rather than the worker pulling: a stream moved to
  * the worker waits for the worker to ask for each chunk, and on a slow desktop that round trip costs more than the
- * download. */
+ * download.
+ *
+ * The worker reads the body of a response it fetched itself, as `worker-fetches.ts` says, with the same code, and
+ * hands the pieces to its own loads. */
 
 import type { BodyBuffers } from "./body-buffers.ts";
 import { streamedTooManyBytes, tooManyBytes } from "./limits.ts";
-import { cancelled } from "./running.ts";
-import type { ToWorker } from "./messages.ts";
+import type { LoadBytes, LoadEnd } from "./messages.ts";
 import type { WorkerPort } from "./port.ts";
 
 function describe(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Why a load nobody waits for any more, which its signal cancelled, loads nothing. */
+function cancelled(dataset: string): Error {
+  return new Error(`${dataset}'s load was cancelled, as nothing waits for it any more.`);
 }
 
 /** A response's length, when it says it and its body arrives as it was sent: a compressed body's `Content-Length`
@@ -37,8 +44,11 @@ function checkUnread(dataset: string, response: Response): void {
 
 /** Why a response is refused before its body is read, if it is: it did not succeed, or it says it is past the byte
  * limit. */
-function refusalOf(dataset: string, response: Response, mostBytes: number): Error | null {
-  const length = contentLength(response);
+function refusalOf(
+  dataset: string,
+  response: Response,
+  { length, mostBytes }: { readonly length: number | null; readonly mostBytes: number },
+): Error | null {
   if (!response.ok) {
     const from = response.url === "" ? "its request" : response.url;
     return new Error(
@@ -61,20 +71,19 @@ function checkBytes(dataset: string, bytes: ArrayBuffer, mostBytes: number): voi
   }
 }
 
-/** Checks a response before its body is read: it must have succeeded, and must not say it is past the byte limit.
- * Returns its length, if it says it; a refused response's body is cancelled. */
+/** Checks a response of `length` bytes, if it says how many, before its body is read: it must have succeeded, and must
+ * not say it is past the byte limit. A refused response's body is cancelled. */
 async function checkResponse(
   dataset: string,
   response: Response,
-  mostBytes: number,
-): Promise<number | null> {
+  { length, mostBytes }: { readonly length: number | null; readonly mostBytes: number },
+): Promise<void> {
   checkUnread(dataset, response);
-  const refusal = refusalOf(dataset, response, mostBytes);
+  const refusal = refusalOf(dataset, response, { length, mostBytes });
   if (refusal !== null) {
     await response.body?.cancel();
     throw refusal;
   }
-  return contentLength(response);
 }
 
 /** Where a body goes: the load's id and the worker's answer to it, the dataset and the byte limit, the buffers it is
@@ -85,8 +94,8 @@ interface Pipe {
   readonly dataset: string;
   readonly mostBytes: number;
   readonly buffers: BodyBuffers;
-  /** Posts a message to the worker, moving the buffers in `transfer`. */
-  readonly post: (message: ToWorker, transfer: Transferable[]) => void;
+  /** Posts a piece or the body's end to the worker, moving the buffers in `transfer`. */
+  readonly post: (message: LoadBytes | LoadEnd, transfer: Transferable[]) => void;
   /** What cancels the load, once nothing waits for it: the body is cancelled, and the worker gives the load up. */
   readonly signal: AbortSignal | null;
 }
@@ -205,7 +214,7 @@ function readerOf(body: ReadableStream<Uint8Array>, pipe: Pipe): BodyReader | nu
 function postingTo(
   worker: WorkerPort,
   running: () => WorkerPort,
-): (message: ToWorker, transfer: Transferable[]) => void {
+): (message: LoadBytes | LoadEnd, transfer: Transferable[]) => void {
   return (message, transfer) => {
     if (running() === worker) {
       worker.postMessage(message, { transfer });
@@ -236,5 +245,5 @@ async function streamBody(body: ReadableStream<Uint8Array>, pipe: Pipe): Promise
   await watching;
 }
 
-export { checkBytes, checkResponse, contentLength, postingTo, streamBody };
+export { cancelled, checkBytes, checkResponse, contentLength, postingTo, streamBody };
 export type { Pipe };

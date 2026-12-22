@@ -125,6 +125,34 @@ describe("the engine's real worker, given a response", () => {
   });
 });
 
+describe("the engine's real worker, given a request to send", () => {
+  test("loads every row of the response itself, and sends the page none of its bytes", async () => {
+    const batches = 400;
+    const { bytes } = batchedStream(batches);
+    const url = URL.createObjectURL(new Blob([bytes.slice()]));
+    const worker = startWorker();
+    const sent: unknown[] = [];
+    worker.addEventListener("message", ({ data }: MessageEvent<{ readonly kind: unknown }>) => {
+      sent.push(data.kind);
+    });
+    const engine = new BrowserEngine(() => worker);
+    const response = await engine.fetch(url);
+    expect(response.status).toBe(200);
+    const { rows } = await engine.load("batched", response);
+    expect(rows).toBe(batches * batchRows);
+    // No buffer goes back to the page, which read none of the body.
+    expect(new Set(sent)).toStrictEqual(new Set(["fetched", "reply", "progress", "loaded"]));
+    const layout = JSON.stringify(parseLayout({ dataset: "batched" }));
+    const lines = (await (await engine.export(layout, "csv")).text()).trimEnd().split("\n");
+    expect(lines.slice(1)).toStrictEqual(
+      Array.from({ length: rows }, (_entry, row) => `${String(row)}.0`),
+    );
+    URL.revokeObjectURL(url);
+    await expect(engine.fetch(url)).rejects.toThrow(TypeError);
+    engine.close();
+  });
+});
+
 describe("the engine's real worker, while a response is slow to arrive", () => {
   test("loads and drops other datasets meanwhile, and the slow one in its own order", async () => {
     const engine = new BrowserEngine(startWorker);

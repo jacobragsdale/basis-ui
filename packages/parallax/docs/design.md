@@ -313,6 +313,11 @@ every view's tagged by its ID.
 - Data travels as Arrow IPC. The app's table reaches the worker as one Arrow
   stream, moved rather than copied; frames for the visible window come back as
   small streams of their own.
+- The worker can send the request for a table itself. The page's source asks for
+  it through the `fetch` it is given, and signs, checks and retries it as any
+  other, but the body of a response that succeeded stays in the worker. A
+  desktop held to part of a CPU spent one to three seconds of the page's thread
+  only on receiving 460 MB.
 - Every data frame carries the view ID, configuration version, window bounds,
   table load version and source timestamp.
 - A client can fetch a window once without moving the view's viewport, which

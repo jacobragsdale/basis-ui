@@ -40,13 +40,15 @@ interface Pending {
 /** The load request for a job, as the worker reads it. */
 function loadRequest(
   { dataset, options }: Job,
-  fields: Pick<LoadRequest, "bytes" | "expectedBytes" | "id">,
+  fields: Pick<LoadRequest, "bytes" | "expectedBytes" | "fetched" | "id">,
 ): LoadRequest {
+  const { maxArrowBytes, maxRows } = loadLimits();
   return {
     ...fields,
     dataset,
     kind: "load",
-    maxRows: loadLimits().maxRows,
+    maxBytes: maxArrowBytes,
+    maxRows,
     nowMicros: options.receivedAtMicros ?? Date.now() * microsPerMilli,
     primaryKey: options.primaryKey ?? null,
     sourceAsOfMicros: options.sourceAsOfMicros ?? null,

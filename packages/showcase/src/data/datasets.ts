@@ -15,20 +15,20 @@ import {
 
 import type { AttributionRow, BondRow, CurveRow, Position, Trade } from "./rows.ts";
 
-async function trades({ signal }: SourceContext): Promise<Response> {
-  return arrowResponse(getTradesUrl(), { signal });
+async function trades(load: SourceContext): Promise<Response> {
+  return arrowResponse(getTradesUrl(), load);
 }
-async function positions({ signal }: SourceContext): Promise<Response> {
-  return arrowResponse(getPositionsUrl(), { signal });
+async function positions(load: SourceContext): Promise<Response> {
+  return arrowResponse(getPositionsUrl(), load);
 }
-async function bonds({ signal }: SourceContext): Promise<Response> {
-  return arrowResponse(getBondsUrl(), { signal });
+async function bonds(load: SourceContext): Promise<Response> {
+  return arrowResponse(getBondsUrl(), load);
 }
-async function attribution({ signal }: SourceContext): Promise<Response> {
-  return arrowResponse(getAttributionUrl(), { signal });
+async function attribution(load: SourceContext): Promise<Response> {
+  return arrowResponse(getAttributionUrl(), load);
 }
-async function curves({ signal }: SourceContext): Promise<Response> {
-  return arrowResponse(getCurvesUrl(), { signal });
+async function curves(load: SourceContext): Promise<Response> {
+  return arrowResponse(getCurvesUrl(), load);
 }
 
 function useTrades(): Dataset<Trade> {

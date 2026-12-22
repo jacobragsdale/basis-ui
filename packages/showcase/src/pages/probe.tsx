@@ -4,7 +4,7 @@
  * desktop's figures, point `BASIS_API_URL` at an API that sends more. */
 
 import { useDataset, useView } from "@basis/ui/analytics";
-import type { FrameData, LayoutFor } from "@basis/ui/analytics";
+import type { FrameData, LayoutFor, SourceContext } from "@basis/ui/analytics";
 import { Button, DescriptionList, Page, arrowResponse, numberText, toast } from "@basis/ui";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
@@ -39,8 +39,8 @@ const next: Readonly<Record<Phase, Phase>> = {
 };
 
 /** The trades, under a name of the probe's own, so their load is timed even after the blotter loaded them. */
-async function trades(): Promise<Response> {
-  return arrowResponse(getTradesUrl());
+async function trades(load: SourceContext): Promise<Response> {
+  return arrowResponse(getTradesUrl(), load);
 }
 
 /** WebGL's renderer, which says whether the GPU or software draws, or why there is none. */

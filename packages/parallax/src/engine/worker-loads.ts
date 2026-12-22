@@ -4,12 +4,15 @@
  * lets the next read, so a slow response holds up only its own dataset. A dataset's loads and unloads run one after
  * another. A response's body comes a piece at a time as the page receives it; its pieces wait here until their load
  * reads them, and are handed to the engine, which reads them in place, outside its own memory. Once it has read past
- * some, their buffers go back to the page, which reads more of the body into them, as `body-buffers.ts` says. */
+ * some, their buffers go back to the page, which reads more of the body into them, as `body-buffers.ts` says. The body
+ * of a response the worker fetched itself is read here the same way, its buffers never leaving. */
 
 import type { Worker as Engine } from "#wasm/parallax_wasm.js";
 
-import { BodyPieces } from "./body-buffers.ts";
+import { BodyBuffers, BodyPieces } from "./body-buffers.ts";
 import type { FromWorker, LoadBytes, LoadEnd, LoadRequest } from "./messages.ts";
+import { streamBody } from "./stream.ts";
+import type { KeptBody } from "./worker-fetches.ts";
 
 /** What the loads need of the worker that serves them. */
 interface WorkerSide {
@@ -28,6 +31,10 @@ interface WorkerSide {
 interface LoadTask {
   readonly request: LoadRequest;
   readonly pieces: BodyPieces;
+  /** The buffers a body the worker fetched is read into, or null for one that comes from the page. */
+  readonly buffers: BodyBuffers | null;
+  /** Says that the load is over, which stops a body still being read here. */
+  readonly over: () => void;
   ended: boolean;
   told: boolean;
   /** When the page was last told where the load stands, by `performance.now()`. */
@@ -158,12 +165,19 @@ class WorkerLoads {
     this.#side = side;
   }
 
-  /** Starts a load once its dataset's loads before it have ended; a body's pieces wait meanwhile. */
-  public start(engine: Engine, request: LoadRequest): void {
+  /** Starts a load once its dataset's loads before it have ended; a body's pieces wait meanwhile. `kept` is the body
+   * of a response the worker fetched, when the load reads one. */
+  public start(engine: Engine, request: LoadRequest, kept: KeptBody | null = null): void {
     const whole = request.bytes;
+    const { promise: answer, resolve } = Promise.withResolvers<null>();
+    const buffers = kept === null ? null : new BodyBuffers();
     const task: LoadTask = {
+      buffers,
       ended: whole !== null,
       error: null,
+      over: (): void => {
+        resolve(null);
+      },
       pieces: new BodyPieces(),
       request,
       told: false,
@@ -174,6 +188,9 @@ class WorkerLoads {
       task.pieces.push(new Uint8Array(whole));
     }
     this.#tasks.set(request.id, task);
+    if (kept !== null && buffers !== null) {
+      this.#readHere(request, kept, { answer, buffers });
+    }
     this.after(request.dataset, async () => this.#guarded(engine, task));
   }
 
@@ -207,6 +224,23 @@ class WorkerLoads {
       task.error = message.error;
       task.wake?.();
     }
+  }
+
+  /** Reads the body of a response the worker fetched into its load's pieces, as the page sends those of its own. */
+  #readHere(
+    { dataset, id, maxBytes }: LoadRequest,
+    { body, signal }: KeptBody,
+    reading: { readonly answer: Promise<null>; readonly buffers: BodyBuffers },
+  ): void {
+    const post = (message: LoadBytes | LoadEnd): void => {
+      if (message.kind === "load-bytes") {
+        this.bytes(message);
+      } else {
+        this.end(message);
+      }
+    };
+    const pipe = { ...reading, dataset, id, mostBytes: maxBytes, post, signal };
+    streamBody(body, pipe).catch(reportError);
   }
 
   /** Runs one load, failing the worker if the load itself breaks, so the loads after it still run. */
@@ -245,6 +279,7 @@ class WorkerLoads {
     } finally {
       release();
       turns.close();
+      task.over();
     }
     this.#tasks.delete(task.request.id);
   }
@@ -290,11 +325,17 @@ class WorkerLoads {
     return next.ended ? this.#finish(engine, task) : next;
   }
 
-  /** Moves the buffers the engine has read past back to the page, while it still has more of the body to read. */
-  #giveBack({ ended, pieces, request }: LoadTask, { readBytes, waiting }: Stepped): void {
+  /** Gives the buffers the engine has read past back to whoever reads the body, here or the page, while there is more
+   * of it to read. */
+  #giveBack({ buffers, ended, pieces, request }: LoadTask, { readBytes, waiting }: Stepped): void {
     const spent = pieces.spent(readBytes, waiting);
-    if (spent !== null && !ended) {
+    if (spent === null || ended) {
+      return;
+    }
+    if (buffers === null) {
       this.#side.post({ ...spent, id: request.id, kind: "load-read" }, spent.buffers);
+    } else {
+      buffers.returned(spent);
     }
   }
 

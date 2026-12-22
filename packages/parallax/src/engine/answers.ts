@@ -3,7 +3,10 @@
 import type { Reply } from "./replies.ts";
 
 /** An answer to one request. */
-type Answer = Extract<Reply, { readonly kind: "loaded" | "exported" | "unloaded" }>;
+type Answer = Extract<
+  Reply,
+  { readonly kind: "exported" | "fetched" | "loaded" | "unloaded" | "unsent" }
+>;
 
 /** An answer, with the chunks of a CSV collected for it. */
 type Answered = Answer & { readonly parts: Blob | null };

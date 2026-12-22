@@ -11,6 +11,7 @@ import {
   fieldName,
   httpStatus,
   isApiError,
+  isNetworkError,
   pointerPath,
   setTokenSource,
 } from "#index.ts";
@@ -86,6 +87,26 @@ describe("arrowResponse", () => {
     expect(headers.get("authorization")).toBe("Bearer token-1");
     expect(response.bodyUsed).toBe(false);
     expect(new Uint8Array(await response.arrayBuffer())).toEqual(new Uint8Array([1, 2, 3]));
+  });
+
+  test("is sent by the fetch it is given, signed, and still throws a failure as an ApiError", async () => {
+    setTokenSource(tokenSource("token-1"));
+    const page = answer(json(200, {}));
+    const worker = vi
+      .fn<(url: string, init: RequestInit) => Promise<Response>>()
+      .mockResolvedValueOnce(new Response("rows"))
+      .mockResolvedValueOnce(json(503, { status: 503, title: "Closed", type: "closed" }))
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const load = { fetch: worker, signal: new AbortController().signal };
+    await expect((await arrowResponse("/trades", load)).text()).resolves.toBe("rows");
+    const [url, init] = worker.mock.calls[0] ?? [];
+    expect(url).toBe("/api/trades");
+    expect(init?.signal).toBe(load.signal);
+    expect(new Headers(init?.headers).get("authorization")).toBe("Bearer token-1");
+    expect(init).not.toHaveProperty("fetch");
+    expect((await failureOf(arrowResponse("/trades", load))).problem.title).toBe("Closed");
+    await expect(arrowResponse("/trades", load)).rejects.toSatisfy(isNetworkError);
+    expect(page).not.toHaveBeenCalled();
   });
 
   test("throws a failure's problem details as an ApiError", async () => {
