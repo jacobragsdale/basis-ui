@@ -84,9 +84,7 @@ function reply(replies: readonly unknown[]): void {
 
 /** The loads the page asks for. */
 const loads = new WorkerLoads({
-  post: (message): void => {
-    post(message);
-  },
+  post,
   reply,
   run,
   trapped: (): boolean => trapped,

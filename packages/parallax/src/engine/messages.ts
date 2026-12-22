@@ -2,10 +2,10 @@
  * it. The page sends `ToWorker` messages and the worker answers with `FromWorker` ones; `worker.ts` is the other end.
  *
  * - `load` carries Arrow IPC stream bytes the app holds, such as its API's response, or says that a response's body
- *   follows as it arrives: `load-bytes` then carries each chunk as the network delivered it, and `load-end` says the
- *   body has ended, or why it failed on its way. Every buffer moves to the worker in the message's transfer list, so
- *   the bytes are never copied between threads. The worker answers `progress` as the load reads its rows, and
- *   `loaded` with the rows once it is done.
+ *   follows as it arrives: `load-bytes` then carries each piece of it, and `load-end` says the body has ended, or why it
+ *   failed on its way. Every buffer moves to the worker in the message's transfer list, so the bytes are never copied
+ *   between threads, and `load-read` moves a body's buffers back once the engine has read them, as `body-buffers.ts`
+ *   says. The worker answers `progress` as the load reads its rows, and `loaded` with the rows once it is done.
  * - `export` asks for a view's CSV, which comes back as `chunk`s and
  *   then `exported`, so the whole file is never held in the worker.
  * - `message` carries one encoded protocol message each way; the worker's replies come back as `reply`, in order.
@@ -16,6 +16,8 @@
  * - `trapped` says the engine hit a WebAssembly trap, such as running out of memory, which leaves it unusable; the
  *   worker answers nothing more, and the page ends it and starts another.
  * - `fatal` says the worker cannot go on at all, such as when the engine did not start. */
+
+import type { Spent } from "./body-buffers.ts";
 
 /** An export's file format. */
 type ExportFormat = "csv";
@@ -42,11 +44,11 @@ interface LoadRequest {
   readonly maxRows: number;
 }
 
-/** The next chunk of a load's body, as the network delivered it, the buffer moved to the worker with the message. */
+/** The next piece of a load's body, alone in a buffer that moves to the worker with the message. */
 interface LoadBytes {
   readonly kind: "load-bytes";
   readonly id: number;
-  readonly bytes: ArrayBuffer;
+  readonly bytes: Uint8Array<ArrayBuffer>;
 }
 
 /** A load's body has ended, or failed on its way to the page, as `error` says; the worker then gives the load up and
@@ -65,6 +67,12 @@ interface LoadProgressReply {
   readonly expectedRows: number | null;
   readonly estimated: boolean;
   readonly shown: boolean;
+}
+
+/** The buffers of a load's body that the engine has read past, moved back to the page to read more of the body into. */
+interface LoadReadReply extends Spent {
+  readonly kind: "load-read";
+  readonly id: number;
 }
 
 /** A view to export, as its layout, which names the dataset. */
@@ -100,6 +108,7 @@ type ToWorker = ProtocolMessage | LoadRequest | LoadBytes | LoadEnd | ExportRequ
 type FromWorker =
   | { readonly kind: "reply"; readonly bytes: Uint8Array }
   | LoadProgressReply
+  | LoadReadReply
   | { readonly kind: "loaded"; readonly id: number; readonly rows: number }
   | { readonly kind: "chunk"; readonly id: number; readonly bytes: Uint8Array }
   | { readonly kind: "exported"; readonly id: number; readonly bytes: Uint8Array | null }
@@ -159,9 +168,14 @@ function parseLoad(data: Readonly<Record<string, unknown>>): LoadRequest | null 
   };
 }
 
+/** Whether `value` is bytes in an ArrayBuffer, as every message's are: no buffer here is shared. */
+function isBytes(value: unknown): value is Uint8Array<ArrayBuffer> {
+  return value instanceof Uint8Array && value.buffer instanceof ArrayBuffer;
+}
+
 function parseLoadBytes(data: Readonly<Record<string, unknown>>): LoadBytes | null {
   const { id, bytes } = data;
-  return isCount(id) && isBuffer(bytes) ? { bytes, id, kind: "load-bytes" } : null;
+  return isCount(id) && isBytes(bytes) ? { bytes, id, kind: "load-bytes" } : null;
 }
 
 function parseLoadEnd(data: Readonly<Record<string, unknown>>): LoadEnd | null {
@@ -222,6 +236,7 @@ export type {
   LoadBytes,
   LoadEnd,
   LoadProgressReply,
+  LoadReadReply,
   LoadRequest,
   ProtocolMessage,
   ToWorker,

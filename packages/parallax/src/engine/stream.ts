@@ -1,9 +1,11 @@
 /* A response's body on its way to the worker. The page checks the response before its body is read, then posts each
- * chunk to the worker as the network delivers it, the chunk's own buffer moved rather than copied, so that the engine
- * reads each record batch as soon as it is all there. The page pushes rather than the worker pulling: a stream moved to
+ * piece to the worker as the network delivers it, its buffer moved rather than copied, so that the engine reads each
+ * record batch as soon as it is all there; the worker moves the buffer back to be read into again, as
+ * `body-buffers.ts` says. The page pushes rather than the worker pulling: a stream moved to
  * the worker waits for the worker to ask for each chunk, and on a slow desktop that round trip costs more than the
  * download. */
 
+import type { BodyBuffers } from "./body-buffers.ts";
 import { streamedTooManyBytes, tooManyBytes } from "./limits.ts";
 import { cancelled } from "./running.ts";
 import type { ToWorker } from "./messages.ts";
@@ -75,82 +77,130 @@ async function checkResponse(
   return contentLength(response);
 }
 
-/** Where a body goes: the load's id and the worker's answer to it, the dataset and the byte limit, and how to post to
- * the worker. */
+/** Where a body goes: the load's id and the worker's answer to it, the dataset and the byte limit, the buffers it is
+ * read into, and how to post to the worker. */
 interface Pipe {
   readonly id: number;
   readonly answer: Promise<unknown>;
   readonly dataset: string;
   readonly mostBytes: number;
+  readonly buffers: BodyBuffers;
   /** Posts a message to the worker, moving the buffers in `transfer`. */
   readonly post: (message: ToWorker, transfer: Transferable[]) => void;
   /** What cancels the load, once nothing waits for it: the body is cancelled, and the worker gives the load up. */
   readonly signal: AbortSignal | null;
 }
 
-/** A chunk's bytes as a buffer of their own, to move: the chunk's own buffer when it holds nothing else, as the
+/** A body being read: its next piece, alone in a buffer that can move, or null at its end; and how to cancel it. */
+interface BodyReader {
+  readonly next: () => Promise<Uint8Array<ArrayBuffer> | null>;
+  readonly cancel: () => void;
+}
+
+/** A chunk alone in its buffer, which can then move: the chunk itself when its buffer holds nothing else, as the
  * network's chunks do, or else a copy. */
-function ownBuffer(chunk: Uint8Array): ArrayBuffer {
+function alone(chunk: Uint8Array): Uint8Array<ArrayBuffer> {
   const { buffer, byteOffset, byteLength } = chunk;
   const whole =
     buffer instanceof ArrayBuffer && byteOffset === 0 && byteLength === buffer.byteLength;
-  return whole ? buffer : new Uint8Array(chunk).buffer;
+  return whole ? new Uint8Array(buffer) : new Uint8Array(chunk);
 }
 
-/** Posts a body's chunks as they arrive, until it ends or the worker has answered, refusing it once it passes the
+/** What `body` reads into buffers of the page's own, as a response from the network does, or null for a stream that
+ * only hands over chunks it made, as one an app or a service worker's mock builds may. */
+function bufferReader(body: ReadableStream<Uint8Array>, buffers: BodyBuffers): BodyReader | null {
+  let reader: ReadableStreamBYOBReader;
+  try {
+    reader = body.getReader({ mode: "byob" });
+  } catch {
+    return null;
+  }
+  return {
+    cancel: (): void => {
+      reader.cancel().catch(() => null);
+    },
+    next: async () => {
+      const { done, value } = await reader.read(new Uint8Array(buffers.take()));
+      return done ? null : buffers.filled(value);
+    },
+  };
+}
+
+/** What hands over the chunks `body` makes. Throws when the body is already being read. */
+function chunkReader(body: ReadableStream<Uint8Array>): BodyReader {
+  const reader = body.getReader();
+  return {
+    cancel: (): void => {
+      reader.cancel().catch(() => null);
+    },
+    next: async () => {
+      const { done, value } = await reader.read();
+      return done ? null : alone(value);
+    },
+  };
+}
+
+/** A body's next piece, once the worker has room for it. */
+async function nextPiece(
+  reader: BodyReader,
+  buffers: BodyBuffers,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  await buffers.room();
+  return reader.next();
+}
+
+/** Posts a body's pieces as they arrive, until it ends or the worker has answered, refusing it once it passes the
  * byte limit. */
-async function postChunks(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
-  pipe: Pipe,
-  answered: () => boolean,
-): Promise<void> {
+async function postPieces(reader: BodyReader, pipe: Pipe, answered: () => boolean): Promise<void> {
+  const { buffers, id } = pipe;
   let total = 0;
-  // oxlint-disable-next-line eslint/no-await-in-loop -- a body is read a chunk at a time, as it arrives.
-  for (let read = await reader.read(); !read.done && !answered(); read = await reader.read()) {
-    total += read.value.byteLength;
+  let bytes = await nextPiece(reader, buffers);
+  while (bytes !== null && !answered()) {
+    total += bytes.byteLength;
     if (total > pipe.mostBytes) {
       throw streamedTooManyBytes(pipe.dataset, pipe.mostBytes);
     }
-    const bytes = ownBuffer(read.value);
-    pipe.post({ bytes, id: pipe.id, kind: "load-bytes" }, [bytes]);
+    buffers.sent(bytes.buffer.byteLength);
+    pipe.post({ bytes, id, kind: "load-bytes" }, [bytes.buffer]);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a body is read a piece at a time, as it arrives.
+    bytes = await nextPiece(reader, buffers);
   }
 }
 
-/** Posts a body's chunks, and returns why it failed on its way, if it did; a body that fails is cancelled. */
+/** Posts a body's pieces, and returns why it failed on its way, if it did; a body that fails is cancelled. */
 async function postAll(
-  reader: ReadableStreamDefaultReader<Uint8Array>,
+  reader: BodyReader,
   pipe: Pipe,
   answered: () => boolean,
 ): Promise<string | null> {
   const stop = (): void => {
-    reader.cancel().catch(() => null);
+    reader.cancel();
+    pipe.buffers.close();
   };
   pipe.signal?.addEventListener("abort", stop);
   try {
-    await postChunks(reader, pipe, answered);
+    await postPieces(reader, pipe, answered);
     return pipe.signal?.aborted === true ? cancelled(pipe.dataset).message : null;
   } catch (error: unknown) {
     stop();
     return describe(error);
   } finally {
     pipe.signal?.removeEventListener("abort", stop);
+    pipe.buffers.close();
   }
 }
 
 /** A body's reader, or null for a body read since it was checked, whose load the worker is told to give up. */
-function readerOf(
-  body: ReadableStream<Uint8Array>,
-  pipe: Pipe,
-): ReadableStreamDefaultReader<Uint8Array> | null {
+function readerOf(body: ReadableStream<Uint8Array>, pipe: Pipe): BodyReader | null {
   try {
-    return body.getReader();
+    return bufferReader(body, pipe.buffers) ?? chunkReader(body);
   } catch (error: unknown) {
     pipe.post({ error: describe(error), id: pipe.id, kind: "load-end" }, []);
     return null;
   }
 }
 
-/** Posts to `worker`, the one a load was asked of, while it is still the `running` one: a chunk that arrives once it
+/** Posts to `worker`, the one a load was asked of, while it is still the `running` one: a piece that arrives once it
  * has been replaced belongs to no load in the worker that replaced it. */
 function postingTo(
   worker: WorkerPort,
@@ -163,7 +213,7 @@ function postingTo(
   };
 }
 
-/** Posts a load's body to the worker chunk by chunk as it arrives, then says that it ended, or why it failed on its
+/** Posts a load's body to the worker piece by piece as it arrives, then says that it ended, or why it failed on its
  * way. Once the worker has answered, as when it refused the rows so far, the body is cancelled and the rest is not
  * read. */
 async function streamBody(body: ReadableStream<Uint8Array>, pipe: Pipe): Promise<void> {
@@ -174,7 +224,8 @@ async function streamBody(body: ReadableStream<Uint8Array>, pipe: Pipe): Promise
   let answered = false;
   const over = (): null => {
     answered = true;
-    reader.cancel().catch(() => null);
+    reader.cancel();
+    pipe.buffers.close();
     return null;
   };
   const watching = pipe.answer.then(over, over);

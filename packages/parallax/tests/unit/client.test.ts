@@ -238,7 +238,7 @@ describe(parseToWorker, () => {
       sourceAsOfMicros: null,
     };
     expect(parseToWorker(streamed)).toStrictEqual(streamed);
-    const chunk = { bytes: new ArrayBuffer(4), id: 1, kind: "load-bytes" };
+    const chunk = { bytes: new Uint8Array(4), id: 1, kind: "load-bytes" };
     expect(parseToWorker(chunk)).toStrictEqual(chunk);
     for (const error of [null, "the network dropped"]) {
       const end = { error, id: 1, kind: "load-end" };

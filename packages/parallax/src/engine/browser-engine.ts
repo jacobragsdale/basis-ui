@@ -8,6 +8,7 @@
 
 import { Answers } from "./answers.ts";
 import type { Answered } from "./answers.ts";
+import { BodyBuffers } from "./body-buffers.ts";
 import type { Connection } from "./connection.ts";
 import { Holdings, loadRequest } from "./holdings.ts";
 import type { Job, LoadBody, LoadRun } from "./holdings.ts";
@@ -33,6 +34,8 @@ class BrowserEngine {
   readonly #failed: (reason: string) => void;
   readonly #answers = new Answers();
   readonly #holdings = new Holdings();
+  /** The buffers of each body on its way, by its load's id. */
+  readonly #bodies = new Map<number, BodyBuffers>();
   readonly #restarts = new Restarts();
   readonly #memory: MemoryWatch;
   #running: Running;
@@ -200,7 +203,7 @@ class BrowserEngine {
     return this.#loaded(job, await answer);
   }
 
-  /** Checks a response and posts its body to the worker chunk by chunk as it arrives, to load. */
+  /** Checks a response and posts its body to the worker piece by piece as it arrives, to load. */
   async #stream(job: Job, response: Response): Promise<Loaded> {
     const { maxArrowBytes: mostBytes } = loadLimits();
     const expectedBytes = await checkResponse(job.dataset, response, mostBytes);
@@ -209,9 +212,15 @@ class BrowserEngine {
     }
     const { answer, id } = this.#ask(job, { bytes: null, expectedBytes });
     const post = postingTo(this.#running.worker, () => this.#running.worker);
+    const buffers = new BodyBuffers();
+    this.#bodies.set(id, buffers);
     // The answer may come first, as a refusal; a body that fails tells the worker, which answers with the reason.
-    const pipe = { answer, dataset: job.dataset, id, mostBytes, post, signal: job.signal };
-    streamBody(response.body, pipe).catch(() => null);
+    const pipe = { answer, buffers, dataset: job.dataset, id, mostBytes, post, signal: job.signal };
+    streamBody(response.body, pipe)
+      .finally(() => {
+        this.#bodies.delete(id);
+      })
+      .catch(() => null);
     return this.#loaded(job, await answer);
   }
 
@@ -243,10 +252,13 @@ class BrowserEngine {
     }
   }
 
-  /** Takes what the worker sent for one request: a load's progress, a CSV's chunk, or the request's answer. */
+  /** Takes what the worker sent for one request: a load's progress or the buffers it has read, a CSV's chunk, or the
+   * request's answer. */
   #answer(message: Extract<Reply, { readonly id: number }>): void {
     if (message.kind === "progress") {
       this.#holdings.heard(message);
+    } else if (message.kind === "load-read") {
+      this.#bodies.get(message.id)?.returned(message);
     } else if (message.kind === "chunk") {
       this.#answers.chunk(message.id, message.bytes);
     } else {
