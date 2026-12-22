@@ -692,6 +692,12 @@ impl ChartView {
         self.load_version
     }
 
+    /// Says that the chart reflects load `load_version`, which left every row as
+    /// it was.
+    pub fn set_load_version(&mut self, load_version: u64) {
+        self.load_version = load_version;
+    }
+
     /// Recomputes the chart's rows from the table.
     pub fn rebuild(&mut self, table: &Table) {
         self.load_version = table.load_version();

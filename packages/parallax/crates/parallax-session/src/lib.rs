@@ -130,27 +130,8 @@ impl TableState {
         now_micros: i64,
         source_as_of_micros: i64,
     ) -> Result<Self, LoadError> {
-        let table = Table::new(schema, options)?;
-        let staging = table.staging(batches.iter().map(RecordBatch::num_rows).sum());
-        let staging = batches.iter().try_fold(staging, |mut staging, batch| {
-            staging.push(batch).map(|()| staging)
-        })?;
-        Self::from_staging(table, staging, now_micros, source_as_of_micros)
-    }
-
-    /// Creates a table from a first load staged a batch at a time; `table` is the
-    /// empty table that started `staging`.
-    ///
-    /// # Errors
-    ///
-    /// Returns the load error if the table refuses the rows.
-    pub fn from_staging(
-        mut table: Table,
-        staging: Staging,
-        now_micros: i64,
-        source_as_of_micros: i64,
-    ) -> Result<Self, LoadError> {
-        let (report, _) = table.load_staged(staging)?;
+        let mut table = Table::new(schema, options)?;
+        let (report, _) = table.load(batches)?;
         let mut state = Self::new(table, now_micros, source_as_of_micros);
         state.nans_to_null = report.nans_to_null;
         Ok(state)
@@ -168,19 +149,29 @@ impl TableState {
         now_micros: i64,
         source_as_of_micros: i64,
     ) -> Result<LoadReport, LoadError> {
-        let staging = self
-            .table
-            .staging(batches.iter().map(RecordBatch::num_rows).sum());
-        let staged = batches.iter().try_fold(staging, |mut staging, batch| {
-            staging.push(batch).map(|()| staging)
-        });
-        match staged {
-            Ok(staging) => self.reload_staged(staging, now_micros, source_as_of_micros),
-            Err(error) => {
-                self.refused(&error, now_micros);
-                Err(error)
-            }
+        let mut staging = self.table.staging();
+        for batch in batches {
+            self.stage(&mut staging, batch, now_micros)?;
         }
+        self.reload_staged(staging, now_micros, source_as_of_micros)
+    }
+
+    /// Stages a record batch of a reload, as [`Table::stage`] does.
+    ///
+    /// # Errors
+    ///
+    /// Returns the load error after recording it.
+    pub fn stage(
+        &mut self,
+        staging: &mut Staging,
+        batch: &RecordBatch,
+        now_micros: i64,
+    ) -> Result<(), LoadError> {
+        let staged = self.table.stage(staging, batch);
+        if let Err(error) = &staged {
+            self.refused(error, now_micros);
+        }
+        staged
     }
 
     /// Replaces the table's contents with a load staged a batch at a time, as
@@ -639,9 +630,21 @@ impl OpenView {
         if behind >= current {
             return Ok(false);
         }
-        // A chart keeps no diffs: it is built again from its layout, keeping the
-        // window it was asked for.
-        if let Computed::Chart(chart) = &self.view {
+        let missing: Vec<&Arc<ChangeSet>> =
+            missed.iter().filter(|c| c.load_version > behind).collect();
+        let next = match missing[..] {
+            [change] if change.load_version == behind + 1 && change.load_version == current => {
+                Some(change)
+            }
+            _ => None,
+        };
+        // A chart keeps no diffs: unless the load left every row as it was, it is
+        // built again from its layout, keeping the window it was asked for.
+        if let Computed::Chart(chart) = &mut self.view {
+            if next.is_some_and(|change| change.is_empty()) {
+                chart.view.set_load_version(current);
+                return Ok(true);
+            }
             let window = chart.window;
             let resolved = self
                 .layout
@@ -653,12 +656,7 @@ impl OpenView {
             }
             return Ok(true);
         }
-        let missing: Vec<&Arc<ChangeSet>> =
-            missed.iter().filter(|c| c.load_version > behind).collect();
-        if let [change] = missing[..]
-            && change.load_version == behind + 1
-            && change.load_version == current
-        {
+        if let Some(change) = next {
             let view = self.view.grid()?;
             view.apply(&state.table, change);
             // A view that the load grew past its memory or its columns is built

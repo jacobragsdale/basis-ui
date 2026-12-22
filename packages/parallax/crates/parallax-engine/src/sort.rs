@@ -220,8 +220,8 @@ pub(crate) fn sort_column(
         Values::Date32(v) => sort_by(slots, |s| u64::from(v[s as usize] as u32 ^ (1 << 31))),
         Values::Float64(v) => sort_by(slots, |s| float_key(v[s as usize])),
         Values::Utf8 { codes, dictionary } => match ranks {
-            Some(ranks) => sort_by(slots, |s| u64::from(ranks[codes[s as usize] as usize])),
-            None => sort_by(slots, |s| u64::from(dictionary.rank(codes[s as usize]))),
+            Some(ranks) => sort_by(slots, |s| u64::from(ranks[codes.get(s as usize) as usize])),
+            None => sort_by(slots, |s| u64::from(dictionary.rank(codes.get(s as usize)))),
         },
         Values::Decimal(Decimals::Narrow(v)) => sort_by(slots, |s| v[s as usize] as u64 ^ SIGN),
         Values::Decimal(Decimals::Wide(v)) => {
@@ -575,7 +575,6 @@ mod tests {
             let (first, second) = (dedupe(first), dedupe(second));
             let options = TableOptions {
                 primary_key: keyed.then(|| "id".to_owned()),
-                ..TableOptions::default()
             };
             let mut table = Table::new(&schema(), options).expect("a table");
             if grow {
@@ -602,13 +601,8 @@ mod tests {
             }
             for reload in [false, true] {
                 if reload {
-                    // A keyed reload deletes, updates and inserts, reusing slots;
-                    // an unkeyed upsert appends.
-                    if keyed {
-                        table.load(&[batch(&second, wide)]).expect("a reload");
-                    } else {
-                        table.upsert(&[batch(&second, wide)]).expect("an upsert");
-                    }
+                    // A reload deletes, updates and inserts, reusing slots.
+                    table.load(&[batch(&second, wide)]).expect("a reload");
                 }
                 let orders = orders_for(&table, which);
                 for sort in &specs {
@@ -623,7 +617,6 @@ mod tests {
     fn a_kept_order_is_forgotten_when_the_rows_change() {
         let options = TableOptions {
             primary_key: Some("id".to_owned()),
-            ..TableOptions::default()
         };
         let mut table = Table::new(&schema(), options).expect("a table");
         let row = |id: i64, n: u8| (id, [Some(n); 7]);

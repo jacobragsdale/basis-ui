@@ -19,7 +19,6 @@ fn table_from(batch: &RecordBatch) -> Table {
         &batch.schema(),
         TableOptions {
             primary_key: Some("position_id".into()),
-            ..TableOptions::default()
         },
     )
     .unwrap()
@@ -264,11 +263,7 @@ fn applied_changes_equal_a_rebuild() {
         let mut next_id = 10_000_000;
         for round in 0..12 {
             batch = mutate(&batch, &mut picker, &mut next_id);
-            let (report, change) = if picker.chance(30) {
-                table.upsert(std::slice::from_ref(&batch)).unwrap()
-            } else {
-                table.load(std::slice::from_ref(&batch)).unwrap()
-            };
+            let (report, change) = table.load(std::slice::from_ref(&batch)).unwrap();
             assert!(
                 report.updated + report.inserted + report.deleted > 0,
                 "round {round} changed nothing"
@@ -305,6 +300,61 @@ fn applied_changes_equal_a_rebuild() {
                 }
                 assert_eq!(view.load_version(), table.load_version());
             }
+        }
+    }
+}
+
+/// A first load's last rows are most of its table, which a view may build itself
+/// again for rather than add one at a time: whichever each does, it shows what
+/// one opened once the load ended does.
+#[test]
+fn a_view_open_while_a_first_load_grows_equals_one_opened_at_its_end() {
+    let batch = positions(30_000, 200, true, 21);
+    let mut table = table_from(&batch);
+    let mut views: Vec<View> = Vec::new();
+    for (from, to) in [
+        (0, 2_000),
+        (2_000, 12_000),
+        (12_000, 14_000),
+        (14_000, 30_000),
+    ] {
+        table.extend(&batch.slice(from, to - from)).unwrap();
+        let change = table.publish().unwrap();
+        if views.is_empty() {
+            let open = |c| View::new(&table, c).unwrap();
+            // Two more whose measures all add up in flat arrays, as most pivots'
+            // do, the second grouped by a column whose keys do not pack.
+            let sums = |by: &[&str], split: &[&str]| ViewConfig {
+                group_by: by.iter().map(|c| (*c).to_owned()).collect(),
+                split_by: split.iter().map(|c| (*c).to_owned()).collect(),
+                measures: vec![
+                    Measure::count_all(),
+                    Measure::new(Aggregate::Sum, "market_value_usd"),
+                ],
+                expand_depth: 1,
+                ..ViewConfig::default()
+            };
+            views = configs().into_iter().map(open).collect();
+            views.push(open(sums(&["sector", "fund"], &["long_short"])));
+            views.push(open(sums(&["fund", "beta"], &[])));
+            continue;
+        }
+        for (i, view) in views.iter_mut().enumerate() {
+            view.apply(&table, &change);
+            let mut fresh = View::new(&table, view.config().clone()).unwrap();
+            let rows = fresh.num_rows(&table);
+            let columns = fresh.num_columns(&table);
+            assert_eq!(view.num_rows(&table), rows, "view {i} at {to}: rows");
+            assert_eq!(
+                view.window(&table, 0..rows, 0..columns).batch,
+                fresh.window(&table, 0..rows, 0..columns).batch,
+                "view {i} at {to}: window"
+            );
+            assert_eq!(
+                snapshot(view.cells(&table)),
+                snapshot(fresh.cells(&table)),
+                "view {i} at {to}: cells"
+            );
         }
     }
 }

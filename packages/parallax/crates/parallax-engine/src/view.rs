@@ -307,40 +307,26 @@ pub mod flag {
 #[derive(Clone, Copy)]
 enum Source<'a> {
     Table(&'a Table),
-    Removed(&'a Table, &'a RemovedRows),
+    Removed(&'a RemovedRows),
 }
 
 impl<'a> Source<'a> {
     fn column(&self, c: usize) -> &'a Column {
         match self {
             Self::Table(t) => t.column(c),
-            Self::Removed(_, r) => &r.columns[c],
+            Self::Removed(r) => &r.columns[c],
         }
     }
 
-    /// The key of `row` in the table's dictionary domain.
+    /// The key of `row`, text as a code of the table's dictionary.
     fn key(&self, c: usize, row: usize) -> Key {
-        match self {
-            Self::Table(t) => t.column(c).key(row),
-            Self::Removed(t, r) => {
-                let key = r.columns[c].key(row);
-                match r.columns[c].text(key) {
-                    Some(text) => Key::Str(
-                        t.column(c)
-                            .dictionary()
-                            .and_then(|d| d.code(text))
-                            .expect("removed text was interned in the table"),
-                    ),
-                    None => key,
-                }
-            }
-        }
+        self.column(c).key(row)
     }
 
     fn seq(&self, row: usize) -> u64 {
         match self {
             Self::Table(t) => t.seq(row),
-            Self::Removed(_, r) => r.seq[row],
+            Self::Removed(r) => r.seq[row],
         }
     }
 }
@@ -491,7 +477,13 @@ impl Splits {
     fn put(&mut self, split: u32, cell: Cell) {
         match self.0.last() {
             Some(&(last, _)) if last >= split => *self.entry(split, || Cell::new(&[], true)) = cell,
-            _ => self.0.push((split, cell)),
+            Some(_) => self.0.push((split, cell)),
+            // Most leaves have one cell, where a vector's first push makes room
+            // for four.
+            None => {
+                self.0.reserve_exact(1);
+                self.0.push((split, cell));
+            }
         }
     }
 
@@ -830,7 +822,7 @@ fn extremes(column: &Column, slots: &[u32]) -> [Option<Key>; 2] {
             found(lo.map(Key::Decimal), hi.map(Key::Decimal))
         }
         Values::Utf8 { codes, dictionary } => {
-            let read = |s: usize| (dictionary.rank(codes[s]), codes[s]);
+            let read = |s: usize| (dictionary.rank(codes.get(s)), codes.get(s));
             let (lo, hi) = least_greatest(slots, valid, read, |a, b| a.0 < b.0);
             found(lo.map(|(_, c)| Key::Str(c)), hi.map(|(_, c)| Key::Str(c)))
         }
@@ -1009,6 +1001,15 @@ fn measure_format(measure: &Measure, column: Option<&Format>) -> Format {
 /// Column-pivot keys no row has that a grouped view keeps before it forgets
 /// them, while they do not outnumber the keys that rows have.
 const SPLITS_KEPT_DEAD: usize = 64;
+
+/// A grouped view whose measures add up in flat arrays builds again rather than
+/// apply a change of at least [`REBUILD_ROWS`] rows, and one in this many of the
+/// table's.
+const REBUILD_SHARE: usize = 3;
+
+/// The fewest rows a change holds that a view builds again for: applying fewer
+/// takes a few milliseconds either way.
+const REBUILD_ROWS: usize = 8_192;
 
 /// The most data columns a column pivot may produce.
 pub const MAX_COLUMNS: usize = 10_000;
@@ -1650,16 +1651,12 @@ impl View {
         self.load_version
     }
 
-    /// Whether `row` of `source` passes every filter. The table's rows are tested
-    /// by their text's dictionary code; removed rows, on their text.
-    fn passes(&self, source: Source<'_>, row: usize) -> bool {
-        match source {
-            Source::Table(table) => self.filters.iter().all(|f| f.passes_table(table, row)),
-            Source::Removed(..) => self
-                .filters
-                .iter()
-                .all(|f| f.passes(|c| source.column(c), row)),
-        }
+    /// Whether `row` of `source`, the table's or removed from it, passes every
+    /// filter.
+    fn passes(&self, table: &Table, source: Source<'_>, row: usize) -> bool {
+        self.filters
+            .iter()
+            .all(|f| f.passes(table, |c| source.key(c, row)))
     }
 
     /// Recomputes the view from the table.
@@ -1728,25 +1725,31 @@ impl View {
     /// Applies a table change so that the view equals one rebuilt on the new table.
     pub fn apply(&mut self, table: &Table, change: &ChangeSet) {
         self.load_version = change.load_version;
-        // A change that recoded the table's text leaves the codes a grouped
-        // view keys its nodes by meaning nothing, so it rebuilds.
-        if matches!(self.kind, Kind::Flat(_)) || change.recoded {
+        // A reload that found every row as it was leaves the view as it is.
+        if change.is_empty() {
+            return;
+        }
+        let rebuilds = match &self.kind {
+            Kind::Flat(_) => true,
+            Kind::Grouped(g) => change.rebuild || g.rebuilds_sooner(table, change),
+        };
+        if rebuilds {
             self.rebuild(table);
             return;
         }
         for filter in &mut self.filters {
             filter.prepare(table, false);
         }
-        let removed = Source::Removed(table, &change.removed);
+        let removed = Source::Removed(&change.removed);
         let current = Source::Table(table);
         let pass_removed: Vec<usize> = (0..change.removed.len())
-            .filter(|&r| self.passes(removed, r))
+            .filter(|&r| self.passes(table, removed, r))
             .collect();
         let pass_added: Vec<usize> = change
             .added
             .iter()
             .copied()
-            .filter(|&s| self.passes(current, s))
+            .filter(|&s| self.passes(table, current, s))
             .collect();
         let Kind::Grouped(g) = &mut self.kind else {
             unreachable!()
@@ -3138,12 +3141,7 @@ impl Grouped {
         self.split_keys.shrink_to_fit();
         self.split_rows.clear();
         self.alloc(Key::Null, 0, NO_PARENT);
-        let columns: Vec<usize> = self
-            .group_columns
-            .iter()
-            .chain(&self.split_columns)
-            .copied()
-            .collect();
+        let columns = self.leaf_columns();
         let leaves = Leaves {
             measures: &self.measures,
             columns: &columns,
@@ -3180,6 +3178,8 @@ impl Grouped {
                 }
             }
         }
+        // The nodes grew by doubling: what they did not fill goes back.
+        self.nodes.shrink_to_fit();
         // A child is always allocated after its parent, so going down the ids
         // reaches every child before its parent.
         let measures = &self.measures;
@@ -3197,6 +3197,28 @@ impl Grouped {
             }
         }
         Ok(())
+    }
+
+    /// Whether building the tree again takes less time than applying `change`,
+    /// as it does for most of a first load, whose last rows are most of the
+    /// table. A build reads each row once, into flat arrays, where a change adds
+    /// each of its rows to a cell at every level: by the harness, a third of the
+    /// rows cost as much to apply as all of them to build. That holds only while
+    /// every measure adds up in flat arrays and the keys pack into an integer; any
+    /// other build is no faster than applying its rows, so the change is applied.
+    fn rebuilds_sooner(&self, table: &Table, change: &ChangeSet) -> bool {
+        let changed = change.removed.len() + change.added.len();
+        changed >= REBUILD_ROWS
+            && changed * REBUILD_SHARE >= table.num_rows()
+            && self.measures.iter().all(|m| m.flat().is_some())
+            && LeafKeyer::new(table, &self.leaf_columns()).is_some()
+    }
+
+    /// The columns whose values a leaf cell stands for: the groups', then the
+    /// column pivot's.
+    fn leaf_columns(&self) -> Vec<usize> {
+        let columns = self.group_columns.iter().chain(&self.split_columns);
+        columns.copied().collect()
     }
 
     /// Puts one leaf's cell into the tree: `keys` are its group keys, then its
@@ -4576,9 +4598,11 @@ mod tests {
             "{}",
             table.heap_bytes()
         );
-        // A load forgets them.
+        // A load forgets them, though it keeps the strings of the day before.
+        let strings = table.column(1).heap_bytes();
         table.load(&[day(1)]).unwrap();
-        assert_eq!(table.heap_bytes(), bare);
+        let grown = table.column(1).heap_bytes() - strings;
+        assert_eq!(table.heap_bytes(), bare + grown);
     }
 
     #[test]
@@ -4587,7 +4611,6 @@ mod tests {
             &day(0).schema(),
             TableOptions {
                 primary_key: Some("id".into()),
-                ..TableOptions::default()
             },
         )
         .unwrap();

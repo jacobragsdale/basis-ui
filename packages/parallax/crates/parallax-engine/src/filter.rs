@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use rustc_hash::FxHashSet;
 
 use crate::bitmap::Bitmap;
+use crate::codes::each_width;
 use crate::column::{Column, Decimals, Values};
 use crate::dictionary::Dictionary;
 use crate::error::ConfigError;
@@ -254,15 +255,12 @@ struct Part {
 }
 
 impl Part {
-    /// Whether row `row` of `column` passes. `by_code` says that `column` is the
-    /// table's own, whose dictionary the codes bitmap follows.
-    fn passes(&self, column: &Column, row: usize, by_code: bool) -> bool {
-        let key = column.key(row);
+    /// Whether a value of `column` passes, given as its key.
+    fn passes(&self, column: &Column, key: Key) -> bool {
         if key == Key::Null {
             return self.test.null();
         }
-        if by_code
-            && let (Key::Str(code), Some(codes)) = (key, &self.codes)
+        if let (Key::Str(code), Some(codes)) = (key, &self.codes)
             && (code as usize) < codes.len()
         {
             return codes.get(code as usize);
@@ -276,7 +274,9 @@ impl Part {
         let mut words = match (&self.test, &column.values) {
             // A value passes "is not null", and fails "is null".
             (Test::Null(negate), _) => vec![if *negate { u64::MAX } else { 0 }; slots.div_ceil(64)],
-            (_, Values::Utf8 { codes, dictionary }) => self.code_words(&codes[..slots], dictionary),
+            (_, Values::Utf8 { codes, dictionary }) => {
+                each_width!(codes, codes => self.code_words(&codes[..slots], dictionary))
+            }
             (Test::Compare(ordering, negate, Operand::Key(key)), values) => {
                 compare_words(values, slots, *ordering, *negate, *key)
             }
@@ -298,7 +298,7 @@ impl Part {
 
     /// The words of a text column's codes: whether each code passes, read from
     /// the codes decided, or decided here for codes the dictionary gained since.
-    fn code_words(&self, codes: &[u32], dictionary: &Dictionary) -> Vec<u64> {
+    fn code_words<T: Copy + Into<u32>>(&self, codes: &[T], dictionary: &Dictionary) -> Vec<u64> {
         let decided = self.codes.as_ref().expect("a text test decides codes");
         let pass: Vec<bool> = (0..dictionary.len())
             .map(|code| {
@@ -317,12 +317,12 @@ impl Part {
             // One code, as an equality usually has: a comparison of codes.
             (Some((only, _)), None) => {
                 let only = only as u32;
-                pack(codes, |code| code == only)
+                pack(codes, |code| code.into() == only)
             }
             _ if pass.iter().all(|&p| p) => constant(codes.len(), true),
             // A null's placeholder code may be past the dictionary.
             _ => pack(codes, |code| {
-                pass.get(code as usize).copied().unwrap_or(false)
+                pass.get(code.into() as usize).copied().unwrap_or(false)
             }),
         }
     }
@@ -650,19 +650,12 @@ impl CompiledFilter {
         })
     }
 
-    /// Returns `true` if table row `slot` passes.
-    pub fn passes_table(&self, table: &Table, slot: usize) -> bool {
+    /// Returns `true` if a row passes, of `table` or removed from it: `key` gives
+    /// the row's key in one of the table's columns.
+    pub(crate) fn passes(&self, table: &Table, key: impl Fn(usize) -> Key) -> bool {
         self.parts
             .iter()
-            .any(|p| p.passes(table.column(p.column), slot, true))
-    }
-
-    /// Returns `true` if row `row` passes, where `column` returns a table column's
-    /// values for these rows, which need not share the table's dictionaries.
-    pub fn passes<'a>(&self, column: impl Fn(usize) -> &'a Column, row: usize) -> bool {
-        self.parts
-            .iter()
-            .any(|p| p.passes(column(p.column), row, false))
+            .any(|p| p.passes(table.column(p.column), key(p.column)))
     }
 }
 
@@ -837,7 +830,7 @@ mod tests {
                     let bit = words[slot / 64] >> (slot % 64) & 1 == 1;
                     prop_assert_eq!(
                         bit,
-                        compiled.passes_table(table, slot),
+                        compiled.passes(table, |c| table.column(c).key(slot)),
                         "{:?} at {}",
                         f,
                         slot
@@ -874,7 +867,7 @@ mod tests {
         #![proptest_config(ProptestConfig::with_cases(300))]
 
         /// Every filter's words, kept or not, pass the rows that testing each row
-        /// alone passes, through a progressive load, a keyed reload and an upsert.
+        /// alone passes, through a progressive load and a reload.
         #[test]
         fn words_pass_the_rows_each_row_passes(
             keyed in any::<bool>(),
@@ -891,7 +884,6 @@ mod tests {
             let filters: Vec<Filter> = specs.iter().map(filter).collect();
             let options = TableOptions {
                 primary_key: keyed.then(|| "id".to_owned()),
-                ..TableOptions::default()
             };
             let mut table = Table::new(&schema(), options).expect("a table");
             if grow {
@@ -913,13 +905,8 @@ mod tests {
                 table.load(&[batch(&first)]).expect("a load");
             }
             check(&table, &filters)?;
-            // A keyed reload deletes, updates and inserts, reusing slots; an
-            // unkeyed upsert appends.
-            if keyed {
-                table.load(&[batch(&second)]).expect("a reload");
-            } else {
-                table.upsert(&[batch(&second)]).expect("an upsert");
-            }
+            // A reload deletes, updates and inserts, reusing slots.
+            table.load(&[batch(&second)]).expect("a reload");
             check(&table, &filters)?;
         }
     }
@@ -928,7 +915,6 @@ mod tests {
     fn a_filters_words_are_kept_until_the_rows_change() {
         let options = TableOptions {
             primary_key: Some("id".to_owned()),
-            ..TableOptions::default()
         };
         let mut table = Table::new(&schema(), options).expect("a table");
         let row = |id: i64, n: u8| (id, [Some(n); 7]);

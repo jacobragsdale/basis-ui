@@ -1,44 +1,46 @@
 //! Tables: columns addressed by stable slots, loaded and updated as diffs.
 
+use std::hash::BuildHasher;
 use std::ops::Range;
 use std::sync::Arc;
 
 use arrow_array::RecordBatch;
 use arrow_schema::{Field, Schema, SchemaRef};
-use rustc_hash::{FxHashMap, FxHashSet};
+use hashbrown::HashTable;
+use hashbrown::hash_table::Entry;
+use rustc_hash::{FxBuildHasher, FxHashSet};
 
 use crate::bitmap::Bitmap;
-use crate::column::Column;
+use crate::column::{Column, Matched, NEW};
+use crate::dictionary::staged_text;
 use crate::error::LoadError;
 use crate::filter::FilterCache;
 use crate::sort::SortCache;
-use crate::types::{ColumnType, Key};
-
-/// What to do when a load repeats a primary key.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum DuplicatePolicy {
-    /// Refuse the load.
-    #[default]
-    Error,
-    /// Keep the last row with each key.
-    LastWins,
-}
+use crate::types::{ColumnType, Key, Scalar};
 
 /// How a table is keyed.
 #[derive(Clone, Debug, Default)]
 pub struct TableOptions {
-    /// The primary key column, if any. Loads into a keyed table become updates,
-    /// inserts and deletes by key. A table without a key is replaced wholesale.
+    /// The primary key column, if any, whose values no two rows of a load may
+    /// share. A load into a keyed table updates, inserts and deletes rows by
+    /// their keys, and into one without a key by their places in the load.
     pub primary_key: Option<String>,
-    /// What to do with repeated keys.
-    pub duplicates: DuplicatePolicy,
 }
 
+/// The old images of the rows a load changes at which its views build themselves
+/// again whatever they show: a quarter of the table's rows, `1 / REPLACED_SHARE`,
+/// if they are more than [`REPLACED_ROWS`]. Applying each of the old rows and the
+/// new to a view then takes about as long, and the images would hold a quarter of
+/// the table's memory again.
+const REPLACED_SHARE: usize = 4;
+const REPLACED_ROWS: usize = 8_192;
+
 /// The old images of rows that a change removed or overwrote, in the table's schema.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct RemovedRows {
-    /// One column per table column, one row per removed or overwritten row.
-    pub columns: Vec<Column>,
+    /// One column per table column, one row per removed or overwritten row. Text
+    /// is codes of the table's own dictionaries, which these do not hold.
+    pub(crate) columns: Vec<Column>,
     /// Each row's insertion sequence number.
     pub seq: Vec<u64>,
 }
@@ -67,10 +69,18 @@ pub struct ChangeSet {
     pub removed: RemovedRows,
     /// Slots holding inserted rows and the new values of updated rows.
     pub added: Vec<usize>,
-    /// Whether the load recoded the table's text, dropping strings no row uses
-    /// any more: a view rebuilds rather than applies the change, whose removed
-    /// rows it then does not need, and are not kept.
-    pub recoded: bool,
+    /// Whether views build themselves again rather than apply the change, which
+    /// then lists no rows: the load changed too many to keep the old images of,
+    /// or recoded the table's text, dropping strings no row uses any more.
+    pub rebuild: bool,
+}
+
+impl ChangeSet {
+    /// Whether the load left every row as it was.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        !self.rebuild && self.removed.is_empty() && self.added.is_empty()
+    }
 }
 
 /// A summary of a load, for the view's info panel.
@@ -78,7 +88,8 @@ pub struct ChangeSet {
 pub struct LoadReport {
     /// Rows in the load.
     pub rows: usize,
-    /// Rows whose key was new.
+    /// Rows whose key was new. Without a key, a row's place in the load is its
+    /// key here.
     pub inserted: usize,
     /// Rows whose key existed with different values.
     pub updated: usize,
@@ -92,80 +103,174 @@ pub struct LoadReport {
     pub load_version: u64,
 }
 
-/// Rows staged for a load into a table, a record batch at a time.
+/// The slots of a table's rows by their keys. It holds the slots alone and reads
+/// each key from its column, so an entry costs about ten bytes.
+#[derive(Clone, Debug, Default)]
+struct KeyIndex(HashTable<u32>);
+
+impl KeyIndex {
+    fn of(keys: &Column, live: &Bitmap) -> Self {
+        let mut index = Self(HashTable::with_capacity(live.count_ones()));
+        for slot in live.ones() {
+            index.insert(keys, slot);
+        }
+        index
+    }
+
+    fn hash(key: Key) -> u64 {
+        FxBuildHasher.hash_one(key)
+    }
+
+    /// The slot of `key`, if `keys` has it.
+    fn find(&self, keys: &Column, key: Key) -> Option<usize> {
+        self.0
+            .find(Self::hash(key), |&slot| keys.key(slot as usize) == key)
+            .map(|&slot| slot as usize)
+    }
+
+    /// Adds `slot` by its key, unless another slot has the same key, and returns
+    /// whether it did.
+    fn insert(&mut self, keys: &Column, slot: usize) -> bool {
+        let key = keys.key(slot);
+        let entry = self.0.entry(
+            Self::hash(key),
+            |&other| keys.key(other as usize) == key,
+            |&other| Self::hash(keys.key(other as usize)),
+        );
+        match entry {
+            Entry::Occupied(_) => false,
+            Entry::Vacant(place) => {
+                place.insert(narrow(slot));
+                true
+            }
+        }
+    }
+
+    /// Removes `slot`, whose key `keys` still holds.
+    fn remove(&mut self, keys: &Column, slot: usize) {
+        let hash = Self::hash(keys.key(slot));
+        if let Ok(entry) = self.0.find_entry(hash, |&other| other as usize == slot) {
+            entry.remove();
+        }
+    }
+
+    fn heap_bytes(&self) -> usize {
+        // An entry is a slot and a control byte.
+        (4 + 1) * self.0.capacity()
+    }
+}
+
+/// A slot as the engine keeps lists of them.
+fn narrow(slot: usize) -> u32 {
+    u32::try_from(slot)
+        .ok()
+        .filter(|&slot| slot != NEW)
+        .expect("fewer than 2^32 slots")
+}
+
+/// Keys repeated in a load, counted, with the first few shown.
+#[derive(Clone, Debug, Default)]
+struct Repeats {
+    count: usize,
+    examples: Vec<String>,
+}
+
+impl Repeats {
+    fn add(&mut self, example: impl FnOnce() -> Scalar) {
+        self.count += 1;
+        if self.examples.len() < 5 {
+            self.examples.push(format!("{:?}", example()));
+        }
+    }
+
+    /// Refuses the load if any key repeated.
+    fn check(self, column: &str) -> Result<(), LoadError> {
+        if self.count == 0 {
+            return Ok(());
+        }
+        Err(LoadError::DuplicateKeys {
+            column: column.to_owned(),
+            count: self.count,
+            examples: self.examples,
+        })
+    }
+}
+
+/// Some rows of a batch, for some of the table's columns.
+#[derive(Debug)]
+struct Patch {
+    /// The slots of rows the table has; empty for new rows, which have none yet.
+    slots: Vec<u32>,
+    rows: usize,
+    /// Each column's values by its index, a value for each row.
+    columns: Vec<(usize, Column)>,
+}
+
+impl Patch {
+    fn heap_bytes(&self) -> usize {
+        let columns = self.columns.iter().map(|(_, c)| c.heap_bytes());
+        4 * self.slots.capacity() + columns.sum::<usize>()
+    }
+}
+
+/// What a load will change in a table, found a record batch at a time.
 ///
-/// [`Table::staging`] starts one, sized for the rows the load will bring;
-/// [`Staging::push`] converts each batch into the engine's columns as it
-/// arrives, so the batch can be dropped once it returns; and
-/// [`Table::load_staged`] or [`Table::upsert_staged`] applies the whole load,
-/// checked whole first. The table is not touched until then, so a refused batch
-/// leaves it as it was. A first load into an empty table keeps the staged
-/// columns as the table's own, so its rows are copied once.
+/// [`Table::staging`] starts one, [`Table::stage`] compares each batch with the
+/// table as it arrives, so that the batch can be dropped once it returns, and
+/// [`Table::load_staged`] applies the whole load. The table is not touched until
+/// then, so a refused batch leaves it as it was. A staging keeps only what
+/// differs: of each batch, the rows that changed, in the columns that did, and
+/// the rows the table does not have.
 #[derive(Debug)]
 pub struct Staging {
     schema: SchemaRef,
-    columns: Vec<Column>,
+    /// The table's load version, which the rows are compared with.
+    load_version: u64,
+    /// The batch being compared, in the engine's columns, whose room the next
+    /// batch uses again. Their dictionaries hold, from every batch, the strings
+    /// the table has never held: see [`crate::dictionary::Codes`].
+    batch: Vec<Column>,
+    /// The rows of the batches before.
+    rows: usize,
+    /// The table's slots whose rows the load has.
+    seen: Bitmap,
+    /// The slot after the last row's, where the next row is looked for first: a
+    /// source that is asked again mostly sends its rows in the same order.
+    next: usize,
+    /// The table's index, if it had none and a row was not where it was looked
+    /// for first. The table takes it if the load is applied.
+    index: Option<KeyIndex>,
+    /// The keys the table does not have, and their index.
+    new_keys: Option<(Column, KeyIndex)>,
+    repeats: Repeats,
+    updates: Vec<Patch>,
+    inserts: Vec<Patch>,
+    /// Per column, how many NaNs became nulls.
     nans: Vec<usize>,
-    /// Whether a batch was refused part of the way through its columns, which
-    /// leaves them of different lengths.
+    /// Whether a batch was refused part of the way through.
     refused: bool,
 }
 
 impl Staging {
-    /// Converts a batch's rows and adds them to the load.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if the batch's columns differ from the table's, or a value
-    /// cannot be represented without loss. The staging then refuses every batch
-    /// and cannot be applied: drop it.
-    pub fn push(&mut self, batch: &RecordBatch) -> Result<(), LoadError> {
-        assert!(!self.refused, "a staging that refused a batch is dropped");
-        let pushed = self.push_columns(batch);
-        self.refused = pushed.is_err();
-        pushed
-    }
-
-    fn push_columns(&mut self, batch: &RecordBatch) -> Result<(), LoadError> {
-        for (i, array) in arrays_of(&self.schema, batch)?.into_iter().enumerate() {
-            let name = self.schema.field(i).name();
-            self.nans[i] += self.columns[i].extend_from_arrow(name, array.as_ref())?;
-        }
-        Ok(())
-    }
-
-    /// Makes room in each staged column for `rows` rows in all, those staged
-    /// included, as a load whose estimate of its size grew does, so that each
-    /// grows once more rather than by doubling. A column with room is left.
-    pub fn reserve(&mut self, rows: usize) {
-        for column in &mut self.columns {
-            column.reserve(rows.saturating_sub(column.len()));
-        }
-    }
-
-    /// About how many bytes of the heap the staged rows hold.
+    /// About how many bytes of the heap the staging holds.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        self.columns.iter().map(Column::heap_bytes).sum()
+        let batch: usize = self.batch.iter().map(Column::heap_bytes).sum();
+        let patches = self.updates.iter().chain(&self.inserts);
+        let new_keys = self.new_keys.iter();
+        batch
+            + patches.map(Patch::heap_bytes).sum::<usize>()
+            + self.index.as_ref().map_or(0, KeyIndex::heap_bytes)
+            + new_keys
+                .map(|(keys, index)| keys.heap_bytes() + index.heap_bytes())
+                .sum::<usize>()
+            + self.seen.len() / 8
     }
 
     /// The rows staged so far.
     #[must_use]
     pub fn rows(&self) -> usize {
-        self.columns.first().map_or(0, Column::len)
-    }
-
-    /// The staged columns, and per column how many NaNs became nulls.
-    fn finish(self) -> (Vec<Column>, Vec<(String, usize)>) {
-        let report = self
-            .schema
-            .fields()
-            .iter()
-            .zip(self.nans)
-            .filter(|(_, n)| *n > 0)
-            .map(|(f, n)| (f.name().clone(), n))
-            .collect();
-        (self.columns, report)
+        self.rows
     }
 }
 
@@ -227,13 +332,6 @@ struct Growth {
     refused: bool,
 }
 
-/// A first load's key index: built while its keys were checked, or left for
-/// the next load that needs it.
-enum Index {
-    Built(FxHashMap<Key, usize>),
-    Deferred,
-}
-
 /// Returns `true` if `b` comes strictly after `a` in a total order of one
 /// column's keys, so that keys that only ever rise are all distinct. A text
 /// key's codes follow the order rows first use their text, so they rise only
@@ -256,14 +354,16 @@ pub struct Table {
     schema: SchemaRef,
     columns: Vec<Column>,
     live: Bitmap,
-    seq: Vec<u64>,
-    free: Vec<usize>,
+    /// Each slot's insertion sequence number, or `None` while each is its slot, as
+    /// a first load leaves them and one of the same rows keeps them.
+    seq: Option<Vec<u64>>,
+    /// The slots below the last live one that are not live.
+    free: Vec<u32>,
     key_column: Option<usize>,
-    index: FxHashMap<Key, usize>,
-    /// Whether `index` holds every live key; a first load whose keys cannot
-    /// repeat leaves it to the next load that looks a key up.
-    indexed: bool,
-    options: TableOptions,
+    /// The live slots by their keys, once a load has had to look a key up: a
+    /// first load whose keys only rise does not, nor does one that sends the
+    /// rows of the load before in their order.
+    index: Option<KeyIndex>,
     next_seq: u64,
     load_version: u64,
     /// The first load, while it grows the table a batch at a time.
@@ -311,12 +411,10 @@ impl Table {
             schema: Arc::new(Schema::new(fields)),
             columns,
             live: Bitmap::new(),
-            seq: Vec::new(),
+            seq: None,
             free: Vec::new(),
             key_column,
-            index: FxHashMap::default(),
-            indexed: true,
-            options,
+            index: None,
             next_seq: 0,
             load_version: 0,
             growth: None,
@@ -343,13 +441,13 @@ impl Table {
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
         let columns: usize = self.columns.iter().map(Column::heap_bytes).sum();
-        // An entry of the index is a key of 24 bytes and a slot, and a control byte.
-        let index = (24 + 8 + 1) * self.index.capacity();
+        let index = self.index.as_ref().map_or(0, KeyIndex::heap_bytes);
         let caches = self.sorts.heap_bytes() + self.filters.heap_bytes();
         columns
             + index
             + caches
-            + 8 * (self.seq.capacity() + self.free.capacity())
+            + 8 * self.seq.as_ref().map_or(0, Vec::capacity)
+            + 4 * self.free.capacity()
             + self.num_slots() / 8
     }
 
@@ -412,58 +510,240 @@ impl Table {
     /// their number; inserted rows get the next one.
     #[must_use]
     pub fn seq(&self, slot: usize) -> u64 {
-        self.seq[slot]
+        self.seq.as_ref().map_or(slot as u64, |seq| seq[slot])
+    }
+
+    /// Gives `slots`, in ascending order and of which any past the last are new,
+    /// the next sequence numbers.
+    fn number(&mut self, slots: &[u32]) {
+        let first = self.next_seq;
+        self.next_seq += slots.len() as u64;
+        let (Some(&low), Some(&high)) = (slots.first(), slots.last()) else {
+            return;
+        };
+        if self.seq.is_none() && u64::from(low) == first && u64::from(high) + 1 == self.next_seq {
+            return;
+        }
+        let held = self.live.len() as u64;
+        let seq = self.seq.get_or_insert_with(|| (0..held).collect());
+        seq.resize(seq.len().max(high as usize + 1), 0);
+        for (&slot, number) in slots.iter().zip(first..) {
+            seq[slot as usize] = number;
+        }
     }
 
     /// Replaces the table's contents with `batches`.
     ///
-    /// For a keyed table the load is a diff: rows with new keys are inserted, rows
-    /// whose values changed are updated in place, and rows whose keys are missing
-    /// are deleted. A table without a key deletes everything and inserts the load.
-    /// The whole load is validated before anything changes, so a refused load leaves
-    /// the table as it was.
+    /// The load is a diff: rows with new keys are inserted, rows whose values
+    /// changed are updated in place, and rows whose keys are missing are deleted.
+    /// In a table without a key a row's place in the load is its key. The whole
+    /// load is validated before anything changes, so a refused load leaves the
+    /// table as it was.
     ///
     /// # Errors
     ///
     /// Returns an error if the schema differs, a key is null or repeated, or a value
     /// cannot be represented without loss.
     pub fn load(&mut self, batches: &[RecordBatch]) -> Result<(LoadReport, ChangeSet), LoadError> {
-        let staging = self.stage(batches)?;
+        let mut staging = self.staging();
+        for batch in batches {
+            self.stage(&mut staging, batch)?;
+        }
         self.load_staged(staging)
     }
 
-    /// Inserts or updates rows by key, leaving other rows alone. Without a key,
-    /// every row is inserted.
+    /// Starts staging a load.
+    #[must_use]
+    pub fn staging(&self) -> Staging {
+        let empty = |column: &Column| Column::new(column.ty.clone());
+        Staging {
+            schema: Arc::clone(&self.schema),
+            load_version: self.load_version,
+            batch: self.columns.iter().map(Column::staging).collect(),
+            rows: 0,
+            seen: Bitmap::zeros(self.live.len()),
+            next: 0,
+            index: None,
+            new_keys: self
+                .key_column
+                .map(|k| (empty(&self.columns[k]), KeyIndex::default())),
+            repeats: Repeats::default(),
+            updates: Vec::new(),
+            inserts: Vec::new(),
+            nans: vec![0; self.columns.len()],
+            refused: false,
+        }
+    }
+
+    /// Compares a record batch with the table and keeps in `staging` what it
+    /// changes.
     ///
     /// # Errors
     ///
-    /// Returns the same errors as [`Table::load`].
-    pub fn upsert(
-        &mut self,
-        batches: &[RecordBatch],
-    ) -> Result<(LoadReport, ChangeSet), LoadError> {
-        let staging = self.stage(batches)?;
-        self.upsert_staged(staging)
+    /// Returns an error if the batch's columns differ from the table's, a key is
+    /// null, or a value cannot be represented without loss. The staging then
+    /// takes no more batches and cannot be applied: drop it.
+    ///
+    /// # Panics
+    ///
+    /// Panics if `staging` was started by another table or before the table's
+    /// last load, or refused a batch.
+    pub fn stage(&self, staging: &mut Staging, batch: &RecordBatch) -> Result<(), LoadError> {
+        self.check_staging(staging);
+        let staged = self.stage_rows(staging, batch);
+        staging.refused = staged.is_err();
+        staged
     }
 
-    /// Starts staging a load of about `rows` rows, which each column reserves room
-    /// for at once.
-    #[must_use]
-    pub fn staging(&self, rows: usize) -> Staging {
-        let columns = self
-            .columns
-            .iter()
-            .map(|c| {
-                let mut column = Column::new(c.ty.clone());
-                column.reserve(rows);
-                column
-            })
+    fn check_staging(&self, staging: &Staging) {
+        assert!(
+            Arc::ptr_eq(&staging.schema, &self.schema) && staging.load_version == self.load_version,
+            "a staged load applies to the table that started it, before its next load"
+        );
+        assert!(
+            !staging.refused,
+            "a staging that refused a batch is dropped"
+        );
+        assert!(
+            self.growth.is_none(),
+            "a first load that grows the table finishes before the next load"
+        );
+    }
+
+    fn stage_rows(&self, staging: &mut Staging, batch: &RecordBatch) -> Result<(), LoadError> {
+        for (c, array) in arrays_of(&self.schema, batch)?.into_iter().enumerate() {
+            let staged = &mut staging.batch[c];
+            staged.clear_rows();
+            let name = self.schema.field(c).name();
+            staging.nans[c] += staged.stage_from_arrow(name, array.as_ref(), &self.columns[c])?;
+        }
+        let count = batch.num_rows();
+        let (matched, new) = match self.key_column {
+            Some(k) => self.match_keys(k, staging, count)?,
+            None => {
+                // The live rows of a table without a key are always its first
+                // slots, in the order of its last load.
+                let first = staging.rows.min(self.num_rows());
+                let had = count.min(self.num_rows() - first);
+                staging.seen.set_ones(first, had);
+                let new = (narrow(had)..narrow(count)).collect();
+                (Matched::Run { first, count: had }, new)
+            }
+        };
+        staging.rows += count;
+
+        let mut changed = Bitmap::zeros(count);
+        let differs: Vec<usize> = (0..self.columns.len())
+            .filter(|&c| self.columns[c].mark_changes(&matched, &staging.batch[c], &mut changed))
             .collect();
-        Staging {
-            schema: Arc::clone(&self.schema),
-            columns,
-            nans: vec![0; self.columns.len()],
-            refused: false,
+        let gather = |columns: &mut dyn Iterator<Item = usize>, rows: &[u32]| {
+            columns
+                .map(|c| (c, staging.batch[c].gather(rows)))
+                .collect()
+        };
+        if !differs.is_empty() {
+            let rows: Vec<u32> = changed.ones().map(|row| row as u32).collect();
+            staging.updates.push(Patch {
+                slots: rows.iter().map(|&row| matched.slot(row)).collect(),
+                rows: rows.len(),
+                columns: gather(&mut differs.into_iter(), &rows),
+            });
+        }
+        if !new.is_empty() {
+            staging.inserts.push(Patch {
+                slots: Vec::new(),
+                rows: new.len(),
+                columns: gather(&mut (0..self.columns.len()), &new),
+            });
+        }
+        Ok(())
+    }
+
+    /// Finds the slots of the batch's `count` rows by their keys, in column `k`,
+    /// and the rows whose keys the table does not have.
+    fn match_keys(
+        &self,
+        k: usize,
+        staging: &mut Staging,
+        count: usize,
+    ) -> Result<(Matched, Vec<u32>), LoadError> {
+        let (mine, keys) = (&self.columns[k], &staging.batch[k]);
+        let slots = self.live.len();
+        let mut next = staging.next;
+        // The rows of the load before, in their order: nothing to look up.
+        let run = Matched::Run { first: next, count };
+        if self.live.count_in(next, count) == count
+            && staging.seen.count_in(next, count) == 0
+            && !mine.mark_changes(&run, keys, &mut Bitmap::zeros(count))
+        {
+            staging.seen.set_ones(next, count);
+            staging.next += count;
+            return Ok((run, Vec::new()));
+        }
+        let scalar = |key| match key {
+            Key::Str(code) => {
+                let own = keys.dictionary().expect("a text column");
+                Scalar::Utf8(staged_text(mine.dictionary(), own, code).to_owned())
+            }
+            other => keys.key_to_scalar(other),
+        };
+        let mut found = Vec::with_capacity(count);
+        let mut new = Vec::new();
+        for row in 0..count {
+            let key = keys.key(row);
+            if key == Key::Null {
+                return Err(self.null_key(k, staging.rows + row));
+            }
+            while next < slots && !self.live.get(next) {
+                next += 1;
+            }
+            let slot = if next < slots && mine.key(next) == key {
+                Some(next)
+            } else if slots == 0 {
+                None
+            } else {
+                let index = match &self.index {
+                    Some(index) => index,
+                    None => staging
+                        .index
+                        .get_or_insert_with(|| KeyIndex::of(mine, &self.live)),
+                };
+                index.find(mine, key)
+            };
+            match slot {
+                Some(slot) => {
+                    if staging.seen.get(slot) {
+                        staging.repeats.add(|| scalar(key));
+                    }
+                    staging.seen.set(slot, true);
+                    next = slot + 1;
+                    found.push(narrow(slot));
+                }
+                None => {
+                    found.push(NEW);
+                    new.push(narrow(row));
+                }
+            }
+        }
+        staging.next = next;
+        if let Some((new_keys, index)) = &mut staging.new_keys
+            && !new.is_empty()
+        {
+            let first = new_keys.len();
+            new_keys.append(&keys.gather(&new));
+            for at in first..new_keys.len() {
+                if !index.insert(new_keys, at) {
+                    staging.repeats.add(|| scalar(new_keys.key(at)));
+                }
+            }
+        }
+        Ok((Matched::Each(found), new))
+    }
+
+    fn null_key(&self, k: usize, row: usize) -> LoadError {
+        LoadError::NullKey {
+            column: self.schema.field(k).name().clone(),
+            row,
         }
     }
 
@@ -471,29 +751,169 @@ impl Table {
     ///
     /// # Errors
     ///
-    /// Returns an error if a key is null or repeated.
+    /// Returns an error if a key is repeated.
     ///
     /// # Panics
     ///
-    /// Panics if `staging` was started by another table, or refused a batch.
+    /// Panics if `staging` was started by another table or before the table's
+    /// last load, or refused a batch.
     pub fn load_staged(&mut self, staging: Staging) -> Result<(LoadReport, ChangeSet), LoadError> {
-        self.apply_staged(staging, true)
+        self.check_staging(&staging);
+        if let Some(k) = self.key_column {
+            staging.repeats.check(self.schema.field(k).name())?;
+        }
+
+        // From here on nothing can fail.
+        self.sorts.clear();
+        self.filters.clear();
+        self.load_version += 1;
+        if staging.index.is_some() {
+            self.index = staging.index;
+        }
+        for (column, staged) in self.columns.iter_mut().zip(&staging.batch) {
+            if let Some(strings) = staged.dictionary() {
+                column.intern_all(strings);
+            }
+        }
+        let deleted: Vec<u32> = self
+            .live
+            .ones()
+            .filter(|&slot| !staging.seen.get(slot))
+            .map(narrow)
+            .collect();
+        let rows_of = |patches: &[Patch]| patches.iter().map(|p| p.rows).sum::<usize>();
+        let mut report = LoadReport {
+            rows: staging.rows,
+            inserted: rows_of(&staging.inserts),
+            updated: rows_of(&staging.updates),
+            unchanged: 0,
+            deleted: deleted.len(),
+            nans_to_null: nans_by_name(&self.schema, &staging.nans),
+            load_version: self.load_version,
+        };
+        report.unchanged = report.rows - report.inserted - report.updated;
+
+        let replaced = report.updated + report.deleted;
+        let mut rebuild = replaced > REPLACED_ROWS && replaced * REPLACED_SHARE > self.num_rows();
+        let mut removed = RemovedRows::default();
+        let mut added = Vec::new();
+        if !rebuild {
+            let updated = staging.updates.iter().flat_map(|patch| &patch.slots);
+            added.extend(updated.clone().map(|&slot| slot as usize));
+            let slots: Vec<u32> = updated.chain(&deleted).copied().collect();
+            if !slots.is_empty() {
+                removed.columns = self.columns.iter().map(|c| c.gather(&slots)).collect();
+                removed.seq = slots.iter().map(|&s| self.seq(s as usize)).collect();
+            }
+        }
+        // Each patch is freed once it is put, as the columns may grow after.
+        for patch in staging.updates {
+            for (c, values) in &patch.columns {
+                self.columns[*c].put(patch.slots.iter().copied(), values);
+            }
+        }
+        for &slot in &deleted {
+            self.live.set(slot as usize, false);
+            if let (Some(k), Some(index)) = (self.key_column, &mut self.index) {
+                index.remove(&self.columns[k], slot as usize);
+            }
+        }
+        self.free.extend(deleted);
+        self.insert(
+            staging.inserts,
+            report.inserted,
+            (!rebuild).then_some(&mut added),
+        );
+        self.trim();
+
+        // A text column whose strings the live rows mostly no longer use, as a
+        // reload of quote ids or timestamps sent as text leaves it, is recoded
+        // with only the strings they use, so a dictionary holds at most about
+        // twice the strings of its rows, whatever the loads before.
+        for (c, column) in self.columns.iter_mut().enumerate() {
+            if column.compact_text(&self.live) {
+                rebuild = true;
+                if self.key_column == Some(c) {
+                    self.index = None;
+                }
+            }
+            column.refresh_ranks();
+        }
+        if rebuild {
+            removed = RemovedRows::default();
+            added = Vec::new();
+        }
+        Ok((
+            report,
+            ChangeSet {
+                load_version: self.load_version,
+                removed,
+                added,
+                rebuild,
+            },
+        ))
     }
 
-    /// Applies a staged load as [`Table::upsert`] does.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error if a key is null or repeated.
-    ///
-    /// # Panics
-    ///
-    /// Panics if `staging` was started by another table, or refused a batch.
-    pub fn upsert_staged(
-        &mut self,
-        staging: Staging,
-    ) -> Result<(LoadReport, ChangeSet), LoadError> {
-        self.apply_staged(staging, false)
+    /// Puts `count` new rows into the free slots, the lowest first, then into new
+    /// ones past the last, and adds their slots to `added`.
+    fn insert(&mut self, patches: Vec<Patch>, count: usize, added: Option<&mut Vec<usize>>) {
+        if count == 0 {
+            return;
+        }
+        self.free.sort_unstable();
+        let old = self.live.len();
+        let reused = count.min(self.free.len());
+        let slots = old + count - reused;
+        let taken: Vec<u32> = self
+            .free
+            .drain(..reused)
+            .chain(narrow(old)..narrow(slots))
+            .collect();
+        if slots > old {
+            for column in &mut self.columns {
+                column.resize(slots);
+            }
+        }
+        self.number(&taken);
+        self.live.resize(slots);
+        let mut from = 0;
+        for patch in patches {
+            let into = &taken[from..from + patch.rows];
+            from += patch.rows;
+            for (c, values) in &patch.columns {
+                self.columns[*c].put(into.iter().copied(), values);
+            }
+        }
+        for &slot in &taken {
+            let slot = slot as usize;
+            self.live.set(slot, true);
+            if let (Some(k), Some(index)) = (self.key_column, &mut self.index) {
+                index.insert(&self.columns[k], slot);
+            }
+        }
+        if let Some(added) = added {
+            added.extend(taken.iter().map(|&slot| slot as usize));
+        }
+    }
+
+    /// Drops the slots past the last live one, so a table whose loads shrink
+    /// gives their room back.
+    fn trim(&mut self) {
+        let mut slots = self.live.len();
+        while slots > 0 && !self.live.get(slots - 1) {
+            slots -= 1;
+        }
+        if slots == self.live.len() {
+            return;
+        }
+        self.free.retain(|&slot| (slot as usize) < slots);
+        self.live.resize(slots);
+        if let Some(seq) = &mut self.seq {
+            seq.truncate(slots);
+        }
+        for column in &mut self.columns {
+            column.resize(slots);
+        }
     }
 
     /// Makes room in each column for `rows` rows in all, those it holds
@@ -503,7 +923,6 @@ impl Table {
         for column in &mut self.columns {
             column.reserve(rows.saturating_sub(column.len()));
         }
-        self.seq.reserve_exact(rows.saturating_sub(self.seq.len()));
     }
 
     /// Adds a record batch to a first load that the table shows as it arrives.
@@ -513,9 +932,7 @@ impl Table {
     /// refused. While the keys only rise, as ids issued in order do, none can
     /// repeat, so no index is built until they stop rising, or until the next
     /// load needs one. The rows are not live until [`Table::publish`], so views
-    /// see a batch only once it is published, all of it at once. A table whose
-    /// repeated keys last-win loads whole, with [`Table::load`]: this refuses a
-    /// repeated key whatever the policy.
+    /// see a batch only once it is published, all of it at once.
     ///
     /// # Errors
     ///
@@ -580,8 +997,9 @@ impl Table {
         let growth = growth.as_mut().expect("a growing table");
         let column = &columns[k];
         let end = column.len();
+        let name = schema.field(k).name();
         let null = |row| LoadError::NullKey {
-            column: schema.field(k).name().clone(),
+            column: name.clone(),
             row,
         };
         let mut row = start;
@@ -603,33 +1021,21 @@ impl Table {
             // The keys stopped rising: index the rows before, which cannot repeat,
             // and check the rest against them.
             growth.rising = false;
-            index.reserve(column.len());
-            for before in 0..row {
-                index.insert(column.key(before), before);
-            }
+            let mut before = Bitmap::new();
+            before.extend_ones(row);
+            *index = Some(KeyIndex::of(column, &before));
         }
-        let mut duplicates = 0;
-        let mut examples = Vec::new();
+        let index = index.as_mut().expect("keys that do not rise are indexed");
+        let mut repeats = Repeats::default();
         for row in row..end {
-            let key = column.key(row);
-            if key == Key::Null {
+            if column.key(row) == Key::Null {
                 return Err(null(row));
             }
-            if index.insert(key, row).is_some() {
-                duplicates += 1;
-                if examples.len() < 5 {
-                    examples.push(format!("{:?}", column.scalar(row)));
-                }
+            if !index.insert(column, row) {
+                repeats.add(|| column.scalar(row));
             }
         }
-        if duplicates > 0 {
-            return Err(LoadError::DuplicateKeys {
-                column: schema.field(k).name().clone(),
-                count: duplicates,
-                examples,
-            });
-        }
-        Ok(())
+        repeats.check(name)
     }
 
     /// Makes the rows [`Table::extend`] added since the last publish live, as the
@@ -651,42 +1057,23 @@ impl Table {
         self.sorts.clear();
         self.filters.clear();
         self.live.extend_ones(rows - before);
-        let first = self.next_seq;
-        self.next_seq += (rows - before) as u64;
-        self.seq.extend(first..self.next_seq);
-        // While the keys rise the index waits for the next load that needs it.
-        self.indexed = self.key_column.is_none() || !growth.rising;
-        if !self.indexed {
-            self.index.clear();
-        }
+        // A growing table starts empty, so each row's number is its slot.
+        self.next_seq = rows as u64;
         self.load_version += 1;
         Some(ChangeSet {
             load_version: self.load_version,
-            removed: RemovedRows {
-                columns: self
-                    .columns
-                    .iter()
-                    .map(|c| Column::new(c.ty.clone()))
-                    .collect(),
-                seq: Vec::new(),
-            },
+            removed: RemovedRows::default(),
             added: (before..rows).collect(),
-            recoded: false,
+            rebuild: false,
         })
     }
 
     /// Per column, how many NaNs a growing load has turned to nulls so far.
     #[must_use]
     pub fn grown_nans(&self) -> Vec<(String, usize)> {
-        self.growth.as_ref().map_or_else(Vec::new, |growth| {
-            self.schema
-                .fields()
-                .iter()
-                .zip(&growth.nans)
-                .filter(|(_, n)| **n > 0)
-                .map(|(f, n)| (f.name().clone(), *n))
-                .collect()
-        })
+        self.growth
+            .as_ref()
+            .map_or_else(Vec::new, |growth| nans_by_name(&self.schema, &growth.nans))
     }
 
     /// Ends a first load that grew the table, once its last rows are published:
@@ -708,389 +1095,23 @@ impl Table {
         for column in &mut self.columns {
             column.shrink_to_fit();
         }
-        self.seq.shrink_to_fit();
     }
+}
 
-    fn stage(&self, batches: &[RecordBatch]) -> Result<Staging, LoadError> {
-        let mut staging = self.staging(batches.iter().map(RecordBatch::num_rows).sum());
-        for batch in batches {
-            staging.push(batch)?;
-        }
-        Ok(staging)
-    }
-
-    /// Returns the table-domain key for row `row` of a staged key column, or `None`
-    /// if the key's text was never interned here, which makes it new.
-    fn table_key(&self, staged_key: &Column, row: usize) -> Option<Key> {
-        let key = staged_key.key(row);
-        match key {
-            Key::Str(_) => {
-                let text = staged_key.text(key).expect("text key");
-                let table_column = &self.columns[self.key_column.expect("keyed table")];
-                table_column
-                    .dictionary()
-                    .and_then(|d| d.code(text))
-                    .map(Key::Str)
-            }
-            other => Some(other),
-        }
-    }
-
-    /// Checks a first load's keys and returns the index they make, or `None` if
-    /// keys repeat and the last row with each wins, which the general path
-    /// resolves. Keys that only ever rise, such as ids in the order they were
-    /// issued, or text whose every row is new, cannot repeat, so their index
-    /// waits for the first load that needs it, as one without a key does.
-    fn first_index(&self, staged: &[Column]) -> Result<Option<Index>, LoadError> {
-        let Some(k) = self.key_column else {
-            return Ok(Some(Index::Deferred));
-        };
-        let staged_key = &staged[k];
-        let rows = staged_key.len();
-        let null = |row| LoadError::NullKey {
-            column: self.schema.field(k).name().clone(),
-            row,
-        };
-        let mut previous = Key::Null;
-        let mut rising = true;
-        for row in 0..rows {
-            let key = staged_key.key(row);
-            if key == Key::Null {
-                return Err(null(row));
-            }
-            if row > 0 && !rises(previous, key) {
-                rising = false;
-                break;
-            }
-            previous = key;
-        }
-        if rising {
-            return Ok(Some(Index::Deferred));
-        }
-        let mut index: FxHashMap<Key, usize> = FxHashMap::default();
-        index.reserve(rows);
-        let mut duplicates = 0;
-        let mut examples = Vec::new();
-        for row in 0..rows {
-            let key = staged_key.key(row);
-            if key == Key::Null {
-                return Err(null(row));
-            }
-            if index.insert(key, row).is_some() {
-                duplicates += 1;
-                if examples.len() < 5 {
-                    examples.push(format!("{:?}", staged_key.scalar(row)));
-                }
-            }
-        }
-        if duplicates == 0 {
-            return Ok(Some(Index::Built(index)));
-        }
-        if self.options.duplicates == DuplicatePolicy::Error {
-            return Err(LoadError::DuplicateKeys {
-                column: self.schema.field(k).name().clone(),
-                count: duplicates,
-                examples,
-            });
-        }
-        Ok(None)
-    }
-
-    /// Builds the key index if a first load deferred it.
-    fn ensure_index(&mut self) {
-        if self.indexed {
-            return;
-        }
-        if let Some(k) = self.key_column {
-            let column = &self.columns[k];
-            self.index.reserve(self.live.len());
-            for slot in self.live.ones() {
-                self.index.insert(column.key(slot), slot);
-            }
-        }
-        self.indexed = true;
-    }
-
-    /// Makes a load's staged columns the table's own: a first load's, or one
-    /// that replaces every row of a table without a key. Replaced rows are not
-    /// kept as old images: the change says the table was recoded, and its views
-    /// rebuild.
-    fn adopt(
-        &mut self,
-        staged: Vec<Column>,
-        index: Index,
-        mut report: LoadReport,
-    ) -> (LoadReport, ChangeSet) {
-        let rows = report.rows;
-        let replaced = !self.live.is_empty();
-        report.deleted = self.live.count_ones();
-        let removed = RemovedRows {
-            columns: self
-                .columns
-                .iter()
-                .map(|c| Column::new(c.ty.clone()))
-                .collect(),
-            seq: Vec::new(),
-        };
-        self.sorts.clear();
-        self.filters.clear();
-        self.columns = staged;
-        for column in &mut self.columns {
-            column.refresh_ranks();
-            // Room staged for rows that never came goes back, as it does when a
-            // first load that grew the table finishes.
-            column.shrink_to_fit();
-        }
-        self.live = Bitmap::new();
-        self.live.extend_ones(rows);
-        self.free = Vec::new();
-        let first = self.next_seq;
-        self.next_seq += rows as u64;
-        self.seq = (first..self.next_seq).collect();
-        match index {
-            Index::Built(index) => {
-                self.index = index;
-                self.indexed = true;
-            }
-            Index::Deferred => self.indexed = false,
-        }
-        self.load_version += 1;
-        report.inserted = rows;
-        report.load_version = self.load_version;
-        (
-            report,
-            ChangeSet {
-                load_version: self.load_version,
-                removed,
-                added: (0..rows).collect(),
-                recoded: replaced,
-            },
-        )
-    }
-
-    fn apply_staged(
-        &mut self,
-        staging: Staging,
-        replace: bool,
-    ) -> Result<(LoadReport, ChangeSet), LoadError> {
-        assert!(
-            Arc::ptr_eq(&staging.schema, &self.schema),
-            "a staged load applies to the table that started it"
-        );
-        assert!(
-            !staging.refused,
-            "a staging that refused a batch is dropped"
-        );
-        assert!(
-            self.growth.is_none(),
-            "a first load that grows the table finishes before the next load"
-        );
-        let (staged, nans_to_null) = staging.finish();
-        let rows = staged.first().map_or(0, Column::len);
-        let mut report = LoadReport {
-            rows,
-            nans_to_null,
-            ..LoadReport::default()
-        };
-
-        // A first load keeps the staged columns: each row lands in the slot of
-        // its position, as the general path below would put it, with the same
-        // text codes, since both intern in the order of the rows.
-        if self.live.is_empty()
-            && let Some(index) = self.first_index(&staged)?
-        {
-            return Ok(self.adopt(staged, index, report));
-        }
-        // Without a key, a load replaces every row, so its staged columns become
-        // the table's, rather than each row being copied into a freed slot after
-        // every old row is copied out.
-        if self.key_column.is_none() && replace {
-            return Ok(self.adopt(staged, Index::Deferred, report));
-        }
-
-        self.ensure_index();
-        let staged = &staged;
-
-        // Decide what happens to each staged row before changing anything.
-        let mut keep: Vec<usize> = (0..rows).collect();
-        let mut targets: Vec<Option<usize>> = vec![None; rows];
-        if let Some(k) = self.key_column {
-            let key_name = self.schema.field(k).name().clone();
-            let staged_key = &staged[k];
-            // Each key's last row, in one map sized for the rows: a key met
-            // again is a repeat.
-            let mut last_row: FxHashMap<Key, usize> =
-                FxHashMap::with_capacity_and_hasher(rows, rustc_hash::FxBuildHasher);
-            let mut duplicates = 0;
-            let mut examples = Vec::new();
-            for row in 0..rows {
-                let key = staged_key.key(row);
-                if key == Key::Null {
-                    return Err(LoadError::NullKey {
-                        column: key_name,
-                        row,
-                    });
-                }
-                if last_row.insert(key, row).is_some() {
-                    duplicates += 1;
-                    if examples.len() < 5 {
-                        examples.push(format!("{:?}", staged_key.scalar(row)));
-                    }
-                }
-            }
-            if duplicates > 0 {
-                if self.options.duplicates == DuplicatePolicy::Error {
-                    return Err(LoadError::DuplicateKeys {
-                        column: key_name,
-                        count: duplicates,
-                        examples,
-                    });
-                }
-                keep = (0..rows)
-                    .filter(|&row| last_row[&staged_key.key(row)] == row)
-                    .collect();
-            }
-            for &row in &keep {
-                targets[row] = self
-                    .table_key(staged_key, row)
-                    .and_then(|key| self.index.get(&key).copied());
-            }
-        }
-
-        // From here on nothing can fail.
-        self.sorts.clear();
-        self.filters.clear();
-        let mut removed = RemovedRows {
-            columns: self
-                .columns
-                .iter()
-                .map(|c| Column::new(c.ty.clone()))
-                .collect(),
-            seq: Vec::new(),
-        };
-        let mut added = Vec::new();
-        let slots = self.live.len();
-        let mut seen = Bitmap::from_words(vec![0; slots.div_ceil(64)], slots);
-        let mut updates = Vec::new();
-        let mut inserts = Vec::new();
-        for &row in &keep {
-            match targets[row] {
-                Some(slot) => {
-                    seen.set(slot, true);
-                    let changed = (0..self.columns.len())
-                        .any(|c| !self.columns[c].same_value(slot, &staged[c], row));
-                    if changed {
-                        updates.push((slot, row));
-                    } else {
-                        report.unchanged += 1;
-                    }
-                }
-                None => inserts.push(row),
-            }
-        }
-        let deletes: Vec<usize> = if replace {
-            self.live.ones().filter(|&slot| !seen.get(slot)).collect()
-        } else {
-            Vec::new()
-        };
-
-        for &slot in updates.iter().map(|(slot, _)| slot).chain(&deletes) {
-            for (c, column) in self.columns.iter().enumerate() {
-                removed.columns[c].push_from(column, slot);
-            }
-            removed.seq.push(self.seq[slot]);
-        }
-        for &(slot, row) in &updates {
-            for (c, column) in self.columns.iter_mut().enumerate() {
-                column.set_from(slot, &staged[c], row);
-            }
-            added.push(slot);
-        }
-        for &slot in &deletes {
-            self.live.set(slot, false);
-            if let Some(k) = self.key_column {
-                let key = self.columns[k].key(slot);
-                self.index.remove(&key);
-            }
-            self.free.push(slot);
-        }
-        for &row in &inserts {
-            let slot = match self.free.pop() {
-                Some(slot) => {
-                    for (c, column) in self.columns.iter_mut().enumerate() {
-                        column.set_from(slot, &staged[c], row);
-                    }
-                    self.live.set(slot, true);
-                    self.seq[slot] = self.next_seq;
-                    slot
-                }
-                None => {
-                    for (c, column) in self.columns.iter_mut().enumerate() {
-                        column.push_from(&staged[c], row);
-                    }
-                    self.live.push(true);
-                    self.seq.push(self.next_seq);
-                    self.live.len() - 1
-                }
-            };
-            self.next_seq += 1;
-            if let Some(k) = self.key_column {
-                let key = self.columns[k].key(slot);
-                self.index.insert(key, slot);
-            }
-            added.push(slot);
-        }
-        // A text column whose strings the live rows mostly no longer use, as a
-        // reload of quote ids or timestamps sent as text leaves it, is recoded
-        // with only the strings they use, so a dictionary holds at most about
-        // twice the strings of its rows, whatever the loads before.
-        let mut recoded = false;
-        for (c, column) in self.columns.iter_mut().enumerate() {
-            if column.compact_text(&self.live) {
-                recoded = true;
-                if self.key_column == Some(c) {
-                    self.index.clear();
-                    self.indexed = false;
-                }
-            }
-        }
-        if recoded {
-            removed = RemovedRows {
-                columns: self
-                    .columns
-                    .iter()
-                    .map(|c| Column::new(c.ty.clone()))
-                    .collect(),
-                seq: Vec::new(),
-            };
-        }
-        for column in &mut self.columns {
-            column.refresh_ranks();
-        }
-        for column in &mut removed.columns {
-            column.refresh_ranks();
-        }
-        self.load_version += 1;
-        report.inserted = inserts.len();
-        report.updated = updates.len();
-        report.deleted = deletes.len();
-        report.load_version = self.load_version;
-        Ok((
-            report,
-            ChangeSet {
-                load_version: self.load_version,
-                removed,
-                added,
-                recoded,
-            },
-        ))
-    }
+/// The columns whose NaNs became nulls, by name, with how many did.
+fn nans_by_name(schema: &Schema, nans: &[usize]) -> Vec<(String, usize)> {
+    let fields = schema.fields().iter().zip(nans);
+    fields
+        .filter(|(_, n)| **n > 0)
+        .map(|(field, n)| (field.name().clone(), *n))
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use arrow_array::{ArrayRef, Int64Array, StringArray};
     use arrow_schema::DataType;
+    use proptest::prelude::*;
 
     use super::*;
     use crate::types::Scalar;
@@ -1115,7 +1136,6 @@ mod tests {
             &schema(),
             TableOptions {
                 primary_key: Some("id".into()),
-                ..TableOptions::default()
             },
         )
         .unwrap()
@@ -1137,7 +1157,7 @@ mod tests {
     }
 
     #[test]
-    fn a_reload_without_a_key_takes_its_staged_rows_and_reports_what_a_diff_did() {
+    fn a_reload_without_a_key_is_a_diff_by_the_places_of_its_rows() {
         let mut table = Table::new(&schema(), TableOptions::default()).unwrap();
         table
             .load(&[batch(
@@ -1145,78 +1165,231 @@ mod tests {
                 &[Some("a"), None, Some("b")],
             )])
             .unwrap();
-        let mut staging = table.staging(1);
-        // Room for the rows the load turns out to have, before they come.
-        staging.reserve(1_000);
-        let room = staging.heap_bytes();
-        let ids: Vec<Option<i64>> = (0..1_000).map(Some).collect();
-        let names: Vec<Option<&str>> = (0..1_000)
-            .map(|i| [Some("b"), Some("c"), None][i % 3])
-            .collect();
-        staging.push(&batch(&ids[..2], &names[..2])).unwrap();
-        staging.push(&batch(&ids[2..], &names[2..])).unwrap();
-        assert!(staging.heap_bytes() <= room + 1_000, "grew past its room");
-        let (report, change) = table.load_staged(staging).unwrap();
-        // As the diff reported it: every old row deleted, every new one inserted.
+        // The second row changes, across batches, and one follows the last.
+        let (report, change) = table
+            .load(&[
+                batch(&[Some(1)], &[Some("a")]),
+                batch(
+                    &[Some(2), Some(3), Some(4)],
+                    &[Some("c"), Some("b"), Some("a")],
+                ),
+            ])
+            .unwrap();
         assert_eq!(
             report,
             LoadReport {
-                rows: 1_000,
-                inserted: 1_000,
-                deleted: 3,
+                rows: 4,
+                inserted: 1,
+                updated: 1,
+                unchanged: 2,
                 load_version: 2,
                 ..LoadReport::default()
             }
         );
-        // The old rows are not kept: views rebuild.
-        assert!(change.removed.is_empty() && change.recoded);
-        assert_eq!(change.added, (0..1_000).collect::<Vec<_>>());
-        assert_eq!(table.num_rows(), 1_000);
-        assert_eq!(table.num_slots(), 1_000);
-        // Rows follow the old ones in insertion order, each in its row's slot.
-        let rows = rows(&table);
-        assert_eq!(rows[0], (0, 3, Scalar::Int64(0), Scalar::Utf8("b".into())));
+        assert_eq!((change.added, change.rebuild), (vec![1, 3], false));
+        assert_eq!((change.removed.len(), change.removed.seq), (1, vec![1]));
+        let text = |t: &str| Scalar::Utf8(t.into());
         assert_eq!(
-            rows[999],
-            (999, 1_002, Scalar::Int64(999), Scalar::Utf8("b".into()))
+            rows(&table),
+            vec![
+                (0, 0, Scalar::Int64(1), text("a")),
+                (1, 1, Scalar::Int64(2), text("c")),
+                (2, 2, Scalar::Int64(3), text("b")),
+                (3, 3, Scalar::Int64(4), text("a")),
+            ]
         );
-        assert_eq!(rows[2].3, Scalar::Null);
-        // A further load still appends after them.
-        let (report, _) = table.upsert(&[batch(&[Some(7)], &[Some("z")])]).unwrap();
-        assert_eq!((report.inserted, table.num_rows()), (1, 1_001));
-        assert_eq!(table.seq(1_000), 1_003);
-    }
-
-    #[test]
-    fn a_reload_without_a_key_holds_the_bytes_a_fresh_load_of_its_rows_does() {
-        let ids: Vec<Option<i64>> = (0..5_000).map(Some).collect();
-        let names: Vec<String> = (0..5_000).map(|i| format!("name {}", i % 1_700)).collect();
-        let names: Vec<Option<&str>> = names.iter().map(|n| Some(n.as_str())).collect();
-        let batches: Vec<RecordBatch> = (0..5_000)
-            .step_by(700)
-            .map(|at: usize| {
-                let end = (at + 700).min(5_000);
-                batch(&ids[at..end], &names[at..end])
-            })
-            .collect();
-        let mut fresh = Table::new(&schema(), TableOptions::default()).unwrap();
-        fresh.load(&batches).unwrap();
-        let mut reloaded = Table::new(&schema(), TableOptions::default()).unwrap();
-        reloaded
-            .load(&[batch(&[Some(1), Some(2)], &[Some("name 1"), None])])
+        // Fewer rows leave no slots behind, and more follow them in order.
+        let (report, _) = table.load(&[batch(&[Some(1)], &[Some("a")])]).unwrap();
+        assert_eq!((report.unchanged, report.deleted), (1, 3));
+        assert_eq!((table.num_slots(), table.free.len()), (1, 0));
+        table
+            .load(&[batch(&[Some(1), Some(9)], &[Some("a"), Some("z")])])
             .unwrap();
-        // An estimate far short of the rows: the staged columns grow past them.
-        let mut staging = reloaded.staging(10);
-        for batch in &batches {
-            staging.push(batch).unwrap();
-        }
-        reloaded.load_staged(staging).unwrap();
-        assert_eq!(reloaded.num_rows(), fresh.num_rows());
-        assert_eq!(reloaded.heap_bytes(), fresh.heap_bytes());
+        assert_eq!(rows(&table)[1], (1, 4, Scalar::Int64(9), text("z")));
+    }
+
+    /// `count` rows whose ids and names are both distinct, from id `first`.
+    fn many(first: i64, count: i64, name: &str) -> RecordBatch {
+        let ids: Vec<Option<i64>> = (first..first + count).map(Some).collect();
+        let names: Vec<String> = ids.iter().map(|i| format!("{name} {i:?}")).collect();
+        let names: Vec<Option<&str>> = names.iter().map(|n| Some(n.as_str())).collect();
+        batch(&ids, &names)
     }
 
     #[test]
-    fn a_first_load_fills_slots_in_row_order_and_indexes_every_key() {
+    fn a_reload_holds_only_what_it_changes() {
+        for key in [Some("id".to_owned()), None] {
+            let mut table = Table::new(&schema(), TableOptions { primary_key: key }).unwrap();
+            let loaded = many(0, 100_000, "row");
+            table.load(std::slice::from_ref(&loaded)).unwrap();
+            let held = table.heap_bytes();
+            let slices = |of: &RecordBatch| -> Vec<RecordBatch> {
+                (0..of.num_rows())
+                    .step_by(1_000)
+                    .map(|at| of.slice(at, 1_000.min(of.num_rows() - at)))
+                    .collect()
+            };
+            // The same rows again: a batch's room, and a bit for each slot.
+            let mut staging = table.staging();
+            for slice in slices(&loaded) {
+                table.stage(&mut staging, &slice).unwrap();
+            }
+            assert_eq!(staging.rows(), 100_000);
+            assert!(staging.heap_bytes() < 40_000, "{}", staging.heap_bytes());
+            let (report, change) = table.load_staged(staging).unwrap();
+            assert_eq!(report.unchanged, 100_000);
+            assert!(change.is_empty() && table.index.is_none());
+            assert_eq!(table.heap_bytes(), held);
+            // One batch's names change, and one row follows the last.
+            let mut updated = slices(&loaded);
+            updated[50] = batch(
+                &(50_000..51_000).map(Some).collect::<Vec<_>>(),
+                &[Some("new"); 1_000],
+            );
+            updated.push(many(100_000, 1, "row"));
+            let (report, change) = table.load(&updated).unwrap();
+            assert_eq!((report.updated, report.inserted), (1_000, 1));
+            assert_eq!((change.removed.len(), change.added.len()), (1_000, 1_001));
+            // The table has room for a few more rows, not for as many again.
+            assert!(table.heap_bytes() < held * 5 / 4);
+        }
+    }
+
+    #[test]
+    fn a_reload_that_changes_a_quarter_of_the_rows_keeps_no_old_images() {
+        let mut table = keyed();
+        table.load(&[many(0, 40_000, "row")]).unwrap();
+        let mixed = |changed: i64| {
+            [
+                many(0, changed, "new"),
+                many(changed, 40_000 - changed, "row"),
+            ]
+        };
+        let (_, change) = table.load(&mixed(10_000)).unwrap();
+        assert_eq!((change.removed.len(), change.rebuild), (10_000, false));
+        table.load(&[many(0, 40_000, "row")]).unwrap();
+        let (report, change) = table.load(&mixed(10_001)).unwrap();
+        assert_eq!(report.updated, 10_001);
+        assert!(change.rebuild && change.removed.is_empty() && change.added.is_empty());
+        assert!(!change.is_empty());
+    }
+
+    /// A table's rows, as a test states them: an id and a name.
+    type Row = (i64, Option<u8>);
+
+    fn table_rows() -> impl Strategy<Value = Vec<Row>> {
+        prop::collection::vec((0..200i64, prop::option::of(0..30u8)), 0..150).prop_map(|rows| {
+            let mut ids = FxHashSet::default();
+            rows.into_iter().filter(|(id, _)| ids.insert(*id)).collect()
+        })
+    }
+
+    fn batches_of(rows: &[Row], size: usize) -> Vec<RecordBatch> {
+        rows.chunks(size)
+            .map(|rows| {
+                let ids: Vec<Option<i64>> = rows.iter().map(|r| Some(r.0)).collect();
+                let names: Vec<Option<String>> =
+                    rows.iter().map(|r| r.1.map(|n| format!("n{n}"))).collect();
+                let names: Vec<Option<&str>> = names.iter().map(Option::as_deref).collect();
+                batch(&ids, &names)
+            })
+            .collect()
+    }
+
+    fn row_of(id: Scalar, name: Scalar) -> (Scalar, Scalar) {
+        (id, name)
+    }
+
+    fn sorted_rows(mut rows: Vec<(Scalar, Scalar)>) -> Vec<String> {
+        rows.sort_by_key(|row| format!("{row:?}"));
+        rows.iter().map(|row| format!("{row:?}")).collect()
+    }
+
+    proptest! {
+        #![proptest_config(ProptestConfig::with_cases(400))]
+
+        /// Loads of any rows after any others leave the table holding the last's,
+        /// and each change turns the rows before it into the rows after.
+        #[test]
+        fn a_reload_leaves_the_rows_it_sent_and_its_change_says_how(
+            key in prop_oneof![Just(None), Just(Some("id")), Just(Some("name"))],
+            loads in prop::collection::vec((table_rows(), any::<prop::sample::Index>()), 1..6),
+            alike in any::<bool>(),
+            size in 1..150usize,
+        ) {
+            let options = TableOptions { primary_key: key.map(str::to_owned) };
+            let mut table = Table::new(&schema(), options).unwrap();
+            let mut last: Vec<Row> = Vec::new();
+            for (sent, at) in loads {
+                // Alike loads send the rows of the last in its order, but for a few
+                // cut from it and a few new at its end.
+                let mut sent = if alike && !last.is_empty() {
+                    let cut = at.index(last.len());
+                    let mut next = last.clone();
+                    next.drain(cut..(cut + 3).min(next.len()));
+                    let old: FxHashSet<i64> = last.iter().map(|r| r.0).collect();
+                    next.extend(sent.into_iter().filter(|r| !old.contains(&r.0)).take(5));
+                    next
+                } else {
+                    sent
+                };
+                if key == Some("name") {
+                    let mut names = FxHashSet::default();
+                    sent.retain(|r| r.1.is_some_and(|n| names.insert(n)));
+                }
+                let image = |table: &Table, slot: usize| {
+                    row_of(table.column(0).scalar(slot), table.column(1).scalar(slot))
+                };
+                let before: Vec<_> = table.live_slots().map(|s| image(&table, s)).collect();
+                let (report, change) = table.load(&batches_of(&sent, size)).unwrap();
+                let now: Vec<_> = table.live_slots().map(|s| image(&table, s)).collect();
+                let expected: Vec<_> = sent
+                    .iter()
+                    .map(|&(id, name)| {
+                        let name = name.map_or(Scalar::Null, |n| Scalar::Utf8(format!("n{n}")));
+                        row_of(Scalar::Int64(id), name)
+                    })
+                    .collect();
+                if key.is_none() {
+                    prop_assert_eq!(&now, &expected, "in the order they were sent");
+                    prop_assert_eq!(table.num_slots(), sent.len());
+                }
+                prop_assert_eq!(sorted_rows(now.clone()), sorted_rows(expected));
+                prop_assert_eq!(report.rows, sent.len());
+                prop_assert_eq!(
+                    before.len() + report.inserted,
+                    sent.len() + report.deleted
+                );
+                // The change: the rows before, less those removed, and those added.
+                let mut left = before;
+                for row in 0..change.removed.len() {
+                    let id = change.removed.columns[0].scalar(row);
+                    let name = change.removed.columns[1].key(row);
+                    let gone = row_of(id, table.column(1).key_to_scalar(name));
+                    let place = left.iter().position(|r| *r == gone);
+                    prop_assert!(place.is_some(), "{gone:?} was a row before");
+                    left.remove(place.unwrap());
+                }
+                left.extend(change.added.iter().map(|&s| image(&table, s)));
+                prop_assert_eq!(sorted_rows(left), sorted_rows(now));
+                // What the next load relies on.
+                let seqs: FxHashSet<u64> = table.live_slots().map(|s| table.seq(s)).collect();
+                prop_assert_eq!(seqs.len(), sent.len());
+                prop_assert_eq!(table.free.len(), table.num_slots() - table.num_rows());
+                if let (Some(k), Some(index)) = (table.key_column, &table.index) {
+                    prop_assert_eq!(index.0.len(), sent.len());
+                    for slot in table.live_slots() {
+                        let keys = table.column(k);
+                        prop_assert_eq!(index.find(keys, keys.key(slot)), Some(slot));
+                    }
+                }
+                last = sent;
+            }
+        }
+    }
+
+    #[test]
+    fn a_first_load_fills_slots_in_row_order() {
         let mut table = keyed();
         let batches = [
             batch(&[Some(3), Some(1)], &[Some("c"), None]),
@@ -1239,66 +1412,55 @@ mod tests {
                 (2, 2, Scalar::Int64(2), text("a")),
             ]
         );
-        // The same rows again change nothing: every key is in the index.
+        // The same rows again change nothing.
         let (report, change) = table.load(&batches).unwrap();
         assert_eq!(
             (report.unchanged, report.inserted, report.deleted),
             (3, 0, 0)
         );
         assert!(change.added.is_empty());
-        // A new row takes the next slot and number.
-        let (report, _) = table.upsert(&[batch(&[Some(9)], &[Some("z")])]).unwrap();
+        // A new row takes the next slot and number, and a deleted row's slot the
+        // next new one.
+        let more = batch(&[Some(9)], &[Some("z")]);
+        let (report, _) = table
+            .load(&[batches[0].clone(), batches[2].clone(), more.clone()])
+            .unwrap();
         assert_eq!(report.inserted, 1);
         assert_eq!(rows(&table)[3], (3, 3, Scalar::Int64(9), text("z")));
+        let other = batch(&[Some(5)], &[Some("y")]);
+        table.load(&[batches[0].clone(), other, more]).unwrap();
+        assert_eq!(rows(&table)[2], (2, 4, Scalar::Int64(5), text("y")));
     }
 
     #[test]
-    fn keys_that_only_rise_are_indexed_by_the_first_load_that_needs_them() {
-        for (ids, names) in [
-            (
-                vec![Some(1), Some(5), Some(9)],
-                vec![Some("a"), Some("a"), None],
-            ),
-            (
-                vec![Some(-3), Some(0), Some(1)],
-                vec![None, None, Some("b")],
-            ),
-        ] {
-            let mut table = keyed();
-            table.load(&[batch(&ids, &names)]).unwrap();
-            assert!(!table.indexed);
-            // The same rows again change nothing, and one more is inserted.
-            let mut more = ids.clone();
-            more.push(Some(100));
-            let mut more_names = names.clone();
-            more_names.push(Some("z"));
-            let (report, change) = table.load(&[batch(&more, &more_names)]).unwrap();
-            assert_eq!(
-                (report.unchanged, report.inserted, report.deleted),
-                (3, 1, 0)
-            );
-            assert_eq!(change.added, vec![3]);
-            assert!(table.indexed);
-            // A key deleted by a load is gone from the index.
-            let (report, _) = table.load(&[batch(&more[1..], &more_names[1..])]).unwrap();
-            assert_eq!((report.unchanged, report.deleted), (3, 1));
-            assert_eq!(table.index.len(), 3);
-        }
-        // Text keys whose every row is new rise too.
-        let mut table = Table::new(
-            &schema(),
-            TableOptions {
-                primary_key: Some("name".into()),
-                ..TableOptions::default()
-            },
-        )
-        .unwrap();
+    fn keys_are_indexed_by_the_first_load_that_looks_one_up() {
+        let mut table = keyed();
         table
-            .load(&[batch(&[None, None], &[Some("b"), Some("a")])])
+            .extend(&batch(
+                &[Some(1), Some(5), Some(9)],
+                &[Some("a"), Some("a"), None],
+            ))
             .unwrap();
-        assert!(!table.indexed);
-        let (report, _) = table.upsert(&[batch(&[Some(1)], &[Some("a")])]).unwrap();
-        assert_eq!((report.updated, report.inserted), (1, 0));
+        table.publish();
+        table.finish_growth();
+        assert!(table.index.is_none(), "keys that rise repeat none");
+        // The rows in the order of the last load are found without one.
+        let same = batch(&[Some(1), Some(5), Some(9)], &[Some("a"), Some("b"), None]);
+        let (report, _) = table.load(&[same]).unwrap();
+        assert_eq!((report.unchanged, report.updated), (2, 1));
+        assert!(table.index.is_none());
+        // One that is not where the last load had it is looked up.
+        let fewer = batch(
+            &[Some(9), Some(1), Some(100)],
+            &[None, Some("a"), Some("z")],
+        );
+        let (report, change) = table.load(&[fewer]).unwrap();
+        assert_eq!(
+            (report.unchanged, report.inserted, report.deleted),
+            (2, 1, 1)
+        );
+        assert_eq!(change.added, vec![1], "the deleted row's slot");
+        assert_eq!(table.index.as_ref().unwrap().0.len(), 3);
     }
 
     /// Grows `table` by `batches`, publishing after the batches at `publish_after`
@@ -1338,9 +1500,8 @@ mod tests {
         );
         assert_eq!(rows(&grown), rows(&whole));
         assert_eq!(grown.load_version(), 2);
-        // The keys do not rise, so they were indexed as they came, and a reload
-        // applies as a diff.
-        assert!(grown.indexed);
+        // The keys do not rise, so they were indexed as they came.
+        assert!(grown.index.is_some());
         let (report, _) = grown.load(&batches).unwrap();
         assert_eq!((report.unchanged, report.inserted), (5, 0));
         // Text sorts by ranks refreshed as each batch came.
@@ -1367,7 +1528,7 @@ mod tests {
         assert_eq!(table.publish().unwrap().added, vec![2]);
         assert_eq!(table.num_rows(), 3);
         // Ids that only rise across batches build no index.
-        assert!(!table.indexed);
+        assert!(table.index.is_none());
         table.finish_growth();
         let (report, _) = table
             .load(&[batch(&[Some(2), Some(4)], &[Some("b"), Some("d")])])
@@ -1419,7 +1580,6 @@ mod tests {
             &schema(),
             TableOptions {
                 primary_key: Some("name".into()),
-                ..TableOptions::default()
             },
         )
         .unwrap();
@@ -1481,31 +1641,6 @@ mod tests {
     }
 
     #[test]
-    fn repeated_keys_in_a_first_load_keep_the_last_row_when_the_last_wins() {
-        let mut table = Table::new(
-            &schema(),
-            TableOptions {
-                primary_key: Some("id".into()),
-                duplicates: DuplicatePolicy::LastWins,
-            },
-        )
-        .unwrap();
-        table
-            .load(&[
-                batch(&[Some(1), Some(2)], &[Some("old"), Some("b")]),
-                batch(&[Some(1)], &[Some("new")]),
-            ])
-            .unwrap();
-        let names: Vec<Scalar> = rows(&table).into_iter().map(|row| row.3).collect();
-        assert_eq!(
-            names,
-            [Scalar::Utf8("b".into()), Scalar::Utf8("new".into())]
-        );
-        // "old" was never the table's: only the rows kept are interned.
-        assert_eq!(table.column(1).dictionary().unwrap().len(), 2);
-    }
-
-    #[test]
     fn a_keyed_reload_refused_in_its_last_batch_keeps_the_old_table() {
         let mut table = keyed();
         table
@@ -1534,12 +1669,15 @@ mod tests {
             ],
         )
         .unwrap();
-        let mut staging = table.staging(3);
-        staging
-            .push(&batch(&[Some(1), Some(3)], &[Some("c"), None]))
+        let mut staging = table.staging();
+        table
+            .stage(
+                &mut staging,
+                &batch(&[Some(1), Some(3)], &[Some("c"), None]),
+            )
             .unwrap();
         assert!(matches!(
-            staging.push(&retyped),
+            table.stage(&mut staging, &retyped),
             Err(LoadError::TypeChanged { .. })
         ));
         let applied = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -1554,7 +1692,16 @@ mod tests {
     #[test]
     #[should_panic(expected = "a staged load applies to the table that started it")]
     fn a_staging_belongs_to_its_table() {
-        let staging = keyed().staging(0);
+        let staging = keyed().staging();
         let _ = keyed().load_staged(staging);
+    }
+
+    #[test]
+    #[should_panic(expected = "before its next load")]
+    fn a_staging_is_applied_before_the_tables_next_load() {
+        let mut table = keyed();
+        let staging = table.staging();
+        table.load(&[]).unwrap();
+        let _ = table.load_staged(staging);
     }
 }
