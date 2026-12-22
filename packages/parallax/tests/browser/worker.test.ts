@@ -93,11 +93,28 @@ describe("the engine's real worker", () => {
 
 describe("the engine's real worker, given a response", () => {
   test("holds every row of a body read into buffers used again and again", async () => {
-    const engine = new BrowserEngine(startWorker);
-    // 3 MB in batches of 8 kB, read a piece of 128 kB at a time.
+    // 3 MB in batches of 8 kB, read 128 kB at a time.
     const batches = 400;
     const { bytes } = batchedStream(batches);
-    const { rows } = await engine.load("batched", new Response(bytes.slice()));
+    const { promise: buffersBack, resolve } = Promise.withResolvers<null>();
+    const worker = startWorker();
+    worker.addEventListener("message", ({ data }: MessageEvent<{ readonly kind: unknown }>) => {
+      if (data.kind === "load-read") {
+        resolve(null);
+      }
+    });
+    const engine = new BrowserEngine(() => worker);
+    // A byte stream, as the network's bodies are, whose second half comes once the first half's buffers are back.
+    const body = new ReadableStream({
+      start: async (controller): Promise<void> => {
+        controller.enqueue(bytes.slice(0, bytes.length / 2));
+        await buffersBack;
+        controller.enqueue(bytes.slice(bytes.length / 2));
+        controller.close();
+      },
+      type: "bytes",
+    });
+    const { rows } = await engine.load("batched", new Response(body));
     expect(rows).toBe(batches * batchRows);
     const layout = JSON.stringify(parseLayout({ dataset: "batched" }));
     const lines = (await (await engine.export(layout, "csv")).text()).trimEnd().split("\n");
