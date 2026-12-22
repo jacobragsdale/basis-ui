@@ -2,6 +2,37 @@
 
 What an app sees change in `@basis/ui`, newest first. Each entry that breaks something shows the old code and the new.
 
+## 0.3.0 - 2026-12-21
+
+Large tables load and reload sooner, in less memory, and hold up the page less. Nothing was removed.
+
+### Changed
+
+- A dataset's source is given a `fetch` beside its `signal`, which sends the request from the engine's worker, so that the
+  page's own thread reads none of the data. Pass both on to `arrowResponse`. A source written the old way still works,
+  through the page.
+
+  ```tsx
+  // Before
+  useDataset("trades", async ({ signal }) => arrowResponse(getTradesUrl(), { signal }));
+  // After
+  useDataset("trades", async (load) => arrowResponse(getTradesUrl(), load));
+  ```
+
+  A test that calls a source itself passes it a `fetch` too.
+
+- A reload of a dataset with no `primaryKey` compares the rows by their position and changes only those that differ, where
+  it replaced the whole table.
+
+### Added
+
+- The analytics guide shows how an API writes a table so that its first rows show soonest.
+
+### Fixed
+
+- A reload holds only the rows it changes beside the table, where it held a second copy of the table until it applied.
+- Scrolling a grid no longer keeps each frame it drew in memory until the grid next changes.
+
 ## 0.2.0 - 2026-12-21
 
 Every build from 2026-11-13 to this one was labelled 0.1.0, so an app may be moving up from any of them. Run
