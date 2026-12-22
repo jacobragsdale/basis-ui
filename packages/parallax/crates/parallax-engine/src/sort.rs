@@ -575,7 +575,6 @@ mod tests {
             let (first, second) = (dedupe(first), dedupe(second));
             let options = TableOptions {
                 primary_key: keyed.then(|| "id".to_owned()),
-                ..TableOptions::default()
             };
             let mut table = Table::new(&schema(), options).expect("a table");
             if grow {
@@ -602,13 +601,8 @@ mod tests {
             }
             for reload in [false, true] {
                 if reload {
-                    // A keyed reload deletes, updates and inserts, reusing slots;
-                    // an unkeyed upsert appends.
-                    if keyed {
-                        table.load(&[batch(&second, wide)]).expect("a reload");
-                    } else {
-                        table.upsert(&[batch(&second, wide)]).expect("an upsert");
-                    }
+                    // A reload deletes, updates and inserts, reusing slots.
+                    table.load(&[batch(&second, wide)]).expect("a reload");
                 }
                 let orders = orders_for(&table, which);
                 for sort in &specs {
@@ -623,7 +617,6 @@ mod tests {
     fn a_kept_order_is_forgotten_when_the_rows_change() {
         let options = TableOptions {
             primary_key: Some("id".to_owned()),
-            ..TableOptions::default()
         };
         let mut table = Table::new(&schema(), options).expect("a table");
         let row = |id: i64, n: u8| (id, [Some(n); 7]);

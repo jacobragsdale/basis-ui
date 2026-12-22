@@ -346,7 +346,6 @@ mod races {
             &batch.schema(),
             TableOptions {
                 primary_key: Some("position_id".into()),
-                ..TableOptions::default()
             },
         )
         .unwrap();

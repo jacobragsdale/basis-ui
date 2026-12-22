@@ -254,15 +254,12 @@ struct Part {
 }
 
 impl Part {
-    /// Whether row `row` of `column` passes. `by_code` says that `column` is the
-    /// table's own, whose dictionary the codes bitmap follows.
-    fn passes(&self, column: &Column, row: usize, by_code: bool) -> bool {
-        let key = column.key(row);
+    /// Whether a value of `column` passes, given as its key.
+    fn passes(&self, column: &Column, key: Key) -> bool {
         if key == Key::Null {
             return self.test.null();
         }
-        if by_code
-            && let (Key::Str(code), Some(codes)) = (key, &self.codes)
+        if let (Key::Str(code), Some(codes)) = (key, &self.codes)
             && (code as usize) < codes.len()
         {
             return codes.get(code as usize);
@@ -650,19 +647,12 @@ impl CompiledFilter {
         })
     }
 
-    /// Returns `true` if table row `slot` passes.
-    pub fn passes_table(&self, table: &Table, slot: usize) -> bool {
+    /// Returns `true` if a row passes, of `table` or removed from it: `key` gives
+    /// the row's key in one of the table's columns.
+    pub(crate) fn passes(&self, table: &Table, key: impl Fn(usize) -> Key) -> bool {
         self.parts
             .iter()
-            .any(|p| p.passes(table.column(p.column), slot, true))
-    }
-
-    /// Returns `true` if row `row` passes, where `column` returns a table column's
-    /// values for these rows, which need not share the table's dictionaries.
-    pub fn passes<'a>(&self, column: impl Fn(usize) -> &'a Column, row: usize) -> bool {
-        self.parts
-            .iter()
-            .any(|p| p.passes(column(p.column), row, false))
+            .any(|p| p.passes(table.column(p.column), key(p.column)))
     }
 }
 
@@ -837,7 +827,7 @@ mod tests {
                     let bit = words[slot / 64] >> (slot % 64) & 1 == 1;
                     prop_assert_eq!(
                         bit,
-                        compiled.passes_table(table, slot),
+                        compiled.passes(table, |c| table.column(c).key(slot)),
                         "{:?} at {}",
                         f,
                         slot
@@ -874,7 +864,7 @@ mod tests {
         #![proptest_config(ProptestConfig::with_cases(300))]
 
         /// Every filter's words, kept or not, pass the rows that testing each row
-        /// alone passes, through a progressive load, a keyed reload and an upsert.
+        /// alone passes, through a progressive load and a reload.
         #[test]
         fn words_pass_the_rows_each_row_passes(
             keyed in any::<bool>(),
@@ -891,7 +881,6 @@ mod tests {
             let filters: Vec<Filter> = specs.iter().map(filter).collect();
             let options = TableOptions {
                 primary_key: keyed.then(|| "id".to_owned()),
-                ..TableOptions::default()
             };
             let mut table = Table::new(&schema(), options).expect("a table");
             if grow {
@@ -913,13 +902,8 @@ mod tests {
                 table.load(&[batch(&first)]).expect("a load");
             }
             check(&table, &filters)?;
-            // A keyed reload deletes, updates and inserts, reusing slots; an
-            // unkeyed upsert appends.
-            if keyed {
-                table.load(&[batch(&second)]).expect("a reload");
-            } else {
-                table.upsert(&[batch(&second)]).expect("an upsert");
-            }
+            // A reload deletes, updates and inserts, reusing slots.
+            table.load(&[batch(&second)]).expect("a reload");
             check(&table, &filters)?;
         }
     }
@@ -928,7 +912,6 @@ mod tests {
     fn a_filters_words_are_kept_until_the_rows_change() {
         let options = TableOptions {
             primary_key: Some("id".to_owned()),
-            ..TableOptions::default()
         };
         let mut table = Table::new(&schema(), options).expect("a table");
         let row = |id: i64, n: u8| (id, [Some(n); 7]);

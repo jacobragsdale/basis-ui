@@ -307,40 +307,26 @@ pub mod flag {
 #[derive(Clone, Copy)]
 enum Source<'a> {
     Table(&'a Table),
-    Removed(&'a Table, &'a RemovedRows),
+    Removed(&'a RemovedRows),
 }
 
 impl<'a> Source<'a> {
     fn column(&self, c: usize) -> &'a Column {
         match self {
             Self::Table(t) => t.column(c),
-            Self::Removed(_, r) => &r.columns[c],
+            Self::Removed(r) => &r.columns[c],
         }
     }
 
-    /// The key of `row` in the table's dictionary domain.
+    /// The key of `row`, text as a code of the table's dictionary.
     fn key(&self, c: usize, row: usize) -> Key {
-        match self {
-            Self::Table(t) => t.column(c).key(row),
-            Self::Removed(t, r) => {
-                let key = r.columns[c].key(row);
-                match r.columns[c].text(key) {
-                    Some(text) => Key::Str(
-                        t.column(c)
-                            .dictionary()
-                            .and_then(|d| d.code(text))
-                            .expect("removed text was interned in the table"),
-                    ),
-                    None => key,
-                }
-            }
-        }
+        self.column(c).key(row)
     }
 
     fn seq(&self, row: usize) -> u64 {
         match self {
             Self::Table(t) => t.seq(row),
-            Self::Removed(_, r) => r.seq[row],
+            Self::Removed(r) => r.seq[row],
         }
     }
 }
@@ -1659,16 +1645,12 @@ impl View {
         self.load_version
     }
 
-    /// Whether `row` of `source` passes every filter. The table's rows are tested
-    /// by their text's dictionary code; removed rows, on their text.
-    fn passes(&self, source: Source<'_>, row: usize) -> bool {
-        match source {
-            Source::Table(table) => self.filters.iter().all(|f| f.passes_table(table, row)),
-            Source::Removed(..) => self
-                .filters
-                .iter()
-                .all(|f| f.passes(|c| source.column(c), row)),
-        }
+    /// Whether `row` of `source`, the table's or removed from it, passes every
+    /// filter.
+    fn passes(&self, table: &Table, source: Source<'_>, row: usize) -> bool {
+        self.filters
+            .iter()
+            .all(|f| f.passes(table, |c| source.key(c, row)))
     }
 
     /// Recomputes the view from the table.
@@ -1737,11 +1719,13 @@ impl View {
     /// Applies a table change so that the view equals one rebuilt on the new table.
     pub fn apply(&mut self, table: &Table, change: &ChangeSet) {
         self.load_version = change.load_version;
-        // A change that recoded the table's text leaves the codes a grouped
-        // view keys its nodes by meaning nothing, so it rebuilds.
+        // A reload that found every row as it was leaves the view as it is.
+        if change.is_empty() {
+            return;
+        }
         let rebuilds = match &self.kind {
             Kind::Flat(_) => true,
-            Kind::Grouped(g) => change.recoded || g.rebuilds_sooner(table, change),
+            Kind::Grouped(g) => change.rebuild || g.rebuilds_sooner(table, change),
         };
         if rebuilds {
             self.rebuild(table);
@@ -1750,16 +1734,16 @@ impl View {
         for filter in &mut self.filters {
             filter.prepare(table, false);
         }
-        let removed = Source::Removed(table, &change.removed);
+        let removed = Source::Removed(&change.removed);
         let current = Source::Table(table);
         let pass_removed: Vec<usize> = (0..change.removed.len())
-            .filter(|&r| self.passes(removed, r))
+            .filter(|&r| self.passes(table, removed, r))
             .collect();
         let pass_added: Vec<usize> = change
             .added
             .iter()
             .copied()
-            .filter(|&s| self.passes(current, s))
+            .filter(|&s| self.passes(table, current, s))
             .collect();
         let Kind::Grouped(g) = &mut self.kind else {
             unreachable!()
@@ -4606,9 +4590,11 @@ mod tests {
             "{}",
             table.heap_bytes()
         );
-        // A load forgets them.
+        // A load forgets them, though it keeps the strings of the day before.
+        let strings = table.column(1).heap_bytes();
         table.load(&[day(1)]).unwrap();
-        assert_eq!(table.heap_bytes(), bare);
+        let grown = table.column(1).heap_bytes() - strings;
+        assert_eq!(table.heap_bytes(), bare + grown);
     }
 
     #[test]
@@ -4617,7 +4603,6 @@ mod tests {
             &day(0).schema(),
             TableOptions {
                 primary_key: Some("id".into()),
-                ..TableOptions::default()
             },
         )
         .unwrap();

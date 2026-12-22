@@ -19,8 +19,8 @@ use arrow_array::{
 use arrow_buffer::NullBuffer;
 use arrow_schema::{DataType, TimeUnit};
 
-use crate::bitmap::Bitmap;
-use crate::dictionary::{Dictionary, Recent};
+use crate::bitmap::{Bitmap, low_bits};
+use crate::dictionary::{Codes, Dictionary, Recent};
 use crate::error::LoadError;
 use crate::types::{ColumnType, Key, Scalar};
 
@@ -120,6 +120,93 @@ impl Decimals {
             Self::Narrow(v) => v.capacity() * 8,
             Self::Wide(v) => v.capacity() * 16,
         }
+    }
+}
+
+/// Runs `$body` with `$v` the vector a column's values lie in, whatever their
+/// type.
+macro_rules! each_vec {
+    ($values:expr, $v:ident => $body:expr) => {
+        match $values {
+            Values::Boolean($v) => $body,
+            Values::Int64($v) | Values::Timestamp($v) => $body,
+            Values::Float64($v) => $body,
+            Values::Decimal(Decimals::Narrow($v)) => $body,
+            Values::Decimal(Decimals::Wide($v)) => $body,
+            Values::Utf8 { codes: $v, .. } => $body,
+            Values::Date32($v) => $body,
+        }
+    };
+}
+
+/// The slots a table holds a batch's rows in.
+pub(crate) enum Matched {
+    /// The batch's first `count` rows are in the slots from `first` on, as those
+    /// of a table loaded again are, and its other rows are new.
+    Run { first: usize, count: usize },
+    /// Each row's slot, or [`NEW`].
+    Each(Vec<u32>),
+}
+
+/// The slot of a row the table does not have yet.
+pub(crate) const NEW: u32 = u32::MAX;
+
+impl Matched {
+    /// The slot of `row`, which the table has.
+    pub(crate) fn slot(&self, row: u32) -> u32 {
+        match self {
+            Self::Run { first, .. } => *first as u32 + row,
+            Self::Each(slots) => slots[row as usize],
+        }
+    }
+
+    /// Sets `changed` at each row the table has whose value, of `theirs`, or
+    /// whether it has one, differs from its slot's, of `mine`, and returns
+    /// whether any does. A null's value is a placeholder, the same in both.
+    fn mark<A: Copy, B: Copy>(
+        &self,
+        (mine, my_valid): (&[A], &Bitmap),
+        (theirs, their_valid): (&[B], &Bitmap),
+        changed: &mut Bitmap,
+        same: impl Fn(A, B) -> bool,
+    ) -> bool {
+        let mut any = false;
+        match self {
+            // Most columns of most reloads change nowhere, so a run is compared 64
+            // rows at a time without a branch for each, which vectorises, and the
+            // rows that differ are looked for only where some do.
+            &Self::Run { first, count } => {
+                let mine = mine[first..first + count].chunks(64);
+                for (w, (mine, theirs)) in mine.zip(theirs[..count].chunks(64)).enumerate() {
+                    let valid = my_valid.word_from(first + 64 * w) ^ their_valid.words()[w];
+                    let mut differ = valid & low_bits(mine.len());
+                    let pairs = || mine.iter().zip(theirs);
+                    if !pairs().fold(true, |all, (&a, &b)| all & same(a, b)) {
+                        for (i, (&a, &b)) in pairs().enumerate() {
+                            differ |= u64::from(!same(a, b)) << i;
+                        }
+                    }
+                    if differ != 0 {
+                        changed.set_bits(w, differ);
+                        any = true;
+                    }
+                }
+            }
+            Self::Each(slots) => {
+                for (row, &slot) in slots.iter().enumerate() {
+                    if slot == NEW {
+                        continue;
+                    }
+                    let slot = slot as usize;
+                    if my_valid.get(slot) != their_valid.get(row) || !same(mine[slot], theirs[row])
+                    {
+                        changed.set(row, true);
+                        any = true;
+                    }
+                }
+            }
+        }
+        any
     }
 }
 
@@ -318,82 +405,144 @@ impl Column {
         }
     }
 
-    /// Appends a null.
-    pub(crate) fn push_null(&mut self) {
-        match &mut self.values {
-            Values::Boolean(v) => v.push(false),
-            Values::Int64(v) => v.push(0),
-            Values::Float64(v) => v.push(0.0),
-            Values::Decimal(v) => v.push(0),
-            Values::Utf8 { codes, .. } => codes.push(0),
-            Values::Date32(v) => v.push(0),
-            Values::Timestamp(v) => v.push(0),
-        }
-        self.valid.push(false);
+    /// Forgets the rows, keeping the room they took, and the dictionary.
+    pub(crate) fn clear_rows(&mut self) {
+        each_vec!(&mut self.values, v => v.clear());
+        self.valid.resize(0);
     }
 
-    /// Copies `source[source_slot]` into `self[slot]`, re-interning text.
-    pub(crate) fn set_from(&mut self, slot: usize, source: &Self, source_slot: usize) {
-        let valid = source.valid.get(source_slot);
-        self.valid.set(slot, valid);
-        if !valid {
-            return;
+    /// The values at `slots`, in order. Text is the codes this column holds,
+    /// whose strings the column returned does not.
+    pub(crate) fn gather(&self, slots: &[u32]) -> Self {
+        fn at<T: Copy>(values: &[T], slots: &[u32]) -> Vec<T> {
+            slots.iter().map(|&s| values[s as usize]).collect()
         }
-        match (&mut self.values, &source.values) {
-            (Values::Boolean(d), Values::Boolean(s)) => d[slot] = s[source_slot],
-            (Values::Int64(d), Values::Int64(s)) => d[slot] = s[source_slot],
-            (Values::Float64(d), Values::Float64(s)) => d[slot] = s[source_slot],
-            (Values::Decimal(d), Values::Decimal(s)) => d.set(slot, s.get(source_slot)),
-            (Values::Date32(d), Values::Date32(s)) => d[slot] = s[source_slot],
-            (Values::Timestamp(d), Values::Timestamp(s)) => d[slot] = s[source_slot],
-            (
-                Values::Utf8 { codes, dictionary },
-                Values::Utf8 {
-                    codes: source_codes,
-                    dictionary: source_dictionary,
-                },
-            ) => {
-                codes[slot] = dictionary.intern(source_dictionary.get(source_codes[source_slot]));
+        let values = match &self.values {
+            Values::Boolean(v) => Values::Boolean(at(v, slots)),
+            Values::Int64(v) => Values::Int64(at(v, slots)),
+            Values::Float64(v) => Values::Float64(at(v, slots)),
+            Values::Decimal(Decimals::Narrow(v)) => Values::Decimal(Decimals::Narrow(at(v, slots))),
+            Values::Decimal(Decimals::Wide(v)) => Values::Decimal(Decimals::Wide(at(v, slots))),
+            Values::Utf8 { codes, .. } => Values::Utf8 {
+                codes: at(codes, slots),
+                dictionary: Dictionary::new(),
+            },
+            Values::Date32(v) => Values::Date32(at(v, slots)),
+            Values::Timestamp(v) => Values::Timestamp(at(v, slots)),
+        };
+        let mut valid = Bitmap::new();
+        valid.reserve(slots.len());
+        for &slot in slots {
+            valid.push(self.valid.get(slot as usize));
+        }
+        Self {
+            ty: self.ty.clone(),
+            values,
+            valid,
+        }
+    }
+
+    /// Makes the column `slots` long, those it gains null. Room is made for a few
+    /// more, a sixteenth, rather than for as many again: a table whose loads each
+    /// bring a few new rows would otherwise hold twice its size.
+    pub(crate) fn resize(&mut self, slots: usize) {
+        fn resize<T: Clone + Default>(values: &mut Vec<T>, len: usize) {
+            if values.capacity() < len {
+                values.reserve_exact(len + len / 16 - values.len());
+            }
+            values.resize(len, T::default());
+            if values.capacity() / 2 > len {
+                values.shrink_to_fit();
+            }
+        }
+        each_vec!(&mut self.values, v => resize(v, slots));
+        self.valid.resize(slots);
+    }
+
+    /// Appends rows staged for this column.
+    pub(crate) fn append(&mut self, rows: &Self) {
+        let start = self.len();
+        self.resize(start + rows.len());
+        self.put((start..self.len()).map(|slot| slot as u32), rows);
+    }
+
+    /// Interns the strings a staging coded past this column's last, in its order.
+    pub(crate) fn intern_all(&mut self, staged: &Dictionary) {
+        if let Values::Utf8 { dictionary, .. } = &mut self.values {
+            for text in staged.strings() {
+                dictionary.intern(text);
+            }
+        }
+    }
+
+    /// Puts each of `rows`, staged for this column, into the slot `slots` gives.
+    pub(crate) fn put(&mut self, slots: impl Iterator<Item = u32> + Clone, rows: &Self) {
+        fn put<T: Copy>(mine: &mut [T], slots: impl Iterator<Item = u32>, theirs: &[T]) {
+            for (slot, &value) in slots.zip(theirs) {
+                mine[slot as usize] = value;
+            }
+        }
+        let at = slots.clone();
+        match (&mut self.values, &rows.values) {
+            (Values::Boolean(a), Values::Boolean(b)) => put(a, at, b),
+            (Values::Int64(a), Values::Int64(b))
+            | (Values::Timestamp(a), Values::Timestamp(b))
+            | (Values::Decimal(Decimals::Narrow(a)), Values::Decimal(Decimals::Narrow(b))) => {
+                put(a, at, b);
+            }
+            (Values::Float64(a), Values::Float64(b)) => put(a, at, b),
+            (Values::Utf8 { codes: a, .. }, Values::Utf8 { codes: b, .. }) => put(a, at, b),
+            (Values::Date32(a), Values::Date32(b)) => put(a, at, b),
+            (Values::Decimal(a), Values::Decimal(b)) => {
+                for (row, slot) in at.enumerate() {
+                    a.set(slot as usize, b.get(row));
+                }
             }
             _ => unreachable!("columns share a type"),
         }
-    }
-
-    /// Appends `source[source_slot]`.
-    pub(crate) fn push_from(&mut self, source: &Self, source_slot: usize) {
-        self.push_null();
-        let slot = self.len() - 1;
-        self.set_from(slot, source, source_slot);
-    }
-
-    /// Returns `true` if `self[slot]` and `other[other_slot]` hold the same value.
-    /// Text is compared by content, so the two columns may have different
-    /// dictionaries. Floats compare by bits, so a change in the sign of zero counts.
-    pub(crate) fn same_value(&self, slot: usize, other: &Self, other_slot: usize) -> bool {
-        let (a, b) = (self.valid.get(slot), other.valid.get(other_slot));
-        if !a || !b {
-            return a == b;
+        for (row, slot) in slots.enumerate() {
+            self.valid.set(slot as usize, rows.valid.get(row));
         }
-        match (&self.values, &other.values) {
-            (Values::Boolean(x), Values::Boolean(y)) => x[slot] == y[other_slot],
-            (Values::Int64(x), Values::Int64(y)) => x[slot] == y[other_slot],
-            (Values::Float64(x), Values::Float64(y)) => {
-                x[slot].to_bits() == y[other_slot].to_bits()
+    }
+
+    /// Sets `changed` at each of `staged`'s rows whose value differs from the one
+    /// this column holds in its slot, and returns whether any does. Floats
+    /// compare by their bits, so a change in the sign of zero counts.
+    pub(crate) fn mark_changes(
+        &self,
+        matched: &Matched,
+        staged: &Self,
+        changed: &mut Bitmap,
+    ) -> bool {
+        macro_rules! mark {
+            ($a:expr, $b:expr, $same:expr) => {
+                matched.mark(
+                    ($a.as_slice(), &self.valid),
+                    ($b.as_slice(), &staged.valid),
+                    changed,
+                    $same,
+                )
+            };
+        }
+        match (&self.values, &staged.values) {
+            (Values::Boolean(a), Values::Boolean(b)) => mark!(a, b, |a, b| a == b),
+            (Values::Int64(a), Values::Int64(b)) | (Values::Timestamp(a), Values::Timestamp(b)) => {
+                mark!(a, b, |a, b| a == b)
             }
-            (Values::Decimal(x), Values::Decimal(y)) => x.get(slot) == y.get(other_slot),
-            (Values::Date32(x), Values::Date32(y)) => x[slot] == y[other_slot],
-            (Values::Timestamp(x), Values::Timestamp(y)) => x[slot] == y[other_slot],
-            (
-                Values::Utf8 {
-                    codes: x,
-                    dictionary: dx,
-                },
-                Values::Utf8 {
-                    codes: y,
-                    dictionary: dy,
-                },
-            ) => dx.get(x[slot]) == dy.get(y[other_slot]),
-            _ => false,
+            (Values::Float64(a), Values::Float64(b)) => {
+                mark!(a, b, |a: f64, b: f64| a.to_bits() == b.to_bits())
+            }
+            (Values::Utf8 { codes: a, .. }, Values::Utf8 { codes: b, .. }) => {
+                mark!(a, b, |a, b| a == b)
+            }
+            (Values::Date32(a), Values::Date32(b)) => mark!(a, b, |a, b| a == b),
+            (Values::Decimal(a), Values::Decimal(b)) => match (a, b) {
+                (Decimals::Narrow(a), Decimals::Narrow(b)) => mark!(a, b, |a, b| a == b),
+                (Decimals::Narrow(a), Decimals::Wide(b)) => mark!(a, b, |a, b| i128::from(a) == b),
+                (Decimals::Wide(a), Decimals::Narrow(b)) => mark!(a, b, |a, b| a == i128::from(b)),
+                (Decimals::Wide(a), Decimals::Wide(b)) => mark!(a, b, |a, b| a == b),
+            },
+            _ => unreachable!("columns share a type"),
         }
     }
 
@@ -489,11 +638,7 @@ impl Column {
         if dictionary.len() < COMPACT_STRINGS {
             return false;
         }
-        let mut used = Bitmap::new();
-        used.extend_from_validity(
-            dictionary.len(),
-            Some(&NullBuffer::new_null(dictionary.len())),
-        );
+        let mut used = Bitmap::zeros(dictionary.len());
         let mut in_use = 0;
         for slot in live.ones() {
             let code = codes[slot] as usize;
@@ -544,7 +689,7 @@ impl Column {
     /// Values arrive as typed slices, appended whole where the types match; text
     /// is interned from the array's own strings, and a dictionary-encoded array's
     /// values once each, the first time a row uses them. A null slot holds the
-    /// placeholder [`Column::push_null`] gives it.
+    /// placeholder, its type's default.
     ///
     /// # Errors
     ///
@@ -556,6 +701,26 @@ impl Column {
         &mut self,
         name: &str,
         array: &dyn Array,
+    ) -> Result<usize, LoadError> {
+        self.extend_coded(name, array, None)
+    }
+
+    /// Appends an Arrow array as [`Column::extend_from_arrow`] does, for rows
+    /// staged for `table`, a table's column: text takes the codes of [`Codes`].
+    pub(crate) fn stage_from_arrow(
+        &mut self,
+        name: &str,
+        array: &dyn Array,
+        table: &Self,
+    ) -> Result<usize, LoadError> {
+        self.extend_coded(name, array, table.dictionary())
+    }
+
+    fn extend_coded(
+        &mut self,
+        name: &str,
+        array: &dyn Array,
+        table: Option<&Dictionary>,
     ) -> Result<usize, LoadError> {
         let found = ColumnType::from_arrow(array.data_type());
         if found.as_ref() != Some(&self.ty) {
@@ -669,7 +834,8 @@ impl Column {
                 let Values::Utf8 { codes, dictionary } = &mut self.values else {
                     unreachable!()
                 };
-                extend_text(codes, dictionary, &mut self.valid, array);
+                let own = dictionary;
+                extend_text(codes, Codes { table, own }, &mut self.valid, array);
                 return Ok(0);
             }
             DataType::Date32 => {
@@ -804,7 +970,7 @@ const UNMAPPED: u32 = u32::MAX;
 /// where its key is, or the value its key names; a null's code is 0.
 fn extend_text(
     codes: &mut Vec<u32>,
-    dictionary: &mut Dictionary,
+    mut dictionary: Codes<'_>,
     valid: &mut Bitmap,
     array: &dyn Array,
 ) {
@@ -847,11 +1013,11 @@ fn extend_text(
 /// Appends the code of each string, 0 for a null.
 fn extend_strings<'a>(
     codes: &mut Vec<u32>,
-    dictionary: &mut Dictionary,
+    mut dictionary: Codes<'_>,
     strings: impl Iterator<Item = Option<&'a str>>,
 ) {
     let mut recent = Recent::new();
-    codes.extend(strings.map(|s| s.map_or(0, |s| recent.intern(dictionary, s))));
+    codes.extend(strings.map(|s| s.map_or(0, |s| recent.intern(&mut dictionary, s))));
 }
 
 #[cfg(test)]

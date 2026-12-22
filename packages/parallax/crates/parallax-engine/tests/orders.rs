@@ -69,7 +69,6 @@ fn table(batch: &RecordBatch) -> Table {
         &batch.schema(),
         TableOptions {
             primary_key: Some("id".into()),
-            ..TableOptions::default()
         },
     )
     .unwrap();

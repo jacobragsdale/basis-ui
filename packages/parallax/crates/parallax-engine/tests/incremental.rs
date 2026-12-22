@@ -19,7 +19,6 @@ fn table_from(batch: &RecordBatch) -> Table {
         &batch.schema(),
         TableOptions {
             primary_key: Some("position_id".into()),
-            ..TableOptions::default()
         },
     )
     .unwrap()
@@ -264,11 +263,7 @@ fn applied_changes_equal_a_rebuild() {
         let mut next_id = 10_000_000;
         for round in 0..12 {
             batch = mutate(&batch, &mut picker, &mut next_id);
-            let (report, change) = if picker.chance(30) {
-                table.upsert(std::slice::from_ref(&batch)).unwrap()
-            } else {
-                table.load(std::slice::from_ref(&batch)).unwrap()
-            };
+            let (report, change) = table.load(std::slice::from_ref(&batch)).unwrap();
             assert!(
                 report.updated + report.inserted + report.deleted > 0,
                 "round {round} changed nothing"

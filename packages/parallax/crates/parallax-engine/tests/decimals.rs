@@ -36,7 +36,6 @@ fn table(values: &[Option<i128>]) -> Table {
         &b.schema(),
         TableOptions {
             primary_key: Some("id".into()),
-            ..TableOptions::default()
         },
     )
     .unwrap();
@@ -109,7 +108,7 @@ fn values_that_fit_a_word_sort_filter_and_sum_as_wide_ones_do() {
 fn a_value_past_a_word_widens_the_column_in_place() {
     let mut t = table(&[Some(500), Some(-7)]);
     // An update by key past a word, then a new row.
-    t.upsert(&[batch(&[Some(500), Some(HUGE)])]).unwrap();
+    t.load(&[batch(&[Some(500), Some(HUGE)])]).unwrap();
     assert_eq!(amounts(&t, sorted()), [Some(500), Some(HUGE)]);
     let mut grand = View::new(
         &t,
@@ -207,7 +206,6 @@ fn sums_past_128_bits_are_exact_tallied_or_added_row_by_row_and_as_rows_leave() 
         &grouped_batch(&many).schema(),
         TableOptions {
             primary_key: Some("id".into()),
-            ..TableOptions::default()
         },
     )
     .unwrap();

@@ -155,6 +155,11 @@ impl Dictionary {
         self.find(hash(value), value).map(|entry| entry.code)
     }
 
+    /// Every string, in the order of their codes.
+    pub(crate) fn strings(&self) -> impl Iterator<Item = &str> {
+        (0..self.len() as u32).map(|code| self.get(code))
+    }
+
     /// Returns the string for `code`.
     ///
     /// # Panics
@@ -230,6 +235,50 @@ impl Dictionary {
     }
 }
 
+/// Where a batch's text gets its codes: a column's own dictionary, or for rows
+/// staged for a table, the table's as it is, with the strings it has never held
+/// in a dictionary of the staging's, coded from the table's last on. The table
+/// takes those in their order if the load is applied, so a staged code is the
+/// table's either way.
+pub(crate) struct Codes<'a> {
+    /// The table's dictionary, for staged rows.
+    pub(crate) table: Option<&'a Dictionary>,
+    /// Where new strings go.
+    pub(crate) own: &'a mut Dictionary,
+}
+
+impl Codes<'_> {
+    /// The code of `value`, new or not.
+    pub(crate) fn intern(&mut self, value: &str) -> u32 {
+        let Some(table) = self.table else {
+            return self.own.intern(value);
+        };
+        table.code(value).unwrap_or_else(|| {
+            u32::try_from(table.len())
+                .ok()
+                .and_then(|first| first.checked_add(self.own.intern(value)))
+                .expect("fewer than 2^32 distinct strings")
+        })
+    }
+
+    fn get(&self, code: u32) -> &str {
+        staged_text(self.table, self.own, code)
+    }
+}
+
+/// The string `code` names, as [`Codes`] gave it.
+pub(crate) fn staged_text<'t>(
+    table: Option<&'t Dictionary>,
+    own: &'t Dictionary,
+    code: u32,
+) -> &'t str {
+    match table {
+        Some(table) if (code as usize) < table.len() => table.get(code),
+        Some(table) => own.get(code - table.len() as u32),
+        None => own.get(code),
+    }
+}
+
 /// The strings a column's rows held last, each with its code, so that a string
 /// met again, as a fund or a currency is thousands of times over, is found by
 /// comparing two words, without hashing its bytes or reading the dictionary. A
@@ -263,10 +312,10 @@ impl Recent {
         Self(vec![none; RECENT])
     }
 
-    /// The code of `value` in `dictionary`, as [`Dictionary::intern`] gives it;
-    /// every string this holds must have come from the same dictionary.
+    /// The code of `value`, as [`Codes::intern`] gives it; every string this
+    /// holds must have had its code from the same `codes`.
     #[inline]
-    pub(crate) fn intern(&mut self, dictionary: &mut Dictionary, value: &str) -> u32 {
+    pub(crate) fn intern(&mut self, codes: &mut Codes<'_>, value: &str) -> u32 {
         let (head, tail) = ends_of(value.as_bytes());
         // A multiplicative hash, whose high bits every bit of the words reaches.
         let mixed =
@@ -274,11 +323,11 @@ impl Recent {
         let place = &mut self.0[(mixed >> 32) as usize % RECENT];
         if place.ends == (head, tail)
             && place.len == value.len()
-            && (value.len() <= WHOLE || dictionary.get(place.code) == value)
+            && (value.len() <= WHOLE || codes.get(place.code) == value)
         {
             return place.code;
         }
-        let code = dictionary.intern(value);
+        let code = codes.intern(value);
         *place = Met {
             ends: (head, tail),
             len: value.len(),
@@ -356,7 +405,15 @@ mod tests {
         for i in 0..40_000 {
             // Runs of a word, then others, back and forth over them all.
             let word = &words[(i / 3 * 7_919 + i % 3 / 2) % words.len()];
-            assert_eq!(recent.intern(&mut met, word), each.intern(word), "{word:?}");
+            let mut codes = Codes {
+                table: None,
+                own: &mut met,
+            };
+            assert_eq!(
+                recent.intern(&mut codes, word),
+                each.intern(word),
+                "{word:?}"
+            );
         }
         assert_eq!(met.len(), words.len());
     }

@@ -121,11 +121,11 @@ enum Target {
     /// A first load, which the table's views see as it arrives: the table is in
     /// the catalog, holding `shown` rows the views have been handed.
     Growing { state: SharedTable, shown: u64 },
-    /// A reload of a table, staged whole and applied once the stream ends: until
-    /// then its views keep the table as it was.
+    /// A reload of a table, compared with it as it arrives and applied once the
+    /// stream ends: until then its views keep the table as it was.
     Reload {
         existing: SharedTable,
-        staging: Option<Staging>,
+        staging: Option<Box<Staging>>,
     },
 }
 
@@ -145,7 +145,7 @@ struct Loading {
     rows: u64,
     /// The rest of the record batch being read, from the row a step reaches next.
     pending: Option<(arrow_array::RecordBatch, usize)>,
-    /// The rows the table or staging has room for: reserved once from the rows
+    /// The rows a first load's table has room for: reserved once from the rows
     /// expected, and again only if the rows outgrow it, by half again at least,
     /// since each time copies every column.
     room: usize,
@@ -697,7 +697,6 @@ impl Worker {
             Target::First => {
                 let options = TableOptions {
                     primary_key: loading.load.primary_key.clone(),
-                    ..TableOptions::default()
                 };
                 let mut table = Table::new(&schema, options).map_err(|e| e.to_string())?;
                 table.reserve(room);
@@ -724,15 +723,12 @@ impl Worker {
             }
             Target::Reload { existing, staging } => {
                 let mut state = existing.write().map_err(|_| locked())?;
-                let staging = staging.get_or_insert_with(|| state.table.staging(room));
-                // Room that grew past the first estimate grows the columns once.
-                staging.reserve(room);
-                if let Err(error) = staging.push(batch) {
-                    // Rows the table refuses are a failed refresh, which its views
-                    // show; a broken stream never reached the table.
-                    state.refused(&error, now);
-                    return Err(error.to_string());
-                }
+                let staging = staging.get_or_insert_with(|| Box::new(state.table.staging()));
+                // Rows the table refuses are a failed refresh, which its views
+                // show; a broken stream never reached the table.
+                state
+                    .stage(staging, batch, now)
+                    .map_err(|e| e.to_string())?;
                 Ok(false)
             }
         }
@@ -762,11 +758,8 @@ impl Worker {
                 // A stream with no rows: an empty table of its schema.
                 let options = TableOptions {
                     primary_key: loading.load.primary_key.clone(),
-                    ..TableOptions::default()
                 };
-                let table = Table::new(&schema, options).map_err(|e| e.to_string())?;
-                let staging = table.staging(0);
-                let mut state = TableState::from_staging(table, staging, now, as_of)
+                let mut state = TableState::from_batches(&schema, &[], options, now, as_of)
                     .map_err(|e| e.to_string())?;
                 state.count_upstream_nans(&status.nans_to_null);
                 let rows = state.table.num_rows() as u64;
@@ -781,7 +774,7 @@ impl Worker {
             }
             Target::Reload { existing, staging } => {
                 let mut state = existing.write().map_err(|_| locked())?;
-                let staging = staging.unwrap_or_else(|| state.table.staging(0));
+                let staging = staging.map_or_else(|| state.table.staging(), |staged| *staged);
                 let report = state
                     .reload_staged(staging, now, as_of)
                     .map_err(|e| e.to_string())?;

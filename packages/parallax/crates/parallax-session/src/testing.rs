@@ -218,7 +218,6 @@ pub fn transcript() -> Vec<Vec<u8>> {
         &first.schema(),
         TableOptions {
             primary_key: Some("position_id".into()),
-            ..TableOptions::default()
         },
     )
     .expect("schema");
