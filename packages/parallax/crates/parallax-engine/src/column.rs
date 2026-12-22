@@ -20,7 +20,7 @@ use arrow_buffer::NullBuffer;
 use arrow_schema::{DataType, TimeUnit};
 
 use crate::bitmap::Bitmap;
-use crate::dictionary::Dictionary;
+use crate::dictionary::{Dictionary, Recent};
 use crate::error::LoadError;
 use crate::types::{ColumnType, Key, Scalar};
 
@@ -809,14 +809,11 @@ fn extend_text(
     array: &dyn Array,
 ) {
     if !matches!(array.data_type(), DataType::Dictionary(_, _)) {
-        let strings = Strings::of(array);
-        codes.extend((0..array.len()).map(|i| {
-            if strings.is_valid(i) {
-                dictionary.intern(strings.value(i))
-            } else {
-                0
-            }
-        }));
+        match Strings::of(array) {
+            Strings::Utf8(strings) => extend_strings(codes, dictionary, strings.iter()),
+            Strings::Large(strings) => extend_strings(codes, dictionary, strings.iter()),
+            Strings::View(strings) => extend_strings(codes, dictionary, strings.iter()),
+        }
         valid.extend_from_validity(array.len(), array.nulls());
         return;
     }
@@ -845,6 +842,16 @@ fn extend_text(
         }
         codes.push(mapped[key]);
     }
+}
+
+/// Appends the code of each string, 0 for a null.
+fn extend_strings<'a>(
+    codes: &mut Vec<u32>,
+    dictionary: &mut Dictionary,
+    strings: impl Iterator<Item = Option<&'a str>>,
+) {
+    let mut recent = Recent::new();
+    codes.extend(strings.map(|s| s.map_or(0, |s| recent.intern(dictionary, s))));
 }
 
 #[cfg(test)]

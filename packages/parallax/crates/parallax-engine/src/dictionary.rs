@@ -230,6 +230,81 @@ impl Dictionary {
     }
 }
 
+/// The strings a column's rows held last, each with its code, so that a string
+/// met again, as a fund or a currency is thousands of times over, is found by
+/// comparing two words, without hashing its bytes or reading the dictionary. A
+/// string has one place it may lie in, where the last one to come stays.
+pub(crate) struct Recent(Vec<Met>);
+
+/// A string met: its length and the words [`ends_of`] reads, which are all of a
+/// string of up to 16 bytes, and its code.
+#[derive(Clone, Copy)]
+struct Met {
+    ends: (u64, u64),
+    len: usize,
+    code: u32,
+}
+
+/// The strings [`Recent`] holds, a power of two: enough for most columns' own,
+/// and small enough to stay in the processor's nearest cache.
+const RECENT: usize = 512;
+
+/// The longest string whose bytes [`ends_of`] reads whole.
+const WHOLE: usize = 16;
+
+impl Recent {
+    pub(crate) fn new() -> Self {
+        let none = Met {
+            ends: (0, 0),
+            // No string is this long, so a place not yet taken matches none.
+            len: usize::MAX,
+            code: 0,
+        };
+        Self(vec![none; RECENT])
+    }
+
+    /// The code of `value` in `dictionary`, as [`Dictionary::intern`] gives it;
+    /// every string this holds must have come from the same dictionary.
+    #[inline]
+    pub(crate) fn intern(&mut self, dictionary: &mut Dictionary, value: &str) -> u32 {
+        let (head, tail) = ends_of(value.as_bytes());
+        // A multiplicative hash, whose high bits every bit of the words reaches.
+        let mixed =
+            (head ^ tail.rotate_left(29) ^ value.len() as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15);
+        let place = &mut self.0[(mixed >> 32) as usize % RECENT];
+        if place.ends == (head, tail)
+            && place.len == value.len()
+            && (value.len() <= WHOLE || dictionary.get(place.code) == value)
+        {
+            return place.code;
+        }
+        let code = dictionary.intern(value);
+        *place = Met {
+            ends: (head, tail),
+            len: value.len(),
+            code,
+        };
+        code
+    }
+}
+
+/// The first and last eight bytes of a string as words, which overlap in a
+/// shorter one; of a string of up to [`WHOLE`] bytes they and its length are all
+/// there is to know.
+#[inline]
+fn ends_of(bytes: &[u8]) -> (u64, u64) {
+    if let (Some(first), Some(last)) = (bytes.first_chunk(), bytes.last_chunk()) {
+        return (u64::from_le_bytes(*first), u64::from_le_bytes(*last));
+    }
+    if let (Some(first), Some(last)) = (bytes.first_chunk(), bytes.last_chunk()) {
+        let word = |bytes: &[u8; 4]| u64::from(u32::from_le_bytes(*bytes));
+        return (word(first), word(last));
+    }
+    // Up to three bytes: the first, the middle and the last.
+    let short = |at: usize| bytes.get(at).map_or(0, |&b| u64::from(b));
+    (short(0) | short(1) << 8 | short(2) << 16, 0)
+}
+
 #[cfg(test)]
 mod tests {
     use rustc_hash::FxHashMap;
@@ -258,6 +333,32 @@ mod tests {
         let ranked: Vec<&str> = by_rank.into_iter().map(|(_, s)| s).collect();
         assert_eq!(ranked, sorted);
         assert_eq!(&sorted[..4], &["", "ALPHA", "Alpha", "alpha"]);
+    }
+
+    #[test]
+    fn strings_met_again_have_the_codes_interning_each_gives() {
+        // Of every length up to twice the words' own, alike but for one byte, so
+        // that some differ only between the ends, some share a place, and some
+        // hold characters of several bytes.
+        let mut words: Vec<String> = vec![String::new(), "\u{e9}cole".into()];
+        for len in 1..34 {
+            for at in 0..len {
+                let mut word = vec![b'a'; len];
+                word[at] = b'b';
+                words.push(String::from_utf8(word).unwrap());
+            }
+            words.push("a".repeat(len));
+            words.push("\0".repeat(len));
+        }
+        words.extend((0..2_000).map(|i| format!("ticker {i}")));
+        let (mut each, mut met) = (Dictionary::new(), Dictionary::new());
+        let mut recent = Recent::new();
+        for i in 0..40_000 {
+            // Runs of a word, then others, back and forth over them all.
+            let word = &words[(i / 3 * 7_919 + i % 3 / 2) % words.len()];
+            assert_eq!(recent.intern(&mut met, word), each.intern(word), "{word:?}");
+        }
+        assert_eq!(met.len(), words.len());
     }
 
     #[test]

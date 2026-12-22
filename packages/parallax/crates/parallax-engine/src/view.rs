@@ -1010,6 +1010,15 @@ fn measure_format(measure: &Measure, column: Option<&Format>) -> Format {
 /// them, while they do not outnumber the keys that rows have.
 const SPLITS_KEPT_DEAD: usize = 64;
 
+/// A grouped view whose measures add up in flat arrays builds again rather than
+/// apply a change of at least [`REBUILD_ROWS`] rows, and one in this many of the
+/// table's.
+const REBUILD_SHARE: usize = 3;
+
+/// The fewest rows a change holds that a view builds again for: applying fewer
+/// takes a few milliseconds either way.
+const REBUILD_ROWS: usize = 8_192;
+
 /// The most data columns a column pivot may produce.
 pub const MAX_COLUMNS: usize = 10_000;
 
@@ -1730,7 +1739,11 @@ impl View {
         self.load_version = change.load_version;
         // A change that recoded the table's text leaves the codes a grouped
         // view keys its nodes by meaning nothing, so it rebuilds.
-        if matches!(self.kind, Kind::Flat(_)) || change.recoded {
+        let rebuilds = match &self.kind {
+            Kind::Flat(_) => true,
+            Kind::Grouped(g) => change.recoded || g.rebuilds_sooner(table, change),
+        };
+        if rebuilds {
             self.rebuild(table);
             return;
         }
@@ -3138,12 +3151,7 @@ impl Grouped {
         self.split_keys.shrink_to_fit();
         self.split_rows.clear();
         self.alloc(Key::Null, 0, NO_PARENT);
-        let columns: Vec<usize> = self
-            .group_columns
-            .iter()
-            .chain(&self.split_columns)
-            .copied()
-            .collect();
+        let columns = self.leaf_columns();
         let leaves = Leaves {
             measures: &self.measures,
             columns: &columns,
@@ -3197,6 +3205,28 @@ impl Grouped {
             }
         }
         Ok(())
+    }
+
+    /// Whether building the tree again takes less time than applying `change`,
+    /// as it does for most of a first load, whose last rows are most of the
+    /// table. A build reads each row once, into flat arrays, where a change adds
+    /// each of its rows to a cell at every level: by the harness, a third of the
+    /// rows cost as much to apply as all of them to build. That holds only while
+    /// every measure adds up in flat arrays and the keys pack into an integer; any
+    /// other build is no faster than applying its rows, so the change is applied.
+    fn rebuilds_sooner(&self, table: &Table, change: &ChangeSet) -> bool {
+        let changed = change.removed.len() + change.added.len();
+        changed >= REBUILD_ROWS
+            && changed * REBUILD_SHARE >= table.num_rows()
+            && self.measures.iter().all(|m| m.flat().is_some())
+            && LeafKeyer::new(table, &self.leaf_columns()).is_some()
+    }
+
+    /// The columns whose values a leaf cell stands for: the groups', then the
+    /// column pivot's.
+    fn leaf_columns(&self) -> Vec<usize> {
+        let columns = self.group_columns.iter().chain(&self.split_columns);
+        columns.copied().collect()
     }
 
     /// Puts one leaf's cell into the tree: `keys` are its group keys, then its
