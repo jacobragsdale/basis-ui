@@ -182,6 +182,25 @@ impl Loading {
         }
     }
 
+    /// The rows to make room for, and whether estimated: those expected, unless
+    /// the estimate rests on under a two-hundredth of them. A small first batch,
+    /// which brings its rows to the screen sooner, may carry whole dictionaries,
+    /// and so far fewer rows for its bytes than those after it.
+    fn awaited(&self) -> (Option<u64>, bool) {
+        match self.expected() {
+            (Some(rows), true) if self.announced() < rows / 200 => (None, false),
+            expected => expected,
+        }
+    }
+
+    /// Whether the batches read since say the stream holds more rows than there
+    /// is room for, while at most an eighth of them are in the table: copying its
+    /// columns now costs little, and once they are full it doubles them.
+    fn short_of_room(&self) -> bool {
+        let awaited = self.awaited().0.unwrap_or(0);
+        with_margin(awaited) > self.room as u64 / 100 * 101 && self.rows <= awaited / 8
+    }
+
     /// The rows the headers of the batches read so far announce: those staged
     /// or published, and the rest of the batch being read a slice at a time.
     fn announced(&self) -> u64 {
@@ -683,10 +702,10 @@ impl Worker {
         loading.rows += batch.num_rows() as u64;
         let rows = loading.rows;
         let needed = usize::try_from(rows).unwrap_or(usize::MAX);
-        if needed > loading.room {
+        if needed > loading.room || loading.short_of_room() {
             loading.room = room_for(
                 loading.announced(),
-                loading.expected(),
+                loading.awaited(),
                 loading.room,
                 loading.load.max_rows,
             );
@@ -861,26 +880,30 @@ impl Default for Worker {
 /// batch doubles every column.
 const ESTIMATE_MARGIN_PERCENT: u64 = 3;
 
+/// An estimate of a stream's rows with its margin.
+fn with_margin(estimate: u64) -> u64 {
+    estimate.saturating_add(estimate.saturating_mul(ESTIMATE_MARGIN_PERCENT) / 100)
+}
+
 /// The rows a load that has room for `room` makes room for once the batches it
 /// has read announce `announced`: those counted, or those estimated with a
 /// margin, and never fewer than announced. Room that is outgrown grows by half
 /// again at least, as a vector grows, so a stream that says nothing of its
 /// length, as a gzipped or chunked response does not, copies its columns a few
-/// times rather than once a batch; the table gives back what it did not use
-/// once the load ends.
+/// times rather than once a batch; or by an eighth where an estimate fell short,
+/// as it does by little. The table gives back what it did not use once the load
+/// ends, but the memory it took to copy into stays the page's.
 fn room_for(
     announced: u64,
     (expected, estimated): (Option<u64>, bool),
     room: usize,
     max_rows: u64,
 ) -> usize {
-    let expected = expected.map_or(announced, |e| {
-        if estimated {
-            e.saturating_add(e.saturating_mul(ESTIMATE_MARGIN_PERCENT) / 100)
-        } else {
-            e
-        }
-    });
+    let expected = match expected {
+        Some(rows) if estimated => with_margin(rows),
+        Some(rows) => rows,
+        None => announced,
+    };
     // Never room for more rows than the load may hold, whatever the stream
     // announces or the page expects: a stream of more is refused.
     let most = usize::try_from(max_rows.max(announced)).unwrap_or(usize::MAX);
@@ -890,7 +913,8 @@ fn room_for(
     if wanted <= room {
         return room;
     }
-    wanted.max(room.saturating_add(room / 2).min(most))
+    let more = if estimated { room / 8 } else { room / 2 };
+    wanted.max(room.saturating_add(more).min(most))
 }
 
 /// A load's status from its stream's schema, and its source time: the time the
@@ -1556,6 +1580,42 @@ mod tests {
     }
 
     #[test]
+    fn a_small_first_batch_of_few_rows_for_its_bytes_makes_room_again_early() {
+        // A hundred rows of long text, then rows of short: the first batch says the
+        // stream holds about a tenth of its rows.
+        let schema = Arc::new(Schema::new(vec![Field::new("id", DataType::Utf8, false)]));
+        let mut bytes = Vec::new();
+        let mut writer = arrow_ipc::writer::StreamWriter::try_new(&mut bytes, &schema).unwrap();
+        for batch in 0..100 {
+            let (rows, text) = if batch == 0 {
+                (100, "x".repeat(200))
+            } else {
+                (3_000, "x".repeat(16))
+            };
+            let ids = StringArray::from_iter_values((0..rows).map(|_| &text));
+            writer
+                .write(&RecordBatch::try_new(Arc::clone(&schema), vec![Arc::new(ids)]).unwrap())
+                .unwrap();
+        }
+        writer.finish().unwrap();
+        drop(writer);
+        let mut worker = Worker::new();
+        let length = bytes.len() as u64;
+        worker.begin("app", load(10_000_000), Some(length)).unwrap();
+        worker.add_bytes("app", Box::new(bytes)).unwrap();
+        let mut rooms = vec![0];
+        while !worker.step("app").unwrap().ended {
+            let loading = worker.loading("app").unwrap();
+            if rooms.last() != Some(&loading.room) {
+                assert!(loading.rows <= 297_100 / 8, "at {} rows", loading.rows);
+                rooms.push(loading.room);
+            }
+        }
+        assert!(rooms.len() <= 5, "{rooms:?}");
+        assert!(rooms.last() >= Some(&297_100), "{rooms:?}");
+    }
+
+    #[test]
     fn a_panic_is_kept_with_its_place_for_the_page() {
         let _worker = Worker::new();
         let line = line!() + 1;
@@ -1716,6 +1776,8 @@ mod tests {
         assert_eq!(room_for(900, (None, false), 800, 1_000), 1_000);
         assert_eq!(room_for(900, (None, false), 400, 1_000), 900);
         assert_eq!(room_for(10, (None, false), 0, 1_000), 10);
+        // Or by an eighth, where an estimate fell a little short.
+        assert_eq!(room_for(805, (Some(805), true), 800, 1_000), 900);
     }
 
     #[test]
