@@ -10,10 +10,10 @@
  * a body that has come faster than the page read it takes fewer reads. */
 const bufferBytes = 131_072;
 
-/** The most bytes of buffers a body has in the worker before the page waits: two record batches of a wide table, so
- * that the next has come once the engine has read one. A batch that needs more is let through, as
- * {@link BodyPieces.spent} says. */
-const mostHeldBytes = 64_000_000;
+/** The most bytes of buffers a body has in the worker before the page waits: about one record batch of a wide table.
+ * More kept the page reading ahead while the first rows waited to draw, and loaded no sooner. A batch that needs more
+ * is let through, as {@link BodyPieces.spent} says. */
+const mostHeldBytes = 32_000_000;
 
 /** What the worker gives back of a body: the buffers the engine has read past, and the most the worker holds. */
 interface Spent {
