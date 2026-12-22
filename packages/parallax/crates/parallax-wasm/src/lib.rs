@@ -1100,8 +1100,8 @@ mod tests {
             .load("large", stream(9_000, None), &load(10_000))
             .unwrap();
         let both = worker.held_bytes();
-        // Three columns of 9,000 rows: at least 8 + 4 + 8 bytes each.
-        assert!(both - small >= 9_000 * 20, "{small} then {both}");
+        // Three columns of 9,000 rows: at least 8 + 1 + 8 bytes each.
+        assert!(both - small >= 9_000 * 17, "{small} then {both}");
         assert!(worker.unload("large"));
         assert_eq!(worker.held_bytes(), small);
         assert!(!worker.unload("large"), "it is gone");
@@ -1512,10 +1512,10 @@ mod tests {
             let progress = worker.step("app").unwrap();
             // Between reservations the table's bytes grow by a bit or two a row,
             // of its validity and its live rows, whose bitmap doubles at a
-            // publish, by 32 KB at most here; a reservation grows them by 16
-            // bytes a row of room, by 128 KB at least.
+            // publish, by 32 KB at most here; a reservation grows them by 8
+            // bytes a row of room, by 64 KB at least.
             let now = worker.held_bytes();
-            if now > held + 65_536 {
+            if now > held + 49_152 {
                 grew += 1;
             }
             held = now;
@@ -1527,7 +1527,7 @@ mod tests {
         while !worker.step("app").unwrap().ended {}
         let rows = worker.finish("app").unwrap();
         let shared = worker.catalog.get("app").unwrap();
-        let room = read_table(&shared).unwrap().table.heap_bytes() / 16;
+        let room = read_table(&shared).unwrap().table.heap_bytes() / 8;
         assert!(room >= rows as usize);
         (grew, room)
     }

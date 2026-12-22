@@ -220,8 +220,8 @@ pub(crate) fn sort_column(
         Values::Date32(v) => sort_by(slots, |s| u64::from(v[s as usize] as u32 ^ (1 << 31))),
         Values::Float64(v) => sort_by(slots, |s| float_key(v[s as usize])),
         Values::Utf8 { codes, dictionary } => match ranks {
-            Some(ranks) => sort_by(slots, |s| u64::from(ranks[codes[s as usize] as usize])),
-            None => sort_by(slots, |s| u64::from(dictionary.rank(codes[s as usize]))),
+            Some(ranks) => sort_by(slots, |s| u64::from(ranks[codes.get(s as usize) as usize])),
+            None => sort_by(slots, |s| u64::from(dictionary.rank(codes.get(s as usize)))),
         },
         Values::Decimal(Decimals::Narrow(v)) => sort_by(slots, |s| v[s as usize] as u64 ^ SIGN),
         Values::Decimal(Decimals::Wide(v)) => {

@@ -20,6 +20,7 @@ use arrow_buffer::NullBuffer;
 use arrow_schema::{DataType, TimeUnit};
 
 use crate::bitmap::{Bitmap, low_bits};
+use crate::codes::{TextCodes, each_width, word};
 use crate::dictionary::{Codes, Dictionary, Recent};
 use crate::error::LoadError;
 use crate::types::{ColumnType, Key, Scalar};
@@ -32,7 +33,7 @@ pub(crate) enum Values {
     Float64(Vec<f64>),
     Decimal(Decimals),
     Utf8 {
-        codes: Vec<u32>,
+        codes: TextCodes,
         dictionary: Dictionary,
     },
     Date32(Vec<i32>),
@@ -133,7 +134,7 @@ macro_rules! each_vec {
             Values::Float64($v) => $body,
             Values::Decimal(Decimals::Narrow($v)) => $body,
             Values::Decimal(Decimals::Wide($v)) => $body,
-            Values::Utf8 { codes: $v, .. } => $body,
+            Values::Utf8 { codes, .. } => each_width!(codes, $v => $body),
             Values::Date32($v) => $body,
         }
     };
@@ -228,7 +229,7 @@ impl Column {
             ColumnType::Float64 => Values::Float64(Vec::new()),
             ColumnType::Decimal { .. } => Values::Decimal(Decimals::Narrow(Vec::new())),
             ColumnType::Utf8 => Values::Utf8 {
-                codes: Vec::new(),
+                codes: TextCodes::new(),
                 dictionary: Dictionary::new(),
             },
             ColumnType::Date32 => Values::Date32(Vec::new()),
@@ -239,6 +240,17 @@ impl Column {
             values,
             valid: Bitmap::new(),
         }
+    }
+
+    /// An empty column for rows staged for this one.
+    pub(crate) fn staging(&self) -> Self {
+        let mut column = Self::new(self.ty.clone());
+        if let Values::Utf8 { codes, .. } = &mut column.values {
+            // The codes of new strings follow the table's last, and are compared
+            // with codes of every width.
+            *codes = TextCodes::words();
+        }
+        column
     }
 
     /// The column's type.
@@ -288,7 +300,7 @@ impl Column {
             Values::Int64(v) => Key::Int(v[slot]),
             Values::Float64(v) => Key::float(v[slot]),
             Values::Decimal(v) => Key::Decimal(v.get(slot)),
-            Values::Utf8 { codes, .. } => Key::Str(codes[slot]),
+            Values::Utf8 { codes, .. } => Key::Str(codes.get(slot)),
             Values::Date32(v) => Key::Date(v[slot]),
             Values::Timestamp(v) => Key::Ts(v[slot]),
         }
@@ -328,7 +340,7 @@ impl Column {
             Values::Float64(v) => v.capacity() * 8,
             Values::Decimal(v) => v.heap_bytes(),
             Values::Date32(v) => v.capacity() * 4,
-            Values::Utf8 { codes, dictionary } => codes.capacity() * 4 + dictionary.heap_bytes(),
+            Values::Utf8 { codes, dictionary } => codes.heap_bytes() + dictionary.heap_bytes(),
         };
         values + size_of_val(self.valid.words())
     }
@@ -424,7 +436,11 @@ impl Column {
             Values::Decimal(Decimals::Narrow(v)) => Values::Decimal(Decimals::Narrow(at(v, slots))),
             Values::Decimal(Decimals::Wide(v)) => Values::Decimal(Decimals::Wide(at(v, slots))),
             Values::Utf8 { codes, .. } => Values::Utf8 {
-                codes: at(codes, slots),
+                codes: match codes {
+                    TextCodes::Byte(codes) => TextCodes::Byte(at(codes, slots)),
+                    TextCodes::Short(codes) => TextCodes::Short(at(codes, slots)),
+                    TextCodes::Word(codes) => TextCodes::Word(at(codes, slots)),
+                },
                 dictionary: Dictionary::new(),
             },
             Values::Date32(v) => Values::Date32(at(v, slots)),
@@ -491,7 +507,7 @@ impl Column {
                 put(a, at, b);
             }
             (Values::Float64(a), Values::Float64(b)) => put(a, at, b),
-            (Values::Utf8 { codes: a, .. }, Values::Utf8 { codes: b, .. }) => put(a, at, b),
+            (Values::Utf8 { codes: a, .. }, Values::Utf8 { codes: b, .. }) => a.put(at, b),
             (Values::Date32(a), Values::Date32(b)) => put(a, at, b),
             (Values::Decimal(a), Values::Decimal(b)) => {
                 for (row, slot) in at.enumerate() {
@@ -533,7 +549,10 @@ impl Column {
                 mark!(a, b, |a: f64, b: f64| a.to_bits() == b.to_bits())
             }
             (Values::Utf8 { codes: a, .. }, Values::Utf8 { codes: b, .. }) => {
-                mark!(a, b, |a, b| a == b)
+                let TextCodes::Word(b) = b else {
+                    unreachable!("a staging holds its codes in words")
+                };
+                each_width!(a, a => mark!(a, b, |a, b| word(a) == b))
             }
             (Values::Date32(a), Values::Date32(b)) => mark!(a, b, |a, b| a == b),
             (Values::Decimal(a), Values::Decimal(b)) => match (a, b) {
@@ -592,7 +611,7 @@ impl Column {
             }
             Values::Utf8 { codes, dictionary } => Arc::new(
                 (0..len)
-                    .map(|i| value(i).map(|s| dictionary.get(codes[s])))
+                    .map(|i| value(i).map(|s| dictionary.get(codes.get(s))))
                     .collect::<StringArray>(),
             ),
             Values::Date32(v) => Arc::new(
@@ -619,7 +638,9 @@ impl Column {
             Values::Int64(v) | Values::Timestamp(v) => v.reserve_exact(additional),
             Values::Float64(v) => v.reserve_exact(additional),
             Values::Decimal(v) => v.reserve_exact(additional),
-            Values::Utf8 { codes, .. } => codes.reserve_exact(additional),
+            Values::Utf8 { codes, .. } => {
+                each_width!(codes, codes => codes.reserve_exact(additional));
+            }
             Values::Date32(v) => v.reserve_exact(additional),
         }
         self.valid.reserve(additional);
@@ -641,7 +662,7 @@ impl Column {
         let mut used = Bitmap::zeros(dictionary.len());
         let mut in_use = 0;
         for slot in live.ones() {
-            let code = codes[slot] as usize;
+            let code = codes.get(slot) as usize;
             if self.valid.get(slot) && !used.get(code) {
                 used.set(code, true);
                 in_use += 1;
@@ -656,13 +677,14 @@ impl Column {
             recode[code] = kept.intern(dictionary.get(code as u32));
         }
         kept.refresh_ranks();
-        for (slot, code) in codes.iter_mut().enumerate() {
-            *code = if live.get(slot) && self.valid.get(slot) {
-                recode[*code as usize]
+        let recoded = (0..live.len()).map(|slot| {
+            if live.get(slot) && self.valid.get(slot) {
+                recode[codes.get(slot) as usize]
             } else {
                 0
-            };
-        }
+            }
+        });
+        *codes = TextCodes::of(kept.len(), recoded);
         *dictionary = kept;
         true
     }
@@ -675,7 +697,7 @@ impl Column {
             Values::Float64(v) => v.shrink_to_fit(),
             Values::Decimal(v) => v.shrink_to_fit(),
             Values::Utf8 { codes, dictionary } => {
-                codes.shrink_to_fit();
+                each_width!(codes, codes => codes.shrink_to_fit());
                 dictionary.shrink_to_fit();
             }
             Values::Date32(v) => v.shrink_to_fit(),
@@ -822,7 +844,7 @@ impl Column {
                 let Values::Utf8 { codes, .. } = &mut self.values else {
                     unreachable!()
                 };
-                codes.resize(start + array.len(), 0);
+                each_width!(codes, codes => codes.resize(start + array.len(), 0));
                 let none = NullBuffer::new_null(array.len());
                 self.valid.extend_from_validity(array.len(), Some(&none));
                 return Ok(0);
@@ -834,8 +856,12 @@ impl Column {
                 let Values::Utf8 { codes, dictionary } = &mut self.values else {
                     unreachable!()
                 };
-                let own = dictionary;
-                extend_text(codes, Codes { table, own }, &mut self.valid, array);
+                let mut dictionary = Codes {
+                    table,
+                    own: dictionary,
+                };
+                let more = text_codes(&mut dictionary, &mut self.valid, array);
+                codes.extend(&more, dictionary.len());
                 return Ok(0);
             }
             DataType::Date32 => {
@@ -962,26 +988,21 @@ const COMPACT_STRINGS: usize = 4_096;
 /// A dictionary-encoded array's value that no row has used yet.
 const UNMAPPED: u32 = u32::MAX;
 
-/// Appends the codes and validity of a string or dictionary-encoded string
-/// array, interning each string from the array's own bytes. A dictionary's
-/// values are interned once each, the first time a row uses one, so codes follow
-/// the order rows first use their text, as they do for a plain string array,
-/// and a value no row uses is never interned. A row of a dictionary is null
-/// where its key is, or the value its key names; a null's code is 0.
-fn extend_text(
-    codes: &mut Vec<u32>,
-    mut dictionary: Codes<'_>,
-    valid: &mut Bitmap,
-    array: &dyn Array,
-) {
+/// The codes of a string or dictionary-encoded string array, whose validity it
+/// appends to `valid`, each string interned from the array's own bytes. A
+/// dictionary's values are interned once each, the first time a row uses one, so
+/// codes follow the order rows first use their text, as they do for a plain
+/// string array, and a value no row uses is never interned. A row of a
+/// dictionary is null where its key is, or the value its key names; a null's
+/// code is 0.
+fn text_codes(dictionary: &mut Codes<'_>, valid: &mut Bitmap, array: &dyn Array) -> Vec<u32> {
     if !matches!(array.data_type(), DataType::Dictionary(_, _)) {
-        match Strings::of(array) {
-            Strings::Utf8(strings) => extend_strings(codes, dictionary, strings.iter()),
-            Strings::Large(strings) => extend_strings(codes, dictionary, strings.iter()),
-            Strings::View(strings) => extend_strings(codes, dictionary, strings.iter()),
-        }
         valid.extend_from_validity(array.len(), array.nulls());
-        return;
+        return match Strings::of(array) {
+            Strings::Utf8(strings) => string_codes(dictionary, strings.iter()),
+            Strings::Large(strings) => string_codes(dictionary, strings.iter()),
+            Strings::View(strings) => string_codes(dictionary, strings.iter()),
+        };
     }
     let encoded = array.as_any_dictionary();
     let start = valid.len();
@@ -989,35 +1010,35 @@ fn extend_text(
     // null: arrow checks keys against the values when it builds the array, and
     // its normalized keys assert that there is a value.
     if encoded.values().is_empty() {
-        codes.resize(codes.len() + array.len(), 0);
         valid.extend_from_validity(array.len(), Some(&NullBuffer::new_null(array.len())));
-        return;
+        return vec![0; array.len()];
     }
     let values = Strings::of(encoded.values().as_ref());
     let keys = encoded.normalized_keys();
     let mut mapped = vec![UNMAPPED; encoded.values().len()];
     valid.extend_ones(array.len());
-    for (i, &key) in keys.iter().enumerate() {
+    let code = |(i, &key): (usize, &usize)| {
         if !array.is_valid(i) || !values.is_valid(key) {
-            codes.push(0);
             valid.set(start + i, false);
-            continue;
+            return 0;
         }
         if mapped[key] == UNMAPPED {
             mapped[key] = dictionary.intern(values.value(key));
         }
-        codes.push(mapped[key]);
-    }
+        mapped[key]
+    };
+    keys.iter().enumerate().map(code).collect()
 }
 
-/// Appends the code of each string, 0 for a null.
-fn extend_strings<'a>(
-    codes: &mut Vec<u32>,
-    mut dictionary: Codes<'_>,
+/// The code of each string, 0 for a null.
+fn string_codes<'a>(
+    dictionary: &mut Codes<'_>,
     strings: impl Iterator<Item = Option<&'a str>>,
-) {
+) -> Vec<u32> {
     let mut recent = Recent::new();
-    codes.extend(strings.map(|s| s.map_or(0, |s| recent.intern(&mut dictionary, s))));
+    strings
+        .map(|s| s.map_or(0, |s| recent.intern(dictionary, s)))
+        .collect()
 }
 
 #[cfg(test)]

@@ -477,7 +477,13 @@ impl Splits {
     fn put(&mut self, split: u32, cell: Cell) {
         match self.0.last() {
             Some(&(last, _)) if last >= split => *self.entry(split, || Cell::new(&[], true)) = cell,
-            _ => self.0.push((split, cell)),
+            Some(_) => self.0.push((split, cell)),
+            // Most leaves have one cell, where a vector's first push makes room
+            // for four.
+            None => {
+                self.0.reserve_exact(1);
+                self.0.push((split, cell));
+            }
         }
     }
 
@@ -816,7 +822,7 @@ fn extremes(column: &Column, slots: &[u32]) -> [Option<Key>; 2] {
             found(lo.map(Key::Decimal), hi.map(Key::Decimal))
         }
         Values::Utf8 { codes, dictionary } => {
-            let read = |s: usize| (dictionary.rank(codes[s]), codes[s]);
+            let read = |s: usize| (dictionary.rank(codes.get(s)), codes.get(s));
             let (lo, hi) = least_greatest(slots, valid, read, |a, b| a.0 < b.0);
             found(lo.map(|(_, c)| Key::Str(c)), hi.map(|(_, c)| Key::Str(c)))
         }
@@ -3172,6 +3178,8 @@ impl Grouped {
                 }
             }
         }
+        // The nodes grew by doubling: what they did not fill goes back.
+        self.nodes.shrink_to_fit();
         // A child is always allocated after its parent, so going down the ids
         // reaches every child before its parent.
         let measures = &self.measures;

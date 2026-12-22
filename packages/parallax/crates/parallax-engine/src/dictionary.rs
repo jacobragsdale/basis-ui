@@ -261,6 +261,11 @@ impl Codes<'_> {
         })
     }
 
+    /// The strings coded so far, the table's included.
+    pub(crate) fn len(&self) -> usize {
+        self.table.map_or(0, Dictionary::len) + self.own.len()
+    }
+
     fn get(&self, code: u32) -> &str {
         staged_text(self.table, self.own, code)
     }

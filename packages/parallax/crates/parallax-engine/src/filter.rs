@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use rustc_hash::FxHashSet;
 
 use crate::bitmap::Bitmap;
+use crate::codes::each_width;
 use crate::column::{Column, Decimals, Values};
 use crate::dictionary::Dictionary;
 use crate::error::ConfigError;
@@ -273,7 +274,9 @@ impl Part {
         let mut words = match (&self.test, &column.values) {
             // A value passes "is not null", and fails "is null".
             (Test::Null(negate), _) => vec![if *negate { u64::MAX } else { 0 }; slots.div_ceil(64)],
-            (_, Values::Utf8 { codes, dictionary }) => self.code_words(&codes[..slots], dictionary),
+            (_, Values::Utf8 { codes, dictionary }) => {
+                each_width!(codes, codes => self.code_words(&codes[..slots], dictionary))
+            }
             (Test::Compare(ordering, negate, Operand::Key(key)), values) => {
                 compare_words(values, slots, *ordering, *negate, *key)
             }
@@ -295,7 +298,7 @@ impl Part {
 
     /// The words of a text column's codes: whether each code passes, read from
     /// the codes decided, or decided here for codes the dictionary gained since.
-    fn code_words(&self, codes: &[u32], dictionary: &Dictionary) -> Vec<u64> {
+    fn code_words<T: Copy + Into<u32>>(&self, codes: &[T], dictionary: &Dictionary) -> Vec<u64> {
         let decided = self.codes.as_ref().expect("a text test decides codes");
         let pass: Vec<bool> = (0..dictionary.len())
             .map(|code| {
@@ -314,12 +317,12 @@ impl Part {
             // One code, as an equality usually has: a comparison of codes.
             (Some((only, _)), None) => {
                 let only = only as u32;
-                pack(codes, |code| code == only)
+                pack(codes, |code| code.into() == only)
             }
             _ if pass.iter().all(|&p| p) => constant(codes.len(), true),
             // A null's placeholder code may be past the dictionary.
             _ => pack(codes, |code| {
-                pass.get(code as usize).copied().unwrap_or(false)
+                pass.get(code.into() as usize).copied().unwrap_or(false)
             }),
         }
     }

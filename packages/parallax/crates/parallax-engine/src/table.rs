@@ -354,7 +354,9 @@ pub struct Table {
     schema: SchemaRef,
     columns: Vec<Column>,
     live: Bitmap,
-    seq: Vec<u64>,
+    /// Each slot's insertion sequence number, or `None` while each is its slot, as
+    /// a first load leaves them and one of the same rows keeps them.
+    seq: Option<Vec<u64>>,
     /// The slots below the last live one that are not live.
     free: Vec<u32>,
     key_column: Option<usize>,
@@ -409,7 +411,7 @@ impl Table {
             schema: Arc::new(Schema::new(fields)),
             columns,
             live: Bitmap::new(),
-            seq: Vec::new(),
+            seq: None,
             free: Vec::new(),
             key_column,
             index: None,
@@ -444,7 +446,7 @@ impl Table {
         columns
             + index
             + caches
-            + 8 * self.seq.capacity()
+            + 8 * self.seq.as_ref().map_or(0, Vec::capacity)
             + 4 * self.free.capacity()
             + self.num_slots() / 8
     }
@@ -508,7 +510,26 @@ impl Table {
     /// their number; inserted rows get the next one.
     #[must_use]
     pub fn seq(&self, slot: usize) -> u64 {
-        self.seq[slot]
+        self.seq.as_ref().map_or(slot as u64, |seq| seq[slot])
+    }
+
+    /// Gives `slots`, in ascending order and of which any past the last are new,
+    /// the next sequence numbers.
+    fn number(&mut self, slots: &[u32]) {
+        let first = self.next_seq;
+        self.next_seq += slots.len() as u64;
+        let (Some(&low), Some(&high)) = (slots.first(), slots.last()) else {
+            return;
+        };
+        if self.seq.is_none() && u64::from(low) == first && u64::from(high) + 1 == self.next_seq {
+            return;
+        }
+        let held = self.live.len() as u64;
+        let seq = self.seq.get_or_insert_with(|| (0..held).collect());
+        seq.resize(seq.len().max(high as usize + 1), 0);
+        for (&slot, number) in slots.iter().zip(first..) {
+            seq[slot as usize] = number;
+        }
     }
 
     /// Replaces the table's contents with `batches`.
@@ -538,7 +559,7 @@ impl Table {
         Staging {
             schema: Arc::clone(&self.schema),
             load_version: self.load_version,
-            batch: self.columns.iter().map(empty).collect(),
+            batch: self.columns.iter().map(Column::staging).collect(),
             rows: 0,
             seen: Bitmap::zeros(self.live.len()),
             next: 0,
@@ -782,7 +803,7 @@ impl Table {
             let slots: Vec<u32> = updated.chain(&deleted).copied().collect();
             if !slots.is_empty() {
                 removed.columns = self.columns.iter().map(|c| c.gather(&slots)).collect();
-                removed.seq = slots.iter().map(|&s| self.seq[s as usize]).collect();
+                removed.seq = slots.iter().map(|&s| self.seq(s as usize)).collect();
             }
         }
         // Each patch is freed once it is put, as the columns may grow after.
@@ -852,9 +873,9 @@ impl Table {
             for column in &mut self.columns {
                 column.resize(slots);
             }
-            self.live.resize(slots);
-            self.seq.resize(slots, 0);
         }
+        self.number(&taken);
+        self.live.resize(slots);
         let mut from = 0;
         for patch in patches {
             let into = &taken[from..from + patch.rows];
@@ -866,8 +887,6 @@ impl Table {
         for &slot in &taken {
             let slot = slot as usize;
             self.live.set(slot, true);
-            self.seq[slot] = self.next_seq;
-            self.next_seq += 1;
             if let (Some(k), Some(index)) = (self.key_column, &mut self.index) {
                 index.insert(&self.columns[k], slot);
             }
@@ -889,7 +908,9 @@ impl Table {
         }
         self.free.retain(|&slot| (slot as usize) < slots);
         self.live.resize(slots);
-        self.seq.truncate(slots);
+        if let Some(seq) = &mut self.seq {
+            seq.truncate(slots);
+        }
         for column in &mut self.columns {
             column.resize(slots);
         }
@@ -902,7 +923,6 @@ impl Table {
         for column in &mut self.columns {
             column.reserve(rows.saturating_sub(column.len()));
         }
-        self.seq.reserve_exact(rows.saturating_sub(self.seq.len()));
     }
 
     /// Adds a record batch to a first load that the table shows as it arrives.
@@ -1037,9 +1057,8 @@ impl Table {
         self.sorts.clear();
         self.filters.clear();
         self.live.extend_ones(rows - before);
-        let first = self.next_seq;
-        self.next_seq += (rows - before) as u64;
-        self.seq.extend(first..self.next_seq);
+        // A growing table starts empty, so each row's number is its slot.
+        self.next_seq = rows as u64;
         self.load_version += 1;
         Some(ChangeSet {
             load_version: self.load_version,
@@ -1076,7 +1095,6 @@ impl Table {
         for column in &mut self.columns {
             column.shrink_to_fit();
         }
-        self.seq.shrink_to_fit();
     }
 }
 
