@@ -68,6 +68,19 @@ describe(WorkerFetches, () => {
     expect(fetches.take(7)).toBeNull();
   });
 
+  test.each(["opaque", "opaqueredirect"])(
+    "refuses a response no page can read: %s",
+    async (type) => {
+      // Neither can be made in a test, which `Response` gives a type of its own.
+      const unreadable = Object.defineProperty(new Response(), "type", { value: type });
+      const { fetches, posted } = fetchesAnswered(async () => Promise.resolve(unreadable));
+      fetches.send(request);
+      await vi.waitFor(() => {
+        expect(posted).toMatchObject([{ id: 7, kind: "unsent" }]);
+      });
+    },
+  );
+
   test("says why no response came", async () => {
     const { fetches, posted } = fetchesAnswered(async () =>
       Promise.reject(new TypeError("Failed to fetch")),

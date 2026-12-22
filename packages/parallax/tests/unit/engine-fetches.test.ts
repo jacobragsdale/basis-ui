@@ -17,8 +17,10 @@ const kept = {
   headers: [["x-as-of", "today"]],
   kind: "fetched",
   length: 100,
+  redirected: false,
   status: 200,
   statusText: "OK",
+  url,
 };
 
 /** Has `engine`'s worker send a request, and answers it with `reply`. */
@@ -91,6 +93,13 @@ describe("a request the worker sends", () => {
     await expect(response.json()).resolves.toStrictEqual({ title: "No such book" });
   });
 
+  test("names the address of a failed response in the load's error", async () => {
+    const { engine, worker } = engineWithWorker();
+    const failed = { ...kept, body: new ArrayBuffer(3), status: 500 };
+    const loading = engine.load("positions", await answered(engine, worker, failed));
+    await expect(loading).rejects.toThrow(`${url} answered 500`);
+  });
+
   test("gives a response that takes no body without one", async () => {
     const { engine, worker } = engineWithWorker();
     const empty = { ...kept, body: new ArrayBuffer(0), length: null, status: 204 };
@@ -136,6 +145,19 @@ describe("a request the worker sends, once nothing waits for it", () => {
     expect(worker.sent("fetch-cancel")).toHaveLength(1);
     expect(worker.sent("load")).toStrictEqual([]);
     Reflect.deleteProperty(globalThis, liftedLimitsKey);
+  });
+});
+
+test("a request on its way when the engine stops ends as one nobody waits for, and says why", async () => {
+  const { engine, worker } = engineWithWorker();
+  const fetching = engine.fetch(url);
+  await vi.waitFor(() => {
+    expect(worker.sent("fetch")).toHaveLength(1);
+  });
+  engine.close("The signed-in user changed.");
+  await expect(fetching).rejects.toMatchObject({
+    message: "The signed-in user changed.",
+    name: "AbortError",
   });
 });
 

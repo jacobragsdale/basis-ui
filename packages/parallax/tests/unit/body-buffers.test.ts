@@ -265,6 +265,15 @@ const request = {
   sourceAsOfMicros: null,
 } as const;
 
+test("a worker waiting for the rest of a batch makes room past however much it holds", () => {
+  const pieces = new BodyPieces();
+  // One chunk of a body that is not a byte stream, more than twice what the worker holds.
+  pieces.push(new Uint8Array(mostHeldBytes * 2 + 1));
+  pieces.handOver(() => undefined);
+  const spent = pieces.spent(0, true);
+  expect(spent).toStrictEqual({ buffers: [], most: mostHeldBytes * 4 });
+});
+
 describe("the worker's load of a body", () => {
   test("moves back the buffers the engine has read, and none once the body has ended", async () => {
     const { loads, moved, posted } = loadsPosting();

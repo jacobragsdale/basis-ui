@@ -71,14 +71,19 @@ function responseOf(
   if (answer.kind !== "fetched") {
     throw new Error("The parallax worker answered a request with something else.");
   }
-  const { body, headers, id, length, status, statusText } = answer;
-  const init = { headers, status, statusText };
-  if (body !== null) {
-    // A status such as 204 takes no body, not even an empty one.
-    return new Response(body.byteLength === 0 ? null : body, init);
+  const { body, headers, id, length, redirected, status, statusText, url } = answer;
+  // A status such as 204 takes no body, not even an empty one.
+  const given = body?.byteLength === 0 ? null : body;
+  const response = new Response(body === null ? bodyElsewhere(cancel) : given, {
+    headers,
+    status,
+    statusText,
+  });
+  // A response made in the page has no address of its own, which a failure names.
+  Object.defineProperties(response, { redirected: { value: redirected }, url: { value: url } });
+  if (body === null) {
+    keptBodies.set(response, { id, length, worker });
   }
-  const response = new Response(bodyElsewhere(cancel), init);
-  keptBodies.set(response, { id, length, worker });
   return response;
 }
 

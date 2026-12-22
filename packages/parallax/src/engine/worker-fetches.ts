@@ -61,14 +61,22 @@ class WorkerFetches {
   async #answer({ id, kind: _kind, url, ...init }: FetchRequest, sent: Sent): Promise<void> {
     // oxlint-disable-next-line basis/no-fetch -- it sends what the page's own source asked for, already signed.
     const response = await fetch(url, { ...init, signal: sent.controller.signal });
-    const { headers, status, statusText } = response;
+    if (response.type === "opaque" || response.type === "opaqueredirect") {
+      // Neither says its status or gives its body, and no load can read either.
+      throw new TypeError(
+        `${url} answered with ${response.type === "opaque" ? "a response from another origin that does not share it" : "a redirect the request does not follow"}, which cannot be loaded.`,
+      );
+    }
+    const { headers, redirected, status, statusText } = response;
     const reply: Omit<FetchedReply, "body"> = {
       headers: [...headers],
       id,
       kind: "fetched",
       length: contentLength(response),
+      redirected,
       status,
       statusText,
+      url: response.url,
     };
     if (response.ok && response.body !== null) {
       sent.body = response.body;

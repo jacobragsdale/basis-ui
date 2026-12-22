@@ -108,12 +108,14 @@ class BrowserEngine {
    * Sends a request from the worker, as the page's `fetch` sends one, for a load to read. The body of a response that
    * succeeded stays there, so that however large it is the page's thread reads none of it: pass the response to `load`,
    * once, and read nothing of it here. A response that did not succeed comes with its body, and a request that got
-   * none throws `fetch`'s `TypeError`. `init`'s signal ends the request, and a load still reading its body.
+   * none throws `fetch`'s `TypeError`. `init`'s signal ends the request, and a load still reading its body. An engine
+   * that stops ends it too, with the `AbortError` of a request nobody waits for: the load says why it stopped.
    */
   public async fetch(input: string | URL, init: RequestInit = {}): Promise<Response> {
     const request = await messageOf(new Request(input, init));
     init.signal?.throwIfAborted();
-    const { worker } = this.#running;
+    const running = this.#running;
+    const { worker } = running;
     let sent = 0;
     const cancel = (): void => {
       if (this.#running.worker === worker) {
@@ -128,7 +130,9 @@ class BrowserEngine {
       request.body === null ? [] : [request.body],
     );
     init.signal?.addEventListener("abort", cancel, { once: true });
-    const answer = await answering;
+    const answer = await answering.catch((error: unknown) => {
+      throw running.stopped === null ? error : new DOMException(running.stopped, "AbortError");
+    });
     init.signal?.throwIfAborted();
     return responseOf(answer, { cancel, worker });
   }

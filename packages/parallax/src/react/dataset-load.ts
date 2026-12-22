@@ -122,13 +122,15 @@ interface Running {
 }
 
 /** What one load's source is given. Its requests end when nobody waits for the load, or when it is `over`, so that a
- * response the source did not return stays nowhere. */
+ * response the source did not return stays nowhere; one asked for later than that, as by a source that waited for its
+ * token, starts no engine. */
 function contextOf(client: ParallaxClient, signal: AbortSignal, over: AbortSignal): SourceContext {
   return {
     fetch: async (input, init = {}) => {
       const own = init.signal ?? null;
-      const ends = own === null ? [signal, over] : [signal, over, own];
-      return client.fetch(input, { ...init, signal: AbortSignal.any(ends) });
+      const ends = AbortSignal.any(own === null ? [signal, over] : [signal, over, own]);
+      ends.throwIfAborted();
+      return client.fetch(input, { ...init, signal: ends });
     },
     signal,
   };

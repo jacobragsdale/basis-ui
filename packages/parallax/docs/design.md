@@ -268,8 +268,7 @@ native and browser builds agree. Diagnostics show the database version.
 
 A load that would change the meaning of the data fails loudly instead:
 
-- Duplicate primary keys are an error, unless the table opts into
-  last-one-wins.
+- Duplicate primary keys are an error.
 - A column that changes type or disappears is an error naming the column.
 - A table past the browser's row or byte limit is refused before it is decoded,
   with the limit and its size.

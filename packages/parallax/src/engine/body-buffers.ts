@@ -124,13 +124,16 @@ class BodyPieces {
   /**
    * What the page gets back after a step that left the engine `readBytes` into the body, or null for nothing: the
    * buffers of the pieces that end there or before, never one it is still part way through. An engine that is `waiting`
-   * for the rest of a record batch while the worker holds its most would wait for ever, so the most then doubles.
+   * for the rest of a record batch while the worker holds its most would wait for ever, so the most then doubles until
+   * there is room, however much one chunk of a body that is not a byte stream brought.
    */
   public spent(readBytes: number, waiting: boolean): Spent | null {
     const buffers = this.#release(readBytes);
     const short = waiting && this.#held >= this.#most;
     if (short) {
-      this.#most *= 2;
+      do {
+        this.#most *= 2;
+      } while (this.#held >= this.#most);
     }
     return buffers.length > 0 || short ? { buffers, most: this.#most } : null;
   }

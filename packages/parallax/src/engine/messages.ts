@@ -106,6 +106,9 @@ interface FetchedReply {
   readonly id: number;
   readonly status: number;
   readonly statusText: string;
+  /** The address that answered, after any redirects. */
+  readonly url: string;
+  readonly redirected: boolean;
   readonly headers: [string, string][];
   /** The body's length, as `contentLength` reads it from the response. */
   readonly length: number | null;
