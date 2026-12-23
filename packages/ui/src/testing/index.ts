@@ -1,12 +1,10 @@
-/* `@basis/ui/testing`: the test helpers an app's tests are written with, so one test runs both in Chromium and in a Node DOM, on a
- * laptop with no browser. It is Testing Library's API, `renderApp` for the app at an
- * address, `mockApi` for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer
- * it with, `workbookFile` for an Excel workbook an import reads, `checkRoutes` for every route on the app's fixtures
- * at once, `expectAccessible` for axe's check of what a test rendered, and `syntheticDirectory` with
- * `simulatedTokenEndpoint` for simulated Windows sign-in tests (no production bundle holds them). A test that needs a real browser, for
- * layout, focus or pixels, is named `*.browser.test.ts`, or `*.browser.test.tsx` when it holds JSX, and may use Vitest's
- * browser API instead; the preset's lint keeps that API out of every other test, and `basisTest({ browser: false })`
- * runs every test but those. */
+/* `@basis/ui/testing`: the test helpers an app's tests are written with, so one test runs both in Chromium and in a
+ * Node DOM, on a laptop with no browser. It is Testing Library's API, `renderApp` for the app at an address, `mockApi`
+ * for the API, `fixtureBody` for a committed fixture's body, such as an Arrow dataset's, to answer it with,
+ * `checkRoutes` for every route on the app's fixtures at once, and `expectAccessible` for axe's check of what a test
+ * rendered. A test that needs a real browser, for layout, focus or pixels, is named `*.browser.test.ts`, or
+ * `*.browser.test.tsx` when it holds JSX, and may use Vitest's browser API instead; the preset's lint keeps that API
+ * out of every other test, and `basisTest({ browser: false })` runs every test but those. */
 
 import { cleanup, configure, render } from "@testing-library/react";
 import type { RenderResult } from "@testing-library/react";

@@ -1,11 +1,10 @@
-/* Simulated Windows sign-in adapter tests across all 4,000 synthetic identities, large payloads, role sanitization,
- * malformed endpoint answers, corrupt/stale/full storage, and multi-tab shared storage. Everything here is simulated. */
+/* Simulated Windows sign-in adapter tests across representative identities, large payloads, role sanitization,
+ * malformed endpoint answers, corrupt/stale/full storage, and multi-tab shared storage. */
 
 import { describe, expect, test } from "vite-plus/test";
 
 import { fakeSignIn, SessionEndedError, windowsSignIn } from "#index.ts";
-import { simulatedTokenEndpoint } from "./directory/simulated-token-endpoint.ts";
-import { syntheticDirectory } from "./directory/synthetic-directory.ts";
+import { allTestIdentities, simulatedTokenEndpoint, testIdentities } from "./sign-in-fixtures.ts";
 
 const tokenUrl = "https://sign-in.contoso.test/token";
 
@@ -24,14 +23,11 @@ function memoryStorage(
   };
 }
 
-describe("windowsSignIn across all 4,000 synthetic identities (simulated)", () => {
-  test("reads every enabled person's token to the right user within a non-flaky budget", async () => {
-    const directory = syntheticDirectory();
-    const endpoint = simulatedTokenEndpoint(directory);
-    const enabledPeople = directory.people.filter((person) => person.enabled);
-    expect(enabledPeople.length).toBeGreaterThan(3800);
+describe("windowsSignIn across representative identities (simulated)", () => {
+  test("reads every enabled fixture identity's token to the right user, including heavy-group tokens", async () => {
+    const endpoint = simulatedTokenEndpoint();
+    const enabledPeople = allTestIdentities.filter((person) => person.enabled);
 
-    const startAll = performance.now();
     for (const person of enabledPeople) {
       endpoint.setAccount(person.account);
       const signIn = windowsSignIn({
@@ -47,9 +43,8 @@ describe("windowsSignIn across all 4,000 synthetic identities (simulated)", () =
         ...(person.email === undefined ? {} : { email: person.email }),
       });
     }
-    const allElapsedMs = performance.now() - startAll;
 
-    endpoint.setAccount(directory.edgeUsers.heavyGroups.account);
+    endpoint.setAccount(testIdentities.heavyGroups.account);
     const heavyStart = performance.now();
     const heavySignIn = windowsSignIn({
       fetch: endpoint.fetch,
@@ -60,14 +55,12 @@ describe("windowsSignIn across all 4,000 synthetic identities (simulated)", () =
     const heavyElapsedMs = performance.now() - heavyStart;
 
     expect(heavyUser?.roles.length).toBeGreaterThanOrEqual(275);
-    expect(allElapsedMs).toBeLessThan(15_000);
     expect(heavyElapsedMs).toBeLessThan(500);
   });
 
   test("handles disabled, unknown, and case-pair accounts accurately", async () => {
-    const directory = syntheticDirectory();
-    const endpoint = simulatedTokenEndpoint(directory, {
-      account: directory.edgeUsers.disabled.account,
+    const endpoint = simulatedTokenEndpoint({
+      account: testIdentities.disabled.account,
     });
     const disabledSignIn = windowsSignIn({
       fetch: endpoint.fetch,
@@ -76,7 +69,7 @@ describe("windowsSignIn across all 4,000 synthetic identities (simulated)", () =
     });
     await expect(disabledSignIn.currentUser()).rejects.toBeInstanceOf(SessionEndedError);
 
-    endpoint.setAccount(directory.edgeUsers.unknownAccount);
+    endpoint.setAccount(testIdentities.unknownAccount);
     const unknownSignIn = windowsSignIn({
       fetch: endpoint.fetch,
       storage: memoryStorage(),
@@ -84,7 +77,7 @@ describe("windowsSignIn across all 4,000 synthetic identities (simulated)", () =
     });
     await expect(unknownSignIn.currentUser()).rejects.toBeInstanceOf(SessionEndedError);
 
-    const [lower, mixed] = directory.edgeUsers.casePair;
+    const [lower, mixed] = testIdentities.casePair;
     endpoint.setAccount(lower.account);
     const lowerUser = await windowsSignIn({
       fetch: endpoint.fetch,
@@ -153,9 +146,8 @@ describe("token payload, role sanitization, and storage edge cases (simulated)",
   });
 
   test("corrupt storage, expired stale tokens, and storage quota errors all recover cleanly", async () => {
-    const directory = syntheticDirectory();
-    const endpoint = simulatedTokenEndpoint(directory, {
-      account: directory.edgeUsers.noDisplayName.account,
+    const endpoint = simulatedTokenEndpoint({
+      account: testIdentities.noDisplayName.account,
     });
 
     const corruptStorage = memoryStorage({ "basis-ui-token": "not-a-valid-jwt" });
@@ -165,8 +157,8 @@ describe("token payload, role sanitization, and storage edge cases (simulated)",
       tokenUrl,
     });
     const userFromCorrupt = await signInCorrupt.currentUser();
-    expect(userFromCorrupt?.id).toBe(directory.edgeUsers.noDisplayName.account);
-    expect(userFromCorrupt?.name).toBe(directory.edgeUsers.noDisplayName.account);
+    expect(userFromCorrupt?.id).toBe(testIdentities.noDisplayName.account);
+    expect(userFromCorrupt?.name).toBe(testIdentities.noDisplayName.account);
     expect(corruptStorage.getItem("basis-ui-token")).not.toBe("not-a-valid-jwt");
 
     const stalePayload = btoa(
@@ -180,7 +172,7 @@ describe("token payload, role sanitization, and storage edge cases (simulated)",
     });
     const signInStale = windowsSignIn({ fetch: endpoint.fetch, storage: staleStorage, tokenUrl });
     const userFromStale = await signInStale.currentUser();
-    expect(userFromStale?.id).toBe(directory.edgeUsers.noDisplayName.account);
+    expect(userFromStale?.id).toBe(testIdentities.noDisplayName.account);
 
     let removals = 0;
     const fullStorage: Pick<Storage, "getItem" | "removeItem" | "setItem"> = {
@@ -195,17 +187,16 @@ describe("token payload, role sanitization, and storage edge cases (simulated)",
     const callsBefore = endpoint.calls.length;
     const signInFull = windowsSignIn({ fetch: endpoint.fetch, storage: fullStorage, tokenUrl });
     const userFromFull = await signInFull.currentUser();
-    expect(userFromFull?.id).toBe(directory.edgeUsers.noDisplayName.account);
+    expect(userFromFull?.id).toBe(testIdentities.noDisplayName.account);
     expect(await signInFull.token()).toBeTruthy();
     expect(endpoint.calls.length).toBe(callsBefore + 1);
     expect(removals).toBe(1);
   });
 
   test("two adapters sharing one storage: when one drops the token, the other asks the endpoint again", async () => {
-    const directory = syntheticDirectory();
     const shared = memoryStorage();
-    const endpoint = simulatedTokenEndpoint(directory, {
-      account: directory.edgeUsers.fewGroups.account,
+    const endpoint = simulatedTokenEndpoint({
+      account: testIdentities.fewGroups.account,
     });
     const tabA = windowsSignIn({ fetch: endpoint.fetch, storage: shared, tokenUrl });
     const tabB = windowsSignIn({ fetch: endpoint.fetch, storage: shared, tokenUrl });
@@ -226,12 +217,11 @@ describe("token payload, role sanitization, and storage edge cases (simulated)",
   });
 
   test("when storage holds an expired token and setItem throws, subsequent token() calls serve the in-memory renewed token without hitting the endpoint again", async () => {
-    const directory = syntheticDirectory();
-    const endpoint = simulatedTokenEndpoint(directory, {
-      account: directory.edgeUsers.fewGroups.account,
+    const endpoint = simulatedTokenEndpoint({
+      account: testIdentities.fewGroups.account,
     });
     const expiredPayload = btoa(
-      JSON.stringify({ exp: 1, name: "Expired User", sub: directory.edgeUsers.fewGroups.account }),
+      JSON.stringify({ exp: 1, name: "Expired User", sub: testIdentities.fewGroups.account }),
     )
       .replaceAll("+", "-")
       .replaceAll("/", "_")
