@@ -2,7 +2,7 @@
  * CommandEmpty goes. command.tsx describes the component. */
 
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
-import { createContext, use, useCallback, useState } from "react";
+import { createContext, use, useState } from "react";
 
 interface CommandContextValue {
   /** Counts one more item shown, and returns the function that uncounts it. */
@@ -37,14 +37,11 @@ function useCommand(part: string): CommandContextValue {
 function useMatches(search: string, shouldFilter: boolean): CommandContextValue["matches"] {
   const { contains } = AutocompletePrimitive.useFilter();
   const query = search.trim();
-  return useCallback(
-    (value: string, keywords: readonly string[]) =>
-      !shouldFilter ||
-      query === "" ||
-      contains(value, query) ||
-      keywords.some((keyword) => contains(keyword, query)),
-    [contains, query, shouldFilter],
-  );
+  return (value: string, keywords: readonly string[]) =>
+    !shouldFilter ||
+    query === "" ||
+    contains(value, query) ||
+    keywords.some((keyword) => contains(keyword, query));
 }
 
 /** What the user has typed, and the handler for Base UI's changes to it. Running an item writes the item's value into
@@ -54,26 +51,26 @@ function useSearch(): readonly [
   (next: string, details: AutocompletePrimitive.Root.ChangeEventDetails) => void,
 ] {
   const [search, setSearch] = useState("");
-  const changeSearch = useCallback(
-    (next: string, details: AutocompletePrimitive.Root.ChangeEventDetails): void => {
-      if (details.reason !== "item-press") {
-        setSearch(next);
-      }
-    },
-    [],
-  );
+  const changeSearch = (
+    next: string,
+    details: AutocompletePrimitive.Root.ChangeEventDetails,
+  ): void => {
+    if (details.reason !== "item-press") {
+      setSearch(next);
+    }
+  };
   return [search, changeSearch];
 }
 
 /** The number of items shown, and the function each shown item counts itself with. */
 function useResultCount(): readonly [number, CommandContextValue["addResult"]] {
   const [count, setCount] = useState(0);
-  const addResult = useCallback((): (() => void) => {
+  const addResult = (): (() => void) => {
     setCount((current) => current + 1);
     return (): void => {
       setCount((current) => current - 1);
     };
-  }, []);
+  };
   return [count, addResult];
 }
 

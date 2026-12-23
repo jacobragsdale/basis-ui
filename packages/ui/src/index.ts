@@ -628,6 +628,7 @@ export {
 } from "./shell/sign-in.ts";
 export {
   consoleTelemetry,
+  rootErrorHandlers,
   useTelemetry,
   type Telemetry,
   type TelemetryAttributes,

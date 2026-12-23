@@ -215,7 +215,9 @@ async function devServer(): Promise<{ readonly server: ViteDevServer; readonly l
 /** The script Vite serves for the first inline module of the page at `address`. */
 async function pageScript(address: string): Promise<string> {
   const html = await textOf(address);
-  const proxy = /src="(?<url>\/index\.html\?html-proxy[^"]+)"/u.exec(html)?.groups?.["url"] ?? "";
+  const proxy = (
+    /src="(?<url>\/index\.html\?html-proxy[^"]+)"/u.exec(html)?.groups?.["url"] ?? ""
+  ).replaceAll("&amp;", "&");
   return textOf(new URL(proxy, address).href);
 }
 

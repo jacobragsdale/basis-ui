@@ -3,7 +3,7 @@
  * stay idle. User edits (sort, width, filter, groups) pass a new layout to `onLayoutChange`. Overflow shows `###` with
  * hover tooltips; copying puts full-precision TSV on the clipboard; rows select by checkbox or focus. */
 
-import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode, Ref, RefObject } from "react";
 
 import type { ExportFormat } from "#engine/messages.ts";
@@ -113,19 +113,12 @@ interface GridState {
 function useGrid(props: GridProps): GridState {
   const { dataset, height = "fill", maxHeight = defaultMaxHeight, onFieldsChange, rowKey } = props;
   const { layout, change, fromEngine, editable } = useFilteredLayout(props);
-  // oxlint-disable-next-line react/hook-use-state -- one controller for the grid's life, made once; nothing sets it.
   const [controller] = useState(() => new GridController());
   const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
   const { opening } = snapshot;
-  const checked = useMemo(
-    () => checkLayout({ ...layout, dataset: dataset.name }),
-    [layout, dataset.name],
-  );
+  const checked = checkLayout({ ...layout, dataset: dataset.name });
   const own = checked.ok ? checked.layout : null;
-  const sent = useMemo(
-    () => (own === null ? layout : engineLayout(own, rowKey)),
-    [own, layout, rowKey],
-  );
+  const sent = own === null ? layout : engineLayout(own, rowKey);
   const view = useView(opening === null ? held(dataset) : dataset, sent, {
     onFrame: controller.receiveFrame,
     ...(opening === null ? {} : { viewport: opening }),

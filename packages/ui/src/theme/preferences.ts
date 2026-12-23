@@ -52,10 +52,8 @@ function shareCookie(options: CookieOptions): void {
   }
   const had = parsePreferences(document.cookie);
   const hadAny = hasCookie();
-  // oxlint-disable-next-line unicorn/no-document-cookie -- the cookie is what carries the choice between apps.
   document.cookie = hostOnlyRemoval;
   if (hadAny && !hasCookie()) {
-    // oxlint-disable-next-line unicorn/no-document-cookie -- as above.
     document.cookie = serializePreferences(had, { domain });
   }
 }
@@ -155,10 +153,8 @@ function readPreferences(): Preferences {
 function writePreferences(preferences: Preferences, options: CookieOptions = {}): void {
   const domain = cookieDomain(options.domain, location.hostname);
   if (domain !== undefined) {
-    // oxlint-disable-next-line unicorn/no-document-cookie -- the cookie is what carries the choice between apps.
     document.cookie = hostOnlyRemoval;
   }
-  // oxlint-disable-next-line unicorn/no-document-cookie -- as above.
   document.cookie = serializePreferences(preferences, { domain });
   applyPreferences(document.documentElement, preferences, matchMedia(darkQuery).matches);
 }

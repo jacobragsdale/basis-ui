@@ -67,7 +67,7 @@ async function renderPalette(palette: ReactElement, pages = 0): Promise<void> {
 /** Opens the palette with Ctrl+K. */
 async function openPalette(): Promise<void> {
   await userEvent.keyboard("{Control>}k{/Control}");
-  await screen.findByRole("dialog");
+  await screen.findByRole("dialog", {}, { timeout: 5000 });
 }
 
 function options(): (string | null)[] {

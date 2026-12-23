@@ -1,7 +1,7 @@
 /* Markdown: read-only GitHub-flavoured Markdown in Ink's type and colours. `render-html.ts` makes its HTML safe. */
 
 import { cn } from "cn";
-import { useEffect, useEffectEvent, useId, useMemo, useRef } from "react";
+import { useEffect, useEffectEvent, useId, useRef } from "react";
 import type { ReactElement } from "react";
 
 import { syntaxColors } from "./code-view.tsx";
@@ -210,28 +210,15 @@ function Markdown({
   const containerRef = useRef<HTMLDivElement>(null);
   const loadsImages = loadImage !== undefined;
   const drawsDiagrams = diagrams !== undefined;
-  const html = useMemo(
-    () =>
-      renderHtml(content, {
-        basePath,
-        externalImages,
-        frontmatter,
-        headingStart,
-        leadingTitle,
-        linkProtocols,
-        loadsImages,
-      }),
-    [
-      basePath,
-      content,
-      externalImages,
-      frontmatter,
-      headingStart,
-      leadingTitle,
-      linkProtocols,
-      loadsImages,
-    ],
-  );
+  const html = renderHtml(content, {
+    basePath,
+    externalImages,
+    frontmatter,
+    headingStart,
+    leadingTitle,
+    linkProtocols,
+    loadsImages,
+  });
 
   const onClick = useEffectEvent((root: HTMLElement, event: MouseEvent): void => {
     if (!(event.target instanceof Element)) {

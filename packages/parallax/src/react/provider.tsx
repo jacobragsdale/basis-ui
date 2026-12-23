@@ -1,6 +1,6 @@
 /* `<ParallaxProvider>`: the page's engine, for the React tree inside it. */
 
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { ParallaxClient } from "#engine/client.ts";
@@ -67,17 +67,18 @@ function useSessionChanges(client: ParallaxClient): void {
  * </ParallaxProvider>;
  * ```
  */
+/** Creates a client for `worker`; a Node DOM has no Web Worker, so its engine never starts. */
+function createClient(worker: WorkerSource): ParallaxClient {
+  return new ParallaxClient(worker, { inert: typeof Worker === "undefined" });
+}
+
 function ParallaxProvider({
   worker = packagedWorker,
   prewarm = false,
   children,
 }: ParallaxProviderProps): ReactNode {
   // A new worker source starts a new engine; the old one ends below, freeing its memory.
-  // A Node DOM, as a test's, has no Web Worker: its engine never starts, and its datasets wait as loading.
-  const client = useMemo(
-    () => new ParallaxClient(worker, { inert: typeof Worker === "undefined" }),
-    [worker],
-  );
+  const client = createClient(worker);
   useEffect(
     () => (): void => {
       client.close();

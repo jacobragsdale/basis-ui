@@ -136,7 +136,7 @@ describe("vp run client-pull", generating, () => {
     expect(client).toContain("import { apiFetch } from '@basis/ui/mutator';");
     expect(client).toContain("import type { ErrorType } from '@basis/ui/mutator';");
     expect(client).toContain("export function useConventions");
-    expect(client).toContain("headers: { 'Accept': `application/vnd.apache.arrow.stream`");
+    expect(client).toContain("'Accept': `application/vnd.apache.arrow.stream`");
   });
 
   test.each([

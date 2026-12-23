@@ -23,7 +23,6 @@ import type { ComponentProps, ReactElement } from "react";
 import type { VariantProps } from "#vendor/cva/cva.ts";
 
 import { ButtonLink } from "./button-link.ts";
-// oxlint-disable-next-line typescript/consistent-type-imports -- `@shadcn/lint` reads no type-only import, and this value import is how its errors on PaginationLink list Button's sizes.
 import { buttonVariants as paginationLinkVariants } from "./button-variants.ts";
 
 /** The pages' links: a navigation landmark named "pagination".

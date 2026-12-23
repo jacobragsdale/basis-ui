@@ -8,7 +8,6 @@ type CssVariable = `--${string}`;
 
 declare module "react" {
   interface CSSProperties {
-    // oxlint-disable-next-line typescript/consistent-indexed-object-style -- merging into React's interface needs an index signature; a Record type cannot merge.
     [variable: CssVariable]: string | number | undefined;
   }
 }

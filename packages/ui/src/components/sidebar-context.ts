@@ -4,7 +4,7 @@
  * cookie itself, and the user's last choice wins over `defaultOpen`. It lives apart from sidebar.tsx because a
  * component file exports only components. */
 
-import { createContext, use, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { createContext, use, useEffect, useState, useSyncExternalStore } from "react";
 
 import { ShortcutContext, matchesKeys, useShortcut } from "./shortcuts-context.ts";
 
@@ -59,7 +59,6 @@ function readSidebarCookie(): boolean | undefined {
 
 function writeSidebarCookie(open: boolean): void {
   const attributes = `Path=/; Max-Age=${String(secondsPerDay * cookieDays)}; SameSite=Lax`;
-  // oxlint-disable-next-line unicorn/no-document-cookie -- shadcn keeps the sidebar's state in a cookie, as the design asks.
   document.cookie = `${sidebarCookie}=${String(open)}; ${attributes}`;
 }
 
@@ -115,24 +114,30 @@ function useSidebarState({
   const [openMobile, setOpenMobile] = useState(false);
   const [ownOpen, setOwnOpen] = useState(() => readSidebarCookie() ?? defaultOpen);
   const open = openProp ?? ownOpen;
-  const value = useMemo<SidebarContextProps>(() => {
-    const setOpen = (next: boolean): void => {
-      if (openProp === undefined) {
-        setOwnOpen(next);
-      }
-      onOpenChange?.(next);
-      writeSidebarCookie(next);
-    };
-    const toggleSidebar = (): void => {
-      if (isMobile) {
-        setOpenMobile(!openMobile);
-      } else {
-        setOpen(!open);
-      }
-    };
-    const state = open ? "expanded" : "collapsed";
-    return { isMobile, open, openMobile, setOpen, setOpenMobile, state, toggleSidebar };
-  }, [isMobile, onOpenChange, open, openMobile, openProp]);
+  const setOpen = (next: boolean): void => {
+    if (openProp === undefined) {
+      setOwnOpen(next);
+    }
+    onOpenChange?.(next);
+    writeSidebarCookie(next);
+  };
+  const toggleSidebar = (): void => {
+    if (isMobile) {
+      setOpenMobile(!openMobile);
+    } else {
+      setOpen(!open);
+    }
+  };
+  const state: SidebarState = open ? "expanded" : "collapsed";
+  const value: SidebarContextProps = {
+    isMobile,
+    open,
+    openMobile,
+    setOpen,
+    setOpenMobile,
+    state,
+    toggleSidebar,
+  };
   useSidebarShortcut(value.toggleSidebar);
   return value;
 }

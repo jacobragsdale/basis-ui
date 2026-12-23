@@ -8,7 +8,7 @@
  * that meet only on some pages or in some states, and a throw there would take the page down for its users over a
  * key, where the log reaches the developer through the console. */
 
-import { lazy, Suspense, use, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, use, useState } from "react";
 import type { ReactElement, ReactNode } from "react";
 
 import {
@@ -26,27 +26,27 @@ const ShortcutDialog = lazy(async () => {
   return { default: dialog };
 });
 
-/** The registry, held in a ref so a shortcut added or removed renders nothing. A shortcut that conflicts with one
+/** The registry, held in a closure so a shortcut added or removed renders nothing. A shortcut that conflicts with one
  * already held is logged, and kept, so the `?` overlay and the key still find the first. */
 function useRegistry(): ShortcutRegistry {
-  const shortcuts = useRef<ScopedShortcut[]>([]);
-  return useMemo(
-    () => ({
-      list: () => shortcuts.current,
+  const [registry] = useState<ShortcutRegistry>(() => {
+    let shortcuts: ScopedShortcut[] = [];
+    return {
+      list: () => shortcuts,
       register: (shortcut: ScopedShortcut) => {
-        const taken = conflictOf(shortcuts.current, shortcut);
+        const taken = conflictOf(shortcuts, shortcut);
         if (taken !== undefined) {
           // oxlint-disable-next-line eslint/no-console -- a conflict is the developer's to see, and a throw would take the page down.
           console.error(conflictLine(taken, shortcut));
         }
-        shortcuts.current = [...shortcuts.current, shortcut];
+        shortcuts = [...shortcuts, shortcut];
         return () => {
-          shortcuts.current = shortcuts.current.filter((held) => held !== shortcut);
+          shortcuts = shortcuts.filter((held) => held !== shortcut);
         };
       },
-    }),
-    [],
-  );
+    };
+  });
+  return registry;
 }
 
 /** Registers `?`, which opens the list of shortcuts. */
@@ -147,10 +147,7 @@ function ShortcutScope({
   readonly children?: ReactNode;
 }): ReactElement {
   const outer = use(ShortcutScopeContext);
-  const scope = useMemo(
-    () => ({ depth: (outer?.depth ?? 0) + 1, layer: outer?.layer ?? null, name }),
-    [outer, name],
-  );
+  const scope = { depth: (outer?.depth ?? 0) + 1, layer: outer?.layer ?? null, name };
   return <ShortcutScopeContext value={scope}>{children}</ShortcutScopeContext>;
 }
 
@@ -165,10 +162,7 @@ function ShortcutLayer({
   readonly children?: ReactNode;
 }): ReactElement {
   const outer = use(ShortcutScopeContext);
-  const scope = useMemo(
-    () => ({ depth: (outer?.depth ?? 0) + 1, layer, name: "the dialog" }),
-    [outer, layer],
-  );
+  const scope = { depth: (outer?.depth ?? 0) + 1, layer, name: "the dialog" };
   return <ShortcutScopeContext value={scope}>{children}</ShortcutScopeContext>;
 }
 

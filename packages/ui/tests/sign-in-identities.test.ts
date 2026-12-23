@@ -39,7 +39,6 @@ describe("windowsSignIn across all 4,000 synthetic identities (simulated)", () =
         storage: memoryStorage(),
         tokenUrl,
       });
-      // oxlint-disable-next-line no-await-in-loop -- measures sequential sign-in across all 4,000 identities.
       const user = await signIn.currentUser();
       expect(user).toStrictEqual({
         id: person.account,
@@ -263,7 +262,6 @@ describe("token payload, role sanitization, and storage edge cases (simulated)",
     expect(removeAttempts).toBe(1);
 
     for (let call = 0; call < 10; call += 1) {
-      // oxlint-disable-next-line no-await-in-loop -- ten sequential token() calls must not renew again.
       const next = await signIn.token();
       expect(next).toBe(renewed);
     }

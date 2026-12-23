@@ -4,7 +4,7 @@
  * searches on every keystroke without a backlog on a large table. */
 
 import { Checkbox, Input } from "@basis/ui";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 
 import type { DistinctValues } from "#engine/view-types.ts";
@@ -122,7 +122,7 @@ function ask(
 
 /** The list for a column and search, asked for whenever either changes; null while it loads. */
 function useListed(source: ValueSource, column: string, search: string): Listed | null {
-  const queue = useMemo(() => new OneAtATime(), []);
+  const [queue] = useState(() => new OneAtATime());
   const [listed, setListed] = useState<Listed | null>(null);
   useEffect(
     () => ask(queue, { column, search, source }, setListed),

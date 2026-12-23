@@ -74,6 +74,7 @@ export default defineConfig({
       },
       { files: nodeCode, rules: { "import/no-nodejs-modules": "off" } },
       { files: ["packages/ui/src/testing/warn.ts"], rules: { "eslint/no-console": "off" } },
+      { files: ["packages/ui/src/markdown/**"], rules: { "react/no-danger": "off" } },
       {
         files: ["packages/ui/src/api/**", "packages/parallax/tests/e2e/charts/harness/src/api/**"],
         rules: { "basis/no-fetch": "off" },

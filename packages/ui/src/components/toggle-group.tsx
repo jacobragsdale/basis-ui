@@ -13,12 +13,12 @@
 import { Toggle as TogglePrimitive } from "@base-ui/react/toggle";
 import { ToggleGroup as ToggleGroupPrimitive } from "@base-ui/react/toggle-group";
 import { cn } from "cn";
-import { createContext, use, useMemo } from "react";
+import { createContext, use } from "react";
 import type { ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
 
-// oxlint-disable-next-line typescript/consistent-type-imports -- `@shadcn/lint` reads no type-only import, and this value import is how its errors on ToggleGroup list Toggle's variants and sizes.
+// `@shadcn/lint` reads no type-only import, and this value import is how its errors on ToggleGroup list Toggle's variants and sizes.
 import {
   toggleVariants as toggleGroupItemVariants,
   toggleVariants as toggleGroupVariants,
@@ -53,7 +53,19 @@ interface SingleValue<TValue extends string> {
 
 /** The parts of Base UI's props that hold a group's value, as a list of the toggles pressed. */
 type ValueProps = "defaultValue" | "onValueChange" | "value";
-type ListValue<TValue extends string> = Pick<ToggleGroupPrimitive.Props<TValue>, ValueProps>;
+
+/** The pressed toggles of a group that takes several, as a list of their values. */
+interface ListValue<TValue extends string> {
+  readonly multiple: true;
+  /** The pressed toggles' values, when the page holds them. */
+  readonly value?: readonly TValue[] | undefined;
+  /** The values of the toggles pressed at first, when the group holds them itself. */
+  readonly defaultValue?: readonly TValue[] | undefined;
+  /** Called with the pressed toggles' values when any toggle changes. */
+  readonly onValueChange?:
+    | ((value: TValue[], details: ToggleGroupPrimitive.ChangeEventDetails) => void)
+    | undefined;
+}
 
 /** ToggleGroup's props: the value of the toggle pressed, or with `multiple` the list of them, and its look and
  * spacing. */
@@ -61,7 +73,7 @@ type ToggleGroupProps<TValue extends string = string> = Omit<
   ToggleGroupPrimitive.Props<TValue>,
   ValueProps | "multiple"
 > &
-  (SingleValue<TValue> | (ListValue<TValue> & { readonly multiple: true })) &
+  (SingleValue<TValue> | ListValue<TValue>) &
   VariantProps<typeof toggleGroupVariants> & {
     readonly className?: string;
     /** The gap between the toggles, in steps of the spacing scale: 2 by default, and 0 joins them into one control. */
@@ -84,7 +96,7 @@ function listOf<TValue extends string>(value: TValue | null | undefined): TValue
 
 /** A group's value as Base UI takes it, a list whether the group takes one toggle or several. */
 function listValue<TValue extends string>(
-  props: SingleValue<TValue> | (ListValue<TValue> & { readonly multiple: true }),
+  props: SingleValue<TValue> | ListValue<TValue>,
 ): { readonly [Key in ValueProps]: ListValue<TValue>[Key] } {
   if (props.multiple === true) {
     const { defaultValue, onValueChange, value } = props;
@@ -128,10 +140,7 @@ function ToggleGroup<TValue extends string>({
   children,
   ...props
 }: ToggleGroupProps<TValue>): ReactElement {
-  const settings = useMemo(
-    () => ({ orientation, size, spacing, variant }),
-    [orientation, size, spacing, variant],
-  );
+  const settings = { orientation, size, spacing, variant };
   return (
     <ToggleGroupPrimitive<TValue>
       data-slot="toggle-group"

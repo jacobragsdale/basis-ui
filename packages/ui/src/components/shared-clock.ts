@@ -3,7 +3,7 @@
  * an age shown for the first time reads the time as it mounts, as each QueryState's own clock did, so a page opened
  * between the clock's ticks shows no age older than its data. */
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 /** How often a shown age is written again. */
 const tickMs = 30_000;
@@ -49,7 +49,7 @@ function clockNow(): Temporal.Instant {
 
 /** Now, as the caller mounted, then written again every half minute from the page's one clock. */
 function useSharedNow(): Temporal.Instant {
-  const mounted = useMemo(() => readNow(), []);
+  const [mounted] = useState(readNow);
   const ticked = useSyncExternalStore(subscribeClock, clockNow, clockNow);
   return Temporal.Instant.compare(ticked, mounted) > 0 ? ticked : mounted;
 }

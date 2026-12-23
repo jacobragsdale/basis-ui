@@ -1,11 +1,10 @@
 /* The preset's own lint rules, as the Oxlint JS plugin `basis`, for the checks no stock rule makes or whose stock rule
- * could not say what an app should do: `fetch` and the
- * browser's other network APIs, which `eslint/no-restricted-globals` followed with advice to shadow them; a number with
- * no name, which an app may write inside JSX; rounding by hand to decimals; a comment that turns a check off; Radix's
- * `asChild`, which Base UI's `render` replaces; and a plain element's classes (lint-classes.ts), the network
- * (lint-fetch.ts), and React's APIs that React 19 and the React Compiler made obsolete, `<Ctx.Provider>` among them
- * (lint-react.ts). Each message is one line that starts with `ERROR` and ends with its fix. lint.ts applies them, to
- * app code only. */
+ * could not say what an app should do: `fetch` and the browser's other network APIs, which
+ * `eslint/no-restricted-globals` followed with advice to shadow them; rounding by hand to decimals; a comment that
+ * turns a check off; Radix's `asChild`, which Base UI's `render` replaces; raw HTML controls; a plain element's
+ * classes (lint-classes.ts), the network (lint-fetch.ts), and React's APIs that React 19 and the React Compiler made
+ * obsolete, `<Ctx.Provider>` among them (lint-react.ts). Each message is one line that starts with `ERROR` and ends
+ * with its fix. lint.ts applies them, to app code only. */
 
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import type { ESTree, SourceCode } from "vite-plus/lint/plugins";
@@ -39,19 +38,6 @@ const noSuppressions = defineRule({
     type: "problem",
   },
 });
-
-// -1, 0, 1, 2 and 100 read as themselves, as in `eslint/no-magic-numbers`'s options in lint.ts.
-const plainNumbers = new Set<number | bigint>([-1, 0, 1, 2, 100]);
-
-/** Whether `node` is inside JSX: an attribute's value, a child's expression, or a callback written there. */
-function insideJsx(node: ESTree.Node): boolean {
-  for (let at: ESTree.Node | null = node.parent; at !== null; at = at.parent) {
-    if (at.type === "JSXExpressionContainer" || at.type === "JSXAttribute") {
-      return true;
-    }
-  }
-  return false;
-}
 
 /** A callee's name as written, such as `Number.parseInt`, or "" for any other expression. */
 function sourceTextOf(callee: ESTree.Expression | ESTree.Super): string {
@@ -123,56 +109,6 @@ const noHandRounding = defineRule({
   },
 });
 
-/** Whether a number at `node` is named or keyed where it stands, as `eslint/no-magic-numbers` allows: a variable's
- * value, an object's property, an assignment to a property, or `parseInt`'s radix. */
-function namedWhereItStands(node: ESTree.Node): boolean {
-  const { parent } = node;
-  if (parent?.type === "VariableDeclarator" || parent?.type === "Property") {
-    return true;
-  }
-  if (parent?.type === "AssignmentExpression") {
-    return parent.left.type !== "Identifier";
-  }
-  if (parent?.type === "CallExpression") {
-    const callee = sourceTextOf(parent.callee);
-    return (callee === "parseInt" || callee === "Number.parseInt") && parent.arguments[1] === node;
-  }
-  return false;
-}
-
-/** `eslint/no-magic-numbers` with its options in lint.ts, except that a number inside JSX may stand as itself. */
-const noMagicNumbers = defineRule({
-  create(context) {
-    return {
-      Literal(node): void {
-        const { value } = node;
-        if (typeof value !== "number" && typeof value !== "bigint") {
-          return;
-        }
-        const { parent } = node;
-        const negated = parent.type === "UnaryExpression" && parent.operator === "-";
-        const whole: ESTree.Node = negated ? parent : node;
-        if (
-          plainNumbers.has(negated ? -value : value) ||
-          insideJsx(whole) ||
-          namedWhereItStands(whole)
-        ) {
-          return;
-        }
-        const text = context.sourceCode.getText(whole);
-        context.report({
-          message: `ERROR ${text} is a number with no name: declare it once, as a const named for what it is, and use the name, or write it inside JSX, where a number may stand as itself.`,
-          node: whole,
-        });
-      },
-    };
-  },
-  meta: {
-    docs: { description: "A number outside JSX has a name." },
-    type: "suggestion",
-  },
-});
-
 /** What `asChild` is refused with: shadcn's Radix prop, which Base UI's components, and so @basis/ui's, replace with
  * `render`. */
 const asChildMessage =
@@ -205,7 +141,6 @@ const plugin = definePlugin({
     "no-context-provider": noContextProvider,
     "no-fetch": noFetch,
     "no-hand-rounding": noHandRounding,
-    "no-magic-numbers": noMagicNumbers,
     "no-obsolete-react": noObsoleteReact,
     "no-raw-control": noRawControl,
     "no-suppressions": noSuppressions,

@@ -63,7 +63,6 @@ describe("a drag over a list", () => {
     const before = renders;
     for (let i = 0; i < 10; i += 1) {
       drag(third, "dragover");
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each event is rendered before the next, as a drag's are.
       await frames();
     }
     expect(third.dataset["drop"]).toBe("true");

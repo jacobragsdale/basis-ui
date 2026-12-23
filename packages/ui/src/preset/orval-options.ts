@@ -119,7 +119,7 @@ function orvalOptions(root: string, output: string): Options {
         fetch: { forceSuccessResponse: true, runtimeValidation: true },
         // Each format's mock that orval's own fails the check its Zod output makes (client-mocks.ts).
         mock: { format: formatMocks },
-        includeZodSchemaInArguments: true,
+        includeSchemaInArguments: true,
         mutator: { name: "apiFetch", path: "@basis/ui/mutator" },
         operations: binaryOperations(readDocument(input)),
         query: { signal: true, version: 5 },

@@ -32,25 +32,24 @@ You need Node 26 and Vite+ (`vp`). Apps run in Chrome and Edge 144 or later.
   "scripts": { "dev": "vp dev", "build": "vp build", "test": "vp test" },
   "dependencies": {
     "@basis/ui": "file:./vendor/basis-ui.tgz",
-    "@tanstack/react-query": "^5.106.1",
-    "@tanstack/react-router": "^1.170.46",
+    "@tanstack/react-query": "^5.108.9",
+    "@tanstack/react-router": "^1.171.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "msw": "^3.0.4",
-    "typescript": "7.0.2",
-    "vite-plus": "1.5.0"
+    "msw": "^3.0.13",
+    "typescript": "7.1.2",
+    "vite-plus": "1.11.1"
   }
 }
 ```
 
-The client generator brings an older TypeScript, so keep one with `overrides: { typescript: 7.0.2 }` in
-`pnpm-workspace.yaml`. Forms also need `@tanstack/react-form`.
+Forms also need `@tanstack/react-form`.
 
 ```ts
 // vite.config.ts
@@ -77,7 +76,7 @@ export default defineConfig({
 ```tsx
 // src/main.tsx
 import "./styles.css";
-import { BasisApp } from "@basis/ui";
+import { BasisApp, rootErrorHandlers } from "@basis/ui";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
@@ -88,7 +87,7 @@ const root = document.querySelector("#root");
 if (root === null) {
   throw new Error("index.html has no #root element.");
 }
-createRoot(root).render(
+createRoot(root, rootErrorHandlers()).render(
   <StrictMode>
     <BasisApp router={router} signIn={signIn} />
   </StrictMode>,

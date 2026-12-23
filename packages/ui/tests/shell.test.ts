@@ -1,11 +1,18 @@
 /* The app shell's parts that need no page: the fake sign-in's tokens, the query client's retries, which problems are
  * sign-in problems, and the words an error is shown in. */
 
-import { describe, expect, test } from "vite-plus/test";
+import { describe, expect, test, vi } from "vite-plus/test";
 import { z } from "zod";
 
-import { anonymousSignIn, ApiError, describeError, fakeSignIn, NetworkError } from "#index.ts";
-import type { AnyProblem } from "#index.ts";
+import {
+  anonymousSignIn,
+  ApiError,
+  describeError,
+  fakeSignIn,
+  NetworkError,
+  rootErrorHandlers,
+} from "#index.ts";
+import type { AnyProblem, Telemetry } from "#index.ts";
 import { shouldRetry, shouldRetryMutation } from "#shell/query-client.ts";
 import { signInProblem } from "#shell/sign-in-problems.ts";
 
@@ -158,7 +165,7 @@ describe(shouldRetryMutation, () => {
     expect(shouldRetryMutation(2, keysUnavailable)).toBe(false);
   });
 
-  test.each([
+  test.each<readonly [string, Error]>([
     ["another 503", apiError(503)],
     ["a 502", apiError(502, { type: "call-failed" })],
     ["a 504", apiError(504, { type: "deadline-exceeded" })],
@@ -250,5 +257,47 @@ describe(describeError, () => {
     expect(
       describeError(error, { fieldLabels: { settle_date: "Settlement date" } }).fields,
     ).toStrictEqual([{ detail: "Must be a business day", field: "Settlement date" }]);
+  });
+});
+
+describe(rootErrorHandlers, () => {
+  test("forwards caught, uncaught, and recoverable render errors to telemetry", () => {
+    const errors: { readonly error: unknown; readonly source: string | undefined }[] = [];
+    const telemetry: Telemetry = {
+      error: (error, attributes) => {
+        errors.push({ error, source: String(attributes?.["source"]) });
+      },
+      event: vi.fn(),
+      timing: vi.fn(),
+    };
+    const handlers = rootErrorHandlers(telemetry);
+    const uncaught = new Error("uncaught");
+    const caught = new Error("caught");
+    const recoverable = new Error("recoverable");
+    handlers.onUncaughtError?.(uncaught, {});
+    handlers.onCaughtError?.(caught, {});
+    handlers.onRecoverableError?.(recoverable, {});
+    expect(errors).toStrictEqual([
+      { error: uncaught, source: "uncaught-render" },
+      { error: caught, source: "caught-render" },
+      { error: recoverable, source: "recoverable-render" },
+    ]);
+  });
+
+  test("guards against a throwing telemetry collector", () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const throwing: Telemetry = {
+      error: () => {
+        throw new Error("collector down");
+      },
+      event: vi.fn(),
+      timing: vi.fn(),
+    };
+    const handlers = rootErrorHandlers(throwing);
+    expect(() => {
+      handlers.onUncaughtError?.(new Error("boom"), {});
+    }).not.toThrow();
+    expect(consoleError).toHaveBeenCalledOnce();
+    consoleError.mockRestore();
   });
 });

@@ -1,6 +1,6 @@
 /* Context allowing pages to register contextual commands into AppShell's CommandPalette while mounted. */
 
-import { createContext, use, useEffect, useId, useMemo, useState } from "react";
+import { createContext, use, useEffect, useId, useState } from "react";
 import type { ComponentType, SVGProps } from "react";
 
 import { ShortcutScopeContext } from "./shortcuts-context.ts";
@@ -77,22 +77,19 @@ function usePageCommandList(): {
   const [entries, setEntries] = useState<ReadonlyMap<string, readonly BoundCommand[]>>(
     () => new Map(),
   );
-  const registry = useMemo<PageCommandRegistry>(
-    () => ({
-      remove: (sourceId): void => {
-        setEntries((prev) => {
-          const next = new Map(prev);
-          next.delete(sourceId);
-          return next;
-        });
-      },
-      set: (sourceId, list): void => {
-        setEntries((prev) => new Map(prev).set(sourceId, list));
-      },
-    }),
-    [],
-  );
-  const commands = useMemo(() => [...entries.values()].flat(), [entries]);
+  const [registry] = useState<PageCommandRegistry>(() => ({
+    remove: (sourceId): void => {
+      setEntries((prev) => {
+        const next = new Map(prev);
+        next.delete(sourceId);
+        return next;
+      });
+    },
+    set: (sourceId, list): void => {
+      setEntries((prev) => new Map(prev).set(sourceId, list));
+    },
+  }));
+  const commands = [...entries.values()].flat();
   return { commands, registry };
 }
 

@@ -101,7 +101,6 @@ function withPieLimit(layout: Layout | null): Layout | null {
     top_n: {
       largest: true,
       measure: 0,
-      // oxlint-disable-next-line eslint/id-length -- `n` is the layout's JSON field, as parallax-protocol's Rust names it.
       n: pieSlices,
       other: true,
     },

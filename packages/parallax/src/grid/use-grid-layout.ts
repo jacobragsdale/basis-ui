@@ -21,7 +21,6 @@ function useGridLayout({
   defaultLayout,
   onLayoutChange,
 }: LayoutProps): readonly [LayoutInput, (next: Layout) => void] {
-  // oxlint-disable-next-line react/hook-use-state -- read the initial layout once per mount.
   const [initial] = useState(() => defaultLayout ?? {});
   const [edited, setEdited] = useState<Edited | null>(null);
   const controlled = layout !== undefined && onLayoutChange !== undefined;

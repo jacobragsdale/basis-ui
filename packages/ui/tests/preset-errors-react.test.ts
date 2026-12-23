@@ -80,14 +80,14 @@ export { Tips };
 const modern = `import { createContext, use, useState } from "react";
 import type { ComponentProps, ReactElement } from "react";
 
-const Theme = createContext("light");
+const Theme = createContext({ mode: "light" });
 
 function Panel({ ref, ...props }: ComponentProps<"div">): ReactElement {
   return <div ref={ref} {...props} />;
 }
 
 function Label(): ReactElement {
-  return <p>{use(Theme)}</p>;
+  return <p>{use(Theme).mode}</p>;
 }
 
 function Page({ names }: { readonly names: readonly string[] }): ReactElement {
@@ -98,7 +98,7 @@ function Page({ names }: { readonly names: readonly string[] }): ReactElement {
     setCount(count + 1);
   };
   return (
-    <Theme value="dark">
+    <Theme value={{ mode: "dark" }}>
       <Label />
       <Panel onFocus={open} />
       <p>

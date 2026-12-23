@@ -190,7 +190,6 @@ function withoutField(layout: Layout, column: string): Layout {
 
 /** A top-N of `count` groups by measure `by`, the largest, with the rest as Other. */
 function topN(count: number, by: number): NonNullable<Layout["top_n"]> {
-  // oxlint-disable-next-line eslint/id-length -- `n` is the layout's JSON field, as parallax-protocol's Rust names it.
   return { largest: true, measure: by, n: count, other: true };
 }
 

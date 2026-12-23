@@ -4,6 +4,7 @@
  * in development and tests, `consoleTelemetry` writes to the browser's console. */
 
 import { createContext, use } from "react";
+import type { RootOptions } from "react-dom/client";
 
 /** What a report says about itself, such as `{ source: "query", query: "/positions" }`. Values stay flat, so any
  * collector can index them. */
@@ -89,6 +90,37 @@ function reportPageErrors(telemetry: Telemetry): () => void {
   };
 }
 
+/** React 19 `createRoot` error callbacks wired to `telemetry`: reports uncaught render errors, errors caught by an
+ * error boundary, and recoverable errors, each guarded so a failing collector never stops reporting.
+ *
+ * @use Pass to `createRoot(root, rootErrorHandlers())` at an app's entry point.
+ * @see BasisApp, consoleTelemetry
+ *
+ * @example
+ * ```tsx
+ * import { BasisApp, rootErrorHandlers } from "@basis/ui";
+ * import { createRoot } from "react-dom/client";
+ *
+ * createRoot(root, rootErrorHandlers()).render(<BasisApp router={router} signIn={signIn} />);
+ * ```
+ */
+function rootErrorHandlers(
+  telemetry: Telemetry = consoleTelemetry,
+): Pick<RootOptions, "onCaughtError" | "onRecoverableError" | "onUncaughtError"> {
+  const safe = guardedTelemetry(telemetry);
+  return {
+    onCaughtError: (error) => {
+      safe.error(error, { source: "caught-render" });
+    },
+    onRecoverableError: (error) => {
+      safe.error(error, { source: "recoverable-render" });
+    },
+    onUncaughtError: (error) => {
+      safe.error(error, { source: "uncaught-render" });
+    },
+  };
+}
+
 /** The telemetry `BasisApp` was given, for the components inside it. */
 const TelemetryContext = createContext<Telemetry>(consoleTelemetry);
 
@@ -97,5 +129,12 @@ function useTelemetry(): Telemetry {
   return use(TelemetryContext);
 }
 
-export { TelemetryContext, consoleTelemetry, guardedTelemetry, reportPageErrors, useTelemetry };
+export {
+  TelemetryContext,
+  consoleTelemetry,
+  guardedTelemetry,
+  reportPageErrors,
+  rootErrorHandlers,
+  useTelemetry,
+};
 export type { Telemetry, TelemetryAttributes };

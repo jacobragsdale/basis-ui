@@ -8,7 +8,7 @@ import { Toast as ToastPrimitive } from "@base-ui/react/toast";
 /** The app's toast manager: `toast.add({ title, description, type })` raises a toast from anywhere, inside React or
  * out. Error and destructive toasts persist (`timeout: 0`) unless a caller explicitly sets `timeout`, whether `add`
  * raises them, `update` turns them into one or `promise` rejects. */
-const toast = ToastPrimitive.createToastManager();
+const toast = ToastPrimitive.createToastManager<object>();
 const baseAdd = toast.add.bind(toast);
 const baseUpdate = toast.update.bind(toast);
 const basePromise = toast.promise.bind(toast);
@@ -24,8 +24,11 @@ toast.add = (options): string =>
       : options,
   );
 
-toast.update = (id, updates): void => {
-  baseUpdate(id, (previous) => {
+toast.update = <T extends object>(
+  id: string,
+  updates: Parameters<typeof baseUpdate<T>>[1],
+): void => {
+  baseUpdate<T>(id, (previous) => {
     const next = typeof updates === "function" ? updates(previous) : updates;
     if (next.type === undefined || next.timeout !== undefined) {
       return next;

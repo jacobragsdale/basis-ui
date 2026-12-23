@@ -23,7 +23,10 @@ class AreaReader {
    * no stylesheet places holds the canvas, which sized to it would grow it on every resize: it is then given no
    * height. */
   public box(scroll: HTMLElement, model: GridModel): boolean {
-    this.#scrollbarPx = Math.max(scroll.offsetHeight - scroll.clientHeight, 0) || this.#scrollbarPx;
+    const measured = Math.max(scroll.offsetHeight - scroll.clientHeight, 0);
+    if (measured > 0) {
+      this.#scrollbarPx = measured;
+    }
     Object.assign(model, { styled: styledScroll(scroll) });
     this.#box = { height: scroll.clientHeight, width: scroll.clientWidth };
     return this.scroll(scroll, model);

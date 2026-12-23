@@ -1,5 +1,7 @@
-/* `basis/no-raw-control`: an app's `<select>`, `<input>` and `<textarea>` are @basis/ui's, which hold the theme's look,
- * its focus ring and its sizes. A hidden or a file input has no component, and passes. lint-plugin.ts registers it. */
+/* `basis/no-raw-control`: an app's `<button>`, `<a>`, `<select>`, `<input>` and `<textarea>` are @basis/ui's, which
+ * hold the theme's look, its focus ring and its sizes. A hidden or a file input has no component, and an `<a>` passed
+ * straight to a component's `render` or `link` prop takes that component's look, so both pass. lint-plugin.ts
+ * registers it. */
 
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
@@ -13,6 +15,19 @@ const inputs: Readonly<Record<string, string>> = {
   search: "SearchInput",
 };
 const withoutComponent = new Set(["file", "hidden"]);
+const elementRenderProps = new Set(["link", "render"]);
+
+/** Whether `node` is an element passed straight to a component's `render` or `link` prop, which styles it itself. */
+function insideRenderProp(node: ESTree.JSXOpeningElement): boolean {
+  const element = node.parent;
+  const container = element?.type === "JSXElement" ? element.parent : null;
+  const attribute = container?.type === "JSXExpressionContainer" ? container.parent : null;
+  return (
+    attribute?.type === "JSXAttribute" &&
+    attribute.name.type === "JSXIdentifier" &&
+    elementRenderProps.has(attribute.name.name)
+  );
+}
 
 /** An element's `type` where it is written as text. */
 function typeOf(node: ESTree.JSXOpeningElement): string | undefined {
@@ -35,6 +50,12 @@ function replacement(node: ESTree.JSXOpeningElement): string | undefined {
     return undefined;
   }
   const { name } = node.name;
+  if (name === "button") {
+    return "Button";
+  }
+  if (name === "a") {
+    return insideRenderProp(node) ? undefined : "TextLink or ButtonLink";
+  }
   if (name === "select") {
     return "NativeSelect with NativeSelectOption, or Combobox for a long list";
   }
@@ -52,7 +73,7 @@ const noRawControl = defineRule({
         const component = replacement(node);
         if (component !== undefined) {
           context.report({
-            message: `ERROR a raw form control has none of the theme's look, focus ring or sizes: use ${component} from @basis/ui.`,
+            message: `ERROR a raw control has none of the theme's look, focus ring or sizes: use ${component} from @basis/ui.`,
             node,
           });
         }
@@ -60,7 +81,7 @@ const noRawControl = defineRule({
     };
   },
   meta: {
-    docs: { description: "An app's form controls are @basis/ui's, not raw elements." },
+    docs: { description: "An app's controls are @basis/ui's, not raw elements." },
     type: "problem",
   },
 });

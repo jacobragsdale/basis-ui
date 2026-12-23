@@ -1,6 +1,6 @@
 /* `useDataset()`: a table the app loads into the page's engine, and its load's state. */
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { RefObject } from "react";
 
 import type { ParallaxClient, Restart } from "#engine/client.ts";
@@ -105,19 +105,16 @@ function useTracked(
       }),
     [client, requestRef],
   );
-  // Stable, since the load's effect depends on it.
-  const settle = useCallback((settled: Settled): void => {
+  // Stable under the React Compiler, since the load's effect depends on it.
+  const settle = (settled: Settled): void => {
     setTracked((was) => ({ ...was, settled }));
-  }, []);
+  };
   return [tracked, settle];
 }
 
 /** What the components that show dataset `name` share of it: its reloads, and why none can load it, if one cannot. */
 function useShared(client: ParallaxClient, name: string): DatasetShared {
-  const subscribe = useCallback(
-    (listener: () => void) => watchDataset(client, name, listener),
-    [client, name],
-  );
+  const subscribe = (listener: () => void) => watchDataset(client, name, listener);
   return useSyncExternalStore(subscribe, () => sharedOf(client, name));
 }
 

@@ -88,7 +88,6 @@ describe("a shortcut on Enter or Space", () => {
     );
     for (const id of ["link", "checkbox", "tab", "summary"]) {
       screen.getByTestId(id).focus();
-      // oxlint-disable-next-line no-await-in-loop -- one control has focus at a time.
       await userEvent.keyboard("{Enter} ");
     }
     expect(run).not.toHaveBeenCalled();

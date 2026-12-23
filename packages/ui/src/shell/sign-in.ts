@@ -50,7 +50,6 @@ const developmentKeyMark = "fKf0qhP6MC3WvrtHFG6hPj1_PuqLmI-xx_mfRylqjmQ";
  * part anyone may read, so a token it signs proves nothing, and every API refuses it off a declared desktop. */
 const developmentKey: JsonWebKey = {
   crv: "P-256",
-  // oxlint-disable-next-line eslint/id-length -- a JWK names an EC key's private part `d` (RFC 7518, section 6.2.2.1).
   d: developmentKeyMark,
   kty: "EC",
   x: "Xgv3fh0kPSZcEDr60PmlPmZ8V5ytxOae1vtlhXqnhMI",

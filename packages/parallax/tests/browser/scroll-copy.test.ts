@@ -113,7 +113,6 @@ test("a grouped grid's group column, checkboxes, selection and focus move with t
 async function stepRows(shown: Shown, rows: number): Promise<number> {
   let copies = 0;
   for (let step = 0; step < steps; step += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each step is drawn before the next.
     const draw = await scrollBy(shown, { rows });
     copies += draw.copies;
   }

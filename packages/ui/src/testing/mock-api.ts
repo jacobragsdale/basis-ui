@@ -159,7 +159,6 @@ function isNodeModule(loaded: unknown): loaded is NodeModule {
  * never calls this, does not try to bundle a module made for Node. */
 async function nodeMocks(answering: Answering): Promise<MockApi> {
   const nodeModule = "msw/node";
-  // oxlint-disable-next-line eslint/no-inline-comments -- Vite reads @vite-ignore only inside the import(); it keeps a browser run from trying to bundle a module made for Node.
   const loaded: unknown = await import(/* @vite-ignore */ nodeModule);
   if (!isNodeModule(loaded)) {
     throw new Error(

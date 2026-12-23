@@ -3,7 +3,6 @@
 import { cn } from "cn";
 import DOMPurify from "dompurify";
 import hljs from "highlight.js/lib/common";
-import { useMemo } from "react";
 import type { ReactElement } from "react";
 
 import { CopyButton } from "#components/copy-button.tsx";
@@ -87,8 +86,8 @@ function CodeView({
   className,
 }: CodeViewProps): ReactElement {
   const resolved = resolveLanguage(language, filename);
-  const lines = useMemo(() => code.split(/\r?\n/u).length, [code]);
-  const highlighted = useMemo(() => highlightCode(code, resolved), [code, resolved]);
+  const lines = code.split(/\r?\n/u).length;
+  const highlighted = highlightCode(code, resolved);
   const regionLabel =
     label ??
     (filename !== undefined
@@ -96,10 +95,9 @@ function CodeView({
       : resolved !== undefined
         ? `${resolved} code`
         : "Source code");
-  const gutter = useMemo(
-    () => (lineNumbers ? Array.from({ length: lines }, (_v, i) => String(i + 1)).join("\n") : ""),
-    [lineNumbers, lines],
-  );
+  const gutter = lineNumbers
+    ? Array.from({ length: lines }, (_v, i) => String(i + 1)).join("\n")
+    : "";
 
   return (
     <div

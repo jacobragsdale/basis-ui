@@ -52,7 +52,6 @@ const groupSortSchema = z.strictObject({
 const havingSchema = z.strictObject({ measure: count, op: z.enum(comparisons), value: z.number() });
 
 const topNSchema = z.strictObject({
-  // oxlint-disable-next-line eslint/id-length -- `n` is the layout's JSON field, as parallax-protocol's Rust names it.
   n: count,
   /** The measure, by its index among the measures, that ranks the groups. */
   measure: count,

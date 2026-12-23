@@ -6,6 +6,7 @@
 
 import { Tabs as TabsPrimitive } from "@base-ui/react/tabs";
 import { cn } from "cn";
+import { Activity } from "react";
 import type { ReactElement } from "react";
 
 import type { VariantProps } from "#vendor/cva/cva.ts";
@@ -133,17 +134,41 @@ function TabsTrigger<TValue extends string>({
   );
 }
 
-/** The panel a trigger opens, a tabpanel named by its trigger. */
+/** The panel a trigger opens, a tabpanel named by its trigger. With `keepMounted`, wraps its children in React's
+ * `Activity` so a hidden tab preserves state while pausing its effects and deferring background updates. */
 function TabsContent<TValue extends string>({
+  children,
   className,
+  keepMounted,
+  render,
   ...props
 }: TabsContentProps<TValue>): ReactElement {
+  const panelClass = cn("flex-1 text-sm outline-none", className);
+  if (keepMounted === true && render === undefined) {
+    return (
+      <TabsPrimitive.Panel
+        data-slot="tabs-content"
+        keepMounted
+        className={panelClass}
+        render={(panelProps, state) => (
+          <div {...panelProps}>
+            <Activity mode={state.hidden ? "hidden" : "visible"}>{children}</Activity>
+          </div>
+        )}
+        {...props}
+      />
+    );
+  }
   return (
     <TabsPrimitive.Panel
       data-slot="tabs-content"
-      className={cn("flex-1 text-sm outline-none", className)}
+      keepMounted={keepMounted}
+      render={render}
+      className={panelClass}
       {...props}
-    />
+    >
+      {children}
+    </TabsPrimitive.Panel>
   );
 }
 

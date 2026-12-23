@@ -18,7 +18,7 @@
  * open at once, as the sidebar's icon rail needs, and a pointer passing over a toolbar opens none. */
 
 import { Outlet, useMatches } from "@tanstack/react-router";
-import { use, useId, useMemo, useRef, useState } from "react";
+import { use, useId, useRef, useState } from "react";
 import type { ReactElement, ReactNode, RefObject } from "react";
 
 import { AppSidebar } from "./app-sidebar.tsx";
@@ -160,8 +160,7 @@ function ShellPage({
  * breadcrumbs and the page's scope again, and not the shell round them: the sidebar and the command palette. */
 function PageCrumbProvider({ children }: { readonly children: ReactNode }): ReactElement {
   const [crumb, setCrumb] = useState<string | undefined>();
-  const pageCrumb = useMemo(() => ({ crumb, setCrumb }), [crumb]);
-  return <PageCrumbContext value={pageCrumb}>{children}</PageCrumbContext>;
+  return <PageCrumbContext value={{ crumb, setCrumb }}>{children}</PageCrumbContext>;
 }
 
 /** Keeps the tab's title to the page shown, from a leaf of its own, so a change of title renders nothing else. */

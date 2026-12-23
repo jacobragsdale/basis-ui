@@ -9,7 +9,7 @@ const libraryLimits: Rules = {
   "basis/no-as-child": "off",
   "basis/no-context-provider": "off",
   "basis/no-hand-rounding": "off",
-  "basis/no-obsolete-react": "off",
+  "basis/no-obsolete-react": "error",
   "basis/no-raw-control": "off",
   "basis/no-suppressions": "off",
   "basis/no-vague-dialog-action": "off",

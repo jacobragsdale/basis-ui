@@ -49,7 +49,6 @@ async function drawn(): Promise<void> {
   for (let frame = 0; frame < 2; frame += 1) {
     const { promise, resolve } = Promise.withResolvers<number>();
     requestAnimationFrame(resolve);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- frames come one after another.
     await promise;
   }
 }

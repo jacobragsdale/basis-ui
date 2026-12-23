@@ -263,8 +263,6 @@ class WorkerLoads {
     let release = await this.#turn.take();
     try {
       let stepped = this.#begin(engine, task) ? this.#step(engine, task) : null;
-      /* oxlint-disable eslint/no-await-in-loop -- a load reads a batch at a time, letting the page and other loads in
-       * between. */
       while (stepped !== null && !this.#side.trapped()) {
         if (idle(task, stepped)) {
           release();
@@ -275,7 +273,6 @@ class WorkerLoads {
         }
         stepped = this.#step(engine, task);
       }
-      /* oxlint-enable eslint/no-await-in-loop */
     } finally {
       release();
       turns.close();

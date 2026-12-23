@@ -10,7 +10,7 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger,
 } from "@basis/ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 
 import type { ExportFormat } from "#engine/messages.ts";
@@ -260,7 +260,7 @@ function CellMenu({ controller, layout, events, onExport, children }: CellMenuPr
   const [element, setElement] = useState<HTMLDivElement | null>(null);
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState<MenuAt>({ cell: null, column: null });
-  const actions = useMemo(() => new GridActions(controller.host()), [controller]);
+  const actions = new GridActions(controller.host());
   useCellEvents(element, controller, events);
   const opened = (event: MouseEvent): void => {
     const target = resolveContextTarget(controller, actions, event);

@@ -1,6 +1,6 @@
 /* `useView()`: a view of a dataset, as a layout describes it, and what the engine sends for it. */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { RefObject } from "react";
 
 import type { ParallaxClient } from "#engine/client.ts";
@@ -168,38 +168,32 @@ function openingOf({ layoutJson }: Checked, options: ViewOptions): Opening | nul
  * never reopens the view. */
 function useChartSink(onChart: ViewOptions["onChart"]): ChartSink {
   const onChartRef = useLatest(onChart);
-  return useCallback(
-    (chart: ChartFrameData, handle: ViewHandle): boolean => {
-      const newest = onChartRef.current;
-      if (newest === undefined) {
-        return false;
-      }
-      newest(chart, handle);
-      return true;
-    },
-    [onChartRef],
-  );
+  return (chart: ChartFrameData, handle: ViewHandle): boolean => {
+    const newest = onChartRef.current;
+    if (newest === undefined) {
+      return false;
+    }
+    newest(chart, handle);
+    return true;
+  };
 }
 
 /** Hands each frame to the newest `onFrame`, if the view has one; one function for the hook's life, so it never
  * reopens the view. */
 function useFrameSink(onFrame: ViewOptions["onFrame"]): FrameSink {
   const onFrameRef = useLatest(onFrame);
-  return useCallback(
-    (frame: FrameData): boolean => {
-      const newest = onFrameRef.current;
-      newest?.(frame);
-      return newest !== undefined;
-    },
-    [onFrameRef],
-  );
+  return (frame: FrameData): boolean => {
+    const newest = onFrameRef.current;
+    newest?.(frame);
+    return newest !== undefined;
+  };
 }
 
 /** What takes the view's reports out of its state, the same object for the hook's life. */
 function useSinks(options: ViewOptions): Sinks {
   const chart = useChartSink(options.onChart);
   const frame = useFrameSink(options.onFrame);
-  return useMemo(() => ({ chart, frame }), [chart, frame]);
+  return { chart, frame };
 }
 
 /** Whether the engine refused to open the view: it failed before any `opened` came. */
@@ -233,6 +227,13 @@ function useOpenView(
   return current;
 }
 
+/** Checked and written as JSON once per `(layout, datasetName)` pair: `"use memo"` tells the React Compiler to
+ * memoize this boundary strictly on `(layout, datasetName)` even though it calls no other hook. */
+function useCheckedLayout(layout: LayoutInput, datasetName: string): Checked {
+  "use memo";
+  return checkedFor(layout, datasetName);
+}
+
 /**
  * Opens a view of `dataset`, which `useDataset` loads, as `layout` describes it, and reports what the engine sends:
  * its frames, its chart's reduction, its table's status, and why it failed. The layout's dataset is `dataset`'s.
@@ -250,8 +251,7 @@ function useView<TRow extends AnyRow = AnyRow>(
 ): View;
 function useView(dataset: Dataset, layout: LayoutInput, options: ViewOptions = {}): View {
   const client = useParallaxClient();
-  // Checked and written as JSON once a layout: a render with the same layout, as a scroll's or a hover's, does neither.
-  const valid = useMemo(() => checkedFor(layout, dataset.name), [layout, dataset.name]);
+  const valid = useCheckedLayout(layout, dataset.name);
   const { checked } = valid;
   const opening = openingOf(valid, options);
   const key = `${String(dataset.engine)}:${dataset.name}`;

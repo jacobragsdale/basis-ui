@@ -1,6 +1,6 @@
 /* The hooks behind `<Chart>`: its layout, its view of the dataset, and its scene, kept up to date with both. */
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { checkLayout } from "#layout/layout.ts";
 import type { Layout, LayoutCheck, LayoutFilter, LayoutInput } from "#layout/layout.ts";
@@ -117,7 +117,7 @@ function useChartView(
         }
       : {};
   const { current } = data;
-  const sent = useMemo(() => (layout === null ? current : engineLayout(layout)), [layout, current]);
+  const sent = layout === null ? current : engineLayout(layout);
   return useView(data.dataset, sent, {
     ...window,
     onChart: (frame, handle) => {
@@ -205,11 +205,8 @@ function chartLayout(
 /** A chart of a dataset: its layout, its view, and the scene that draws it. */
 function useChart(input: ChartInput): ChartState {
   const { current, keep } = useOwnLayout(input.layout);
-  const { checked, layout } = useMemo(
-    () => chartLayout(current, input.dataset.name),
-    [current, input.dataset.name],
-  );
-  const scene = useMemo(() => new ChartScene(), []);
+  const { checked, layout } = chartLayout(current, input.dataset.name);
+  const [scene] = useState(() => new ChartScene());
   const [sizes, setSizes] = useState(noSizes);
   const compact = isCompact(sizes.outer);
   const [legend, setLegend] = useState<readonly LegendEntry[]>([]);

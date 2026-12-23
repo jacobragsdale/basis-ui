@@ -98,7 +98,6 @@ async function nextFrame(): Promise<number> {
 
 async function frames(count = drawFrames): Promise<void> {
   for (let frame = 0; frame < count; frame += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- frames come one after another.
     await nextFrame();
   }
 }

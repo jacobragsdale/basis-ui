@@ -10,7 +10,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
 import { CatchBoundary, Link, RouterProvider, useRouter } from "@tanstack/react-router";
 import type { AnyRouter, ErrorComponentProps } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { ReactElement } from "react";
 
 import { ButtonLink } from "#components/button-link.ts";
@@ -242,8 +242,7 @@ function BasisApp({
   preferences,
   preferencesDomain,
 }: BasisAppProps): ReactElement {
-  const telemetry = useMemo(() => guardedTelemetry(givenTelemetry), [givenTelemetry]);
-  // oxlint-disable-next-line react/hook-use-state -- one query client for the app's life, made once; nothing sets it.
+  const telemetry = guardedTelemetry(givenTelemetry);
   const [queryClient] = useState(() => givenClient ?? createQueryClient());
   const { state, retry, session } = useSessionState(signIn, queryClient, telemetry);
   useFollowPreferences(preferences, preferencesDomain);

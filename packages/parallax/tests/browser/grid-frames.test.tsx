@@ -39,7 +39,6 @@ async function nextFrame(): Promise<number> {
 
 async function frames(count = 2): Promise<void> {
   for (let frame = 0; frame < count; frame += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- frames come one after another.
     await nextFrame();
   }
 }
@@ -104,7 +103,6 @@ async function moveOverRows(canvas: HTMLCanvasElement, count: number): Promise<n
     began += 1;
   });
   for (let row = 0; row < count; row += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each event arrives in a task of its own.
     await nextTask();
     const clientY = box.top + headerPx + row * rowPx + rowPx / 2;
     canvas.dispatchEvent(
@@ -134,7 +132,6 @@ async function watch(
   await act();
   const tops: number[] = [];
   for (let frame = 0; frame < watchedFrames; frame += 1) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one sample a frame.
     await nextFrame();
     tops.push(scroll.scrollTop);
   }

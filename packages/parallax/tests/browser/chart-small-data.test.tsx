@@ -327,11 +327,9 @@ describe("Chart's small-data form, as its rows change", () => {
     const screen = await render(page(first));
     await expect.poll(() => summaryOf(screen.container), firstDraw).toBe("No groups to show");
     for (const step of later) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each step's chart settles before the next.
       await screen.rerender(page(step));
       const drawn =
         step.rows.length === 0 ? "No groups to show" : `${String(step.rows.length)} groups`;
-      // oxlint-disable-next-line eslint/no-await-in-loop -- as above.
       await expect.poll(() => summaryOf(screen.container), firstDraw).toBe(drawn);
     }
     expect(errors).toStrictEqual([]);
@@ -352,7 +350,6 @@ describe("Chart's small-data form, on a busy page", () => {
     await expect.poll(() => summaryOf(screen.container), firstDraw).toBe("3 groups");
     const seen = summariesOf(screen.container);
     for (let press = 0; press < 3; press += 1) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- each render settles before the next.
       await screen.getByRole("button", { name: /^Render/u }).click();
     }
     await expect

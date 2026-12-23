@@ -23,7 +23,7 @@
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
 import { cn } from "cn";
 import { SearchIcon } from "lucide-react";
-import { use, useMemo, useState } from "react";
+import { use, useState } from "react";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { createPortal } from "react-dom";
 
@@ -60,10 +60,7 @@ function Command({
   const [search, changeSearch] = useSearch();
   const [resultCount, addResult] = useResultCount();
   const matches = useMatches(search, shouldFilter);
-  const context = useMemo(
-    () => ({ addResult, label, matches, search }),
-    [addResult, label, matches, search],
-  );
+  const context = { addResult, label, matches, search };
 
   return (
     <CommandContext value={context}>

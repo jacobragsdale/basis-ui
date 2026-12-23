@@ -15,6 +15,5 @@ declare global {
     getWorker?: (moduleId: string, label: string) => Worker;
   }
 
-  // oxlint-disable-next-line eslint/no-var -- TypeScript global augmentation requires var.
   var MonacoEnvironment: MonacoEnvironmentConfig | undefined;
 }

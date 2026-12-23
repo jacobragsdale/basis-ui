@@ -52,7 +52,7 @@ function failingThen(...failures: readonly Error[]): () => Promise<string> {
 }
 
 describe("a request outside TanStack Query", () => {
-  test.each([
+  test.each<readonly [string, Error]>([
     ["a keys-unavailable 503", problem(503, "keys-unavailable")],
     ["a 502", problem(502, "call-failed")],
     ["a 504", problem(504, "deadline-exceeded")],

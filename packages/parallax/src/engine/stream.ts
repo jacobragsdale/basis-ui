@@ -171,7 +171,6 @@ async function postPieces(reader: BodyReader, pipe: Pipe, answered: () => boolea
     }
     buffers.sent(bytes.buffer.byteLength);
     pipe.post({ bytes, id, kind: "load-bytes" }, [bytes.buffer]);
-    // oxlint-disable-next-line eslint/no-await-in-loop -- a body is read a piece at a time, as it arrives.
     bytes = await nextPiece(reader, buffers);
   }
 }

@@ -262,7 +262,6 @@ describe("the endpoint's answer and the token's claims", () => {
   test("refuses a token with no id, or a payload that is not JSON", async () => {
     for (const token of [jwt({ name: "Nobody" }), "a.b.c"]) {
       const { signIn } = adapter({ fetch: endpoint(text(token)).fetch });
-      // oxlint-disable-next-line no-await-in-loop -- one adapter at a time.
       await expect(signIn.currentUser()).rejects.toThrow(
         /The sign-in endpoint .* answered a token/u,
       );

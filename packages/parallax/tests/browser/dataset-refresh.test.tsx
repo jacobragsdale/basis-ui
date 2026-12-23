@@ -35,7 +35,6 @@ const line: LayoutInput = { chart: { kind: "histogram", x: "value" } };
 
 /** A grid and a chart of one dataset, whose source gives `answers` in turn, and what the dataset says of itself. */
 function Page({ answers }: { readonly answers: Answer[] }): ReactNode {
-  // oxlint-disable-next-line react/hook-use-state -- one source for the page's life.
   const [source] = useState(() => (): ArrayBuffer => (answers.shift() ?? refused)());
   const counts = useDataset("counts", source);
   const [layout, setLayout] = useState<LayoutInput>({});
@@ -81,7 +80,7 @@ test("keeps its rows, its views and what they do when a reload fails, until one 
   await getByRole("button", { name: "Refresh" }).click();
   await expect.element(dataset).toHaveTextContent("loaded · 4 · · The API answered 503");
   await expect.element(grid).toHaveAttribute("aria-rowcount", "4");
-  const failed = expect.stringMatching(/^refresh failed at \d{4}-\d{2}-\d{2} /u);
+  const failed: unknown = expect.stringMatching(/^refresh failed at \d{4}-\d{2}-\d{2} /u);
   expect(badges()).toStrictEqual([failed, failed]);
   expect(container.querySelector('[role="alert"]')).toBeNull();
 

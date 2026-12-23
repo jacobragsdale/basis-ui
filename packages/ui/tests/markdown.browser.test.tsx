@@ -407,6 +407,7 @@ describe("Mermaid", () => {
     await settled();
     await settled();
     expect(requested).toStrictEqual([]);
-    expect(container.querySelector("svg")).toBeNull();
+    // Mermaid 13 ignores some `sequenceDiagram` `rect url(...)` payloads up front; anything drawn must hold no external host.
+    expect(container.querySelector("svg")?.outerHTML ?? "").not.toContain(outside);
   });
 });

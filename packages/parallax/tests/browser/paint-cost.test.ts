@@ -15,9 +15,7 @@ async function alongHeader(shown: Shown, xs: readonly number[]): Promise<void> {
   const canvas = page.elementLocator(shown.canvas);
   const y = shown.metrics.headerPx / 2;
   for (const x of xs) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- each move is drawn before the next.
     await userEvent.hover(canvas, { position: { x, y } });
-    // oxlint-disable-next-line eslint/no-await-in-loop -- as above.
     await frames();
   }
 }

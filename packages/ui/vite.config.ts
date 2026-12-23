@@ -5,6 +5,14 @@ import { defineConfig } from "vite-plus";
 import { playwright } from "vite-plus/test/browser-playwright";
 
 const browserEnabled = process.env["BASIS_TEST_DOM"] !== "node";
+const testBabelExclude = [/[/\\]node_modules[/\\]|^\0rolldown\/runtime\.js$/u, /[/\\]dist[/\\]/u];
+
+function testCompilerPlugin() {
+  return babel({
+    exclude: testBabelExclude,
+    presets: [reactCompilerPreset({ panicThreshold: "all_errors" })],
+  });
+}
 
 export default defineConfig({
   run: {
@@ -67,6 +75,7 @@ export default defineConfig({
   test: {
     projects: [
       {
+        plugins: [react(), testCompilerPlugin()],
         test: {
           exclude: ["tests/**/*.browser.test.{ts,tsx}"],
           include: ["tests/**/*.test.{ts,tsx}"],
@@ -80,7 +89,7 @@ export default defineConfig({
                 exclude: ["monaco-editor"],
                 include: ["dompurify", "highlight.js/lib/common", "marked", "mermaid"],
               },
-              plugins: [react(), tailwindcss()],
+              plugins: [react(), testCompilerPlugin(), tailwindcss()],
               test: {
                 browser: {
                   enabled: true,

@@ -68,7 +68,6 @@ function requestRunner({ telemetry, answer, delay = wait }: RunnerOptions): Requ
   ): Promise<TResult> => {
     for (let failures = 0; ; failures += 1) {
       try {
-        // oxlint-disable-next-line no-await-in-loop -- each try waits for the one before it to fail.
         return await request();
       } catch (error) {
         if (aborted(error, signal)) {
@@ -80,7 +79,6 @@ function requestRunner({ telemetry, answer, delay = wait }: RunnerOptions): Requ
           throw error;
         }
       }
-      // oxlint-disable-next-line no-await-in-loop -- as above.
       await delay(retryDelay(failures), signal);
     }
   };

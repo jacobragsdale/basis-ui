@@ -28,7 +28,8 @@ function wrongKind(issues: readonly z.core.$ZodIssue[]): boolean {
 
 /** Which of two union members' issues come closer: one of the value's kind, then the one with fewer. */
 function closer(left: readonly z.core.$ZodIssue[], right: readonly z.core.$ZodIssue[]): number {
-  return Number(wrongKind(left)) - Number(wrongKind(right)) || left.length - right.length;
+  const kindDelta = Number(wrongKind(left)) - Number(wrongKind(right));
+  return kindDelta !== 0 ? kindDelta : left.length - right.length;
 }
 
 /** Each issue as `place: message`. A union's issues are those of the member that came closest: of the members of the

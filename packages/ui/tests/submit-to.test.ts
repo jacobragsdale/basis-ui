@@ -122,7 +122,7 @@ describe(submitTo, () => {
     const dated = settlement
       .extend({ settles: z.string() })
       .refine((value) => value.settles !== "2026-11-11", {
-        message: "Settle on a business day.",
+        error: "Settle on a business day.",
         path: ["settles"],
       });
     const send = vi.fn<() => Promise<unknown>>();
@@ -137,7 +137,7 @@ describe(submitTo, () => {
   });
 
   test("makes an issue of the whole value the form's own error, sending nothing", async () => {
-    const whole = settlement.refine(() => false, { message: "Never." });
+    const whole = settlement.refine(() => false, { error: "Never." });
     const send = vi.fn<() => Promise<unknown>>();
     await expect(submitTo(whole, send)({ value: filled })).resolves.toBe("It was not sent.");
     expect(send).not.toHaveBeenCalled();

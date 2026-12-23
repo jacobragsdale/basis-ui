@@ -148,7 +148,8 @@ function fontsOf(
   const fontFamily = read("--font-num") || "monospace";
   const size = pixels(read("--px-font-size"));
   const font = `${String(size)}px ${fontFamily}`;
-  const spacing = Number.parseFloat(read("--text-sm--letter-spacing")) || 0;
+  const parsedSpacing = Number.parseFloat(read("--text-sm--letter-spacing"));
+  const spacing = Number.isFinite(parsedSpacing) ? parsedSpacing : 0;
   return {
     font,
     fontFamily,

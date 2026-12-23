@@ -138,7 +138,6 @@ async function exportView(
   });
   while (more) {
     more = step(() => exportStep(engine, id));
-    // oxlint-disable-next-line eslint/no-await-in-loop -- an export writes a few rows at a time, letting the page in between.
     await turns.yieldToPage();
   }
   turns.close();

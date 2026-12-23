@@ -52,7 +52,6 @@ describe("a heading that sorts", () => {
     );
     const seen: (string | null)[] = [];
     for (let press = 0; press < 3; press += 1) {
-      // oxlint-disable-next-line no-await-in-loop -- each press follows the last.
       await userEvent.click(screen.getByRole("button", { name: "Price" }));
       seen.push(heading.getAttribute("aria-sort"));
     }
