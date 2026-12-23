@@ -7,7 +7,7 @@ type Rules = NonNullable<OxlintConfig["rules"]>;
 /** Rules relaxed in basis-ui's own library code (since it implements the primitives apps are directed to). */
 const libraryLimits: Rules = {
   "basis/no-as-child": "off",
-  "basis/no-context-provider": "off",
+  "basis/no-context-provider": "error",
   "basis/no-hand-rounding": "off",
   "basis/no-obsolete-react": "error",
   "basis/no-raw-control": "off",

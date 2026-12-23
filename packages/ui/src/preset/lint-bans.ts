@@ -160,7 +160,7 @@ const bannedNetwork: Readonly<Record<string, string>> = {
 /* React's APIs that React 19 and the React Compiler, which builds every basis-ui app, made obsolete: an agent trained
  * on older React writes them, and in an app nobody reads they pass every check. Each message names its React 19 form.
  * `basis/no-obsolete-react` (lint-react.ts) refuses them imported from react, re-exported, or read off React as
- * `React.memo`, in app code only, since basis-ui's own code is linted with its own limits. */
+ * `React.memo`, across both library and app code. */
 const compilerMemoises =
   "the React Compiler, which builds every basis-ui app, memoises each component and value itself";
 /** Each of react's exports an app may not use, with what replaces it. */

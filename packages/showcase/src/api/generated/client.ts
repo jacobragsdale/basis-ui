@@ -47,6 +47,26 @@ import type { ErrorType } from '@basis/ui/mutator';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -124,9 +144,10 @@ export const overview = async ( options?: Parameters<typeof apiFetch>[1]): Promi
 
 
 export const getOverviewQueryKey = () => {
-    return [
+    const queryKey = [
     `/overview`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof overview>>, ErrorType<ValidationProblem | Problem>>;
     }
 
 
@@ -145,13 +166,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof overview>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof overview>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof overview>>, TError> }
 }
 
 export type OverviewQueryResult = NonNullable<Awaited<ReturnType<typeof overview>>>
 export type OverviewQueryError = ErrorType<ValidationProblem | Problem>
 
 
+/**
+ * The desk's day: its figures, P&L by fund, exposure by sector and rating, and its alerts.
+ * @summary Overview
+ */
 export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError = ErrorType<ValidationProblem | Problem>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof overview>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -161,7 +186,11 @@ export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof overview>>, TError> }
+/**
+ * The desk's day: its figures, P&L by fund, exposure by sector and rating, and its alerts.
+ * @summary Overview
+ */
 export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overview>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -171,23 +200,27 @@ export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError = ErrorType<ValidationProblem | Problem>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof overview>>, TError> }
 /**
+ * The desk's day: its figures, P&L by fund, exposure by sector and rating, and its alerts.
  * @summary Overview
  */
-
 export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof overview>>, TError> }
+/**
+ * The desk's day: its figures, P&L by fund, exposure by sector and rating, and its alerts.
+ * @summary Overview
+ */
+export function useOverview<TData = Awaited<ReturnType<typeof overview>>, TError = ErrorType<ValidationProblem | Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof overview>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof overview>>, TError> } {
 
   const queryOptions = getOverviewQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof overview>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -244,25 +277,11 @@ export const getTradesUrl = () => {
  */
 export const trades = async ( options?: Parameters<typeof apiFetch>[1]): Promise<tradesResponseSuccess> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<tradesResponseSuccess>(getTradesUrl(),
+  return apiFetch<tradesResponseSuccess>(getTradesUrl(),
   {
     ...options,
     method: 'GET',
-    headers: { 'Accept': `application/vnd.apache.arrow.stream`, ...getHeaders(options?.headers) }
+    headers: getHeaders({ 'Accept': `application/vnd.apache.arrow.stream` }, options?.headers)
 
   }
 );}
@@ -272,9 +291,10 @@ return apiFetch<tradesResponseSuccess>(getTradesUrl(),
 
 
 export const getTradesQueryKey = () => {
-    return [
+    const queryKey = [
     `/trades`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof trades>>, ErrorType<ValidationProblem | Problem>>;
     }
 
 
@@ -293,13 +313,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof trades>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof trades>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof trades>>, TError> }
 }
 
 export type TradesQueryResult = NonNullable<Awaited<ReturnType<typeof trades>>>
 export type TradesQueryError = ErrorType<ValidationProblem | Problem>
 
 
+/**
+ * Every trade booked over two years, as a table: 1,000,000 rows.
+ * @summary Trades
+ */
 export function useTrades<TData = Awaited<ReturnType<typeof trades>>, TError = ErrorType<ValidationProblem | Problem>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof trades>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -309,7 +333,11 @@ export function useTrades<TData = Awaited<ReturnType<typeof trades>>, TError = E
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof trades>>, TError> }
+/**
+ * Every trade booked over two years, as a table: 1,000,000 rows.
+ * @summary Trades
+ */
 export function useTrades<TData = Awaited<ReturnType<typeof trades>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trades>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -319,23 +347,27 @@ export function useTrades<TData = Awaited<ReturnType<typeof trades>>, TError = E
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useTrades<TData = Awaited<ReturnType<typeof trades>>, TError = ErrorType<ValidationProblem | Problem>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trades>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof trades>>, TError> }
 /**
+ * Every trade booked over two years, as a table: 1,000,000 rows.
  * @summary Trades
  */
-
 export function useTrades<TData = Awaited<ReturnType<typeof trades>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trades>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof trades>>, TError> }
+/**
+ * Every trade booked over two years, as a table: 1,000,000 rows.
+ * @summary Trades
+ */
+export function useTrades<TData = Awaited<ReturnType<typeof trades>>, TError = ErrorType<ValidationProblem | Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof trades>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof trades>>, TError> } {
 
   const queryOptions = getTradesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof trades>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -397,25 +429,11 @@ export const getBookTradeUrl = () => {
  */
 export const bookTrade = async (tradeTicket: TradeTicket, options?: Parameters<typeof apiFetch>[1]): Promise<bookTradeResponseSuccess> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<bookTradeResponseSuccess>(getBookTradeUrl(),
+  return apiFetch<bookTradeResponseSuccess>(getBookTradeUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(tradeTicket),
     schema: BookedTrade
   }
@@ -460,6 +478,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type BookTradeMutationVariables = {data: TradeTicket}
 
     /**
+ * Books a trade on the desk, after the desk's checks.
  * @summary Book a trade
  */
 export const useBookTrade = <TError = ErrorType<Problem | ValidationProblem>,
@@ -519,25 +538,11 @@ export const getPositionsUrl = () => {
  */
 export const positions = async ( options?: Parameters<typeof apiFetch>[1]): Promise<positionsResponseSuccess> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<positionsResponseSuccess>(getPositionsUrl(),
+  return apiFetch<positionsResponseSuccess>(getPositionsUrl(),
   {
     ...options,
     method: 'GET',
-    headers: { 'Accept': `application/vnd.apache.arrow.stream`, ...getHeaders(options?.headers) }
+    headers: getHeaders({ 'Accept': `application/vnd.apache.arrow.stream` }, options?.headers)
 
   }
 );}
@@ -547,9 +552,10 @@ return apiFetch<positionsResponseSuccess>(getPositionsUrl(),
 
 
 export const getPositionsQueryKey = () => {
-    return [
+    const queryKey = [
     `/positions`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof positions>>, ErrorType<ValidationProblem | Problem>>;
     }
 
 
@@ -568,13 +574,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof positions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof positions>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof positions>>, TError> }
 }
 
 export type PositionsQueryResult = NonNullable<Awaited<ReturnType<typeof positions>>>
 export type PositionsQueryError = ErrorType<ValidationProblem | Problem>
 
 
+/**
+ * Every position lot on the day, as a table: 1,000,000 rows.
+ * @summary Positions
+ */
 export function usePositions<TData = Awaited<ReturnType<typeof positions>>, TError = ErrorType<ValidationProblem | Problem>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof positions>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -584,7 +594,11 @@ export function usePositions<TData = Awaited<ReturnType<typeof positions>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof positions>>, TError> }
+/**
+ * Every position lot on the day, as a table: 1,000,000 rows.
+ * @summary Positions
+ */
 export function usePositions<TData = Awaited<ReturnType<typeof positions>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof positions>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -594,23 +608,27 @@ export function usePositions<TData = Awaited<ReturnType<typeof positions>>, TErr
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function usePositions<TData = Awaited<ReturnType<typeof positions>>, TError = ErrorType<ValidationProblem | Problem>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof positions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof positions>>, TError> }
 /**
+ * Every position lot on the day, as a table: 1,000,000 rows.
  * @summary Positions
  */
-
 export function usePositions<TData = Awaited<ReturnType<typeof positions>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof positions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof positions>>, TError> }
+/**
+ * Every position lot on the day, as a table: 1,000,000 rows.
+ * @summary Positions
+ */
+export function usePositions<TData = Awaited<ReturnType<typeof positions>>, TError = ErrorType<ValidationProblem | Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof positions>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof positions>>, TError> } {
 
   const queryOptions = getPositionsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof positions>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -667,25 +685,11 @@ export const getBondsUrl = () => {
  */
 export const bonds = async ( options?: Parameters<typeof apiFetch>[1]): Promise<bondsResponseSuccess> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<bondsResponseSuccess>(getBondsUrl(),
+  return apiFetch<bondsResponseSuccess>(getBondsUrl(),
   {
     ...options,
     method: 'GET',
-    headers: { 'Accept': `application/vnd.apache.arrow.stream`, ...getHeaders(options?.headers) }
+    headers: getHeaders({ 'Accept': `application/vnd.apache.arrow.stream` }, options?.headers)
 
   }
 );}
@@ -695,9 +699,10 @@ return apiFetch<bondsResponseSuccess>(getBondsUrl(),
 
 
 export const getBondsQueryKey = () => {
-    return [
+    const queryKey = [
     `/bonds`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof bonds>>, ErrorType<ValidationProblem | Problem>>;
     }
 
 
@@ -716,13 +721,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof bonds>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof bonds>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bonds>>, TError> }
 }
 
 export type BondsQueryResult = NonNullable<Awaited<ReturnType<typeof bonds>>>
 export type BondsQueryError = ErrorType<ValidationProblem | Problem>
 
 
+/**
+ * The book's bonds with their spreads and each sector's fitted curve, as a table.
+ * @summary Bonds
+ */
 export function useBonds<TData = Awaited<ReturnType<typeof bonds>>, TError = ErrorType<ValidationProblem | Problem>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bonds>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -732,7 +741,11 @@ export function useBonds<TData = Awaited<ReturnType<typeof bonds>>, TError = Err
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bonds>>, TError> }
+/**
+ * The book's bonds with their spreads and each sector's fitted curve, as a table.
+ * @summary Bonds
+ */
 export function useBonds<TData = Awaited<ReturnType<typeof bonds>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bonds>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -742,23 +755,27 @@ export function useBonds<TData = Awaited<ReturnType<typeof bonds>>, TError = Err
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useBonds<TData = Awaited<ReturnType<typeof bonds>>, TError = ErrorType<ValidationProblem | Problem>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bonds>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bonds>>, TError> }
 /**
+ * The book's bonds with their spreads and each sector's fitted curve, as a table.
  * @summary Bonds
  */
-
 export function useBonds<TData = Awaited<ReturnType<typeof bonds>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bonds>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bonds>>, TError> }
+/**
+ * The book's bonds with their spreads and each sector's fitted curve, as a table.
+ * @summary Bonds
+ */
+export function useBonds<TData = Awaited<ReturnType<typeof bonds>>, TError = ErrorType<ValidationProblem | Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bonds>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bonds>>, TError> } {
 
   const queryOptions = getBondsQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bonds>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -815,25 +832,11 @@ export const getAttributionUrl = () => {
  */
 export const attribution = async ( options?: Parameters<typeof apiFetch>[1]): Promise<attributionResponseSuccess> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<attributionResponseSuccess>(getAttributionUrl(),
+  return apiFetch<attributionResponseSuccess>(getAttributionUrl(),
   {
     ...options,
     method: 'GET',
-    headers: { 'Accept': `application/vnd.apache.arrow.stream`, ...getHeaders(options?.headers) }
+    headers: getHeaders({ 'Accept': `application/vnd.apache.arrow.stream` }, options?.headers)
 
   }
 );}
@@ -843,9 +846,10 @@ return apiFetch<attributionResponseSuccess>(getAttributionUrl(),
 
 
 export const getAttributionQueryKey = () => {
-    return [
+    const queryKey = [
     `/attribution`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof attribution>>, ErrorType<ValidationProblem | Problem>>;
     }
 
 
@@ -864,13 +868,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof attribution>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof attribution>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof attribution>>, TError> }
 }
 
 export type AttributionQueryResult = NonNullable<Awaited<ReturnType<typeof attribution>>>
 export type AttributionQueryError = ErrorType<ValidationProblem | Problem>
 
 
+/**
+ * October's P&L by portfolio, explained by factor, as a table.
+ * @summary P&L explain
+ */
 export function useAttribution<TData = Awaited<ReturnType<typeof attribution>>, TError = ErrorType<ValidationProblem | Problem>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof attribution>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -880,7 +888,11 @@ export function useAttribution<TData = Awaited<ReturnType<typeof attribution>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof attribution>>, TError> }
+/**
+ * October's P&L by portfolio, explained by factor, as a table.
+ * @summary P&L explain
+ */
 export function useAttribution<TData = Awaited<ReturnType<typeof attribution>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof attribution>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -890,23 +902,27 @@ export function useAttribution<TData = Awaited<ReturnType<typeof attribution>>, 
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useAttribution<TData = Awaited<ReturnType<typeof attribution>>, TError = ErrorType<ValidationProblem | Problem>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof attribution>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof attribution>>, TError> }
 /**
+ * October's P&L by portfolio, explained by factor, as a table.
  * @summary P&L explain
  */
-
 export function useAttribution<TData = Awaited<ReturnType<typeof attribution>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof attribution>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof attribution>>, TError> }
+/**
+ * October's P&L by portfolio, explained by factor, as a table.
+ * @summary P&L explain
+ */
+export function useAttribution<TData = Awaited<ReturnType<typeof attribution>>, TError = ErrorType<ValidationProblem | Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof attribution>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof attribution>>, TError> } {
 
   const queryOptions = getAttributionQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof attribution>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -963,25 +979,11 @@ export const getCurvesUrl = () => {
  */
 export const curves = async ( options?: Parameters<typeof apiFetch>[1]): Promise<curvesResponseSuccess> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiFetch<curvesResponseSuccess>(getCurvesUrl(),
+  return apiFetch<curvesResponseSuccess>(getCurvesUrl(),
   {
     ...options,
     method: 'GET',
-    headers: { 'Accept': `application/vnd.apache.arrow.stream`, ...getHeaders(options?.headers) }
+    headers: getHeaders({ 'Accept': `application/vnd.apache.arrow.stream` }, options?.headers)
 
   }
 );}
@@ -991,9 +993,10 @@ return apiFetch<curvesResponseSuccess>(getCurvesUrl(),
 
 
 export const getCurvesQueryKey = () => {
-    return [
+    const queryKey = [
     `/curves`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof curves>>, ErrorType<ValidationProblem | Problem>>;
     }
 
 
@@ -1012,13 +1015,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof curves>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof curves>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof curves>>, TError> }
 }
 
 export type CurvesQueryResult = NonNullable<Awaited<ReturnType<typeof curves>>>
 export type CurvesQueryError = ErrorType<ValidationProblem | Problem>
 
 
+/**
+ * The Treasury curve on each trading day of 2026, with each point's change on the day, as a table.
+ * @summary Treasury curves
+ */
 export function useCurves<TData = Awaited<ReturnType<typeof curves>>, TError = ErrorType<ValidationProblem | Problem>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof curves>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1028,7 +1035,11 @@ export function useCurves<TData = Awaited<ReturnType<typeof curves>>, TError = E
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof curves>>, TError> }
+/**
+ * The Treasury curve on each trading day of 2026, with each point's change on the day, as a table.
+ * @summary Treasury curves
+ */
 export function useCurves<TData = Awaited<ReturnType<typeof curves>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof curves>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1038,23 +1049,27 @@ export function useCurves<TData = Awaited<ReturnType<typeof curves>>, TError = E
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCurves<TData = Awaited<ReturnType<typeof curves>>, TError = ErrorType<ValidationProblem | Problem>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof curves>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof curves>>, TError> }
 /**
+ * The Treasury curve on each trading day of 2026, with each point's change on the day, as a table.
  * @summary Treasury curves
  */
-
 export function useCurves<TData = Awaited<ReturnType<typeof curves>>, TError = ErrorType<ValidationProblem | Problem>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof curves>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof curves>>, TError> }
+/**
+ * The Treasury curve on each trading day of 2026, with each point's change on the day, as a table.
+ * @summary Treasury curves
+ */
+export function useCurves<TData = Awaited<ReturnType<typeof curves>>, TError = ErrorType<ValidationProblem | Problem>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof curves>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof curves>>, TError> } {
 
   const queryOptions = getCurvesQueryOptions(options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof curves>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1113,6 +1128,7 @@ export const getBondUrl = (cusip: string,) => {
 /**
  * A bond's terms and its price at the close.
  * @summary Bond
+ * @param cusip The bond's CUSIP.
  */
 export const bond = async (cusip: string, options?: Parameters<typeof apiFetch>[1]): Promise<bondResponseSuccess> => {
 
@@ -1131,9 +1147,10 @@ export const bond = async (cusip: string, options?: Parameters<typeof apiFetch>[
 
 
 export const getBondQueryKey = (cusip: string,) => {
-    return [
+    const queryKey = [
     `/bonds/${cusip}`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof bond>>, ErrorType<Problem | ValidationProblem>>;
     }
 
 
@@ -1152,13 +1169,18 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: cusip !== null && cusip !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof bond>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: cusip !== null && cusip !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof bond>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bond>>, TError> }
 }
 
 export type BondQueryResult = NonNullable<Awaited<ReturnType<typeof bond>>>
 export type BondQueryError = ErrorType<Problem | ValidationProblem>
 
 
+/**
+ * A bond's terms and its price at the close.
+ * @summary Bond
+ * @param cusip The bond's CUSIP.
+ */
 export function useBond<TData = Awaited<ReturnType<typeof bond>>, TError = ErrorType<Problem | ValidationProblem>>(
  cusip: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof bond>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1168,7 +1190,12 @@ export function useBond<TData = Awaited<ReturnType<typeof bond>>, TError = Error
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bond>>, TError> }
+/**
+ * A bond's terms and its price at the close.
+ * @summary Bond
+ * @param cusip The bond's CUSIP.
+ */
 export function useBond<TData = Awaited<ReturnType<typeof bond>>, TError = ErrorType<Problem | ValidationProblem>>(
  cusip: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bond>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1178,23 +1205,29 @@ export function useBond<TData = Awaited<ReturnType<typeof bond>>, TError = Error
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useBond<TData = Awaited<ReturnType<typeof bond>>, TError = ErrorType<Problem | ValidationProblem>>(
- cusip: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bond>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bond>>, TError> }
 /**
+ * A bond's terms and its price at the close.
  * @summary Bond
+ * @param cusip The bond's CUSIP.
  */
-
 export function useBond<TData = Awaited<ReturnType<typeof bond>>, TError = ErrorType<Problem | ValidationProblem>>(
  cusip: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bond>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bond>>, TError> }
+/**
+ * A bond's terms and its price at the close.
+ * @summary Bond
+ * @param cusip The bond's CUSIP.
+ */
+export function useBond<TData = Awaited<ReturnType<typeof bond>>, TError = ErrorType<Problem | ValidationProblem>>(
+ cusip: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof bond>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bond>>, TError> } {
 
   const queryOptions = getBondQueryOptions(cusip,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof bond>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1253,6 +1286,7 @@ export const getCouponsUrl = (cusip: string,) => {
 /**
  * The bond's coupon schedule, from its first coupon to maturity.
  * @summary Coupons
+ * @param cusip The bond's CUSIP.
  */
 export const coupons = async (cusip: string, options?: Parameters<typeof apiFetch>[1]): Promise<couponsResponseSuccess> => {
 
@@ -1271,9 +1305,10 @@ export const coupons = async (cusip: string, options?: Parameters<typeof apiFetc
 
 
 export const getCouponsQueryKey = (cusip: string,) => {
-    return [
+    const queryKey = [
     `/bonds/${cusip}/coupons`
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof coupons>>, ErrorType<Problem | ValidationProblem>>;
     }
 
 
@@ -1292,13 +1327,18 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, enabled: cusip !== null && cusip !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof coupons>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, enabled: cusip !== null && cusip !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof coupons>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coupons>>, TError> }
 }
 
 export type CouponsQueryResult = NonNullable<Awaited<ReturnType<typeof coupons>>>
 export type CouponsQueryError = ErrorType<Problem | ValidationProblem>
 
 
+/**
+ * The bond's coupon schedule, from its first coupon to maturity.
+ * @summary Coupons
+ * @param cusip The bond's CUSIP.
+ */
 export function useCoupons<TData = Awaited<ReturnType<typeof coupons>>, TError = ErrorType<Problem | ValidationProblem>>(
  cusip: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof coupons>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1308,7 +1348,12 @@ export function useCoupons<TData = Awaited<ReturnType<typeof coupons>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coupons>>, TError> }
+/**
+ * The bond's coupon schedule, from its first coupon to maturity.
+ * @summary Coupons
+ * @param cusip The bond's CUSIP.
+ */
 export function useCoupons<TData = Awaited<ReturnType<typeof coupons>>, TError = ErrorType<Problem | ValidationProblem>>(
  cusip: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof coupons>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1318,23 +1363,29 @@ export function useCoupons<TData = Awaited<ReturnType<typeof coupons>>, TError =
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useCoupons<TData = Awaited<ReturnType<typeof coupons>>, TError = ErrorType<Problem | ValidationProblem>>(
- cusip: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof coupons>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coupons>>, TError> }
 /**
+ * The bond's coupon schedule, from its first coupon to maturity.
  * @summary Coupons
+ * @param cusip The bond's CUSIP.
  */
-
 export function useCoupons<TData = Awaited<ReturnType<typeof coupons>>, TError = ErrorType<Problem | ValidationProblem>>(
  cusip: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof coupons>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coupons>>, TError> }
+/**
+ * The bond's coupon schedule, from its first coupon to maturity.
+ * @summary Coupons
+ * @param cusip The bond's CUSIP.
+ */
+export function useCoupons<TData = Awaited<ReturnType<typeof coupons>>, TError = ErrorType<Problem | ValidationProblem>>(
+ cusip: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof coupons>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coupons>>, TError> } {
 
   const queryOptions = getCouponsQueryOptions(cusip,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof coupons>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }
@@ -1413,9 +1464,10 @@ export const securities = async (params: SecuritiesParams, options?: Parameters<
 
 
 export const getSecuritiesQueryKey = (params?: SecuritiesParams,) => {
-    return [
+    const queryKey = [
     `/securities`, ...(params ? [params] : [])
     ] as const;
+    return queryKey as DataTag<typeof queryKey, Awaited<ReturnType<typeof securities>>, ErrorType<ValidationProblem | Problem>>;
     }
 
 
@@ -1434,13 +1486,17 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 
 
 
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof securities>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof securities>>, TError, TData> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof securities>>, TError> }
 }
 
 export type SecuritiesQueryResult = NonNullable<Awaited<ReturnType<typeof securities>>>
 export type SecuritiesQueryError = ErrorType<ValidationProblem | Problem>
 
 
+/**
+ * The securities an identifier names: a CUSIP, an ISIN or a SEDOL.
+ * @summary Find securities
+ */
 export function useSecurities<TData = Awaited<ReturnType<typeof securities>>, TError = ErrorType<ValidationProblem | Problem>>(
  params: SecuritiesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof securities>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1450,7 +1506,11 @@ export function useSecurities<TData = Awaited<ReturnType<typeof securities>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof securities>>, TError> }
+/**
+ * The securities an identifier names: a CUSIP, an ISIN or a SEDOL.
+ * @summary Find securities
+ */
 export function useSecurities<TData = Awaited<ReturnType<typeof securities>>, TError = ErrorType<ValidationProblem | Problem>>(
  params: SecuritiesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof securities>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1460,23 +1520,27 @@ export function useSecurities<TData = Awaited<ReturnType<typeof securities>>, TE
         > , 'initialData'
       >, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useSecurities<TData = Awaited<ReturnType<typeof securities>>, TError = ErrorType<ValidationProblem | Problem>>(
- params: SecuritiesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof securities>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof securities>>, TError> }
 /**
+ * The securities an identifier names: a CUSIP, an ISIN or a SEDOL.
  * @summary Find securities
  */
-
 export function useSecurities<TData = Awaited<ReturnType<typeof securities>>, TError = ErrorType<ValidationProblem | Problem>>(
  params: SecuritiesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof securities>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
  , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof securities>>, TError> }
+/**
+ * The securities an identifier names: a CUSIP, an ISIN or a SEDOL.
+ * @summary Find securities
+ */
+export function useSecurities<TData = Awaited<ReturnType<typeof securities>>, TError = ErrorType<ValidationProblem | Problem>>(
+ params: SecuritiesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof securities>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof securities>>, TError> } {
 
   const queryOptions = getSecuritiesQueryOptions(params,options)
 
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof securities>>, TError> };
 
   return withQueryKey(query, queryOptions.queryKey);
 }

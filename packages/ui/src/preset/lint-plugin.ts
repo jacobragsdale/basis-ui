@@ -4,7 +4,7 @@
  * turns a check off; Radix's `asChild`, which Base UI's `render` replaces; raw HTML controls; a plain element's
  * classes (lint-classes.ts), the network (lint-fetch.ts), and React's APIs that React 19 and the React Compiler made
  * obsolete, `<Ctx.Provider>` among them (lint-react.ts). Each message is one line that starts with `ERROR` and ends
- * with its fix. lint.ts applies them, to app code only. */
+ * with its fix. lint.ts applies them to app code, and lint-limits.ts keeps the React 19 rules on in library code too. */
 
 import { definePlugin, defineRule } from "vite-plus/lint/plugins";
 import type { ESTree, SourceCode } from "vite-plus/lint/plugins";

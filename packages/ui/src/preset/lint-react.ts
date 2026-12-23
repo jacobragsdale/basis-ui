@@ -3,7 +3,7 @@
  * forwardRef, memo, useMemo, useCallback and useContext imported from react, re-exported from it, or read off React
  * as `React.memo`, and React imported whole, so that neither form gets past it; the second refuses `<Ctx.Provider>`,
  * but a Base UI part's. Each message is one line that starts with `ERROR` and ends with its fix (lint-bans.ts).
- * lint-plugin.ts registers them, and lint.ts turns them on in app code only. */
+ * lint-plugin.ts registers them, and lint.ts and lint-limits.ts enforce both across library and app code. */
 
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree, SourceCode } from "vite-plus/lint/plugins";

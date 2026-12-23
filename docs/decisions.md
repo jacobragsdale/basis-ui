@@ -44,6 +44,6 @@ otherwise be reopened, and remove it when it stops being true.
 | Rejecting unknown fields in an API's answer      | A page and its API deploy separately, so a new field would break the page               |
 | A server for the analytics                       | The browser holds the data; every app would have had to deploy one                      |
 | Starting fixture mode from the app's own code    | Every app would carry the same lines, and one without them would call nothing           |
-| typescript-eslint, and `@hey-api/openapi-ts`     | Both need TypeScript's compiler API, which TypeScript 7 doesn't have                    |
+| typescript-eslint, and `@hey-api/openapi-ts`     | Oxlint (type-aware) and Orval already cover both without legacy TS compiler-API shims   |
 | Prettier, Bun                                    | Vite+ already formats, installs packages and manages Node                               |
 | Storybook's visual tests, Argos, Lost Pixel      | They need an outside service or are no longer maintained                                |
