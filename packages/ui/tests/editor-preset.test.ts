@@ -1,6 +1,3 @@
-/* What the preset does for an app that imports `@basis/ui/editor`: Vite serves the editor's modules as they are, so
- * what they import must be ready for a browser, and `monaco-editor` must be installed. */
-
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -34,27 +31,25 @@ async function optimizerFor(source: string): Promise<ResolvedConfig["optimizeDep
 }
 
 describe("the editor in vp dev", () => {
-  test("is served as it is, with the CommonJS modules it reaches pre-bundled", async () => {
-    const { exclude, include } = await optimizerFor(
-      'import { CodeEditor } from "@basis/ui/editor";\nexport { CodeEditor };\n',
-    );
-    expect(exclude).toEqual(expect.arrayContaining(["@basis/ui/editor", "monaco-editor"]));
-    expect(include).toEqual(
-      expect.arrayContaining([
-        "@basis/ui > highlight.js/lib/common",
-        "@basis/ui > lucide-react",
-        "@basis/ui > @base-ui/react > use-sync-external-store/shim",
-        "@basis/ui > @base-ui/react > use-sync-external-store/shim/with-selector",
-      ]),
-    );
+  test.each([
+    'import { CodeEditor } from "@basis/ui/editor";',
+    'const editor = await import("@basis/ui/editor");',
+  ])("pre-bundles the editor for %s", async (source) => {
+    const { exclude, include } = await optimizerFor(source);
+    expect(include).toContain("monaco-editor/editor/editor.worker");
+    expect(include).toContain("monaco-editor/language/json/json.worker");
+    expect(include).toContain("@basis/ui/editor");
+    expect(exclude).not.toContain("@basis/ui/editor");
+    expect(exclude).not.toContain("monaco-editor");
   });
 
   test("costs an app that does not import it nothing", async () => {
     const { exclude, include } = await optimizerFor(
       'import type { EditorLanguage } from "@basis/ui/editor";\nexport type { EditorLanguage };\n',
     );
+    expect(include).not.toContain("monaco-editor/editor/editor.worker");
     expect(exclude ?? []).not.toContain("monaco-editor");
-    expect((include ?? []).filter((name) => name.includes("use-sync-external-store"))).toEqual([]);
+    expect(include).not.toContain("@basis/ui/editor");
   });
 });
 

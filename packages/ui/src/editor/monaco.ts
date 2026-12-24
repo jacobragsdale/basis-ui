@@ -1,10 +1,6 @@
 /* Selective Monaco ESM bootstrap: core editor API, 6 Monarch grammars, JSON language service, and two Vite workers. */
 
 import { editor, languages, Uri } from "monaco-editor/editor/editor.api";
-// oxlint-disable-next-line import/default -- Vite's ?worker query synthesizes a default Worker constructor export.
-import EditorWorker from "monaco-editor/editor/editor.worker?worker";
-// oxlint-disable-next-line import/default -- Vite's ?worker query synthesizes a default Worker constructor export.
-import JsonWorker from "monaco-editor/language/json/json.worker?worker";
 import { jsonDefaults } from "monaco-editor/languages/features/json/register";
 
 type MonacoEditorOptions = editor.IStandaloneEditorConstructionOptions;
@@ -53,7 +49,10 @@ function configureMonacoEnvironment(): void {
   globalThis.MonacoEnvironment = {
     ...globalThis.MonacoEnvironment,
     getWorker: (_moduleId: string, label: string): Worker =>
-      label === "json" ? new JsonWorker() : new EditorWorker(),
+      // The optimizer rebases relative URLs. Bare Monaco paths here would also be treated as relative.
+      label === "json"
+        ? new Worker(new URL("./json.worker.mjs", import.meta.url), { type: "module" })
+        : new Worker(new URL("./editor.worker.mjs", import.meta.url), { type: "module" }),
   };
   environmentConfigured = true;
 }

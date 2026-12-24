@@ -48,6 +48,7 @@ import { http } from "msw";
 const note = "é, ✓: the spans count UTF-16";
 const chart = await import("@basis/parallax");
 const analytics = await import("@basis/ui/analytics");
+const editor = await import("@basis/ui/editor");
 const later = await import(\`@basis/ui/numbers\`);
 const page = await import("./other.tsx");
 const named = "left-pad";
@@ -98,6 +99,7 @@ describe(importedDependencies, () => {
   test("names each installed package module the app's modules import a value from, once, in order", () => {
     expect(importedDependencies(root)).toStrictEqual([
       "@basis/ui",
+      "@basis/ui/editor",
       "@basis/ui/markdown",
       "@basis/ui/numbers",
       "@basis/ui/testing",
@@ -110,6 +112,7 @@ describe(importedDependencies, () => {
   test("leaves out what the app's configuration excludes, by its package or its module", () => {
     expect(importedDependencies(root, ["@basis/ui/markdown", "@faker-js/faker"])).toStrictEqual([
       "@basis/ui",
+      "@basis/ui/editor",
       "@basis/ui/numbers",
       "@basis/ui/testing",
       "@tanstack/react-form",
@@ -149,6 +152,7 @@ describe(testDependenciesPlugin, () => {
     expect(tested.entries).toStrictEqual(["src/**/*.{ts,tsx}"]);
     expect(tested.include).toStrictEqual([
       "@basis/ui",
+      "@basis/ui/editor",
       "@basis/ui/markdown",
       "@basis/ui/numbers",
       "@basis/ui/testing",

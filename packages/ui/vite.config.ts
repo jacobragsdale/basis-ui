@@ -45,6 +45,9 @@ export default defineConfig({
       // Oxlint loads the preset's lint plugin by its path, so it is a module of its own.
       "src/preset/lint-plugin.ts",
       "src/editor/index.ts",
+      // Keep the module workers beside monaco.mjs for Vite's new Worker(new URL(...)) transform.
+      "src/editor/editor.worker.mjs",
+      "src/editor/json.worker.mjs",
       "src/fixtures/index.ts",
       "src/markdown/index.ts",
       "src/numbers/index.ts",
@@ -55,9 +58,8 @@ export default defineConfig({
       "src/testing/warning-setup.ts",
       "src/testing/browser-warning-setup.ts",
     ],
-    /* The fixture-mode plugin makes `virtual:basis/*` in an app's vp test; Vite's `?worker` imports stay intact in
-     * `dist/editor/` so downstream Vite apps bundle Monaco's editor and JSON workers natively. */
-    deps: { neverBundle: [/^virtual:basis\//u, /\?worker$/u] },
+    // The fixture-mode plugin makes virtual:basis/* in an app's vp test.
+    deps: { neverBundle: [/^virtual:basis\//u] },
     /* The React Compiler, as `basisPlugins()` applies it to an app: a component that breaks the rules of React fails
      * the package's build rather than shipping unoptimized. `vp pack` runs with NODE_ENV=development, which would
      * otherwise add the compiler's hot-reload checks to the published code. */

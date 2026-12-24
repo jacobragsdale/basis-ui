@@ -20,6 +20,7 @@ import { importsOf } from "./test-dependencies.ts";
 /** Browser-safe subpaths of `@basis/ui` that Vite can pre-bundle when the app's source imports them. */
 const runtimeSubpaths: ReadonlySet<string> = new Set([
   "@basis/ui",
+  "@basis/ui/editor",
   "@basis/ui/markdown",
   "@basis/ui/numbers",
   "@basis/ui/utils",
@@ -111,7 +112,7 @@ function usesAnalytics(root: string): boolean {
   });
 }
 
-/** Only apps importing the editor entry need Monaco's worker exclusion from dep pre-bundling. */
+/** Only apps importing the editor entry need the Monaco peer. */
 function usesEditor(root: string): boolean {
   return filesUnder(root, "src").some((file) => {
     if (!/\.tsx?$/u.test(file)) {

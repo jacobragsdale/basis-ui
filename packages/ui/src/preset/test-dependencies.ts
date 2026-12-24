@@ -89,7 +89,6 @@ function bundles(root: string, specifier: string, excluded: ReadonlySet<string>)
     !asset.test(specifier.slice(name.length)) &&
     !neverBundled.has(name) &&
     !specifier.startsWith("@basis/ui/analytics") &&
-    !specifier.startsWith("@basis/ui/editor") &&
     !neverBundledScopes.some((scope) => name.startsWith(scope)) &&
     !excluded.has(name) &&
     !excluded.has(specifier) &&

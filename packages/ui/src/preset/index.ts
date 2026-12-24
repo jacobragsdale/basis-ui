@@ -92,18 +92,8 @@ function parallaxWorkerPlugin(): Plugin {
   };
 }
 
-const editorDependencies = [
-  "dompurify",
-  "highlight.js/lib/common",
-  // One module for each icon it has.
-  "lucide-react",
-  "marked",
-  // Base UI's CommonJS dependencies, which a browser cannot import as they are.
-  "@base-ui/react > use-sync-external-store/shim",
-  "@base-ui/react > use-sync-external-store/shim/with-selector",
-];
-
-/** Keeps the editor out of the optimizer, which cannot bundle its workers, and pre-bundles what it imports. */
+/** With a linked UI, Vite first discovers these imports when the workers start. Include them up front
+ * so the first editor mount does not trigger another optimization pass and reload the page. */
 function editorWorkerPlugin(): Plugin {
   return {
     config: (config) => {
@@ -113,8 +103,10 @@ function editorWorkerPlugin(): Plugin {
       requireMonaco();
       return {
         optimizeDeps: {
-          exclude: ["@basis/ui/editor", "monaco-editor"],
-          include: editorDependencies.map((name) => `@basis/ui > ${name}`),
+          include: [
+            "monaco-editor/editor/editor.worker",
+            "monaco-editor/language/json/json.worker",
+          ],
         },
       };
     },

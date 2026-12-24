@@ -119,8 +119,12 @@ describe("tree-shaking", () => {
   test("@basis/ui/editor imports only selective Monaco ESM paths and editor/json workers", () => {
     const monacoChunk = readFileSync(built("editor/monaco.mjs"), "utf8");
     expect(monacoChunk).toContain("monaco-editor/editor/editor.api");
-    expect(monacoChunk).toContain("monaco-editor/editor/editor.worker?worker");
-    expect(monacoChunk).toContain("monaco-editor/language/json/json.worker?worker");
+    expect(readFileSync(built("editor/editor.worker.mjs"), "utf8")).toContain(
+      "monaco-editor/editor/editor.worker",
+    );
+    expect(readFileSync(built("editor/json.worker.mjs"), "utf8")).toContain(
+      "monaco-editor/language/json/json.worker",
+    );
     expect(monacoChunk).toContain("monaco-editor/languages/features/json/register");
     expect(monacoChunk).not.toContain('from "monaco-editor"');
     expect(monacoChunk).not.toContain("ts.worker");
